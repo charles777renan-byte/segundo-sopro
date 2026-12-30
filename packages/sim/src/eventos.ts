@@ -1,0 +1,21 @@
+import type { TipoDeInimigo } from './inimigos.ts';
+
+/**
+ * O que aconteceu no último passo. As regras não dependem disto: serve para o cliente mostrar
+ * efeitos e, na fase 2, para o servidor contar aos jogadores o que houve.
+ */
+export type Evento =
+  | { tipo: 'golpe'; x: number; z: number; dirX: number; dirZ: number; lado: 0 | 1 }
+  | { tipo: 'acerto'; x: number; z: number; dirX: number; dirZ: number; dano: number }
+  | {
+      tipo: 'abate';
+      inimigo: TipoDeInimigo;
+      x: number;
+      z: number;
+      dirX: number;
+      dirZ: number;
+      olharX: number;
+      olharZ: number;
+    }
+  | { tipo: 'ferido'; x: number; z: number; dano: number }
+  | { tipo: 'queda'; x: number; z: number };

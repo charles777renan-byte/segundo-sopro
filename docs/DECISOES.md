@@ -22,6 +22,17 @@ A tecnologia não mudou. O Three.js agora mostra apenas imagens 2D, desenhadas e
 
 O arquivo `apps/client/src/arte/assador.ts` transforma formas simples em pixel art, com três tons e contorno, em oito direções. É a ideia do GDD de gerar sprites por script, mas sem depender do Blender nesta fase. Esta arte é provisória.
 
+### Primeiro inimigo: rato de celeiro
+
+- Corre a 5 metros por segundo, contra 7 do jogador: dá para fugir, mas não para ignorar.
+- Encolhe-se por 0,35 segundo antes de morder. A direção trava no fim do aviso, então andar para o lado escapa.
+- Cai com dois golpes da espada longa, e levar um golpe interrompe a mordida.
+- Os números são provisórios e ficam em `FICHAS` e `ESPADA_LONGA`, dentro de `packages/sim`.
+
+### Quem cai não deixa corpo
+
+O Sopro sobe e a alma volta ao Farol, como no GDD. Na fase 1, isso só recomeça a partida.
+
 ### Simulação a 60 passos por segundo
 
 Passo fixo de 1/60 de segundo, com a posição suavizada entre dois passos no desenho. O GDD fala em 15 atualizações por segundo no servidor: isso é a frequência de envio pela rede, assunto da fase 2.

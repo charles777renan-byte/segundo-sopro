@@ -62,11 +62,14 @@ body {
 #ajuda {
   bottom: 12px;
   left: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
   padding: 6px 12px;
   color: var(--apagado);
 }
 
-#ajuda kbd {
+kbd {
   font: inherit;
   color: var(--texto);
   padding: 0 5px;
@@ -74,8 +77,90 @@ body {
   border: 1px solid rgb(236 230 214 / 0.3);
 }
 
-#ajuda kbd:last-of-type {
-  margin-left: 14px;
+#vida {
+  --quanto: 1;
+  position: fixed;
+  top: 12px;
+  left: 50%;
+  width: min(300px, 40vw);
+  height: 22px;
+  translate: -50% 0;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  pointer-events: none;
+  background: #2a1a20;
+  box-shadow: 0 0 0 2px #14151b, 0 0 0 4px #6a4a4c;
+}
+
+/* A parte clara encolhe devagar atrás da vermelha e mostra quanto se perdeu */
+#vida::before,
+#vida::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  transform-origin: left;
+  scale: var(--quanto) 1;
+}
+
+#vida::before {
+  background: #f0d9b0;
+  transition: scale 0.5s 0.2s ease-out;
+}
+
+#vida::after {
+  background: linear-gradient(#d95f50 50%, #b8403c 50%);
+}
+
+#vida-numero {
+  position: relative;
+  z-index: 1;
+  text-shadow: 0 1px #14151b, 0 -1px #14151b, 1px 0 #14151b, -1px 0 #14151b;
+}
+
+#queda {
+  padding: 28px 40px;
+  text-align: center;
+  color: var(--texto);
+  background: rgb(20 21 27 / 0.92);
+  border: 2px solid var(--sopro);
+}
+
+#queda::backdrop {
+  background: rgb(15 18 26 / 0.55);
+}
+
+#queda h1 {
+  margin: 0;
+  font-size: 28px;
+  font-weight: 600;
+  color: var(--sopro);
+}
+
+#queda p {
+  margin: 8px 0 20px;
+}
+
+#recomecar {
+  font: inherit;
+  padding: 8px 16px;
+  cursor: pointer;
+  color: var(--texto);
+  background: #24435e;
+  border: 1px solid var(--sopro);
+}
+
+#recomecar:hover {
+  background: #366382;
+}
+
+#recomecar:focus-visible {
+  outline: 2px solid var(--texto);
+  outline-offset: 2px;
+}
+
+#recomecar kbd {
+  margin: 0 0 0 8px;
 }
 
 #erro {

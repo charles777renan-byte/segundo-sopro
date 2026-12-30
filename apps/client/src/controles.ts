@@ -15,11 +15,14 @@ const DIRECOES: Record<string, readonly [direita: number, baixo: number]> = {
 const ALTURA_DA_MIRA = 0.8 * PIXELS_POR_METRO_DE_ALTURA;
 
 export interface Controles {
+  /** Chamar só quando houver passo para simular: um clique rápido vale até ser lido uma vez. */
   ler(): Comandos;
 }
 
 export function criarControles(tela: Tela): Controles {
   const apertadas = new Set<string>();
+  let segurando = false;
+  let clicou = false;
   const mouse = { x: innerWidth / 2, y: innerHeight };
 
   addEventListener('keydown', (e) => {
@@ -29,7 +32,19 @@ export function criarControles(tela: Tela): Controles {
   });
   addEventListener('keyup', (e) => apertadas.delete(e.code));
   // Quem troca de janela segurando uma tecla não avisa que a soltou, e o personagem andaria sozinho.
-  addEventListener('blur', () => apertadas.clear());
+  addEventListener('blur', () => {
+    apertadas.clear();
+    segurando = false;
+  });
+  // mousedown, e não pointerdown: este último não avisa do segundo botão com o primeiro apertado
+  addEventListener('mousedown', (e) => {
+    // Clique em botão da página não é golpe
+    if (e.button !== 0 || !(e.target instanceof HTMLCanvasElement)) return;
+    segurando = clicou = true;
+  });
+  addEventListener('mouseup', (e) => {
+    if (e.button === 0) segurando = false;
+  });
   addEventListener('contextmenu', (e) => e.preventDefault());
   addEventListener('pointermove', (e) => {
     mouse.x = e.clientX;
@@ -48,7 +63,9 @@ export function criarControles(tela: Tela): Controles {
       const mover = direcaoNoChao(direita, baixo);
       const alvo = tela.sobOMouse(mouse.x, mouse.y);
       const mira = paraChao(alvo.x, alvo.y + ALTURA_DA_MIRA);
-      return { moverX: mover.x, moverZ: mover.z, miraX: mira.x, miraZ: mira.z };
+      const atacar = segurando || clicou;
+      clicou = false;
+      return { moverX: mover.x, moverZ: mover.z, miraX: mira.x, miraZ: mira.z, atacar };
     },
   };
 }

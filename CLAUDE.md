@@ -20,7 +20,7 @@ Teste de saída:
 Passos:
 
 - [x] 1. Personagem andando e mirando
-- [ ] 2. Um inimigo
+- [x] 2. Um inimigo: rato de celeiro, ataque básico da espada, vida, queda e recomeço
 - [ ] 3. A horda: ondas, três papéis, controle de 50, 150 e 300 inimigos
 - [ ] 4. Os três conjuntos de equipamento
 
@@ -37,6 +37,10 @@ Passos:
 ## Estrutura
 
 - `packages/sim`: as regras do jogo. Não importa nada de fora, nem Three.js nem o navegador, porque na fase 2 roda no servidor. Um teste garante isso. Passo fixo de 1/60 de segundo; `avancar(mundo, comandos)` é a única forma de o mundo mudar.
+  - `mapa.ts`: o mapa de direções que todos os inimigos consultam.
+  - `inimigos.ts`: fichas e comportamento. `combate.ts`: quem fere quem. `armas.ts`: números das armas.
+  - `mundo.eventos`: o que aconteceu no último passo. O cliente usa para efeitos; as regras não dependem disso.
+  - Sorteio só com `sortear(mundo)`, nunca `Math.random()`: a mesma semente repete a mesma partida.
 - `apps/client`: só desenha e lê os controles. Nunca decide regra.
   - `projecao.ts`: conversão entre o chão (metros) e a tela (pixels de arte).
   - `arte/`: sprites gerados por código, a partir de formas simples.

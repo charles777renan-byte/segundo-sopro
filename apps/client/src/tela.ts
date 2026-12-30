@@ -6,11 +6,15 @@ const ALTURA_DESEJADA = 360;
 const ESCALA_MINIMA = 2;
 /** Quanto maior, mais colada a câmera fica no personagem. */
 const FIRMEZA_DA_CAMERA = 10;
+/** Quanto maior, mais rápido o tremor acaba. */
+const DURACAO_INVERSA_DO_TREMOR = 14;
 
 export interface Tela {
   cena: Scene;
   /** Leva a câmera até perto do ponto (em pixels de arte). */
   seguir(x: number, y: number, segundos: number): void;
+  /** Sacode a câmera. A força é em pixels de arte e some em um instante. */
+  tremer(forca: number): void;
   /** Ponto da cena, em pixels de arte, que está sob uma posição do mouse na página. */
   sobOMouse(paginaX: number, paginaY: number): { x: number; y: number };
   desenhar(): void;
@@ -26,6 +30,7 @@ export function criarTela(elemento: HTMLCanvasElement): Tela {
 
   let focoX = 0;
   let focoY = 0;
+  let tremor = 0;
   let largura = 0;
   let altura = 0;
 
@@ -43,8 +48,9 @@ export function criarTela(elemento: HTMLCanvasElement): Tela {
 
   function posicionar(): void {
     const encaixar = (valor: number) => Math.round(valor * uEscala.value) / uEscala.value;
-    camera.position.x = encaixar(focoX - largura / 2);
-    camera.position.y = -encaixar(focoY - altura / 2);
+    const angulo = Math.random() * Math.PI * 2;
+    camera.position.x = encaixar(focoX - largura / 2 + Math.cos(angulo) * tremor);
+    camera.position.y = -encaixar(focoY - altura / 2 + Math.sin(angulo) * tremor);
   }
 
   addEventListener('resize', ajustarTamanho);
@@ -56,8 +62,10 @@ export function criarTela(elemento: HTMLCanvasElement): Tela {
       const quanto = 1 - Math.exp(-FIRMEZA_DA_CAMERA * segundos);
       focoX += (x - focoX) * quanto;
       focoY += (y - focoY) * quanto;
+      tremor = tremor < 0.2 ? 0 : tremor * Math.exp(-DURACAO_INVERSA_DO_TREMOR * segundos);
       posicionar();
     },
+    tremer: (forca) => (tremor = Math.max(tremor, forca)),
     sobOMouse(paginaX, paginaY) {
       return {
         x: camera.position.x + (paginaX / innerWidth) * largura,

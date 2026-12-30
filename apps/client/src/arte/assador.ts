@@ -15,6 +15,8 @@ export interface Peca {
   tons: Tons;
   /** Balanço para a frente em torno do pivô, em radianos. Serve para braços e pernas. */
   balanco?: number;
+  /** Giro da peça para os lados em torno do pivô, depois do balanço. Serve para o arco da espada. */
+  rumo?: number;
   pivo?: Ponto;
   /** Muda a cor conforme o ponto da peça (em metros, a partir do centro). Serve para tijolos e palha. */
   pintar?: (x: number, y: number, z: number, eixo: number) => Tons;
@@ -76,27 +78,32 @@ export function assar(folha: Folha, coluna: number, linha: number, pecas: readon
   const escuros: Cor[] = new Array(largura * altura);
 
   pecas.forEach((peca, indice) => {
-    const { centro, meia, balanco = 0, pivo = centro } = peca;
+    const { centro, meia, balanco = 0, rumo = 0, pivo = centro } = peca;
     const cosB = Math.cos(balanco);
     const senB = Math.sin(balanco);
+    const cosR = Math.cos(rumo);
+    const senR = Math.sin(rumo);
     // Todos os raios são paralelos, então a direção vista pela peça vale para todos os pixels
     const raioX = RAIO[0] * cos - RAIO[2] * sen;
     const raioZ = RAIO[0] * sen + RAIO[2] * cos;
-    direcao[0] = raioX;
-    direcao[1] = RAIO[1] * cosB - raioZ * senB;
-    direcao[2] = RAIO[1] * senB + raioZ * cosB;
+    const raioZR = raioX * senR + raioZ * cosR;
+    direcao[0] = raioX * cosR - raioZ * senR;
+    direcao[1] = RAIO[1] * cosB - raioZR * senB;
+    direcao[2] = RAIO[1] * senB + raioZR * cosB;
 
-    const caixa = areaNaTela(folha, peca, pivo, cos, sen, cosB, senB);
+    const caixa = areaNaTela(folha, peca, pivo, cos, sen, cosB, senB, cosR, senR);
     for (let py = caixa.y0; py <= caixa.y1; py++) {
       for (let px = caixa.x0; px <= caixa.x1; px++) {
         const diferenca = (px + 0.5 - folha.ancoraX) / PIXELS_POR_METRO_X;
         const soma = (py + 0.5 - folha.ancoraY) / PIXELS_POR_METRO_Y;
         const chaoX = (soma + diferenca) / 2;
         const chaoZ = (soma - diferenca) / 2;
-        // Do mundo para a peça: desfaz o giro do modelo e depois o balanço
+        // Do mundo para a peça: desfaz o giro do modelo, depois o rumo e por fim o balanço
+        const modeloX = chaoX * cos - chaoZ * sen - pivo[0];
+        const modeloZ = chaoX * sen + chaoZ * cos - pivo[2];
         const y = -pivo[1];
-        const z = chaoX * sen + chaoZ * cos - pivo[2];
-        origem[0] = chaoX * cos - chaoZ * sen - centro[0];
+        const z = modeloX * senR + modeloZ * cosR;
+        origem[0] = modeloX * cosR - modeloZ * senR + pivo[0] - centro[0];
         origem[1] = y * cosB - z * senB + pivo[1] - centro[1];
         origem[2] = y * senB + z * cosB + pivo[2] - centro[2];
 
@@ -112,8 +119,10 @@ export function assar(folha: Folha, coluna: number, linha: number, pecas: readon
         calcularNormal(peca, x, yLocal, zLocal);
         // A normal volta para o mundo, porque a luz não gira junto com o modelo
         const ny = normal[1] * cosB + normal[2] * senB;
-        const nz = normal[2] * cosB - normal[1] * senB;
-        const luz = (normal[0] * cos + nz * sen) * LUZ[0] + ny * LUZ[1] + (nz * cos - normal[0] * sen) * LUZ[2];
+        const nzB = normal[2] * cosB - normal[1] * senB;
+        const nx = normal[0] * cosR + nzB * senR;
+        const nz = nzB * cosR - normal[0] * senR;
+        const luz = (nx * cos + nz * sen) * LUZ[0] + ny * LUZ[1] + (nz * cos - nx * sen) * LUZ[2];
         const paleta = peca.pintar?.(x, yLocal, zLocal, eixoDoAcerto) ?? peca.tons;
         cores[i] = paleta[luz > 0.62 ? 2 : luz > 0 ? 1 : 0];
         escuros[i] = paleta[0];
@@ -156,14 +165,27 @@ const normal: [number, number, number] = [0, 0, 0];
 let eixoDoAcerto = 0;
 
 /** Retângulo do quadro onde a peça pode aparecer, para não testar os outros pixels. */
-function areaNaTela(folha: Folha, peca: Peca, pivo: Ponto, cos: number, sen: number, cosB: number, senB: number) {
+function areaNaTela(
+  folha: Folha,
+  peca: Peca,
+  pivo: Ponto,
+  cos: number,
+  sen: number,
+  cosB: number,
+  senB: number,
+  cosR: number,
+  senR: number,
+) {
   const { centro, meia } = peca;
+  const x = centro[0] - pivo[0];
   const y = centro[1] - pivo[1];
   const z = centro[2] - pivo[2];
   const cy = y * cosB + z * senB + pivo[1];
-  const cz = z * cosB - y * senB + pivo[2];
-  const mundoX = centro[0] * cos + cz * sen;
-  const mundoZ = cz * cos - centro[0] * sen;
+  const zB = z * cosB - y * senB;
+  const cx = x * cosR + zB * senR + pivo[0];
+  const cz = zB * cosR - x * senR + pivo[2];
+  const mundoX = cx * cos + cz * sen;
+  const mundoZ = cz * cos - cx * sen;
   const telaX = (mundoX - mundoZ) * PIXELS_POR_METRO_X + folha.ancoraX;
   const telaY = (mundoX + mundoZ) * PIXELS_POR_METRO_Y - cy * PIXELS_POR_METRO_DE_ALTURA + folha.ancoraY;
   const raio = Math.hypot(...meia) * MAIOR_ESCALA + 1;

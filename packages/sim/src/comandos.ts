@@ -6,4 +6,6 @@ export interface Comandos {
   /** Ponto do chão para onde o mouse aponta. */
   miraX: number;
   miraZ: number;
+  /** Botão do ataque básico apertado. Segurar repete o golpe. */
+  atacar: boolean;
 }

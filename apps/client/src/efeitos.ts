@@ -1,0 +1,196 @@
+import { Group } from 'three';
+import { ESPADA_LONGA, type Evento } from '@segundo-sopro/sim';
+import {
+  CORES_DE_PARTICULA,
+  desenharAlgarismos,
+  desenharCortes,
+  desenharParticulas,
+  DIRECOES_DO_CORTE,
+  LARGURA_DO_ALGARISMO,
+  QUADROS_DO_CORTE,
+} from './arte/efeitos.ts';
+import { linhaDaDirecao } from './direcao.ts';
+import { paraTela, PIXELS_POR_METRO_DE_ALTURA } from './projecao.ts';
+import { CAMADA_DOS_NUMEROS, LoteDeSprites } from './sprites.ts';
+
+const MAXIMO_DE_PARTICULAS = 1500;
+const MAXIMO_DE_ALGARISMOS = 600;
+const DURACAO_DO_CORTE = 0.17;
+const DURACAO_DO_NUMERO = 0.65;
+const GRAVIDADE = 14;
+
+const COR = Object.fromEntries(CORES_DE_PARTICULA.map((tom, i) => [tom, i])) as Record<
+  (typeof CORES_DE_PARTICULA)[number],
+  number
+>;
+
+interface Particula {
+  x: number;
+  z: number;
+  altura: number;
+  velX: number;
+  velZ: number;
+  subida: number;
+  gravidade: number;
+  resta: number;
+  cor: number;
+}
+
+interface Numero {
+  x: number;
+  y: number;
+  texto: string;
+  linha: number;
+  tempo: number;
+}
+
+interface Corte {
+  x: number;
+  z: number;
+  linha: number;
+  lado: number;
+  paraBaixo: boolean;
+  tempo: number;
+}
+
+export interface Efeitos {
+  grupo: Group;
+  ouvir(evento: Evento): void;
+  limpar(): void;
+  atualizar(segundos: number): void;
+}
+
+/** Só aparência: nada daqui muda o jogo, então pode usar sorteio comum. */
+export function criarEfeitos(): Efeitos {
+  const loteDeCortes = new LoteDeSprites(desenharCortes(ESPADA_LONGA.alcance, ESPADA_LONGA.abertura), 8);
+  const loteDeParticulas = new LoteDeSprites(desenharParticulas(), MAXIMO_DE_PARTICULAS);
+  const loteDeAlgarismos = new LoteDeSprites(desenharAlgarismos(), MAXIMO_DE_ALGARISMOS);
+  const grupo = new Group();
+  grupo.add(loteDeCortes.malha, loteDeParticulas.malha, loteDeAlgarismos.malha);
+
+  let cortes: Corte[] = [];
+  let particulas: Particula[] = [];
+  let numeros: Numero[] = [];
+
+  function espirrar(
+    quantas: number,
+    { x, z }: { x: number; z: number },
+    cores: readonly number[],
+    { dirX = 0, dirZ = 0, forca = 4, subida = 3, altura = 0.5, gravidade = GRAVIDADE, duracao = 0.45 } = {},
+  ): void {
+    for (let i = 0; i < quantas && particulas.length < MAXIMO_DE_PARTICULAS; i++) {
+      const angulo = Math.random() * Math.PI * 2;
+      const espalha = Math.random() * forca * 0.6;
+      const frente = Math.random() * forca;
+      particulas.push({
+        x,
+        z,
+        altura: altura * (0.6 + Math.random() * 0.8),
+        velX: dirX * frente + Math.cos(angulo) * espalha,
+        velZ: dirZ * frente + Math.sin(angulo) * espalha,
+        subida: subida * (0.4 + Math.random() * 0.8),
+        gravidade,
+        resta: duracao * (0.6 + Math.random() * 0.6),
+        cor: cores[i % cores.length]!,
+      });
+    }
+  }
+
+  function numerar(x: number, z: number, dano: number, linha: number, altura: number): void {
+    const tela = paraTela(x, z);
+    numeros.push({
+      x: tela.x + (Math.random() - 0.5) * 10,
+      y: tela.y - altura * PIXELS_POR_METRO_DE_ALTURA,
+      texto: String(Math.round(dano)),
+      linha,
+      tempo: 0,
+    });
+  }
+
+  return {
+    grupo,
+    ouvir(evento) {
+      switch (evento.tipo) {
+        case 'golpe': {
+          const { x, z, dirX, dirZ, lado } = evento;
+          const linha = linhaDaDirecao(dirX, dirZ, DIRECOES_DO_CORTE);
+          cortes.push({ x, z, linha, lado, paraBaixo: dirX + dirZ >= 0, tempo: -ESPADA_LONGA.instante * 0.6 });
+          return;
+        }
+        case 'acerto': {
+          const { dirX, dirZ } = evento;
+          espirrar(9, evento, [COR['#fff6d8'], COR['#fff6d8'], COR['#c4777a']], { dirX, dirZ, forca: 7 });
+          return numerar(evento.x, evento.z, evento.dano, 0, 1);
+        }
+        case 'abate': {
+          const { dirX, dirZ } = evento;
+          return espirrar(16, evento, [COR['#8f8294'], COR['#c4777a'], COR['#fff6d8']], { dirX, dirZ, forca: 5, subida: 5 });
+        }
+        case 'ferido':
+          espirrar(10, evento, [COR['#c8473f'], COR['#fff6d8']], { altura: 0.9 });
+          return numerar(evento.x, evento.z, evento.dano, 1, 2);
+        case 'queda':
+          // O Sopro deixa o corpo e sobe devagar
+          return espirrar(110, evento, [COR['#7fe0d4'], COR['#d9f8f1']], {
+            forca: 1.6,
+            subida: 3.2,
+            altura: 0.9,
+            gravidade: -0.6,
+            duracao: 1.8,
+          });
+      }
+    },
+    limpar() {
+      cortes = [];
+      particulas = [];
+      numeros = [];
+    },
+    atualizar(segundos) {
+      loteDeCortes.limpar();
+      for (const corte of cortes) {
+        corte.tempo += segundos;
+        const quadro = Math.floor((corte.tempo / DURACAO_DO_CORTE) * QUADROS_DO_CORTE);
+        if (quadro < 0 || quadro >= QUADROS_DO_CORTE) continue;
+        const { x, y } = paraTela(corte.x, corte.z);
+        const coluna = corte.linha * QUADROS_DO_CORTE * 2 + corte.lado * QUADROS_DO_CORTE + quadro;
+        // Golpe para baixo passa na frente do jogador; para cima, passa atrás dele
+        loteDeCortes.por(x, y, coluna, corte.paraBaixo ? y + 40 : y - 1);
+      }
+      cortes = cortes.filter((c) => c.tempo < DURACAO_DO_CORTE);
+      loteDeCortes.enviar();
+
+      loteDeParticulas.limpar();
+      for (const p of particulas) {
+        p.resta -= segundos;
+        p.x += p.velX * segundos;
+        p.z += p.velZ * segundos;
+        p.subida -= p.gravidade * segundos;
+        p.altura += p.subida * segundos;
+        if (p.altura < 0) {
+          p.altura = 0;
+          p.subida *= -0.35;
+          p.velX *= 0.5;
+          p.velZ *= 0.5;
+        }
+        const { x, y } = paraTela(p.x, p.z);
+        loteDeParticulas.por(x, y - p.altura * PIXELS_POR_METRO_DE_ALTURA, p.cor, y + 2);
+      }
+      particulas = particulas.filter((p) => p.resta > 0);
+      loteDeParticulas.enviar();
+
+      loteDeAlgarismos.limpar();
+      for (const n of numeros) {
+        n.tempo += segundos;
+        // Sobe rápido, para e some
+        const subida = 14 * (1 - Math.exp(-7 * n.tempo));
+        const passo = LARGURA_DO_ALGARISMO - 1;
+        const comeco = n.x - (n.texto.length * passo) / 2;
+        [...n.texto].forEach((algarismo, i) => {
+          loteDeAlgarismos.por(comeco + i * passo, n.y - subida, n.linha * 10 + Number(algarismo), CAMADA_DOS_NUMEROS);
+        });
+      }
+      numeros = numeros.filter((n) => n.tempo < DURACAO_DO_NUMERO);
+      loteDeAlgarismos.enviar();
+    },
+  };
+}

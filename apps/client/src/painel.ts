@@ -3,7 +3,7 @@ const numero = new Intl.NumberFormat('pt-BR', { minimumFractionDigits: 1, maximu
 
 export interface Painel {
   /** Chamar uma vez por quadro, com tudo em milissegundos. */
-  registrar(duracaoDoQuadro: number, trabalho: number): void;
+  registrar(duracaoDoQuadro: number, trabalho: number, quantosInimigos: number): void;
 }
 
 export function criarPainel(elemento: HTMLElement): Painel {
@@ -11,6 +11,7 @@ export function criarPainel(elemento: HTMLElement): Painel {
   const quadro = criarLinha(elemento, 'Tempo de quadro');
   const pior = criarLinha(elemento, 'Pior quadro');
   const processador = criarLinha(elemento, 'Processador');
+  const inimigos = criarLinha(elemento, 'Inimigos');
 
   let quadros = 0;
   let tempo = 0;
@@ -18,7 +19,7 @@ export function criarPainel(elemento: HTMLElement): Painel {
   let maior = 0;
 
   return {
-    registrar(duracaoDoQuadro, trabalho) {
+    registrar(duracaoDoQuadro, trabalho, quantosInimigos) {
       quadros++;
       tempo += duracaoDoQuadro;
       tempoDeTrabalho += trabalho;
@@ -28,6 +29,7 @@ export function criarPainel(elemento: HTMLElement): Painel {
       fps.textContent = String(Math.round((quadros * 1000) / tempo));
       quadro.textContent = `${numero.format(tempo / quadros)} ms`;
       pior.textContent = `${numero.format(maior)} ms`;
+      inimigos.textContent = String(quantosInimigos);
       processador.textContent = `${numero.format(tempoDeTrabalho / quadros)} ms`;
       quadros = tempo = tempoDeTrabalho = maior = 0;
     },

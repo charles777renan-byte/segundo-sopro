@@ -4,6 +4,13 @@ import { cor, tons } from './cores.ts';
 export const DIRECOES_DO_HEROI = 8;
 export const QUADROS_PARADO = 2;
 export const QUADROS_ANDANDO = 8;
+/** De cada lado: o primeiro golpe vai da direita para a esquerda, o segundo volta. */
+export const QUADROS_DO_GOLPE = 6;
+export const COLUNA_DO_GOLPE = QUADROS_PARADO + QUADROS_ANDANDO;
+export const COLUNAS_DO_HEROI = COLUNA_DO_GOLPE + QUADROS_DO_GOLPE * 2;
+
+/** Posição da espada em cada quadro, em radianos: recua, corta e segura no fim. */
+const ARCO_DO_GOLPE = [-1.75, -1.2, 0.3, 1.25, 1.5, 1.35] as const;
 
 const CONTORNO = cor('#1c1722');
 const PELE = tons('#a8674a', '#dc9f76', '#f3c79c');
@@ -17,9 +24,9 @@ const ACO = tons('#6f7f92', '#b4c2cf', '#f2f7f8');
 const LATAO = tons('#7a5226', '#b98438', '#e7bd5e');
 const OLHO = tons('#1c1722', '#1c1722', '#1c1722');
 
-/** Uma linha por direção (de 45 em 45 graus); nas colunas, os quadros parado e depois andando. */
+/** Uma linha por direção (de 45 em 45 graus); nas colunas, parado, andando e os dois golpes. */
 export function desenharHeroi(): Folha {
-  const folha = criarFolha(56, 56, QUADROS_PARADO + QUADROS_ANDANDO, DIRECOES_DO_HEROI, 28, 44);
+  const folha = criarFolha(84, 72, COLUNAS_DO_HEROI, DIRECOES_DO_HEROI, 42, 50);
   for (let direcao = 0; direcao < DIRECOES_DO_HEROI; direcao++) {
     const giro = (direcao * Math.PI * 2) / DIRECOES_DO_HEROI;
     for (let q = 0; q < QUADROS_PARADO; q++) {
@@ -30,12 +37,17 @@ export function desenharHeroi(): Folha {
       const quique = Math.abs(Math.cos(fase)) * 0.07;
       assar(folha, QUADROS_PARADO + q, direcao, modelo(Math.sin(fase), quique, 1), { giro, contorno: CONTORNO });
     }
+    ARCO_DO_GOLPE.forEach((rumo, q) => {
+      const coluna = COLUNA_DO_GOLPE + q;
+      assar(folha, coluna, direcao, modelo(0.55, -0.06, 0.6, rumo), { giro, contorno: CONTORNO });
+      assar(folha, coluna + QUADROS_DO_GOLPE, direcao, modelo(-0.55, -0.06, 0.6, -rumo), { giro, contorno: CONTORNO });
+    });
   }
   return folha;
 }
 
 /** Olha para +z; a mão direita fica em -x. */
-function modelo(passada: number, quique: number, andando: number): Peca[] {
+function modelo(passada: number, quique: number, andando: number, rumoDaEspada?: number): Peca[] {
   const s = quique;
   const perna = (lado: number, balanco: number): Peca[] => {
     const comum = { balanco, pivo: [lado * 0.13, 0.7, 0] } as const;
@@ -44,8 +56,14 @@ function modelo(passada: number, quique: number, andando: number): Peca[] {
       { forma: 'caixa', centro: [lado * 0.13, 0.16, 0.03], meia: [0.115, 0.16, 0.16], tons: COURO, ...comum },
     ];
   };
-  const balancoDaEspada = -passada * 0.15;
-  const maoDireita = { balanco: balancoDaEspada, pivo: [-0.33, 1.2 + s, 0] } as const;
+  const golpeando = rumoDaEspada !== undefined;
+  const maoDireita: Pick<Peca, 'balanco' | 'rumo' | 'pivo'> = {
+    balanco: golpeando ? 0.12 : -passada * 0.15,
+    rumo: rumoDaEspada ?? 0,
+    // No golpe o braço gira em torno do corpo, e a espada varre a frente inteira
+    pivo: golpeando ? [0, 1.2 + s, 0] : [-0.33, 1.2 + s, 0],
+  };
+  const avanco = golpeando ? 0.18 : 0;
 
   return [
     ...perna(-1, passada * 0.75),
@@ -82,10 +100,10 @@ function modelo(passada: number, quique: number, andando: number): Peca[] {
       pivo: [0.33, 1.2 + s, 0],
     },
     // Braço direito com a espada apontada para a mira
-    { forma: 'caixa', centro: [-0.33, 1.05 + s, 0.05], meia: [0.085, 0.17, 0.095], tons: TUNICA, ...maoDireita },
-    { forma: 'caixa', centro: [-0.33, 0.87 + s, 0.17], meia: [0.075, 0.075, 0.17], tons: PELE, ...maoDireita },
-    { forma: 'caixa', centro: [-0.33, 0.87 + s, 0.4], meia: [0.17, 0.05, 0.035], tons: LATAO, ...maoDireita },
-    { forma: 'caixa', centro: [-0.33, 0.87 + s, 0.86], meia: [0.055, 0.03, 0.44], tons: ACO, ...maoDireita },
+    { forma: 'caixa', centro: [-0.33 + avanco, 1.05 + s, 0.05 + avanco], meia: [0.085, 0.17, 0.095], tons: TUNICA, ...maoDireita },
+    { forma: 'caixa', centro: [-0.33 + avanco, 0.87 + s, 0.17 + avanco], meia: [0.075, 0.075, 0.17], tons: PELE, ...maoDireita },
+    { forma: 'caixa', centro: [-0.33 + avanco, 0.87 + s, 0.4 + avanco], meia: [0.17, 0.05, 0.035], tons: LATAO, ...maoDireita },
+    { forma: 'caixa', centro: [-0.33 + avanco, 0.87 + s, 0.86 + avanco], meia: [0.055, 0.03, 0.44], tons: ACO, ...maoDireita },
     // Cachecol e cabeça
     { forma: 'esfera', centro: [0, 1.28 + s, 0.01], meia: [0.23, 0.1, 0.21], tons: CACHECOL },
     { forma: 'esfera', centro: [0, 1.52 + s, 0.02], meia: [0.23, 0.23, 0.23], tons: PELE },

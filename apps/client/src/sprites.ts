@@ -17,6 +17,7 @@ import type { Folha } from './arte/assador.ts';
 export const CAMADA_DO_CHAO = -8000;
 export const CAMADA_DAS_MARCAS = -7000;
 export const CAMADA_DAS_SOMBRAS = -6000;
+export const CAMADA_DOS_NUMEROS = 6000;
 
 /** Quantos pixels da tela valem um pixel de arte. Um valor só, dividido por todos os materiais. */
 export const uEscala: IUniform<number> = { value: 3 };
@@ -24,13 +25,16 @@ export const uEscala: IUniform<number> = { value: 3 };
 const VERTICES = /* glsl */ `
   attribute vec3 aLugar;
   attribute float aQuadro;
+  attribute float aClarao;
   uniform vec2 uTamanho;
   uniform vec2 uAncora;
   uniform vec2 uGrade;
   uniform float uEscala;
   varying vec2 vUv;
+  varying float vClarao;
 
   void main() {
+    vClarao = aClarao;
     // Prende o sprite aos pixels da tela, para a arte nunca sair torta ou borrada
     vec2 lugar = floor(aLugar.xy * uEscala + 0.5) / uEscala;
     vec2 ponto = lugar - uAncora + position.xy * uTamanho;
@@ -43,10 +47,11 @@ const VERTICES = /* glsl */ `
 const PIXELS = /* glsl */ `
   uniform sampler2D uFolha;
   varying vec2 vUv;
+  varying float vClarao;
   void main() {
     vec4 cor = texture2D(uFolha, vUv);
     if (cor.a < 0.1) discard;
-    gl_FragColor = cor;
+    gl_FragColor = vec4(mix(cor.rgb, vec3(1.0), vClarao), cor.a);
   }
 `;
 
@@ -68,6 +73,7 @@ export class LoteDeSprites {
   readonly malha: Mesh<InstancedBufferGeometry, ShaderMaterial>;
   private readonly lugares: InstancedBufferAttribute;
   private readonly quadros: InstancedBufferAttribute;
+  private readonly claroes: InstancedBufferAttribute;
   private quantos = 0;
 
   constructor(folha: Folha, capacidade: number, { transparente = false } = {}) {
@@ -76,6 +82,8 @@ export class LoteDeSprites {
     forma.setIndex([0, 2, 1, 0, 3, 2]);
     this.lugares = new InstancedBufferAttribute(new Float32Array(capacidade * 3), 3).setUsage(DynamicDrawUsage);
     this.quadros = new InstancedBufferAttribute(new Float32Array(capacidade), 1).setUsage(DynamicDrawUsage);
+    this.claroes = new InstancedBufferAttribute(new Float32Array(capacidade), 1).setUsage(DynamicDrawUsage);
+    forma.setAttribute('aClarao', this.claroes);
     forma.setAttribute('aLugar', this.lugares);
     forma.setAttribute('aQuadro', this.quadros);
     forma.instanceCount = 0;
@@ -103,11 +111,15 @@ export class LoteDeSprites {
     this.quantos = 0;
   }
 
-  /** x e y são o ponto do chão, em pixels de arte. Sem camada, vale a posição na tela. */
-  por(x: number, y: number, quadro: number, camada = y): void {
+  /**
+   * x e y são o ponto do chão, em pixels de arte. Sem camada, vale a posição na tela.
+   * O clarão, de 0 a 1, deixa o sprite branco: é o sinal de que ele levou um golpe.
+   */
+  por(x: number, y: number, quadro: number, camada = y, clarao = 0): void {
     if (this.quantos >= this.quadros.count) return;
     this.lugares.setXYZ(this.quantos, x, y, camada);
     this.quadros.setX(this.quantos, quadro);
+    this.claroes.setX(this.quantos, clarao);
     this.quantos++;
   }
 
@@ -115,6 +127,7 @@ export class LoteDeSprites {
     this.malha.geometry.instanceCount = this.quantos;
     this.lugares.needsUpdate = true;
     this.quadros.needsUpdate = true;
+    this.claroes.needsUpdate = true;
   }
 
   /** Vulto que aparece só onde o sprite está coberto por algo, para ninguém sumir atrás de um muro. */
