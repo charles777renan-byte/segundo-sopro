@@ -1,0 +1,8 @@
+node_modules/
+dist/
+# Mapa do código, refeito com "graphify update ."
+graphify-out/
+# Ajustes só deste computador
+.claude/settings.local.json
+Thumbs.db
+desktop.ini

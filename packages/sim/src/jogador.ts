@@ -1,0 +1,66 @@
+import type { Arena } from './arena.ts';
+import { resolverParedes, type Corpo } from './colisao.ts';
+import type { Comandos } from './comandos.ts';
+import { ACELERACAO_DO_JOGADOR, DT, RAIO_DO_JOGADOR, VELOCIDADE_DO_JOGADOR } from './constantes.ts';
+
+export interface Jogador extends Corpo {
+  xAnterior: number;
+  zAnterior: number;
+  velX: number;
+  velZ: number;
+  /** Para onde olha: vetor de tamanho 1. */
+  olharX: number;
+  olharZ: number;
+}
+
+export function criarJogador(): Jogador {
+  return {
+    x: 0,
+    z: 0,
+    raio: RAIO_DO_JOGADOR,
+    xAnterior: 0,
+    zAnterior: 0,
+    velX: 0,
+    velZ: 0,
+    olharX: 0,
+    olharZ: 1,
+  };
+}
+
+export function avancarJogador(jogador: Jogador, comandos: Comandos, arena: Arena): void {
+  jogador.xAnterior = jogador.x;
+  jogador.zAnterior = jogador.z;
+  acelerar(jogador, comandos);
+  jogador.x += jogador.velX * DT;
+  jogador.z += jogador.velZ * DT;
+  resolverParedes(jogador, arena);
+  mirar(jogador, comandos);
+}
+
+function acelerar(jogador: Jogador, { moverX, moverZ }: Comandos): void {
+  // Divide só acima de 1: a diagonal não corre mais, e um comando exagerado também não.
+  const escala = VELOCIDADE_DO_JOGADOR / Math.max(1, Math.hypot(moverX, moverZ));
+  const alvoX = moverX * escala;
+  const alvoZ = moverZ * escala;
+  const difX = alvoX - jogador.velX;
+  const difZ = alvoZ - jogador.velZ;
+  const diferenca = Math.hypot(difX, difZ);
+  const mudanca = ACELERACAO_DO_JOGADOR * DT;
+  if (diferenca <= mudanca) {
+    jogador.velX = alvoX;
+    jogador.velZ = alvoZ;
+    return;
+  }
+  jogador.velX += (difX / diferenca) * mudanca;
+  jogador.velZ += (difZ / diferenca) * mudanca;
+}
+
+function mirar(jogador: Jogador, { miraX, miraZ }: Comandos): void {
+  const dx = miraX - jogador.x;
+  const dz = miraZ - jogador.z;
+  const distancia = Math.hypot(dx, dz);
+  // Com o mouse em cima do personagem a direção não quer dizer nada, e ele giraria sem parar.
+  if (distancia < 0.1) return;
+  jogador.olharX = dx / distancia;
+  jogador.olharZ = dz / distancia;
+}

@@ -1,0 +1,64 @@
+# Segundo Sopro
+
+MMO RPG isekai de navegador, em pixel art 2D isométrica. Responda sempre em português do Brasil, com linguagem simples.
+
+- `docs/GDD.md`: o design completo do jogo, exportado do Claude Docs. Não edite à mão.
+- `docs/DECISOES.md`: o que foi decidido depois do GDD. Se os dois discordarem, vale o `DECISOES.md`.
+
+## Fase atual: 1, horda no navegador
+
+Uma arena jogável, para um jogador, sem servidor. **Não avance para a fase 2 (rede) sem a aprovação do Charles.**
+
+Teste de saída:
+
+- [ ] 60 quadros por segundo, com 150 inimigos, no computador do Charles
+- [ ] Os três conjuntos parecem diferentes de jogar
+- [ ] Dá para morrer, reiniciar e jogar de novo sem recarregar a página
+- [ ] Testes automáticos cobrem as regras de `packages/sim`
+- [ ] Quem testa pede para jogar de novo (quem avalia é o Charles)
+
+Passos:
+
+- [x] 1. Personagem andando e mirando
+- [ ] 2. Um inimigo
+- [ ] 3. A horda: ondas, três papéis, controle de 50, 150 e 300 inimigos
+- [ ] 4. Os três conjuntos de equipamento
+
+## Comandos
+
+| Comando | O que faz |
+| --- | --- |
+| `npm install` | Instala as dependências |
+| `npm run dev` | Abre o jogo em http://localhost:5173 |
+| `npm test` | Roda os testes uma vez |
+| `npm run tipos` | Confere os tipos do TypeScript |
+| `npm run conferir` | Tipos, testes e versão final. Rode antes de cada commit |
+
+## Estrutura
+
+- `packages/sim`: as regras do jogo. Não importa nada de fora, nem Three.js nem o navegador, porque na fase 2 roda no servidor. Um teste garante isso. Passo fixo de 1/60 de segundo; `avancar(mundo, comandos)` é a única forma de o mundo mudar.
+- `apps/client`: só desenha e lê os controles. Nunca decide regra.
+  - `projecao.ts`: conversão entre o chão (metros) e a tela (pixels de arte).
+  - `arte/`: sprites gerados por código, a partir de formas simples.
+  - `sprites.ts`: desenha muitos sprites de uma vez, por instâncias.
+
+## Decisões fixas
+
+- Navegador no computador, com teclado e mouse. Celular é decisão futura.
+- TypeScript em tudo; Three.js no cliente (`WebGLRenderer`); Node.js com Colyseus no servidor; PostgreSQL e Redis quando houver servidor.
+- Visual em pixel art 2D isométrica: sprites 2D e chão em losangos 2:1.
+- "Você é o que veste": sem classe e sem nível de personagem. As habilidades vêm da arma, do peito, do elmo e das botas.
+- Combate de ação com hordas. O servidor decide dano, morte e saque a partir da fase 2.
+- Monstros dropam relíquias quebradas, e artesãos as restauram.
+- Uma pessoa faz o jogo, com IA. O escopo só cresce quando a fase atual passa no teste.
+- Nomes, povos e regras são originais. Não copie nomes, arte ou personagens de outras obras.
+
+## Regras do código
+
+- Nomes e comentários em português, sem acento nos nomes.
+- Nunca use Ctrl em atalhos: Ctrl+W fecha a aba.
+- Inimigos sempre por instâncias, sem um objeto separado para cada um. O enxame segue um mapa de direções compartilhado.
+- Todo ataque forte de inimigo tem aviso visível no chão.
+- Regra nova em `packages/sim` começa pelo teste.
+- Teste no navegador antes de dizer que algo está pronto, e diga o que não deu para verificar.
+- Um commit local ao fim de cada passo. Não publique no GitHub sem o Charles pedir.

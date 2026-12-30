@@ -1,0 +1,87 @@
+:root {
+  color-scheme: dark;
+  --fundo: #1d1f27;
+  --texto: #ece6d6;
+  --apagado: #a49f90;
+  --sopro: #7fe0d4;
+  font: 13px/1.5 ui-monospace, 'Cascadia Mono', Consolas, monospace;
+  color: var(--texto);
+}
+
+html,
+body {
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+  background: var(--fundo);
+  user-select: none;
+}
+
+#jogo {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  cursor: crosshair;
+}
+
+/* O painel fica por cima do jogo, mas o mouse passa por ele: a mira nunca se perde. */
+#painel,
+#ajuda,
+#erro {
+  position: fixed;
+  margin: 0;
+  background: rgb(20 21 27 / 0.72);
+}
+
+#painel,
+#ajuda {
+  pointer-events: none;
+}
+
+#painel {
+  top: 12px;
+  left: 12px;
+  display: grid;
+  grid-template-columns: auto auto;
+  gap: 0 16px;
+  padding: 8px 12px;
+  border-left: 2px solid var(--sopro);
+}
+
+#painel dt {
+  color: var(--apagado);
+}
+
+#painel dd {
+  margin: 0;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+#ajuda {
+  bottom: 12px;
+  left: 12px;
+  padding: 6px 12px;
+  color: var(--apagado);
+}
+
+#ajuda kbd {
+  font: inherit;
+  color: var(--texto);
+  padding: 0 5px;
+  margin-right: 3px;
+  border: 1px solid rgb(236 230 214 / 0.3);
+}
+
+#ajuda kbd:last-of-type {
+  margin-left: 14px;
+}
+
+#erro {
+  inset: 0;
+  display: grid;
+  place-content: center;
+  padding: 24px;
+  text-align: center;
+}
