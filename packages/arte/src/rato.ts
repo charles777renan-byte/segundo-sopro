@@ -1,4 +1,4 @@
-import { hex, material, type Material } from './material.ts';
+import { hex, material, trocasDe, type Material } from './material.ts';
 import { Modelo } from './modelo.ts';
 import {
   base,
@@ -40,10 +40,7 @@ const ROSADO = material('#4f2030', '#8a4353 #c97478 #f0a99c');
 const DENTE = material('#6b6070', '#d6d0c8 #ffffff');
 const CORES_DO_OLHO = { L: hex('#ffb03a'), W: hex('#fff2b0') };
 
-/** De uma cor do primeiro pelo para a mesma cor nos outros. */
-export const TROCAS_DE_PELO = PELOS.slice(1).map(
-  (pelo) => new Map([[PELO.linha, pelo.linha], ...PELO.tons.map((tom, i) => [tom, pelo.tons[i]!] as const)]),
-);
+export const TROCAS_DE_PELO = trocasDe(PELO, PELOS.slice(1));
 
 interface Pose {
   /** Momento do galope, em voltas. */

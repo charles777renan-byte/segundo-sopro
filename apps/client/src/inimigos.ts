@@ -1,22 +1,15 @@
 import { Group } from 'three';
 import { DURACAO_DA_PROVOCACAO, FICHAS, type Evento, type Inimigo, type Mundo, type TipoDeInimigo } from '@segundo-sopro/sim';
-import { ARQUEIRO, COLUNAS_DO_ARQUEIRO, desenharArqueiro, DIRECOES_DO_ARQUEIRO } from './arte/arqueiro.ts';
 import { desenharBarras, QUADROS_DA_BARRA } from './arte/barra.ts';
-import type { FolhaAnimada } from './arte/carregar.ts';
+import type { Arte, FolhaAnimada } from './arte/carregar.ts';
 import { cor } from './arte/cores.ts';
 import { desenharEstados, ESTADOS } from './arte/efeitos.ts';
-import {
-  COLUNAS_DO_ESPANTALHO,
-  desenharEspantalho,
-  DIRECOES_DO_ESPANTALHO,
-  ESPANTALHO,
-} from './arte/espantalho.ts';
 import { desenharFogo, QUADROS_DO_FOGO } from './arte/fogo.ts';
 import { desenharSombra } from './arte/sombra.ts';
 import { linhaDaDirecao } from './direcao.ts';
 import type { Marcas } from './marcas.ts';
 import { paraTela, PIXELS_POR_METRO_DE_ALTURA } from './projecao.ts';
-import { colunaDoRato, DIRECOES, quadroDoRatoCaido } from './quadros.ts';
+import { colunaDoDesertor, colunaDoEspantalho, colunaDoRato, DIRECOES, quadroDoCaido } from './quadros.ts';
 import { CAMADA_DAS_SOMBRAS, CAMADA_DOS_NUMEROS, LoteDeSprites } from './sprites.ts';
 
 /** Vivos e caídos juntos. */
@@ -29,15 +22,12 @@ const FORCA_DO_CLARAO = 0.6;
 /** Perto do fim, o caído pisca antes de sumir. */
 const COMECO_DO_PISCAR = 0.4;
 const OURO = cor('#ffc23d');
-/** Tempo em que o espantalho fica com os braços no chão depois de bater. */
-const DURACAO_DO_BATER = 0.45;
 
 interface Aparencia {
   /** Em metros: onde ficam a barra de vida e os sinais. */
   altura: number;
   lote: LoteDeSprites;
   sombra: LoteDeSprites;
-  direcoes: number;
   colunas: number;
   /** Quantas cores diferentes há no bando. */
   variantes: number;
@@ -65,47 +55,30 @@ export interface DesenhoDosInimigos {
   atualizar(mundo: Mundo, fracao: number, segundos: number, marcas: Marcas): void;
 }
 
-export function criarInimigos(rato: FolhaAnimada): DesenhoDosInimigos {
-  const criarSombra = (raio: number) => new LoteDeSprites(desenharSombra(raio), CAPACIDADE, { transparente: true });
+export function criarInimigos(arte: Pick<Arte, 'rato' | 'espantalho' | 'desertor'>): DesenhoDosInimigos {
+  const aparencia = (
+    folha: FolhaAnimada,
+    raioDaSombra: number,
+    resto: Pick<Aparencia, 'altura' | 'caido' | 'coluna'>,
+  ): Aparencia => ({
+    ...resto,
+    lote: new LoteDeSprites(folha, CAPACIDADE),
+    sombra: new LoteDeSprites(desenharSombra(raioDaSombra), CAPACIDADE, { transparente: true }),
+    colunas: folha.porDirecao,
+    variantes: folha.paletas.length,
+  });
   const aparencias: Record<TipoDeInimigo, Aparencia> = {
-    rato: {
-      altura: 1.1,
-      lote: new LoteDeSprites(rato, CAPACIDADE),
-      sombra: criarSombra(16),
-      direcoes: DIRECOES,
-      colunas: rato.porDirecao,
-      variantes: rato.paletas.length,
-      caido: quadroDoRatoCaido,
-      coluna: colunaDoRato,
-    },
-    espantalho: {
-      altura: 2.6,
-      lote: new LoteDeSprites(desenharEspantalho(), CAPACIDADE),
-      sombra: criarSombra(24),
-      direcoes: DIRECOES_DO_ESPANTALHO,
-      colunas: COLUNAS_DO_ESPANTALHO,
-      variantes: 1,
-      caido: () => ESPANTALHO.caido,
-      coluna(espantalho, relogio) {
-        if (espantalho.estado === 'preparando') return ESPANTALHO.preparando;
-        if (espantalho.estado === 'recuperando' && espantalho.tempo < DURACAO_DO_BATER) return ESPANTALHO.batendo;
-        return andar(espantalho, relogio, ESPANTALHO.andando, 8);
-      },
-    },
-    arqueiro: {
+    rato: aparencia(arte.rato, 16, { altura: 1.1, caido: quadroDoCaido('rato'), coluna: colunaDoRato }),
+    espantalho: aparencia(arte.espantalho, 24, {
+      altura: 2.75,
+      caido: quadroDoCaido('espantalho'),
+      coluna: colunaDoEspantalho,
+    }),
+    arqueiro: aparencia(arte.desertor, 16, {
       altura: 1.95,
-      lote: new LoteDeSprites(desenharArqueiro(), CAPACIDADE),
-      sombra: criarSombra(16),
-      direcoes: DIRECOES_DO_ARQUEIRO,
-      colunas: COLUNAS_DO_ARQUEIRO,
-      variantes: 1,
-      caido: () => ARQUEIRO.caido,
-      coluna(arqueiro, relogio) {
-        if (arqueiro.estado === 'preparando') return ARQUEIRO.preparando;
-        if (arqueiro.estado === 'recuperando') return ARQUEIRO.soltando;
-        return andar(arqueiro, relogio, ARQUEIRO.andando, 11);
-      },
-    },
+      caido: quadroDoCaido('desertor'),
+      coluna: colunaDoDesertor,
+    }),
   };
   const chamas = new LoteDeSprites(desenharFogo(12, 18), CAPACIDADE);
   const estados = new LoteDeSprites(desenharEstados(), CAPACIDADE, { porCima: 5 });
@@ -147,7 +120,7 @@ export function criarInimigos(rato: FolhaAnimada): DesenhoDosInimigos {
     ouvir(evento) {
       if (evento.tipo !== 'abate') return;
       const { inimigo: tipo, x, z, dirX, dirZ, olharX, olharZ } = evento;
-      const linha = linhaDaDirecao(olharX, olharZ, aparencias[tipo].direcoes);
+      const linha = linhaDaDirecao(olharX, olharZ, DIRECOES);
       const empurrao = 5 / FICHAS[tipo].peso;
       const variante = varianteDeQuemCaiu(tipo, x, z);
       caidos.push({ tipo, x, z, velX: dirX * empurrao, velZ: dirZ * empurrao, linha, variante, tempo: 0 });
@@ -162,7 +135,7 @@ export function criarInimigos(rato: FolhaAnimada): DesenhoDosInimigos {
         const aparencia = aparencias[inimigo.tipo];
         const x = inimigo.xAnterior + (inimigo.x - inimigo.xAnterior) * fracao;
         const z = inimigo.zAnterior + (inimigo.z - inimigo.zAnterior) * fracao;
-        const linha = linhaDaDirecao(inimigo.olharX, inimigo.olharZ, aparencia.direcoes);
+        const linha = linhaDaDirecao(inimigo.olharX, inimigo.olharZ, DIRECOES);
         const variante = inimigo.id % aparencia.variantes;
         vistos.push({ tipo: inimigo.tipo, x, z, variante });
         const clarao = inimigo.clarao > 0 ? FORCA_DO_CLARAO : 0;
@@ -201,10 +174,4 @@ export function criarInimigos(rato: FolhaAnimada): DesenhoDosInimigos {
       for (const lote of lotes) lote.enviar();
     },
   };
-}
-
-function andar(inimigo: Inimigo, relogio: number, quadros: number, porSegundo: number): number {
-  if (Math.hypot(inimigo.velX, inimigo.velZ) < 0.5) return 0;
-  // O id desencontra as passadas, para o bando não andar todo igual
-  return Math.floor(relogio * porSegundo + inimigo.id * 1.7) % quadros;
 }

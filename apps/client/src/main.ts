@@ -62,7 +62,7 @@ async function iniciar(): Promise<void> {
   const controles = criarControles(tela);
   const painel = criarPainel(document.querySelector<HTMLElement>('#painel')!);
   const heroi = criarHeroi(arte);
-  const inimigos = criarInimigos(arte.rato);
+  const inimigos = criarInimigos(arte);
   const projeteis = criarProjeteis();
   const zonas = criarZonas();
   const auras = criarAuras();

@@ -1,7 +1,7 @@
 import { assar, criarFolha, type Folha, type Peca, type Ponto } from './assador.ts';
 import { cor, tons, type Tons } from './cores.ts';
 
-// Armas montadas com formas simples. Servem para o herói, para os inimigos e para os ícones.
+// Armas montadas com formas simples. Ainda servem para as flechas e para os ícones.
 
 export const ACO = tons('#6f7f92', '#b4c2cf', '#f2f7f8');
 export const LATAO = tons('#7a5226', '#b98438', '#e7bd5e');
@@ -56,36 +56,6 @@ export function pecasDoCajado([x, y, z]: Ponto): Peca[] {
     { forma: 'caixa', centro: [x - 0.12, y + 0.76, z], meia: [0.035, 0.13, 0.04], tons: LATAO },
     { forma: 'caixa', centro: [x + 0.12, y + 0.76, z], meia: [0.035, 0.13, 0.04], tons: LATAO },
     { forma: 'esfera', centro: [x, y + 0.8, z], meia: [0.11, 0.13, 0.11], tons: BRASA },
-  ];
-}
-
-export interface CoresDoArqueiro {
-  manga: Tons;
-  pele: Tons;
-  pena: Tons;
-}
-
-export function bracosComArco(passada: number, s: number, { manga, pele }: CoresDoArqueiro): Peca[] {
-  const esquerdo = { balanco: 0.5 + passada * 0.2, pivo: [0.31, 1.14 + s, 0] as Ponto };
-  const direito = { balanco: -passada * 0.6, pivo: [-0.31, 1.14 + s, 0] as Ponto };
-  return [
-    { forma: 'caixa', centro: [0.31, 0.92 + s, 0], meia: [0.08, 0.24, 0.09], tons: manga, ...esquerdo },
-    { forma: 'esfera', centro: [0.31, 0.64 + s, 0], meia: [0.08, 0.08, 0.08], tons: pele, ...esquerdo },
-    { forma: 'caixa', centro: [-0.31, 0.92 + s, 0], meia: [0.08, 0.24, 0.09], tons: manga, ...direito },
-    { forma: 'esfera', centro: [-0.31, 0.64 + s, 0], meia: [0.08, 0.08, 0.08], tons: pele, ...direito },
-    ...pecasDoArco(0.33, 0.76 + s, 0.3, 0),
-  ];
-}
-
-export function bracosAtirando(puxada: number, { manga, pele, pena }: CoresDoArqueiro): Peca[] {
-  const y = 1.08;
-  return [
-    { forma: 'caixa', centro: [0.14, y, 0.32], meia: [0.075, 0.075, 0.3], tons: manga },
-    { forma: 'esfera', centro: [0.12, y, 0.62], meia: [0.08, 0.08, 0.08], tons: pele },
-    { forma: 'caixa', centro: [-0.2, y, 0.18 - puxada * 0.5], meia: [0.19, 0.075, 0.085], tons: manga },
-    { forma: 'esfera', centro: [0.02, y, 0.42 - puxada], meia: [0.075, 0.075, 0.075], tons: pele },
-    ...pecasDoArco(0.12, y, 0.66, puxada),
-    ...(puxada > 0 ? pecasDaFlecha([0.1, y + 0.02, 0.6 - puxada * 0.5], pena) : []),
   ];
 }
 

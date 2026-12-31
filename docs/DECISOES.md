@@ -25,6 +25,13 @@ Escolha do Charles, entre três estilos com o mesmo herói e o mesmo rato. Ele g
 - **Uma mistura de peças aparece com a roupa da arma.** Hoje só existem os três conjuntos completos. Misturar de verdade pede o personagem em camadas, junto com o inventário.
 - As imagens dos heróis passam de 4096 pixels de lado, e o limite agora é 8192. Se a placa de vídeo não aceitar, o jogo avisa ao abrir.
 
+### Espantalho e arqueiro no estilo Anime
+
+- **Espantalho oco:** poste que pula, peito aberto com uma luz amarela e garras de galho. Os braços ficam em cruz, sobem durante o aviso e batem no chão no passo do dano.
+- **Desertor arqueiro:** farda rasgada, chapéu de ferro e pano no rosto. Usa o mesmo esqueleto e o mesmo tiro do Caçador; o chapéu de ferro evita confundir os dois.
+- **Três cores de pano para cada um,** como os pelos do rato, e um cambaleio quando ficam atordoados.
+- Medido em 30 de dezembro de 2026, no computador do Charles: 144 quadros por segundo com 300 inimigos em 1920×1080, pior quadro de 7,2 ms.
+
 ### Visual em pixel art 2D isométrica
 
 Pedido do Charles. Substitui o HD-2D (sprites 2D em cenário 3D com câmera de cima) descrito no GDD.

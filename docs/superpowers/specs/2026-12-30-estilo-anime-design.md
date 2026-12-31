@@ -84,7 +84,7 @@ O estilo foi escolha do Charles. O caminho técnico é escolha minha.
 A ordem, um passo de cada vez:
 
 - [x] 1. Caçador e Arcanista: roupa, arma e movimentos, com passada de verdade ao atirar andando
-- [ ] 2. Espantalho e arqueiro
+- [x] 2. Espantalho e arqueiro, com três cores de roupa cada
 - [ ] 3. Efeitos das habilidades, flechas e fogo
 - [ ] 4. Ícones
 

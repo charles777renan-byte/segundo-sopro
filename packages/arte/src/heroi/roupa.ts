@@ -27,7 +27,7 @@ const ELMOS: Record<Linha, { cabelo: typeof CABELO_INTEIRO; vestir: Vestir }> = 
 };
 const ARMAS: Record<TipoDeArma, Vestir> = {
   espada: (m, corpo) => espadaLonga(m, corpo.arma),
-  arco: arcoLongo,
+  arco: (m, corpo, pose) => arcoLongo(m, corpo, pose),
   cajado: (m, corpo) => cajadoDeBrasa(m, corpo.arma),
 };
 

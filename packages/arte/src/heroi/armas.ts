@@ -1,3 +1,4 @@
+import type { Material } from '../material.ts';
 import type { Modelo } from '../modelo.ts';
 import { em, mis, misV, mover, som, sub, uni, vez, type Base, type V3 } from '../vetores.ts';
 import type { Esqueleto } from './esqueleto.ts';
@@ -25,7 +26,7 @@ const CURVA: readonly (readonly [y: number, z: number])[] = [
 ];
 
 /** Na mão esquerda. Com a corda puxada, as pontas vergam e a flecha aparece. */
-export function arcoLongo(m: Modelo, { arco, maoD }: Esqueleto, { puxada }: Pose): void {
+export function arcoLongo(m: Modelo, { arco, maoD }: Esqueleto, { puxada }: Pose, pena = SOPRO): void {
   const repouso = em(arco, [0, 0, -0.13]);
   const encaixe = misV(repouso, maoD, puxada);
   const verga = Math.min(0.2, 0.36 * Math.hypot(...sub(encaixe, repouso)));
@@ -38,14 +39,14 @@ export function arcoLongo(m: Modelo, { arco, maoD }: Esqueleto, { puxada }: Pose
     m.grupo(0).ovo(LATAO, { ...arco, o: ponta }, [0.02, 0.026, 0.02]);
     m.grupo(0).cone(LINHO, ponta, encaixe, 0.008, 0.008);
   }
-  if (puxada > 0.5) flecha(m, encaixe, uni(sub(arco.o, encaixe)));
+  if (puxada > 0.5) flecha(m, encaixe, uni(sub(arco.o, encaixe)), pena);
 }
 
-function flecha(m: Modelo, encaixe: V3, direcao: V3): void {
+function flecha(m: Modelo, encaixe: V3, direcao: V3, pena: Material): void {
   const ao = (t: number) => som(encaixe, vez(direcao, t));
   m.grupo(0).cone(MADEIRA, encaixe, ao(0.72), 0.012, 0.012);
   m.grupo(0).cone(ACO, ao(0.7), ao(0.82), 0.032, 0.004);
-  m.grupo(0).cone(SOPRO, ao(0.03), ao(0.15), 0.034, 0.02);
+  m.grupo(0).cone(pena, ao(0.03), ao(0.15), 0.034, 0.02);
 }
 
 /** Na mão direita. Escorrega para cima quando a ponta de baixo encosta no chão. */

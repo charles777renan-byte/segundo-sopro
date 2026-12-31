@@ -143,8 +143,14 @@ export function animarHeroi(guias: GuiasDoHeroi): (jogador: Jogador, segundos: n
   };
 }
 
-const RATO = guia.rato.animacoes;
-const doRato = (nome: keyof typeof RATO, i: number): number => RATO[nome][0]! + (Math.floor(i) % RATO[nome][1]!);
+const daFolha =
+  (folha: 'rato' | 'espantalho' | 'desertor') =>
+  (nome: string, i = 0): number => {
+    const [inicio, quantos] = (guia[folha].animacoes as Movimentos['animacoes'])[nome]!;
+    return inicio! + (Math.floor(i) % quantos!);
+  };
+
+const doRato = daFolha('rato');
 
 /** Coluna do rato dentro da direção dele. O id desencontra as passadas, para o bando não andar igual. */
 export function colunaDoRato({ estado, tempo, velX, velZ, id }: Inimigo, relogio: number): number {
@@ -154,7 +160,35 @@ export function colunaDoRato({ estado, tempo, velX, velZ, id }: Inimigo, relogio
   return doRato('correr', relogio * 18 + id * 2.3);
 }
 
-/** O caído gira no ar e para de barriga para cima. */
-export function quadroDoRatoCaido(tempo: number): number {
-  return doRato('caido', tempo < 0.12 ? 0 : tempo < 0.25 ? 1 : 2);
+/** Três quadros: no ar, batendo no chão e estendido. */
+export function quadroDoCaido(folha: 'rato' | 'espantalho' | 'desertor'): (tempo: number) => number {
+  const em = daFolha(folha);
+  return (tempo) => em('caido', tempo < 0.12 ? 0 : tempo < 0.25 ? 1 : 2);
+}
+
+const doEspantalho = daFolha('espantalho');
+/** Acima disto ele está com pressa, atrás de quem lhe deu as costas, e pula mais rápido. */
+const PRESSA_DO_ESPANTALHO = 3;
+
+export function colunaDoEspantalho({ estado, tempo, velX, velZ, id, atordoado }: Inimigo, relogio: number): number {
+  if (estado === 'preparando') {
+    // Ergue os braços e, lá em cima, treme até bater
+    if (tempo < 0.2) return doEspantalho('preparar', 0);
+    return doEspantalho('preparar', tempo < 0.45 ? 1 : 2 + (Math.floor(tempo * 14) % 2));
+  }
+  if (estado === 'recuperando' && tempo < 0.75) return doEspantalho('bater', tempo < 0.12 ? 0 : tempo < 0.5 ? 1 : 2);
+  if (atordoado > 0) return doEspantalho('ferido');
+  const velocidade = Math.hypot(velX, velZ);
+  if (velocidade < PARADO) return doEspantalho('parado', relogio * 3 + id * 1.7);
+  return doEspantalho('andar', relogio * (velocidade > PRESSA_DO_ESPANTALHO ? 17 : 10) + id * 2.3);
+}
+
+const doDesertor = daFolha('desertor');
+
+export function colunaDoDesertor({ estado, tempo, velX, velZ, id, atordoado }: Inimigo, relogio: number): number {
+  if (estado === 'preparando') return doDesertor('mirar', tempo < 0.2 ? 0 : 1);
+  if (estado === 'recuperando') return doDesertor('soltar', tempo < 0.08 ? 0 : tempo < 0.22 ? 1 : 2);
+  if (atordoado > 0) return doDesertor('ferido');
+  if (Math.hypot(velX, velZ) < PARADO) return doDesertor('parado', relogio * 3.5 + id * 1.7);
+  return doDesertor('correr', relogio * 12.5 + id * 2.3);
 }

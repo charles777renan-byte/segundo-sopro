@@ -5,8 +5,11 @@ import type { Pose } from './poses.ts';
 
 const VOLTA = Math.PI * 2;
 
+/** O que mexe um pano. Serve para qualquer personagem, não só para o herói. */
+export type Ar = Pick<Pose, 'movimento' | 'vento' | 'lado' | 'onda'>;
+
 /** Para onde o ar leva o pano e o lado dele. Nunca para dentro do corpo quando se anda de costas. */
-function ventoDe({ movimento }: Pose, maisParaFrente: number): { atras: V3; lado: V3 } {
+function ventoDe({ movimento }: Pick<Ar, 'movimento'>, maisParaFrente: number): { atras: V3; lado: V3 } {
   const [x, z] = [-Math.sin(movimento), -Math.cos(movimento)];
   const atras: V3 = [x, 0, Math.min(z, maisParaFrente)];
   return { atras, lado: [-atras[2] || 0.3, 0, atras[0]] };
@@ -25,7 +28,7 @@ export function fita(
   comprimento: number,
   partes: number,
   [grosso, fino]: readonly [number, number],
-  pose: Pose,
+  pose: Ar,
   { fase = 0, luz = 0 }: Opcoes = {},
 ): void {
   const { atras, lado } = ventoDe(pose, 0.2);
@@ -52,7 +55,7 @@ export function aba(
   [larga, larga2]: readonly [number, number],
   comprimento: number,
   partes: number,
-  pose: Pose,
+  pose: Ar,
   { fase = 0, abre = 0, grosso = 0.016, solta = 1 }: { fase?: number; abre?: number; grosso?: number; solta?: number } = {},
 ): void {
   const { atras, lado } = ventoDe(pose, 0);

@@ -1,7 +1,14 @@
 import { describe, expect, test } from 'vitest';
 import { avancar, CONJUNTOS, criarMundo, DT, manterInimigos, type Comandos, type Mundo } from '@segundo-sopro/sim';
 import guia from '../src/arte/imagens/guia.json' with { type: 'json' };
-import { animarHeroi, colunaDoRato, quadroDoRatoCaido, ROUPA_DA_ARMA } from '../src/quadros.ts';
+import {
+  animarHeroi,
+  colunaDoDesertor,
+  colunaDoEspantalho,
+  colunaDoRato,
+  quadroDoCaido,
+  ROUPA_DA_ARMA,
+} from '../src/quadros.ts';
 
 const { animacoes, porDirecao } = guia.guardiao;
 const coluna = (quadro: number) => quadro % porDirecao;
@@ -239,5 +246,49 @@ test('o rato sempre tem um quadro para o que está fazendo', () => {
   }
   expect([...vistos].sort()).toEqual(['bote', 'correr', 'parado', 'preparar']);
   const [inicio, quantos] = guia.rato.animacoes.caido as [number, number];
-  expect([0, 0.2, 0.6].map(quadroDoRatoCaido)).toEqual([inicio, inicio + 1, inicio + quantos - 1]);
+  expect([0, 0.2, 0.6].map(quadroDoCaido('rato'))).toEqual([inicio, inicio + 1, inicio + quantos - 1]);
+});
+
+describe('espantalho e desertor', () => {
+  const movimento = (folha: 'espantalho' | 'desertor', c: number): [string, number] => {
+    const achado = Object.entries(guia[folha].animacoes).find(([, [inicio, n]]) => c >= inicio! && c < inicio! + n!)!;
+    return [achado[0], c - achado[1][0]!];
+  };
+  /** O que cada um mostrou, passo a passo, em uma partida em que o jogador fica parado. */
+  const mundo = partida();
+  manterInimigos(mundo, 60);
+  const vistos = { espantalho: new Set<string>(), desertor: new Set<string>() };
+  const erros: string[] = [];
+  for (let i = 0; i < 2400; i++) {
+    avancar(mundo, comandos({}));
+    for (const inimigo of mundo.inimigos) {
+      if (inimigo.tipo === 'rato') continue;
+      const folha = inimigo.tipo === 'arqueiro' ? 'desertor' : 'espantalho';
+      const coluna = (folha === 'desertor' ? colunaDoDesertor : colunaDoEspantalho)(inimigo, i * DT);
+      const [nome, q] = movimento(folha, coluna);
+      vistos[folha].add(nome);
+      const golpe = folha === 'desertor' ? 'soltar' : 'bater';
+      const aviso = folha === 'desertor' ? 'mirar' : 'preparar';
+      if ((inimigo.estado === 'preparando') !== (nome === aviso)) erros.push(`${folha} ${inimigo.estado}: ${nome}`);
+      // No passo do dano ou do disparo, o corpo já está no quadro do golpe
+      if (inimigo.estado === 'recuperando' && inimigo.tempo === 0 && (nome !== golpe || q !== 0)) erros.push(`${folha} ${nome} ${q}`);
+    }
+  }
+
+  test('o corpo avisa enquanto o chão avisa, e golpeia no mesmo passo das regras', () => {
+    expect(erros.slice(0, 5)).toEqual([]);
+    expect([...vistos.espantalho]).toEqual(expect.arrayContaining(['andar', 'preparar', 'bater']));
+    expect([...vistos.desertor]).toEqual(expect.arrayContaining(['correr', 'mirar', 'soltar']));
+  });
+
+  test('atordoados, cambaleiam', () => {
+    const inimigo = { ...mundo.inimigos[0]!, estado: 'perseguindo' as const, atordoado: 0.2 };
+    expect(movimento('espantalho', colunaDoEspantalho(inimigo, 0))[0]).toBe('ferido');
+    expect(movimento('desertor', colunaDoDesertor(inimigo, 0))[0]).toBe('ferido');
+  });
+
+  test.each(['espantalho', 'desertor'] as const)('%s: a queda passa pelos três quadros', (folha) => {
+    const cair = quadroDoCaido(folha);
+    expect([0, 0.2, 0.6].map((t) => movimento(folha, cair(t)))).toEqual([['caido', 0], ['caido', 1], ['caido', 2]]);
+  });
 });

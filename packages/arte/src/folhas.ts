@@ -15,6 +15,8 @@ import { COM_CAJADO } from './heroi/comCajado.ts';
 import { COM_ESPADA } from './heroi/comEspada.ts';
 import type { Movimentos } from './heroi/poses.ts';
 import { vestir } from './heroi/roupa.ts';
+import { DESERTOR, desertor, TROCAS_DE_FARDA } from './desertor.ts';
+import { ANIMACOES_DO_ESPANTALHO, espantalho, TROCAS_DE_CASACO, type AnimacaoDoEspantalho } from './espantalho.ts';
 import { ANIMACOES_DO_RATO, rato, TROCAS_DE_PELO, type AnimacaoDoRato } from './rato.ts';
 
 export const DIRECOES = 8;
@@ -38,13 +40,18 @@ export interface Folha {
 const HEROI: Area = { largura: 160, altura: 130, ancoraX: 80, ancoraY: 92 };
 const RATO: Area = { largura: 120, altura: 96, ancoraX: 60, ancoraY: 60 };
 
+const ESPANTALHO: Area = { largura: 220, altura: 200, ancoraX: 110, ancoraY: 128 };
+
 const MUROS = fatiasDe(ARENA_DE_HALMERE, 'parede');
 const CERCAS = fatiasDe(ARENA_DE_HALMERE, 'cerca');
+
+const quantosEm = (movimentos: Movimentos): Folha['animacoes'] =>
+  Object.fromEntries(Object.entries(movimentos).map(([nome, { quadros }]) => [nome, quadros]));
 
 function folhaDoHeroi(equipamento: Equipamento, movimentos: Movimentos): Folha {
   return {
     area: HEROI,
-    animacoes: Object.fromEntries(Object.entries(movimentos).map(([nome, { quadros }]) => [nome, quadros])),
+    animacoes: quantosEm(movimentos),
     direcoes: DIRECOES,
     desenhar: (nome, quadro, giro) => desenhar(vestir(equipamento, movimentos[nome]!.pose(quadro)), giro, HEROI).cores,
   };
@@ -60,6 +67,22 @@ export const FOLHAS: Readonly<Record<string, Folha>> = {
     direcoes: DIRECOES,
     desenhar: (animacao, quadro, giro) => desenhar(rato(animacao as AnimacaoDoRato, quadro), giro, RATO).cores,
     variacoes: TROCAS_DE_PELO,
+  },
+  espantalho: {
+    area: ESPANTALHO,
+    animacoes: ANIMACOES_DO_ESPANTALHO,
+    direcoes: DIRECOES,
+    desenhar: (nome, quadro, giro) =>
+      desenhar(espantalho(nome as AnimacaoDoEspantalho, quadro), giro, ESPANTALHO).cores,
+    variacoes: TROCAS_DE_CASACO,
+  },
+  desertor: {
+    area: HEROI,
+    animacoes: quantosEm(DESERTOR),
+    direcoes: DIRECOES,
+    desenhar: (nome, quadro, giro) =>
+      desenhar(desertor(DESERTOR[nome as keyof typeof DESERTOR].pose(quadro)), giro, HEROI).cores,
+    variacoes: TROCAS_DE_FARDA,
   },
   chao: {
     area: areaDoChao(ARENA_DE_HALMERE),
