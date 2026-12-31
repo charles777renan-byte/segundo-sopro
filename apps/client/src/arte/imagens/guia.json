@@ -1,4 +1,72 @@
 {
+ "cercas": {
+  "larguraDoQuadro": 39,
+  "alturaDoQuadro": 50,
+  "colunas": 5,
+  "linhas": 4,
+  "ancoraX": 21,
+  "ancoraY": 41,
+  "porDirecao": 18,
+  "animacoes": {
+   "fatias": [
+    0,
+    18
+   ]
+  },
+  "outrasPaletas": []
+ },
+ "chao": {
+  "larguraDoQuadro": 3084,
+  "alturaDoQuadro": 1932,
+  "colunas": 1,
+  "linhas": 1,
+  "ancoraX": 1542,
+  "ancoraY": 966,
+  "porDirecao": 1,
+  "animacoes": {
+   "chao": [
+    0,
+    1
+   ]
+  },
+  "outrasPaletas": []
+ },
+ "enfeites": {
+  "larguraDoQuadro": 102,
+  "alturaDoQuadro": 122,
+  "colunas": 3,
+  "linhas": 2,
+  "ancoraX": 51,
+  "ancoraY": 111,
+  "porDirecao": 4,
+  "animacoes": {
+   "arvores": [
+    0,
+    3
+   ],
+   "poste": [
+    3,
+    1
+   ]
+  },
+  "outrasPaletas": []
+ },
+ "feno": {
+  "larguraDoQuadro": 110,
+  "alturaDoQuadro": 81,
+  "colunas": 2,
+  "linhas": 2,
+  "ancoraX": 55,
+  "ancoraY": 54,
+  "porDirecao": 4,
+  "animacoes": {
+   "fardos": [
+    0,
+    4
+   ]
+  },
+  "outrasPaletas": []
+ },
  "guardiao": {
   "larguraDoQuadro": 116,
   "alturaDoQuadro": 90,
@@ -47,6 +115,22 @@
    "carga": [
     95,
     2
+   ]
+  },
+  "outrasPaletas": []
+ },
+ "muros": {
+  "larguraDoQuadro": 55,
+  "alturaDoQuadro": 68,
+  "colunas": 6,
+  "linhas": 5,
+  "ancoraX": 28,
+  "ancoraY": 53,
+  "porDirecao": 26,
+  "animacoes": {
+   "fatias": [
+    0,
+    26
    ]
   },
   "outrasPaletas": []
@@ -127,5 +211,21 @@
     16777215
    ]
   ]
+ },
+ "trigo": {
+  "larguraDoQuadro": 56,
+  "alturaDoQuadro": 52,
+  "colunas": 5,
+  "linhas": 4,
+  "ancoraX": 26,
+  "ancoraY": 41,
+  "porDirecao": 20,
+  "animacoes": {
+   "moitas": [
+    0,
+    20
+   ]
+  },
+  "outrasPaletas": []
  }
 }

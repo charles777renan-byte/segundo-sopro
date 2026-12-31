@@ -5,7 +5,7 @@ import { ANIMACOES_DO_RATO, PELOS } from '../src/rato.ts';
 
 describe('rato', () => {
   const folha = FOLHAS['rato']!;
-  const desenhos = Object.keys(ANIMACOES_DO_RATO).map((nome) => folha.desenhar(nome, 0, Math.PI / 4).cores);
+  const desenhos = Object.keys(ANIMACOES_DO_RATO).map((nome) => folha.desenhar(nome, 0, Math.PI / 4));
   const { imagem, guia } = montarFolha({ ...folha, animacoes: { tudo: desenhos.length } }, desenhos);
 
   test('três pelos: só as cores do pelo mudam', () => {
@@ -22,7 +22,7 @@ describe('rato', () => {
 
   test('caído, ele fica mais baixo do que em pé', () => {
     const topo = (animacao: string, quadro: number) => {
-      const { cores } = folha.desenhar(animacao, quadro, 0);
+      const cores = folha.desenhar(animacao, quadro, 0);
       return folha.area.ancoraY - Math.floor(cores.findIndex((cor) => cor >= 0) / folha.area.largura);
     };
     expect(topo('caido', 2)).toBeLessThan(topo('parado', 0));

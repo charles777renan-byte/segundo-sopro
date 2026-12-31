@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "exports": {
+    "./fatias": "./src/cenario/fatias.ts",
     "./guia": "./src/guia.ts",
     "./png": "./src/png.ts"
   },

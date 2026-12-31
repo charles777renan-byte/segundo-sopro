@@ -9,7 +9,9 @@ const MAIOR_LADO = 4096;
 /** Junta os quadros em uma imagem, todos cortados no mesmo retângulo: o menor em que nenhum perde nada. */
 export function montarFolha(folha: Folha, desenhos: readonly Int32Array[]): { imagem: Imagem; guia: GuiaDaFolha } {
   const { area } = folha;
-  const corte = recorte(area, desenhos);
+  const corte = folha.inteira
+    ? { x0: 0, y0: 0, x1: area.largura - 1, y1: area.altura - 1 }
+    : recorte(area, desenhos);
   const larguraDoQuadro = corte.x1 - corte.x0 + 1;
   const alturaDoQuadro = corte.y1 - corte.y0 + 1;
   const quadrada = Math.ceil(Math.sqrt((desenhos.length * alturaDoQuadro) / larguraDoQuadro));

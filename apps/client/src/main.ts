@@ -81,7 +81,8 @@ async function iniciar(): Promise<void> {
     document.querySelector<HTMLElement>('#habilidades')!,
     document.querySelector<HTMLElement>('#conjuntos')!,
   );
-  tela.cena.add(criarCenario(mundo.arena), marcas.grupo);
+  const cenario = criarCenario(mundo.arena, arte);
+  tela.cena.add(cenario.grupo, marcas.grupo);
   tela.cena.add(...[heroi, inimigos, projeteis, zonas, auras, efeitos].map((parte) => parte.grupo));
 
   function simular(passos: number): void {
@@ -125,6 +126,7 @@ async function iniciar(): Promise<void> {
     zonas.atualizar(mundo, fracao, segundos, marcas, efeitos);
     auras.atualizar(mundo.jogador, heroi.lugar, segundos, marcas);
     efeitos.atualizar(segundos, marcas);
+    cenario.atualizar(segundos);
     marcas.enviar();
     mostrador.atualizar(mundo);
     barra.atualizar(mundo.jogador);

@@ -3,7 +3,8 @@ import { availableParallelism } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { Worker, isMainThread, parentPort } from 'node:worker_threads';
 import { deflateSync } from 'node:zlib';
-import { DIRECOES, FOLHAS, type Folha } from './folhas.ts';
+import { ARENA_DE_HALMERE } from '@segundo-sopro/sim';
+import { FOLHAS, type Folha } from './folhas.ts';
 import type { GuiaDaFolha } from './guia.ts';
 import { montarFolha } from './montagem.ts';
 import { escreverPng } from './png.ts';
@@ -25,7 +26,8 @@ const MAXIMO_DE_PROCESSOS = 9;
 if (isMainThread) await gerarTudo(process.argv.slice(2));
 else {
   parentPort!.on('message', ({ folha, animacao, quadro, direcao }: Tarefa) => {
-    const { cores } = FOLHAS[folha]!.desenhar(animacao, quadro, (direcao * Math.PI * 2) / DIRECOES);
+    const { desenhar, direcoes } = FOLHAS[folha]!;
+    const cores = desenhar(animacao, quadro, (direcao * Math.PI * 2) / direcoes);
     parentPort!.postMessage(cores, [cores.buffer as ArrayBuffer]);
   });
 }
@@ -57,6 +59,8 @@ async function gerarTudo(pedidas: string[]): Promise<void> {
         `imagem de ${imagem.largura}x${imagem.altura}, ${(png.length / 1024).toFixed(0)} kB`,
     );
   }
+  // Um teste confere se o chão desenhado ainda é o da arena das regras
+  if (nomes.includes('chao')) writeFileSync(`${SAIDA}arena.json`, `${JSON.stringify(ARENA_DE_HALMERE, null, 1)}\n`);
   const emOrdem = Object.fromEntries(Object.entries(guia).sort(([a], [b]) => a.localeCompare(b)));
   writeFileSync(arquivoDoGuia, `${JSON.stringify(emOrdem, null, 1)}\n`);
   console.log(`Pronto em ${((performance.now() - comeco) / 1000).toFixed(1)} s`);
@@ -64,7 +68,7 @@ async function gerarTudo(pedidas: string[]): Promise<void> {
 
 /** Direção por direção e, dentro dela, movimento por movimento: é a ordem dos quadros na imagem. */
 function tarefasDe(nome: string, folha: Folha): Tarefa[] {
-  return Array.from({ length: DIRECOES }, (_, direcao) =>
+  return Array.from({ length: folha.direcoes }, (_, direcao) =>
     Object.entries(folha.animacoes).flatMap(([animacao, quantos]) =>
       Array.from({ length: quantos }, (_, quadro) => ({ folha: nome, animacao, quadro, direcao })),
     ),
