@@ -15,7 +15,8 @@
     "build": "npm run build --workspace @segundo-sopro/client",
     "test": "vitest run",
     "test:continuo": "vitest",
-    "tipos": "tsc -p packages/sim && tsc -p packages/sim/testes && tsc -p apps/client",
+    "tipos": "tsc -p packages/sim && tsc -p packages/sim/testes && tsc -p packages/arte && tsc -p apps/client",
+    "arte": "node packages/arte/src/gerar.ts",
     "conferir": "npm run tipos && npm run test && npm run build"
   },
   "devDependencies": {
