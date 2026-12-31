@@ -6,3 +6,5 @@ graphify-out/
 .claude/settings.local.json
 Thumbs.db
 desktop.ini
+# O progresso salvo do jogo
+/dados/

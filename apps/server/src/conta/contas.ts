@@ -1,0 +1,393 @@
+import type { DatabaseSync, SQLInputValue } from 'node:sqlite';
+import {
+  BASES,
+  custoDeConsertar,
+  custoDeCriar,
+  custoDeRestaurar,
+  ehConsumivel,
+  itemNovo,
+  LOJA_DE_CONSUMIVEIS,
+  LUGARES_FIXOS,
+  LUGARES_NA_BOLSA,
+  maestriaPedida,
+  materialDoDesmanche,
+  MATERIAIS,
+  maximaDepoisDoConserto,
+  naBolsa,
+  nivelDe,
+  OFICINA,
+  PECAS_INICIAIS,
+  podeCriar,
+  podeVestir,
+  PONTOS_DA_OFICINA,
+  qualidadeDaOficina,
+  GRAUS,
+  RARIDADES,
+  sortearAtributos,
+  vestidosEmAlgum,
+  type Conta,
+  type Custo,
+  type Item,
+  type ItemNovo,
+  type Lugar,
+  type NumeroDoConjunto,
+  type Pedido,
+  type Resposta,
+} from '@segundo-sopro/itens';
+import type { IdDeConsumivel } from '@segundo-sopro/sim';
+import { abrirBanco, hoje } from './banco.ts';
+
+/** O que a luta rendeu desde a última vez. */
+export interface Lucro {
+  prata?: number;
+  pilhas?: Readonly<Record<string, number>>;
+  /** Pontos de Maestria por família. */
+  pontos?: Readonly<Record<string, number>>;
+  /** Quantos últimos de onda seguidos já caíram sem uma Rara. */
+  semRara?: number;
+}
+
+/**
+ * O único lugar que cria, move e destrói item e prata. Cada operação tem uma chave: a mudança e a
+ * chave são gravadas juntas, e repetir a chave devolve a mesma resposta sem fazer de novo.
+ */
+export interface Contas {
+  /** Abre a conta, e a cria na primeira vez. Responde o número dela. */
+  entrar(nome: string): number;
+  ver(conta: number): Conta;
+  sorteDeReliquia(conta: number): { semRara: number; primeira: boolean };
+  receber(conta: number, chave: string, lucro: Lucro): void;
+  pegar(conta: number, chave: string, item: ItemNovo): Resposta;
+  /** Morrer gasta a durabilidade do conjunto que estava vestido. */
+  cair(conta: number, chave: string, conjunto: NumeroDoConjunto): void;
+  consumir(conta: number, chave: string, consumivel: IdDeConsumivel): void;
+  /** O que o jogador pediu na bolsa ou na oficina. */
+  pedir(conta: number, chave: string, pedido: Pedido): Resposta;
+  /** Compara tudo o que existe com o livro. Vazio quer dizer que nada sobrou nem faltou. */
+  conferir(): string[];
+  fechar(): void;
+}
+
+const PERDA_AO_CAIR = 10;
+
+/** O pedido não pode ser atendido. Desfaz a operação inteira. */
+class Recusa extends Error {}
+const recusar = (porque: string): never => {
+  throw new Recusa(porque);
+};
+
+interface LinhaDeItem {
+  id: number;
+  base: string;
+  raridade: Item['raridade'];
+  atributos: string;
+  qualidade: number;
+  durabilidade: number;
+  durabilidade_maxima: number;
+  quebrada: number;
+  famosa: string | null;
+}
+
+export function abrirContas(caminho: string, sorte: () => number = Math.random): Contas {
+  const banco = abrirBanco(caminho);
+  const sql = preparador(banco);
+
+  function transacao<T>(fazer: () => T): T {
+    banco.exec('BEGIN IMMEDIATE');
+    try {
+      const resposta = fazer();
+      banco.exec('COMMIT');
+      return resposta;
+    } catch (erro) {
+      banco.exec('ROLLBACK');
+      throw erro;
+    }
+  }
+
+  function executar(conta: number, chave: string, fazer: () => number | void): Resposta {
+    try {
+      return transacao(() => {
+        const [feito] = sql<{ resposta: string }>('SELECT resposta FROM pedidos WHERE conta = ? AND chave = ?', conta, chave);
+        if (feito) return JSON.parse(feito.resposta) as Resposta;
+        const item = fazer();
+        const resposta: Resposta = item === undefined ? { ok: true } : { ok: true, item };
+        sql('INSERT INTO pedidos (conta, chave, resposta, dia) VALUES (?, ?, ?, ?)', conta, chave, JSON.stringify(resposta), hoje());
+        return resposta;
+      });
+    } catch (erro) {
+      if (erro instanceof Recusa) return { ok: false, porque: erro.message };
+      throw erro;
+    }
+  }
+
+  // --- As mudanças. Só rodam dentro de uma transação ------------------------------------------------
+
+  function anotar(conta: number, motivo: string, coisa: string, quanto: number): void {
+    const [entrou, saiu] = quanto > 0 ? [quanto, 0] : [0, -quanto];
+    sql(
+      `INSERT INTO livro (conta, dia, motivo, coisa, entrou, saiu) VALUES (?, ?, ?, ?, ?, ?)
+       ON CONFLICT DO UPDATE SET entrou = entrou + excluded.entrou, saiu = saiu + excluded.saiu`,
+      conta, hoje(), motivo, coisa, entrou, saiu,
+    );
+  }
+
+  function mexerNaPrata(conta: number, motivo: string, quanto: number): void {
+    if (quanto === 0) return;
+    const { prata } = sql<{ prata: number }>('SELECT prata FROM contas WHERE id = ?', conta)[0]!;
+    if (prata + quanto < 0) recusar(`Faltam ${-quanto - prata} de prata.`);
+    sql('UPDATE contas SET prata = prata + ? WHERE id = ?', quanto, conta);
+    anotar(conta, motivo, 'prata', quanto);
+  }
+
+  function mexerNaPilha(conta: number, motivo: string, id: string, quanto: number): void {
+    if (quanto === 0) return;
+    const tem = sql<{ quantos: number }>('SELECT quantos FROM pilhas WHERE conta = ? AND id = ?', conta, id)[0]?.quantos ?? 0;
+    if (tem + quanto < 0) recusar(`Faltam ${-quanto - tem} de ${MATERIAIS[id]?.nome ?? id}.`);
+    sql(
+      'INSERT INTO pilhas (conta, id, quantos) VALUES (?, ?, ?) ON CONFLICT DO UPDATE SET quantos = excluded.quantos',
+      conta, id, tem + quanto,
+    );
+    anotar(conta, motivo, id, quanto);
+  }
+
+  function pagar(conta: number, motivo: string, { prata, materiais }: Custo): void {
+    for (const [id, quantos] of Object.entries(materiais)) mexerNaPilha(conta, motivo, id, -quantos);
+    mexerNaPrata(conta, motivo, -prata);
+  }
+
+  function ensinar(conta: number, familia: string, pontos: number): void {
+    sql(
+      'INSERT INTO maestrias (conta, familia, pontos) VALUES (?, ?, ?) ON CONFLICT DO UPDATE SET pontos = pontos + excluded.pontos',
+      conta, familia, pontos,
+    );
+  }
+
+  function criarItem(conta: number, motivo: string, origem: string, item: ItemNovo): number {
+    const { base, raridade, atributos, qualidade, durabilidade, durabilidadeMaxima, quebrada, famosa } = item;
+    const [novo] = sql<{ id: number }>(
+      `INSERT INTO itens (conta, origem, base, raridade, atributos, qualidade, durabilidade, durabilidade_maxima, quebrada, famosa)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`,
+      conta, origem, base, raridade, JSON.stringify(atributos), qualidade, durabilidade, durabilidadeMaxima, Number(quebrada), famosa ?? null,
+    );
+    anotar(conta, motivo, 'item', 1);
+    return novo!.id;
+  }
+
+  function acabarItem(conta: number, motivo: string, id: number): void {
+    sql('UPDATE itens SET fim = ? WHERE id = ?', motivo, id);
+    anotar(conta, motivo, 'item', -1);
+  }
+
+  function exigirLugarNaBolsa(conta: number): void {
+    if (naBolsa(ver(conta)).length > LUGARES_NA_BOLSA) recusar('A bolsa está cheia.');
+  }
+
+  function itemDe(conta: number, id: number): Item {
+    const [linha] = sql<LinhaDeItem>('SELECT * FROM itens WHERE conta = ? AND id = ? AND fim IS NULL', conta, id);
+    return linha ? lerItem(linha) : recusar('Esse item não está com você.');
+  }
+
+  function consertar(conta: number, item: Item): void {
+    mexerNaPrata(conta, 'consertar', -custoDeConsertar(item));
+    const maxima = maximaDepoisDoConserto(item);
+    sql('UPDATE itens SET durabilidade = ?, durabilidade_maxima = ? WHERE id = ?', maxima, maxima, item.id);
+  }
+
+  function atender(conta: number, chave: string, pedido: Pedido): number | void {
+    switch (pedido.tipo) {
+      case 'vestir': {
+        const item = itemDe(conta, pedido.item);
+        const { maestrias } = ver(conta);
+        if (item.quebrada) recusar('Relíquia quebrada: a Gorete precisa restaurar primeiro.');
+        if (!podeVestir(item, maestrias)) {
+          const { familia, nivel } = maestriaPedida(item)!;
+          recusar(`Pede Maestria ${nivel}. A sua é ${nivelDe(maestrias[familia])}.`);
+        }
+        sql(
+          'INSERT INTO vestidos (conta, conjunto, lugar, item) VALUES (?, ?, ?, ?) ON CONFLICT DO UPDATE SET item = excluded.item',
+          conta, pedido.conjunto, BASES[item.base]!.lugar, item.id,
+        );
+        return exigirLugarNaBolsa(conta);
+      }
+      case 'tirar': {
+        const { conjunto, lugar } = pedido;
+        if ((LUGARES_FIXOS as readonly Lugar[]).includes(lugar)) recusar('Dessa peça vêm habilidades: vista outra no lugar.');
+        const tirados = sql('DELETE FROM vestidos WHERE conta = ? AND conjunto = ? AND lugar = ? RETURNING item', conta, conjunto, lugar);
+        if (tirados.length === 0) recusar('Não há nada nesse lugar.');
+        return exigirLugarNaBolsa(conta);
+      }
+      case 'restaurar': {
+        const item = itemDe(conta, pedido.item);
+        if (!item.quebrada) recusar('Essa peça já está inteira.');
+        pagar(conta, 'restaurar', custoDeRestaurar(item));
+        const qualidade = qualidadeDaOficina(nivelDe(ver(conta).maestrias[OFICINA]));
+        sql('UPDATE itens SET quebrada = 0, qualidade = ? WHERE id = ?', qualidade, item.id);
+        return ensinar(conta, OFICINA, PONTOS_DA_OFICINA.restaurar[item.raridade]);
+      }
+      case 'consertar': {
+        const item = itemDe(conta, pedido.item);
+        if (item.quebrada || custoDeConsertar(item) === 0) recusar('Essa peça não precisa de conserto.');
+        return consertar(conta, item);
+      }
+      case 'consertarTudo': {
+        const agora = ver(conta);
+        const vestidos = vestidosEmAlgum(agora);
+        const gastos = agora.itens.filter((item) => vestidos.has(item.id) && custoDeConsertar(item) > 0);
+        if (gastos.length === 0) recusar('Nada do que você veste precisa de conserto.');
+        for (const item of gastos) consertar(conta, item);
+        return;
+      }
+      case 'desmanchar': {
+        const item = itemDe(conta, pedido.item);
+        if (vestidosEmAlgum(ver(conta)).has(item.id)) recusar('Você está vestindo essa peça em um dos conjuntos.');
+        acabarItem(conta, 'desmanchar', item.id);
+        for (const [id, quantos] of Object.entries(materialDoDesmanche(item))) mexerNaPilha(conta, 'desmanchar', id, quantos);
+        return;
+      }
+      case 'criar': {
+        const { base, raridade } = pedido;
+        if (!podeCriar(base, raridade)) recusar('Acessório só existe a partir de Incomum.');
+        pagar(conta, 'criar', custoDeCriar(base, raridade));
+        const atributos = sortearAtributos(sorte, base, RARIDADES[raridade].atributos, GRAUS[BASES[base]!.grau].faixa);
+        const qualidade = qualidadeDaOficina(nivelDe(ver(conta).maestrias[OFICINA]));
+        const novo = criarItem(conta, 'criar', `${conta}:${chave}`, { ...itemNovo(base, raridade, atributos), qualidade });
+        ensinar(conta, OFICINA, PONTOS_DA_OFICINA.criar[raridade]);
+        exigirLugarNaBolsa(conta);
+        return novo;
+      }
+      case 'comprar': {
+        const { id, quantos } = pedido;
+        const preco = ehConsumivel(id) ? LOJA_DE_CONSUMIVEIS[id].preco : MATERIAIS[id]?.preco;
+        if (preco === undefined) return recusar('A Gorete não vende isso.');
+        mexerNaPrata(conta, 'comprar', -preco * quantos);
+        return mexerNaPilha(conta, 'comprar', id, quantos);
+      }
+      case 'escolher':
+        sql('UPDATE contas SET consumivel = ? WHERE id = ?', pedido.consumivel ?? null, conta);
+    }
+  }
+
+  function ver(conta: number): Conta {
+    const { nome, prata, consumivel } = sql<{ nome: string; prata: number; consumivel: string | null }>(
+      'SELECT nome, prata, consumivel FROM contas WHERE id = ?', conta,
+    )[0]!;
+    const vestidos: Conta['vestidos'] = { 1: {}, 2: {}, 3: {} };
+    const linhas = sql<{ conjunto: NumeroDoConjunto; lugar: Lugar; item: number }>(
+      'SELECT conjunto, lugar, item FROM vestidos WHERE conta = ?', conta,
+    );
+    for (const { conjunto, lugar, item } of linhas) vestidos[conjunto][lugar] = item;
+    const pilhas = sql<{ id: string; quantos: number }>('SELECT id, quantos FROM pilhas WHERE conta = ? AND quantos > 0', conta);
+    const maestrias = sql<{ familia: string; pontos: number }>('SELECT familia, pontos FROM maestrias WHERE conta = ?', conta);
+    return {
+      nome,
+      prata,
+      itens: sql<LinhaDeItem>('SELECT * FROM itens WHERE conta = ? AND fim IS NULL ORDER BY id', conta).map(lerItem),
+      vestidos,
+      pilhas: Object.fromEntries(pilhas.map(({ id, quantos }) => [id, quantos])),
+      maestrias: Object.fromEntries(maestrias.map(({ familia, pontos }) => [familia, pontos])),
+      consumivel: ehConsumivel(consumivel) ? consumivel : undefined,
+    };
+  }
+
+  return {
+    entrar(nome) {
+      return transacao(() => {
+        const [existe] = sql<{ id: number }>('SELECT id FROM contas WHERE nome = ?', nome);
+        if (existe) return existe.id;
+        const { id } = sql<{ id: number }>('INSERT INTO contas (nome) VALUES (?) RETURNING id', nome)[0]!;
+        PECAS_INICIAIS.forEach((pecas, i) => {
+          for (const base of pecas) {
+            const item = criarItem(id, 'inicio', `${id}:inicio:${base}`, itemNovo(base, 'comum'));
+            sql('INSERT INTO vestidos (conta, conjunto, lugar, item) VALUES (?, ?, ?, ?)', id, i + 1, BASES[base]!.lugar, item);
+          }
+        });
+        return id;
+      });
+    },
+
+    ver,
+
+    sorteDeReliquia(conta) {
+      const [linha] = sql<{ reliquias: number; sem_rara: number }>('SELECT reliquias, sem_rara FROM contas WHERE id = ?', conta);
+      return { semRara: linha!.sem_rara, primeira: linha!.reliquias === 0 };
+    },
+
+    receber(conta, chave, { prata = 0, pilhas = {}, pontos = {}, semRara }) {
+      executar(conta, chave, () => {
+        mexerNaPrata(conta, 'luta', prata);
+        for (const [id, quantos] of Object.entries(pilhas)) mexerNaPilha(conta, 'luta', id, quantos);
+        for (const [familia, quantos] of Object.entries(pontos)) ensinar(conta, familia, quantos);
+        if (semRara !== undefined) sql('UPDATE contas SET sem_rara = ? WHERE id = ?', semRara, conta);
+      });
+    },
+
+    pegar(conta, chave, item) {
+      return executar(conta, chave, () => {
+        const id = criarItem(conta, 'achar', `${conta}:${chave}`, item);
+        sql('UPDATE contas SET reliquias = reliquias + 1 WHERE id = ?', conta);
+        exigirLugarNaBolsa(conta);
+        return id;
+      });
+    },
+
+    cair(conta, chave, conjunto) {
+      executar(conta, chave, () => {
+        sql(
+          `UPDATE itens SET durabilidade = max(0, durabilidade - ?)
+           WHERE id IN (SELECT item FROM vestidos WHERE conta = ? AND conjunto = ?)`,
+          PERDA_AO_CAIR, conta, conjunto,
+        );
+      });
+    },
+
+    consumir(conta, chave, consumivel) {
+      executar(conta, chave, () => mexerNaPilha(conta, 'usar', consumivel, -1));
+    },
+
+    pedir: (conta, chave, pedido) => executar(conta, chave, () => atender(conta, chave, pedido)),
+
+    conferir() {
+      const erros: string[] = [];
+      const comparar = (oQue: string, consulta: string) => {
+        for (const linha of sql<{ conta: number; coisa: string; tem: number; livro: number }>(consulta)) {
+          if (linha.tem !== linha.livro) erros.push(`${oQue}: conta ${linha.conta}, ${linha.coisa}: tem ${linha.tem} e o livro diz ${linha.livro}`);
+        }
+      };
+      const doLivro = (conta: string, coisa: string) =>
+        `coalesce((SELECT sum(entrou - saiu) FROM livro WHERE livro.conta = ${conta} AND livro.coisa = ${coisa}), 0)`;
+      comparar('prata', `SELECT id AS conta, 'prata' AS coisa, prata AS tem, ${doLivro('contas.id', "'prata'")} AS livro FROM contas`);
+      comparar('pilha', `SELECT conta, id AS coisa, quantos AS tem, ${doLivro('pilhas.conta', 'pilhas.id')} AS livro FROM pilhas`);
+      comparar(
+        'itens',
+        `SELECT id AS conta, 'item' AS coisa, (SELECT count(*) FROM itens WHERE itens.conta = contas.id AND fim IS NULL) AS tem,
+         ${doLivro('contas.id', "'item'")} AS livro FROM contas`,
+      );
+      const soltos = sql<{ item: number }>(
+        'SELECT v.item FROM vestidos v JOIN itens i ON i.id = v.item WHERE i.fim IS NOT NULL OR i.conta <> v.conta OR i.quebrada = 1',
+      );
+      for (const { item } of soltos) erros.push(`vestido: o item ${item} não podia estar vestido`);
+      return erros;
+    },
+
+    fechar: () => banco.close(),
+  };
+}
+
+function lerItem(linha: LinhaDeItem): Item {
+  const { id, base, raridade, atributos, qualidade, durabilidade, durabilidade_maxima: durabilidadeMaxima, quebrada, famosa } = linha;
+  const item: Item = {
+    id, base, raridade, atributos: JSON.parse(atributos) as Item['atributos'], qualidade, durabilidade, durabilidadeMaxima, quebrada: quebrada === 1,
+  };
+  if (famosa !== null) item.famosa = famosa;
+  return item;
+}
+
+/** Guarda cada comando pronto: preparar de novo a cada uso custaria mais que o próprio comando. */
+function preparador(banco: DatabaseSync) {
+  const prontos = new Map<string, ReturnType<DatabaseSync['prepare']>>();
+  return <T>(texto: string, ...valores: SQLInputValue[]): T[] => {
+    let pronto = prontos.get(texto);
+    if (!pronto) prontos.set(texto, (pronto = banco.prepare(texto)));
+    return pronto.all(...valores) as T[];
+  };
+}
