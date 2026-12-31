@@ -101,3 +101,30 @@
 
 - [x] `npm run conferir`; quadros por segundo com 150 e 300 em 1920×1080 e em 1366×768; tamanho das imagens; sem erros
 - [x] Atualizar `CLAUDE.md`, `docs/DECISOES.md` e o documento; `graphify update .`; commit
+
+## Revisão final
+
+Feita por um revisor que não viu o trabalho. Corrigido, com teste que falhou antes:
+
+- [x] A Dança acendia até 25 estrelas brancas, 5 vezes por segundo. Agora a estrela só sai na espadada e no Corte que avança, com 12 por vez no máximo
+- [x] O trigal acabava dentro da tela em janelas largas. Agora vai até onde a câmera alcança, e só as fileiras de perto balançam
+
+Fica para depois, porque quase não se nota:
+
+- [ ] Trocar do Guardião para o Arcanista no mesmo instante do teleporte deixa o rastro do teleporte com a pose errada por 0,3 s
+- [ ] Voltar para o Guardião, ou recomeçar, logo depois de um golpe interrompido mostra o fim desse golpe por 0,18 s
+- [ ] Falta um "Carregando" enquanto as imagens chegam, e um limite de tempo se a rede travar
+- [ ] `npm run arte -- chao` sozinho, depois de mudar a arena, deixa muros e cercas antigos sem o teste reclamar
+- [ ] `package.json` aceita Node 22.12, mas `npm run arte` só funciona direto a partir do 22.18
+- [ ] A âncora da estrela fica em meio pixel e pode entortar uma linha com zoom 1 ou 3 (suspeita, não vista)
+
+## Decisões tomadas no caminho
+
+| Decisão | Por quê | Custo se estiver errada |
+| --- | --- | --- |
+| Imagens em `apps/client/src/arte/imagens`, e não em `public/arte` | O navegador nunca mistura guia novo com imagem velha | Mudar uma pasta |
+| Cores de pelo a mais guardadas no guia | Um PNG só leva uma paleta | Mudar um campo do guia |
+| 97 quadros por direção no herói, e não 76 | Andar para trás e de lado com o pano certo | Imagem um pouco maior (419 kB) |
+| A fatia da ponta do muro fica com o que passa da linha | Sem isso, o lado do muro sumia | Uma pedra cobre 1 pixel a mais |
+| Estrela só nos golpes de espada separados | O resto acerta sem parar e a tela piscaria | Flecha e fogo ficam sem estrela até serem refeitos |
+| Efeitos e números desenhados depois da silhueta | A silhueta tampava o rastro e os números; já era assim antes | Um número por cima da silhueta |

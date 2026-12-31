@@ -21,7 +21,8 @@ export interface Tela {
 export function criarTela(elemento: HTMLCanvasElement): Tela {
   const renderizador = new WebGLRenderer({ canvas: elemento, antialias: false, powerPreference: 'high-performance' });
   const cena = new Scene();
-  cena.background = new Color('#8f7434');
+  // Terra do trigal: é o que aparece entre as hastes depois que o chão desenhado acaba
+  cena.background = new Color().setStyle('#7d5a32', '');
   // A profundidade dos sprites vai de -8000 (chão) até alguns milhares: cabe tudo entre a câmera e o fundo
   const camera = new OrthographicCamera(0, 1, 0, -1, 0, 20000);
   camera.position.z = 10000;

@@ -34,7 +34,8 @@ import { CAMADA_DOS_NUMEROS, LoteDeSprites } from './sprites.ts';
 const MAXIMO_DE_PARTICULAS = 2500;
 const MAXIMO_DE_ALGARISMOS = 900;
 const MAXIMO_DE_NUVENS = 400;
-const MAXIMO_DE_ESTRELAS = 60;
+/** Poucas por vez: a tela não pode piscar em branco. */
+const MAXIMO_DE_ESTRELAS = 12;
 const DURACAO_DO_CORTE = 0.19;
 /** O rastro já aparece aberto, porque o golpe acerta neste instante. */
 const COMECO_DO_CORTE = 0.03;
@@ -144,6 +145,7 @@ export function criarEfeitos(): Efeitos {
   const loteDeParticulas = new LoteDeSprites(desenharParticulas(), MAXIMO_DE_PARTICULAS, { porCima: 4 });
   const loteDeAlgarismos = new LoteDeSprites(desenharAlgarismos(), MAXIMO_DE_ALGARISMOS, { porCima: 6 });
   const loteDeEstrelas = new LoteDeSprites(desenharEstrelas(), MAXIMO_DE_ESTRELAS, { porCima: 3 });
+  loteDeEstrelas.malha.name = 'estrelas';
   const loteDeNuvens = new LoteDeSprites(desenharPoeira(), MAXIMO_DE_NUVENS, { porCima: 2 });
   const lotes = [cortesPequenos, cortesGrandes, loteDeNuvens, loteDeEstrelas, loteDeParticulas, loteDeAlgarismos];
   const grupo = new Group();
@@ -224,8 +226,10 @@ export function criarEfeitos(): Efeitos {
             espirrar(2, evento, FOGO, { forca: 1, gravidade: 0 });
             return numerar(evento, dano, 'fogo', 1);
           }
-          // Rastro recém-nascido: o acerto é da espada, e não de uma área que fere várias vezes
-          if (cortes.some((c) => c.tempo === COMECO_DO_CORTE) && estrelas.length < MAXIMO_DE_ESTRELAS) {
+          // Só nos golpes separados. A Dança e as áreas acertam sem parar, e a tela piscaria
+          const golpe = jogador.acao?.id === 'basico' || jogador.acao?.id === 'corteQueAvanca';
+          const daEspada = golpe && cortes.some((c) => c.tempo === COMECO_DO_CORTE);
+          if (daEspada && estrelas.length < MAXIMO_DE_ESTRELAS) {
             const tela = paraTela(evento.x, evento.z);
             estrelas.push({ x: tela.x, y: tela.y, critico, tempo: 0 });
           }

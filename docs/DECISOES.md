@@ -13,7 +13,7 @@ Escolha do Charles, entre três estilos com o mesmo herói e o mesmo rato. Ele g
 - O documento, aprovado, está em `docs/superpowers/specs/2026-12-30-estilo-anime-design.md`. As três amostras do estudo abrem em `/estudos/estilos/index.html`, com `npm run dev`.
 - A amostra está no ramo `estilo-anime`. O `main` guarda o jogo com a arte antiga até não sobrar nada dela.
 - Nenhuma regra mudou: vida, dano, velocidade e tempos são os mesmos.
-- O segundo golpe volta na horizontal, em vez de descer de cima, porque as regras acertam quem está em volta, e não só quem está na frente.
+- O segundo golpe volta na horizontal, em vez de descer de cima, porque as regras acertam um arco de 130 graus, de lado a lado.
 - Medido em 30 de dezembro de 2026, no computador do Charles, com o Guardião usando as habilidades: 144 quadros por segundo, o limite da tela, com 150 e com 300 inimigos, em 1920×1080 e em 1366×768. O pior quadro levou 7,7 ms. As imagens somam 1,3 MB.
 
 ### Visual em pixel art 2D isométrica
