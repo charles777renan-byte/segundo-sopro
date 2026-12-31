@@ -9,7 +9,9 @@ import {
   vidaMaxima,
   type Comandos,
   type ComandosDeTodos,
+  type Conjuntos,
   type Evento,
+  type Jogador,
   type Mundo,
 } from '@segundo-sopro/sim';
 import { enderecar, fotografar, type ComandoNumerado, type Modo } from '@segundo-sopro/rede';
@@ -49,8 +51,8 @@ interface Lugar {
 
 export interface Partida {
   readonly mundo: Mundo;
-  /** Quem entra já recebe uma foto. Responde o id dele. */
-  entrar(enviar: (foto: Uint8Array) => void): number;
+  /** Quem entra já recebe uma foto. Responde o id dele. A bagagem é a roupa e o que ele leva na tecla F. */
+  entrar(enviar: (foto: Uint8Array) => void, bagagem?: Partial<Pick<Jogador, 'consumivel' | 'guardados'>> & { conjuntos?: Conjuntos }): number;
   sair(id: number): void;
   receber(id: number, comandos: readonly ComandoNumerado[]): void;
   /** Responde se valeu: com mais gente, só recomeça quando todos caíram. */
@@ -67,7 +69,16 @@ export interface Partida {
 export function criarPartida({
   passosPorFoto = 1,
   semente = () => Date.now() | 0,
-}: { passosPorFoto?: number; semente?: () => number } = {}): Partida {
+  aoPassar = () => {},
+  aoRecomecar = () => {},
+}: {
+  passosPorFoto?: number;
+  semente?: () => number;
+  /** Depois de cada passo, com o que aconteceu ainda em `mundo.eventos`. */
+  aoPassar?: (mundo: Mundo) => void;
+  /** O mundo é outro, com os mesmos jogadores. */
+  aoRecomecar?: (mundo: Mundo) => void;
+} = {}): Partida {
   const lugares = new Map<number, Lugar>();
   let numero = 0;
   let modo: Modo = 0;
@@ -121,6 +132,7 @@ export function criarPartida({
       }
     }
     avancar(mundo, comandos satisfies ComandosDeTodos);
+    aoPassar(mundo);
     eventos.push(...mundo.eventos);
     if (++desdeAFoto >= passosPorFoto) fotografarTodos();
   }
@@ -130,8 +142,9 @@ export function criarPartida({
       return mundo;
     },
 
-    entrar(enviar) {
-      const { id } = entrar(mundo, { id: novoId() });
+    entrar(enviar, { conjuntos, ...daBolsa } = {}) {
+      const jogador = entrar(mundo, conjuntos ? { id: novoId(), conjuntos } : { id: novoId() });
+      const { id } = Object.assign(jogador, daBolsa);
       lugares.set(id, { id, enviar, fila: [], recebido: 0, usado: 0, faltas: 0, paciencia: PACIENCIA, ultimo: undefined });
       fotografarTodos();
       return id;
@@ -171,6 +184,7 @@ export function criarPartida({
         Object.assign(novo, { consumivel, guardados, oleo, ensopado, pao });
         novo.vida = vidaMaxima(novo);
       }
+      aoRecomecar(mundo);
       for (const lugar of lugares.values()) {
         lugar.fila = [];
         lugar.usado = lugar.recebido;

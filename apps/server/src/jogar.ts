@@ -1,10 +1,11 @@
 import { fileURLToPath } from 'node:url';
 import { createServer } from 'vite';
-import { ligar } from './servidor.ts';
+import { PORTA } from '@segundo-sopro/rede';
+import { ligar, PROGRESSO } from './servidor.ts';
 
 // O servidor e a página em um processo só: fechar um fecha o outro, e nenhum fica esquecido ligado
 try {
-  await ligar();
+  await ligar(PORTA, process.env['PROGRESSO'] ?? PROGRESSO);
   const pagina = await createServer({ root: fileURLToPath(new URL('../../client', import.meta.url)) });
   await pagina.listen();
   pagina.printUrls();

@@ -11,8 +11,9 @@ let servidor: Server;
 beforeAll(async () => (servidor = await ligar(PORTA_DE_TESTE)));
 afterAll(() => servidor.gracefullyShutdown(false));
 
-async function entrar(): Promise<{ sala: Room; fotos: Foto[]; ate: (achar: (foto: Foto) => boolean) => Promise<Foto> }> {
-  const sala = await new Client(`http://${ENDERECO}:${PORTA_DE_TESTE}`).joinOrCreate(SALA);
+let quantas = 0;
+async function entrar(conta = `pessoa-${++quantas}`): Promise<{ sala: Room; fotos: Foto[]; ate: (achar: (foto: Foto) => boolean) => Promise<Foto> }> {
+  const sala = await new Client(`http://${ENDERECO}:${PORTA_DE_TESTE}`).joinOrCreate(SALA, { conta });
   const fotos: Foto[] = [];
   sala.onMessage(MENSAGEM.foto, (bytes: Uint8Array) => fotos.push(lerFoto(bytes)));
   const ate = async (achar: (foto: Foto) => boolean) => {

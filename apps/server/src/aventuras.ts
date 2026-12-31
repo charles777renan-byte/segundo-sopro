@@ -1,0 +1,202 @@
+import { randomUUID } from 'node:crypto';
+import {
+  BASES,
+  conjuntosDaConta,
+  pecasDoConjunto,
+  pontosDoAbate,
+  rolarSaque,
+  type Achado,
+  type Conta,
+  type Pedido,
+  type Resposta,
+} from '@segundo-sopro/itens';
+import { vestir, type Conjuntos, type Evento, type IdDeConsumivel, type Jogador, type Mundo } from '@segundo-sopro/sim';
+import type { Contas, Lucro } from './conta/contas.ts';
+
+/** Passos entre uma gravação e outra do que a luta rendeu: um segundo. */
+const PASSOS_POR_GRAVACAO = 60;
+const ALCANCE_DA_MAO = 1.6;
+/** Com a bolsa cheia, só tenta de novo depois de tantos passos. */
+const PASSOS_ATE_TENTAR = 180;
+/** Distância da beirada: o que cai no trigal volta para onde dá para andar. */
+const FOLGA_DA_BEIRADA = 1;
+
+export interface OuvinteDaConta {
+  aoMudar(conta: Conta): void;
+  aoAchar(achados: readonly Achado[]): void;
+  aoAvisar(texto: string): void;
+}
+
+/** O que um jogador precisa para entrar no mundo com as próprias coisas. */
+export interface Bagagem {
+  conjuntos: Conjuntos;
+  consumivel: IdDeConsumivel | undefined;
+  guardados: number;
+}
+
+interface Aventura {
+  id: number;
+  numero: number;
+  conta: Conta;
+  ouvinte: OuvinteDaConta;
+  lucro: { prata: number; pilhas: Record<string, number>; pontos: Record<string, number>; semRara: number | undefined };
+  achados: (Achado & { tentarEm: number })[];
+}
+
+const semLucro = (): Aventura['lucro'] => ({ prata: 0, pilhas: {}, pontos: {}, semRara: undefined });
+
+/** Liga o que acontece na luta à conta de cada um. As regras não sabem de itens, e a conta não sabe de luta. */
+export function criarAventuras(contas: Contas, sorte: () => number = Math.random) {
+  const todas = new Map<number, Aventura>();
+  let mundo: Mundo;
+  /** Separa as chaves de uma partida das de outra. */
+  let partida = randomUUID();
+  let ultimaChave = 0;
+  const novaChave = () => `luta:${partida}:${++ultimaChave}`;
+
+  function bagagem(conta: Conta): Bagagem {
+    const { consumivel } = conta;
+    return { conjuntos: conjuntosDaConta(conta), consumivel, guardados: (consumivel && conta.pilhas[consumivel]) ?? 0 };
+  }
+
+  /** Lê a conta de novo e leva o que mudou para o jogador e para a tela. */
+  function atualizar(aventura: Aventura, comRoupa = false): void {
+    aventura.conta = contas.ver(aventura.numero);
+    const { conjuntos, consumivel, guardados } = bagagem(aventura.conta);
+    if (comRoupa) vestir(mundo, aventura.id, conjuntos);
+    const jogador = mundo.jogadores.find(({ id }) => id === aventura.id);
+    if (jogador) Object.assign(jogador, { consumivel, guardados });
+    aventura.ouvinte.aoMudar(aventura.conta);
+  }
+
+  function gravar(aventura: Aventura): boolean {
+    const { prata, pilhas, pontos, semRara } = aventura.lucro;
+    if (prata === 0 && Object.keys(pontos).length === 0 && semRara === undefined) return false;
+    const lucro: Lucro = { prata, pilhas, pontos };
+    if (semRara !== undefined) lucro.semRara = semRara;
+    contas.receber(aventura.numero, novaChave(), lucro);
+    aventura.lucro = semLucro();
+    return true;
+  }
+
+  function render(aventura: Aventura, jogador: Jogador, evento: Evento & { tipo: 'abate' }, ultimo: boolean): void {
+    const { lucro, numero } = aventura;
+    const { onda } = mundo.chegada;
+    const daConta = contas.sorteDeReliquia(numero);
+    const semRara = lucro.semRara ?? daConta.semRara;
+    const primeira = daConta.primeira && aventura.achados.length === 0;
+    const { prata, materiais, reliquia } = rolarSaque(sorte, { inimigo: evento.inimigo, onda, ultimo, semRara, primeira });
+    lucro.prata += prata;
+    for (const [id, quantos] of Object.entries(materiais)) lucro.pilhas[id] = (lucro.pilhas[id] ?? 0) + quantos;
+    if (ultimo) lucro.semRara = reliquia?.raridade === 'rara' ? 0 : semRara + 1;
+
+    const pecas = pecasDoConjunto(aventura.conta, jogador.conjunto);
+    const familias = new Set([pecas.arma, pecas.peito, pecas.elmo, pecas.botas].map((peca) => BASES[peca!.base]!.familia));
+    for (const familia of familias) lucro.pontos[familia] = (lucro.pontos[familia] ?? 0) + pontosDoAbate(evento.inimigo, ultimo);
+
+    if (!reliquia) return;
+    const { meiaLargura, meiaProfundidade } = mundo.arena;
+    const dentro = (valor: number, meia: number) => Math.max(FOLGA_DA_BEIRADA - meia, Math.min(meia - FOLGA_DA_BEIRADA, valor));
+    const [x, z] = [dentro(evento.x, meiaLargura), dentro(evento.z, meiaProfundidade)];
+    aventura.achados.push({ id: ++ultimaChave, x, z, item: reliquia, tentarEm: 0 });
+    mostrarAchados(aventura);
+  }
+
+  function mostrarAchados({ achados, ouvinte }: Aventura): void {
+    ouvinte.aoAchar(achados.map(({ id, x, z, item }) => ({ id, x, z, item })));
+  }
+
+  /** Tenta guardar os achados escolhidos. O que não coube continua no chão. */
+  function pegar(aventura: Aventura, quais: readonly Aventura['achados'][number][]): void {
+    if (quais.length === 0) return;
+    const pegos = new Set<number>();
+    for (const achado of quais) {
+      const resposta = contas.pegar(aventura.numero, `achado:${partida}:${achado.id}`, achado.item);
+      if (resposta.ok) pegos.add(achado.id);
+      else {
+        achado.tentarEm = mundo.passo + PASSOS_ATE_TENTAR;
+        aventura.ouvinte.aoAvisar(resposta.porque);
+      }
+    }
+    if (pegos.size === 0) return;
+    aventura.achados = aventura.achados.filter(({ id }) => !pegos.has(id));
+    mostrarAchados(aventura);
+    atualizar(aventura);
+  }
+
+  return {
+    /** O que a conta veste, para entrar no mundo já com ela. */
+    preparar: (numero: number): Bagagem => bagagem(contas.ver(numero)),
+
+    entrar(noMundo: Mundo, id: number, numero: number, ouvinte: OuvinteDaConta): void {
+      mundo = noMundo;
+      const aventura: Aventura = { id, numero, conta: contas.ver(numero), ouvinte, lucro: semLucro(), achados: [] };
+      todas.set(id, aventura);
+      ouvinte.aoMudar(aventura.conta);
+    },
+
+    /** Guarda tudo o que ainda estava por gravar, até o que ficou no chão. */
+    sair(id: number): void {
+      const aventura = todas.get(id);
+      if (!aventura) return;
+      gravar(aventura);
+      pegar(aventura, aventura.achados);
+      todas.delete(id);
+    },
+
+    /** Chamar a cada passo do mundo. */
+    passou(agora: Mundo): void {
+      mundo = agora;
+      const ultimoAbate = mundo.eventos.findLast(({ tipo }) => tipo === 'abate');
+      const acabou = mundo.chegada.modo === 'ondas' && mundo.inimigos.length === 0 && mundo.chegada.fila.length === 0;
+      for (const evento of mundo.eventos) {
+        if (evento.tipo !== 'abate' && evento.tipo !== 'consumo' && evento.tipo !== 'queda') continue;
+        const aventura = todas.get(evento.jogador);
+        const jogador = mundo.jogadores.find(({ id }) => id === evento.jogador);
+        if (!aventura || !jogador) continue;
+        if (evento.tipo === 'consumo') {
+          contas.consumir(aventura.numero, novaChave(), evento.consumivel);
+          atualizar(aventura);
+        } else if (evento.tipo === 'queda') {
+          contas.cair(aventura.numero, novaChave(), jogador.conjunto);
+          atualizar(aventura, true);
+        } else if (!mundo.imortal) render(aventura, jogador, evento, acabou && evento === ultimoAbate);
+      }
+      for (const aventura of todas.values()) {
+        if (aventura.achados.length > 0) {
+          const jogador = mundo.jogadores.find(({ id }) => id === aventura.id);
+          const naMao = aventura.achados.filter(
+            ({ x, z, tentarEm }) =>
+              jogador && jogador.vida > 0 && mundo.passo >= tentarEm && Math.hypot(x - jogador.x, z - jogador.z) < ALCANCE_DA_MAO,
+          );
+          pegar(aventura, naMao);
+        }
+        if (mundo.passo % PASSOS_POR_GRAVACAO === 0 && gravar(aventura)) atualizar(aventura);
+      }
+    },
+
+    /** Outro mundo começou. O que tinha ficado no chão do antigo vai para a bolsa. */
+    recomecou(novo: Mundo): void {
+      mundo = novo;
+      for (const aventura of todas.values()) {
+        gravar(aventura);
+        pegar(aventura, aventura.achados);
+        aventura.achados = [];
+        mostrarAchados(aventura);
+        atualizar(aventura, true);
+      }
+      partida = randomUUID();
+    },
+
+    pedir(id: number, chave: string, pedido: Pedido): Resposta {
+      const aventura = todas.get(id);
+      if (!aventura) return { ok: false, porque: 'Você não está na partida.' };
+      // A prata que acabou de cair já conta
+      const rendeu = gravar(aventura);
+      const resposta = contas.pedir(aventura.numero, `pedido:${chave}`, pedido);
+      if (resposta.ok || rendeu) atualizar(aventura, resposta.ok);
+      return resposta;
+    },
+  };
+}
+export type Aventuras = ReturnType<typeof criarAventuras>;
