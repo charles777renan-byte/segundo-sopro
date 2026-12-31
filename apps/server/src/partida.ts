@@ -6,10 +6,10 @@ import {
   entrar,
   manterInimigos,
   sair,
+  vidaMaxima,
   type Comandos,
   type ComandosDeTodos,
   type Evento,
-  type Jogador,
   type Mundo,
 } from '@segundo-sopro/sim';
 import { enderecar, fotografar, type ComandoNumerado, type Modo } from '@segundo-sopro/rede';
@@ -163,10 +163,14 @@ export function criarPartida({
       if (!lugares.has(id) || (presentes.length > 1 && dePe)) return false;
       modo = escolhido;
       numero++;
-      const antigos: Jogador[] = mundo.jogadores;
+      const { jogadores: antigos, roupas } = mundo;
       mundo = novoMundo();
-      // A roupa passa de uma partida para a outra
-      for (const { id: dele, equipamento } of antigos) entrar(mundo, { id: dele, equipamento });
+      // A roupa e o que ainda faz efeito passam de uma partida para a outra
+      for (const { id: dele, conjunto, consumivel, guardados, oleo, ensopado, pao } of antigos) {
+        const novo = entrar(mundo, { id: dele, conjunto, conjuntos: roupas[dele]! });
+        Object.assign(novo, { consumivel, guardados, oleo, ensopado, pao });
+        novo.vida = vidaMaxima(novo);
+      }
       for (const lugar of lugares.values()) {
         lugar.fila = [];
         lugar.usado = lugar.recebido;

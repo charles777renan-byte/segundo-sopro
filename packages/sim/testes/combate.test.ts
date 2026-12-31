@@ -5,7 +5,7 @@ import { CAMPO_ABERTO, contar, criarPartida, type Partida, passar } from './apoi
 /** Um rato que não reage, para medir só o golpe do jogador. */
 function comAlvo(x: number, z: number): Partida {
   const mundo = criarPartida(CAMPO_ABERTO);
-  mundo.jogador.chanceDeCritico = 0;
+  mundo.jogador.atributos.chanceDeCritico = 0;
   const alvo = surgir(mundo, 'rato', x, z);
   alvo.vida = 1000;
   alvo.atordoado = 1000;

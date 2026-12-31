@@ -1,5 +1,5 @@
 import { CORUJA, PLACA } from '@segundo-sopro/arte/interface';
-import { VIDA_DO_JOGADOR, type Arena, type Evento } from '@segundo-sopro/sim';
+import { vidaMaxima, type Arena, type Evento } from '@segundo-sopro/sim';
 import type { Arte } from '../arte/carregar.ts';
 import type { Vista } from '../rede/vista.ts';
 import { criarAlvo } from './alvo.ts';
@@ -71,7 +71,7 @@ export function criarInterfaceDeLuta(arte: Arte, arena: Arena): InterfaceDeLuta 
       doAlvo.atualizar(alvo.atualizar(vista, segundos));
       botoes.atualizar(vista.jogador);
       mapa.atualizar(vista, segundos);
-      const forca = forcaDoPerigo(vista.jogador.vida / VIDA_DO_JOGADOR);
+      const forca = forcaDoPerigo(vista.jogador.vida / vidaMaxima(vista.jogador));
       marcar(perigo, 'hidden', forca === 0);
       acender(Math.round(forca * 50) / 50);
     },

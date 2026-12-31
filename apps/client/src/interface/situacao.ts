@@ -1,4 +1,14 @@
-import { HABILIDADES, habilidadeDoBotao, RECARGA_DA_POCAO, type Botao, type Jogador } from '@segundo-sopro/sim';
+import {
+  CONSUMIVEIS,
+  consumivelDaVez,
+  custoDe,
+  HABILIDADES,
+  habilidadeDoBotao,
+  RECARGA_DA_POCAO,
+  type Botao,
+  type Equipamento,
+  type Jogador,
+} from '@segundo-sopro/sim';
 
 export type BotaoDaBarra = Botao | 'basico' | 'pocao';
 const COM_RECARGA: readonly Botao[] = ['principal', 'suprema', 'peito', 'elmo', 'botas'];
@@ -16,12 +26,14 @@ export interface Situacao {
 export function situacaoDoBotao(jogador: Jogador, botao: BotaoDaBarra): Situacao {
   if (botao === 'basico') return { falta: 0, segundos: 0, cargas: undefined, apagado: false };
   if (botao === 'pocao') {
-    const { pocoes, recargaDaPocao } = jogador;
+    const { pocoes, recargaDaPocao, guardados } = jogador;
+    const daBolsa = consumivelDaVez(jogador);
+    const cargas = daBolsa ? guardados : pocoes;
     return {
-      falta: recargaDaPocao / RECARGA_DA_POCAO,
+      falta: Math.min(1, recargaDaPocao / (daBolsa ? CONSUMIVEIS[daBolsa].recarga : RECARGA_DA_POCAO)),
       segundos: Math.ceil(recargaDaPocao),
-      cargas: pocoes,
-      apagado: pocoes === 0,
+      cargas,
+      apagado: cargas === 0,
     };
   }
   const id = habilidadeDoBotao(jogador.equipamento, botao);
@@ -29,10 +41,10 @@ export function situacaoDoBotao(jogador: Jogador, botao: BotaoDaBarra): Situacao
   const { cargas, recarga } = jogador.usos[id];
   const falta = cargas > 0 ? 0 : recarga;
   return {
-    falta: falta / ficha.recarga,
+    falta: Math.min(1, falta / (ficha.recarga * jogador.atributos.recarga)),
     segundos: Math.ceil(falta),
     cargas: ficha.cargas > 1 ? cargas : undefined,
-    apagado: jogador.sopro < ficha.custo,
+    apagado: jogador.sopro < custoDe(jogador, id),
   };
 }
 
@@ -45,16 +57,22 @@ export function fraseDaSituacao({ segundos, cargas, apagado }: Situacao, botao: 
   return partes.join(', ');
 }
 
+/** A roupa em uma palavra. Pela rede ela chega em um objeto novo a cada passo, e comparar o objeto não serve. */
+export function chaveDaRoupa({ arma, peito, elmo, botas }: Equipamento): string {
+  return `${arma} ${peito} ${elmo} ${botas}`;
+}
+
 /** Percebe quando uma habilidade termina de recarregar, para o botão brilhar. */
 export function criarVoltas() {
-  let roupa: Jogador['equipamento'] | undefined;
+  let roupa = '';
   const esperando = new Set<Botao>();
 
   return {
     atualizar(jogador: Jogador): readonly Botao[] {
       // Com outra roupa os botões são outros: nada voltou
-      if (jogador.equipamento !== roupa) esperando.clear();
-      roupa = jogador.equipamento;
+      const agora = chaveDaRoupa(jogador.equipamento);
+      if (agora !== roupa) esperando.clear();
+      roupa = agora;
       return COM_RECARGA.filter((botao) => {
         const pronto = jogador.usos[habilidadeDoBotao(jogador.equipamento, botao)].cargas > 0;
         if (!pronto) esperando.add(botao);

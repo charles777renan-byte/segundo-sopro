@@ -4,6 +4,19 @@ O que foi decidido depois do GDD, da mais nova para a mais antiga. Se este arqui
 
 ## 31 de dezembro de 2026
 
+### Fase 3, itens, antes de o Charles jogar a fase 2
+
+Ele liberou porque agora não consegue jogar e testar: "Pode seguir com o que falta". Documento: `docs/superpowers/specs/2026-12-31-itens-design.md`. Os números vêm da proposta de conteúdo dele; os detalhes abaixo foram decididos na construção e ele pode mudar.
+
+- **As teclas 1, 2 e 3 viram três conjuntos guardados.** A conta nova ganha as doze peças comuns de Grau I, que valem exatamente os números de antes.
+- **O último inimigo de cada onda faz o papel do inimigo de elite,** que ainda não existe: metade das vezes traz relíquia. A primeira da conta é garantida.
+- **A Gorete vende o material de peça,** enquanto não há coleta. O que só cairia de inimigos que ainda não existem vem do último de cada onda.
+- **Resistência vale contra todo dano.** Nenhum inimigo usa correntes ainda. Dano de corrente é só de Brasa, a única que existe.
+- **Atributo que não faria nada não é sorteado:** dano contra elites, coleta e peso esperam essas partes.
+- **Acessórios existem desde já** e nunca são Comuns: sem atributo, não fariam nada.
+- **As três poções do Farol continuam de graça a cada partida.** As da bolsa curam mais e têm 20 s de recarga.
+- **Teste de saída trocado:** no lugar de dez pessoas completando o ciclo, um robô completa. As mil trocas com queda viram mil pedidos à oficina com o servidor caindo no meio. O teste com pessoas volta antes de abrir o jogo.
+
 ### Fase 2 em versão curta
 
 O Charles aceitou uma fase 2 menor, porque no começo só ele vai jogar. **O teste de saída da fase 2 mudou:** no lugar dos 30 minutos com quatro jogadores e 120 ms de atraso, basta o jogo rodar com um servidor no computador dele e uma prova rápida com um segundo jogador simulado. A partida longa e o ajuste para internet lenta voltam **antes de abrir o jogo a outras pessoas**. Documento: `docs/superpowers/specs/2026-12-31-rede-curta-design.md`.

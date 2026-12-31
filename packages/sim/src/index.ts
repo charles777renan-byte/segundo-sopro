@@ -1,15 +1,17 @@
 export { DURACAO_DA_PROVOCACAO, type Acao } from './acoes.ts';
 export * from './arena.ts';
+export * from './atributos.ts';
 export { TRAVA_DA_MIRA, VELOCIDADE_DA_FLECHA } from './arqueiro.ts';
 export * from './armas.ts';
 export { comecarOndas, comporOnda, manterInimigos, type Chegada } from './chegada.ts';
 export * from './comandos.ts';
+export { CONSUMIVEIS, consumivelDaVez, RESINA, type FichaDeConsumivel, type IdDeConsumivel } from './consumiveis.ts';
 export * from './equipamento.ts';
 export * from './constantes.ts';
 export { RAIO_DO_IMPACTO } from './espantalho.ts';
 export type { Evento } from './eventos.ts';
 export { FICHAS, surgir, type EstadoDeInimigo, type Inimigo, type TipoDeInimigo } from './inimigos.ts';
-export type { Jogador } from './jogador.ts';
+export { custoDe, soproMaximo, vidaMaxima, type Jogador } from './jogador.ts';
 export * from './mundo.ts';
 export { atirar, RAIO_DA_EXPLOSAO, type Projetil, type TipoDeProjetil } from './projeteis.ts';
 export * from './relogio.ts';

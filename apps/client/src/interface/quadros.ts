@@ -1,5 +1,5 @@
 import { VAO_DA_VIDA } from '@segundo-sopro/arte/interface';
-import { FICHAS, SOPRO_MAXIMO, VIDA_DO_JOGADOR, type Jogador, type TipoDeArma, type TipoDeInimigo } from '@segundo-sopro/sim';
+import { FICHAS, soproMaximo, vidaMaxima, type Jogador, type TipoDeArma, type TipoDeInimigo } from '@segundo-sopro/sim';
 import type { Alvo } from './alvo.ts';
 import { fraseDoMedidor, seguirRastro, VIDA_BAIXA } from './medidor.ts';
 import { criarMedida, escrever, marcar, type EscreverNumeros } from './pecas.ts';
@@ -46,11 +46,12 @@ export function criarQuadroDoJogador(retratos: Record<string, string>, escreverN
 
   return {
     atualizar(jogador: Jogador, segundos: number) {
-      const parte = jogador.vida / VIDA_DO_JOGADOR;
+      const [vidaCheia, soproCheio] = [vidaMaxima(jogador), soproMaximo(jogador)];
+      const parte = jogador.vida / vidaCheia;
       rastros.vida = seguirRastro(rastros.vida, parte, segundos);
-      rastros.sopro = seguirRastro(rastros.sopro, jogador.sopro / SOPRO_MAXIMO, segundos);
-      mostrarVida(jogador.vida, VIDA_DO_JOGADOR, rastros.vida, jogador.barreira);
-      mostrarSopro(jogador.sopro, SOPRO_MAXIMO, rastros.sopro);
+      rastros.sopro = seguirRastro(rastros.sopro, jogador.sopro / soproCheio, segundos);
+      mostrarVida(jogador.vida, vidaCheia, rastros.vida, jogador.barreira);
+      mostrarSopro(jogador.sopro, soproCheio, rastros.sopro);
       marcar(vida, 'data-baixa', parte < VIDA_BAIXA);
       if (jogador.equipamento.arma === arma) return;
       arma = jogador.equipamento.arma;

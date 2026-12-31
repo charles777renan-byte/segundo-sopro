@@ -123,7 +123,7 @@ describe('fotos', () => {
       { tipo: 'semSopro', jogador: 1 },
       { tipo: 'troca', jogador: 1, conjunto: 3 },
       { tipo: 'acerto', jogador: 1, dano: 25.6, critico: true, queimadura: false, ...lugar, dirX: 0, dirZ: 0 },
-      { tipo: 'abate', inimigo: 'arqueiro', ...lugar, ...frente, olharX: 0, olharZ: 1 },
+      { tipo: 'abate', jogador: 2, inimigo: 'arqueiro', ...lugar, ...frente, olharX: 0, olharZ: 1 },
       { tipo: 'ferido', jogador: 1, dano: 6, ...lugar },
       { tipo: 'absorvido', jogador: 1, dano: 6, ...lugar },
       { tipo: 'queda', jogador: 1, ...lugar },

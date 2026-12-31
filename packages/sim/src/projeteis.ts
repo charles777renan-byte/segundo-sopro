@@ -1,7 +1,7 @@
 import type { Arena } from './arena.ts';
 import type { Corpo } from './colisao.ts';
 import { DT } from './constantes.ts';
-import { ferirEmVolta, ferirInimigo, ferirJogador } from './dano.ts';
+import { areaDe, ferirEmVolta, ferirInimigo, ferirJogador } from './dano.ts';
 import type { Mundo } from './mundo.ts';
 
 export type TipoDeProjetil = 'flecha' | 'flechaDividida' | 'brasa' | 'esfera';
@@ -28,6 +28,7 @@ export interface Projetil extends Corpo {
   velZ: number;
   dano: number;
   empurrao: number;
+  comOleo: boolean;
   /** Quantos inimigos ainda atravessa. */
   perfura: number;
   /** Quem já foi atingido, para não ferir duas vezes ao atravessar. */
@@ -41,6 +42,7 @@ export interface Tiro {
   dano: number;
   empurrao?: number;
   perfura?: number;
+  comOleo?: boolean;
 }
 
 type Origem = Record<'x' | 'z' | 'olharX' | 'olharZ', number>;
@@ -61,7 +63,7 @@ function lancar(
   z: number,
   dirX: number,
   dirZ: number,
-  { velocidade, dano, empurrao = 0, perfura = 0 }: Tiro,
+  { velocidade, dano, empurrao = 0, perfura = 0, comOleo = false }: Tiro,
   atingidos: number[],
 ): void {
   const { raio, duracao } = FORMAS[tipo];
@@ -78,6 +80,7 @@ function lancar(
     velZ: dirZ * velocidade,
     dano,
     empurrao,
+    comOleo,
     perfura,
     atingidos,
     resta: duracao,
@@ -103,7 +106,7 @@ export function avancarProjeteis(mundo: Mundo): void {
 
 /** Responde se o projétil parou em alguém. */
 function acertarInimigos(mundo: Mundo, projetil: Projetil): boolean {
-  const { dono, x, z, raio, atingidos, velX, velZ, dano, empurrao, tipo } = projetil;
+  const { dono, x, z, raio, atingidos, velX, velZ, dano, empurrao, comOleo, tipo } = projetil;
   for (let i = mundo.inimigos.length - 1; i >= 0; i--) {
     const inimigo = mundo.inimigos[i]!;
     const alcance = raio + inimigo.raio;
@@ -113,7 +116,7 @@ function acertarInimigos(mundo: Mundo, projetil: Projetil): boolean {
     if (tipo === 'esfera') return true;
     atingidos.push(inimigo.id);
     const velocidade = Math.hypot(velX, velZ);
-    ferirInimigo(mundo, dono, inimigo, { dano, empurrao, queima: FORMAS[tipo].queima }, velX / velocidade, velZ / velocidade);
+    ferirInimigo(mundo, dono, inimigo, { dano, empurrao, comOleo, queima: FORMAS[tipo].queima }, velX / velocidade, velZ / velocidade);
     if (projetil.perfura-- <= 0) return true;
   }
   return false;
@@ -132,8 +135,9 @@ function acertarJogador(mundo: Mundo, { x, z, raio, dano }: Projetil): boolean {
 function terminar(mundo: Mundo, projetil: Projetil, naParede: boolean): void {
   const { dono, x, z, tipo, dano, empurrao } = projetil;
   if (tipo === 'esfera') {
-    mundo.eventos.push({ tipo: 'explosao', x, z, raio: RAIO_DA_EXPLOSAO });
-    ferirEmVolta(mundo, dono, { dano, empurrao, queima: true }, x, z, RAIO_DA_EXPLOSAO);
+    const raio = RAIO_DA_EXPLOSAO * areaDe(mundo, dono);
+    mundo.eventos.push({ tipo: 'explosao', x, z, raio });
+    ferirEmVolta(mundo, dono, { dano, empurrao, queima: true }, x, z, raio);
     return;
   }
   mundo.eventos.push({ tipo: 'estilhaco', projetil: tipo, x, z });

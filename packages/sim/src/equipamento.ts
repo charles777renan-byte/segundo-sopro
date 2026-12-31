@@ -11,7 +11,7 @@ export interface Equipamento {
   botas: Linha;
 }
 
-/** As teclas 1, 2 e 3. São só atalhos de teste: o jogo final usa o que o jogador vestir. */
+/** Com que roupa cada uma das teclas 1, 2 e 3 começa. */
 export const CONJUNTOS: readonly [Equipamento, Equipamento, Equipamento] = [
   { arma: 'espada', peito: 'guardiao', elmo: 'guardiao', botas: 'guardiao' },
   { arma: 'arco', peito: 'cacador', elmo: 'cacador', botas: 'cacador' },

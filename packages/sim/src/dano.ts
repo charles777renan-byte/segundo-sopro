@@ -1,6 +1,7 @@
-import { CHANCE_DE_CRITICO, DT, LIMITE_DE_ALVOS, MULTIPLICADOR_DO_CRITICO, SOPRO_MAXIMO } from './constantes.ts';
+import { atributosBase } from './atributos.ts';
+import { DT, LIMITE_DE_ALVOS } from './constantes.ts';
 import { FICHAS, type Inimigo } from './inimigos.ts';
-import type { Jogador } from './jogador.ts';
+import { soproMaximo, type Jogador } from './jogador.ts';
 import { mudarDeEstado } from './locomocao.ts';
 import type { Mundo } from './mundo.ts';
 import { sortear } from './sorteio.ts';
@@ -21,12 +22,18 @@ const DANO_NA_PRESA = 1.6;
 const SOPRO_DA_PRESA = 30;
 const CRITICO_DO_INSTINTO = 0.5;
 const DANO_ATRAS_DA_MURALHA = 0.35;
+/** Segundos sem ferir nem ser ferido até a luta contar como terminada. */
+const DURACAO_DA_LUTA = 4;
+/** De quem já saiu do jogo. */
+const NINGUEM = atributosBase();
 
 export interface Golpe {
   dano: number;
   empurrao?: number;
-  /** Deixa o alvo Queimando, o estado da corrente de Brasa. */
+  /** É fogo: vale o dano de Brasa, e o alvo fica Queimando. */
   queima?: boolean;
+  /** Só deixa Queimando. */
+  comOleo?: boolean;
   /** Um de muitos toques seguidos: não faz o alvo piscar, para a tela não virar um pisca-pisca. */
   repetido?: boolean;
   /** Segundos em que o alvo anda pela metade da velocidade. */
@@ -43,18 +50,24 @@ export function ferirInimigo(
   dirZ: number,
 ): void {
   const jogador = mundo.jogadores.find(({ id }) => id === autor);
-  const chance = (jogador?.chanceDeCritico ?? CHANCE_DE_CRITICO) + (jogador && jogador.instinto > 0 ? CRITICO_DO_INSTINTO : 0);
+  const atributos = jogador?.atributos ?? NINGUEM;
+  const chance = atributos.chanceDeCritico + (jogador && jogador.instinto > 0 ? CRITICO_DO_INSTINTO : 0);
   const critico = sortear(mundo) < chance;
   const dano =
-    golpe.dano * (critico ? MULTIPLICADOR_DO_CRITICO : 1) * (inimigo.marcado > 0 ? DANO_NA_PRESA : 1);
+    golpe.dano *
+    atributos.dano *
+    (golpe.queima ? atributos.danoDeBrasa : 1) *
+    (critico ? atributos.danoCritico : 1) *
+    (inimigo.marcado > 0 ? DANO_NA_PRESA : 1);
+  if (jogador) jogador.emCombate = DURACAO_DA_LUTA;
 
-  if (golpe.queima) {
+  if (golpe.queima || golpe.comOleo) {
     // Quem já queima mantém o ritmo do fogo e só ganha mais tempo
     if (inimigo.queimando <= 0) inimigo.proximaQueimadura = INTERVALO_DO_FOGO;
-    inimigo.queimando = DURACAO_DO_FOGO;
+    inimigo.queimando = DURACAO_DO_FOGO * atributos.duracao;
     inimigo.queimandoPor = autor;
   }
-  if (golpe.lento) inimigo.lento = Math.max(inimigo.lento, golpe.lento);
+  if (golpe.lento) inimigo.lento = Math.max(inimigo.lento, golpe.lento * atributos.duracao);
   if (!golpe.repetido) inimigo.clarao = DURACAO_DO_CLARAO;
   if (perderVida(mundo, autor, inimigo, dano, dirX, dirZ, critico, false)) return;
 
@@ -84,14 +97,21 @@ function perderVida(
 
   mundo.inimigos.splice(mundo.inimigos.indexOf(inimigo), 1);
   mundo.abatidos++;
-  mundo.eventos.push({ tipo: 'abate', inimigo: tipo, x, z, dirX, dirZ, olharX, olharZ });
+  mundo.eventos.push({ tipo: 'abate', jogador: autor, inimigo: tipo, x, z, dirX, dirZ, olharX, olharZ });
   const cacador = mundo.jogadores.find(({ id }) => id === inimigo.marcadoPor);
   if (inimigo.marcado > 0 && cacador) ganharSopro(mundo, cacador, SOPRO_DA_PRESA);
+  const quemDerrubou = mundo.jogadores.find(({ id }) => id === autor);
+  if (quemDerrubou && quemDerrubou.atributos.soproPorMorte > 0) ganharSopro(mundo, quemDerrubou, quemDerrubou.atributos.soproPorMorte);
   return true;
 }
 
+/** Quanto as peças aumentam o tamanho das habilidades de alguém. */
+export function areaDe({ jogadores }: Mundo, dono: number): number {
+  return (jogadores.find(({ id }) => id === dono)?.atributos ?? NINGUEM).area;
+}
+
 export function ganharSopro({ eventos }: Mundo, jogador: Jogador, quanto: number): void {
-  const ganho = Math.min(quanto, SOPRO_MAXIMO - jogador.sopro);
+  const ganho = Math.min(quanto, soproMaximo(jogador) - jogador.sopro);
   jogador.sopro += ganho;
   if (ganho >= 1) eventos.push({ tipo: 'sopro', jogador: jogador.id, x: jogador.x, z: jogador.z, quanto: ganho });
 }
@@ -131,7 +151,8 @@ export function avancarFogo(mundo: Mundo): void {
     inimigo.proximaQueimadura -= DT;
     if (inimigo.proximaQueimadura > 0) continue;
     inimigo.proximaQueimadura += INTERVALO_DO_FOGO;
-    const dano = DANO_DO_FOGO * (inimigo.marcado > 0 ? DANO_NA_PRESA : 1);
+    const { dano: arma, danoDeBrasa } = mundo.jogadores.find(({ id }) => id === inimigo.queimandoPor)?.atributos ?? NINGUEM;
+    const dano = DANO_DO_FOGO * arma * danoDeBrasa * (inimigo.marcado > 0 ? DANO_NA_PRESA : 1);
     perderVida(mundo, inimigo.queimandoPor, inimigo, dano, 0, 0, false, true);
   }
 }
@@ -140,7 +161,9 @@ export function ferirJogador(mundo: Mundo, jogador: Jogador, danoBruto: number):
   const { eventos } = mundo;
   if (jogador.vida <= 0 || jogador.invulneravel > 0) return;
   const { id, x, z } = jogador;
-  let dano = Math.max(1, Math.round(danoBruto * (jogador.muralha > 0 ? DANO_ATRAS_DA_MURALHA : 1)));
+  const inteiro = Math.max(1, Math.round(danoBruto * (jogador.muralha > 0 ? DANO_ATRAS_DA_MURALHA : 1)));
+  let dano = inteiro * (1 - jogador.atributos.resistencia);
+  jogador.emCombate = DURACAO_DA_LUTA;
 
   const absorvido = Math.min(dano, jogador.barreira);
   if (absorvido > 0) {

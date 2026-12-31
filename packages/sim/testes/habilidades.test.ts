@@ -8,7 +8,7 @@ const BOTOES: Botao[] = ['principal', 'suprema', 'peito', 'elmo', 'botas'];
 function com(conjunto: 0 | 1 | 2, arena: Arena = CAMPO_ABERTO): Partida {
   const mundo = criarPartida(arena);
   mundo.jogador.equipamento = { ...CONJUNTOS[conjunto] };
-  mundo.jogador.chanceDeCritico = 0;
+  mundo.jogador.atributos.chanceDeCritico = 0;
   return mundo;
 }
 

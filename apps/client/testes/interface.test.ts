@@ -176,6 +176,16 @@ describe('habilidade que volta', () => {
     expect(voltas.atualizar(jogador)).toEqual([]);
   });
 
+  test('pela rede, a mesma roupa chega em um objeto novo a cada passo', () => {
+    const { jogador } = criarPartida();
+    const voltas = criarVoltas();
+    gastar(jogador);
+    voltas.atualizar(jogador);
+    voltar(jogador);
+    jogador.equipamento = { ...jogador.equipamento };
+    expect(voltas.atualizar(jogador)).toEqual(['peito']);
+  });
+
   test('trocar de roupa não é uma habilidade voltando', () => {
     const { jogador } = criarPartida();
     const voltas = criarVoltas();

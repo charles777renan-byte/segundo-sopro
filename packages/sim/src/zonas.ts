@@ -1,5 +1,5 @@
 import { DT } from './constantes.ts';
-import { ferirEmVolta, ferirInimigo, type Golpe } from './dano.ts';
+import { areaDe, ferirEmVolta, ferirInimigo, type Golpe } from './dano.ts';
 import type { Jogador } from './jogador.ts';
 import type { Mundo } from './mundo.ts';
 
@@ -62,7 +62,7 @@ export function avancarZonas(mundo: Mundo): void {
     if (zona.proximoPulso > 0) continue;
     if (zona.tipo === 'temporal') {
       zona.proximoPulso += TEMPORAL.intervalo;
-      ferirEmVolta(mundo, zona.dono, TEMPORAL, zona.x, zona.z, RAIO_DO_TEMPORAL);
+      ferirEmVolta(mundo, zona.dono, TEMPORAL, zona.x, zona.z, RAIO_DO_TEMPORAL * areaDe(mundo, zona.dono));
     } else {
       zona.proximoPulso += CHAMAS.intervalo;
       queimarFaixa(mundo, zona);
@@ -72,12 +72,13 @@ export function avancarZonas(mundo: Mundo): void {
 }
 
 function queimarFaixa(mundo: Mundo, { dono, x, z, dirX, dirZ }: Zona): void {
+  const meiaLargura = MEIA_LARGURA_DAS_CHAMAS * areaDe(mundo, dono);
   for (let i = mundo.inimigos.length - 1; i >= 0; i--) {
     const inimigo = mundo.inimigos[i]!;
     const dx = inimigo.x - x;
     const dz = inimigo.z - z;
     if (Math.abs(dx * dirX + dz * dirZ) > CHAMAS.meiaEspessura + inimigo.raio) continue;
-    if (Math.abs(dx * dirZ - dz * dirX) > MEIA_LARGURA_DAS_CHAMAS + inimigo.raio) continue;
+    if (Math.abs(dx * dirZ - dz * dirX) > meiaLargura + inimigo.raio) continue;
     ferirInimigo(mundo, dono, inimigo, QUEIMADURA, dirX, dirZ);
   }
 }

@@ -1,0 +1,19 @@
+{
+  "habilidades": [
+    {"id": "corteQueAvanca", "familia": "espadaLonga", "botao": "principal", "efeito": "Avança cortando em arco tudo o que está na frente"},
+    {"id": "danca", "familia": "espadaLonga", "botao": "suprema", "efeito": "Sete cortes seguidos em volta; o último é o mais forte"},
+    {"id": "flechaDividida", "familia": "arco", "botao": "principal", "efeito": "Uma flecha que vira cinco no meio do caminho"},
+    {"id": "temporal", "familia": "arco", "botao": "suprema", "efeito": "Chove flecha em uma área por 3 s e deixa todos lentos"},
+    {"id": "esfera", "familia": "cajadoDeBrasa", "botao": "principal", "efeito": "Explode no primeiro inimigo e deixa todos queimando"},
+    {"id": "chamas", "familia": "cajadoDeBrasa", "botao": "suprema", "efeito": "Uma parede de fogo anda para a frente por 3 s"},
+    {"id": "barreira", "familia": "arcanista", "botao": "peito", "efeito": "Uma barreira absorve 45 de dano por 7 s"},
+    {"id": "recuperar", "familia": "arcanista", "botao": "elmo", "efeito": "Recupera 45 de Sopro na hora"},
+    {"id": "teleporte", "familia": "arcanista", "botao": "botas", "efeito": "Aparece até 5,5 m adiante"},
+    {"id": "instinto", "familia": "cacador", "botao": "peito", "efeito": "Mais 50% de chance de crítico por 6 s"},
+    {"id": "marcar", "familia": "cacador", "botao": "elmo", "efeito": "A presa recebe 60% mais dano por 8 s e devolve Sopro ao cair"},
+    {"id": "rolamento", "familia": "cacador", "botao": "botas", "efeito": "Rola sem receber dano. Guarda duas cargas"},
+    {"id": "muralha", "familia": "guardiao", "botao": "peito", "efeito": "Recebe 65% menos dano por 5 s"},
+    {"id": "provocar", "familia": "guardiao", "botao": "elmo", "efeito": "Todos por perto atacam você por 4 s"},
+    {"id": "carga", "familia": "guardiao", "botao": "botas", "efeito": "Investida com o corpo, que fere, empurra e não recebe dano"}
+  ]
+}

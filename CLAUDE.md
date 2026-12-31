@@ -5,9 +5,13 @@ MMO RPG isekai de navegador, em pixel art 2D isométrica. Responda sempre em por
 - `docs/GDD.md`: o design completo do jogo, exportado do Claude Docs. Não edite à mão.
 - `docs/DECISOES.md`: o que foi decidido depois do GDD. Se os dois discordarem, vale o `DECISOES.md`.
 
-## Fase atual: 2 curta, o jogo com servidor no próprio computador
+## Fase atual: 3, itens
 
-O Charles pediu esta versão curta em 31/12/2026: no começo só ele joga. Fica no ramo `rede` até ele jogar e gostar. O que entra, o que fica para depois e o teste de saída: `docs/superpowers/specs/2026-12-31-rede-curta-design.md`. **Não avance para a fase 3 sem a aprovação do Charles.**
+O Charles liberou em 31/12/2026, antes de jogar a fase 2. Fica no ramo `itens`, tirado de `rede`. O design, as regras e as provas: `docs/superpowers/specs/2026-12-31-itens-design.md`. **Não avance para a fase 4 sem a aprovação do Charles.** O `main` só muda depois de ele jogar e gostar.
+
+## Fase 2 curta, o jogo com servidor no próprio computador: pronta, espera o Charles jogar
+
+Ele pediu esta versão curta em 31/12/2026: no começo só ele joga. Fica no ramo `rede` até ele jogar e gostar. O que entra, o que fica para depois e o teste de saída: `docs/superpowers/specs/2026-12-31-rede-curta-design.md`.
 
 ## Fase 1, horda no navegador: pronta
 
@@ -47,9 +51,13 @@ Passos:
   - `inimigos.ts`: fichas e o que é comum a todos. `rato.ts`, `espantalho.ts` e `arqueiro.ts`: o comportamento de cada um.
   - `bando.ts`: afasta quem está sobreposto. `chegada.ts`: as ondas da arena de teste.
   - `equipamento.ts`: peças, conjuntos e a ficha de cada habilidade (custo, recarga, cargas). `acoes.ts`: o que cada uma faz.
+  - `atributos.ts`: o que a roupa muda em quem veste. `vestir(mundo, id, conjuntos)` troca as peças. `consumiveis.ts`: os da tecla F.
   - `dano.ts`: quem fere quem, crítico e Queimando. `projeteis.ts`: flechas e fogo. `zonas.ts`: áreas que ficam no chão.
   - `mundo.eventos`: o que aconteceu no último passo. O cliente usa para efeitos; as regras não dependem disso.
   - Sorteio só com `sortear(mundo)`, nunca `Math.random()`: a mesma semente repete a mesma partida.
+- `packages/itens`: o catálogo e as contas dos itens. Não guarda nada e não sabe de rede.
+  - `catalogo/*.json`: peças, atributos, materiais, consumíveis e o texto das habilidades. `catalogo.ts` confere tudo ao abrir e recusa id repetido ou campo errado, dizendo onde.
+  - `forca.ts`: **o único lugar** que transforma peças em números. `item.ts`: o que é um item e o sorteio de relíquias. `saque.ts`: o que cada inimigo deixa. `oficina.ts`: custos. `maestria.ts`: níveis de 1 a 100.
 - `packages/rede`: o que viaja entre o navegador e o servidor, em bytes. `comandos.ts` não confia em nada do que lê. `fotos.ts`: o mundo em um passo. Campo novo no jogador ou evento novo sem lugar aqui não compila.
 - `apps/server`: o servidor. Só atende este computador. `partida.ts`: quando o mundo anda e o que cada um recebe, sem saber do Colyseus. `sala.ts` e `servidor.ts`: a ligação. `jogar.ts`: o `npm run dev`.
 - `packages/arte`: gera as imagens do estilo Anime fora do jogo, a partir de modelos em código. O resultado vai para o Git.

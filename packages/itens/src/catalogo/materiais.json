@@ -1,0 +1,26 @@
+{
+  "materiais": [
+    {"id": "cobre", "nome": "Cobre", "tipo": "dePeca", "grau": 1, "preco": 6},
+    {"id": "ferro", "nome": "Ferro", "tipo": "dePeca", "grau": 2, "preco": 12},
+    {"id": "linho", "nome": "Linho", "tipo": "dePeca", "grau": 1, "preco": 6},
+    {"id": "la", "nome": "Lã", "tipo": "dePeca", "grau": 2, "preco": 12},
+    {"id": "pinho", "nome": "Pinho", "tipo": "dePeca", "grau": 1, "preco": 6},
+    {"id": "carvalho", "nome": "Carvalho", "tipo": "dePeca", "grau": 2, "preco": 12},
+    {"id": "peleCrua", "nome": "Pele crua", "tipo": "dePeca", "grau": 1, "preco": 6},
+    {"id": "couroCurtido", "nome": "Couro curtido", "tipo": "dePeca", "grau": 2, "preco": 12},
+    {"id": "presaPequena", "nome": "Presa pequena", "tipo": "deMonstro", "grau": 1},
+    {"id": "palhaNegra", "nome": "Palha negra", "tipo": "deMonstro", "grau": 1},
+    {"id": "contaDeOracao", "nome": "Conta de oração", "tipo": "deMonstro", "grau": 2},
+    {"id": "insigniaPartida", "nome": "Insígnia partida", "tipo": "deMonstro", "grau": 2},
+    {"id": "ecoFraco", "nome": "Eco fraco", "tipo": "deMonstro", "grau": 1},
+    {"id": "lagrimaSolida", "nome": "Lágrima sólida", "tipo": "deMonstro", "grau": 2}
+  ],
+  "consumiveis": [
+    {"id": "pocaoVermelha", "efeito": "Recupera 60 de Vida na hora", "preco": 18},
+    {"id": "pocaoDeSopro", "efeito": "Recupera 60 de Sopro na hora", "preco": 18},
+    {"id": "oleoDeBrasa", "efeito": "O ataque básico deixa o inimigo queimando", "preco": 30},
+    {"id": "bombaDeResina", "efeito": "Prende por 3 segundos quem estiver perto da mira", "preco": 22},
+    {"id": "ensopadoDeHalmere", "efeito": "Vida máxima 15% maior", "preco": 35},
+    {"id": "paoDeSal", "efeito": "As habilidades gastam 20% menos Sopro", "preco": 35}
+  ]
+}

@@ -5,14 +5,13 @@ import {
   CURA_DA_POCAO,
   DT,
   RECARGA_DA_POCAO,
-  SOPRO_MAXIMO,
   SOPRO_POR_SEGUNDO,
-  VIDA_DO_JOGADOR,
 } from './constantes.ts';
+import { consumir, consumivelDaVez, curar } from './consumiveis.ts';
 import { ferirInimigo, ferirNoArco, ganharSopro, type Golpe } from './dano.ts';
-import { CONJUNTOS, habilidadeDoBotao, HABILIDADES, type Botao, type IdDeHabilidade } from './equipamento.ts';
+import { habilidadeDoBotao, HABILIDADES, type Botao, type IdDeHabilidade } from './equipamento.ts';
 import { FICHAS, type Inimigo } from './inimigos.ts';
-import type { Jogador } from './jogador.ts';
+import { custoDe, pontoDaMira, soproMaximo, trocarRoupa, vidaMaxima, type Jogador } from './jogador.ts';
 import { mudarDeEstado } from './locomocao.ts';
 import type { Mundo } from './mundo.ts';
 import { atirar } from './projeteis.ts';
@@ -100,11 +99,16 @@ function passarTempo(jogador: Jogador): void {
     'recargaDaPocao',
     'recargaDaTroca',
     'esperaDoAviso',
+    'oleo',
+    'ensopado',
+    'pao',
+    'emCombate',
   ] as const) {
     jogador[campo] = Math.max(0, jogador[campo] - DT);
   }
   if (jogador.tempoDaBarreira === 0) jogador.barreira = 0;
-  jogador.sopro = Math.min(SOPRO_MAXIMO, jogador.sopro + SOPRO_POR_SEGUNDO * DT);
+  jogador.vida = Math.min(vidaMaxima(jogador), jogador.vida);
+  jogador.sopro = Math.min(soproMaximo(jogador), jogador.sopro + SOPRO_POR_SEGUNDO * DT);
 
   for (const id in jogador.usos) {
     const uso = jogador.usos[id as IdDeHabilidade];
@@ -113,31 +117,33 @@ function passarTempo(jogador: Jogador): void {
     uso.recarga -= DT;
     if (uso.recarga > 0) continue;
     uso.cargas++;
-    uso.recarga = uso.cargas < cargas ? recarga : 0;
+    uso.recarga = uso.cargas < cargas ? recarga * jogador.atributos.recarga : 0;
   }
 }
 
-function trocarConjunto({ eventos }: Mundo, jogador: Jogador, pedido: Comandos['conjunto']): void {
+function trocarConjunto({ eventos, roupas }: Mundo, jogador: Jogador, pedido: Comandos['conjunto']): void {
   if (pedido !== 0) jogador.proximoConjunto = pedido;
   const conjunto = jogador.proximoConjunto;
   if (conjunto === 0 || jogador.acao || jogador.impulso || jogador.recargaDaTroca > 0) return;
   jogador.proximoConjunto = 0;
-  const novo = CONJUNTOS[conjunto - 1]!;
-  const { arma, peito, elmo, botas } = jogador.equipamento;
-  if (novo.arma === arma && novo.peito === peito && novo.elmo === elmo && novo.botas === botas) return;
-  jogador.equipamento = { ...novo };
+  if (conjunto === jogador.conjunto) return;
+  jogador.conjunto = conjunto;
+  trocarRoupa(jogador, roupas[jogador.id]![conjunto - 1]!);
   jogador.recargaDaTroca = RECARGA_DA_TROCA;
   eventos.push({ tipo: 'troca', jogador: jogador.id, conjunto });
 }
 
-function beber({ eventos }: Mundo, jogador: Jogador, pediu: boolean): void {
-  const falta = VIDA_DO_JOGADOR - jogador.vida;
-  if (!pediu || falta <= 0 || jogador.pocoes <= 0 || jogador.recargaDaPocao > 0) return;
-  const quanto = Math.min(CURA_DA_POCAO, falta);
+/** A tecla F: o que veio da bolsa e, quando acaba, a poção do Farol. */
+function beber(mundo: Mundo, jogador: Jogador, pediu: boolean): void {
+  if (!pediu || jogador.recargaDaPocao > 0) return;
+  const daBolsa = consumivelDaVez(jogador);
+  if (daBolsa) {
+    consumir(mundo, jogador, daBolsa);
+    return;
+  }
+  if (jogador.pocoes <= 0 || !curar(mundo, jogador, CURA_DA_POCAO)) return;
   jogador.pocoes--;
-  jogador.vida += quanto;
   jogador.recargaDaPocao = RECARGA_DA_POCAO;
-  eventos.push({ tipo: 'cura', jogador: jogador.id, x: jogador.x, z: jogador.z, quanto });
 }
 
 function atacar(jogador: Jogador): void {
@@ -156,7 +162,8 @@ function comecar(jogador: Jogador, id: Acao['id'], ficha: Pick<Acao, 'duracao' |
 function usar(mundo: Mundo, jogador: Jogador, comandos: Comandos, botao: Botao): boolean {
   const { eventos } = mundo;
   const id = habilidadeDoBotao(jogador.equipamento, botao);
-  const { custo, recarga } = HABILIDADES[id];
+  const custo = custoDe(jogador, id);
+  const recarga = HABILIDADES[id].recarga * jogador.atributos.recarga;
   const uso = jogador.usos[id];
   const ficha = COM_ACAO[id];
   const ocupado = (ficha && (jogador.acao || jogador.impulso)) || (botao === 'botas' && jogador.impulso);
@@ -164,7 +171,7 @@ function usar(mundo: Mundo, jogador: Jogador, comandos: Comandos, botao: Botao):
 
   const presa = id === 'marcar' ? acharPresa(mundo, jogador) : undefined;
   if (id === 'marcar' && !presa) return false;
-  if (id === 'recuperar' && jogador.sopro >= SOPRO_MAXIMO - 1) return false;
+  if (id === 'recuperar' && jogador.sopro >= soproMaximo(jogador) - 1) return false;
   if (jogador.sopro < custo) {
     if (jogador.esperaDoAviso === 0) eventos.push({ tipo: 'semSopro', jogador: jogador.id });
     jogador.esperaDoAviso = ESPERA_ENTRE_AVISOS;
@@ -200,7 +207,7 @@ function usar(mundo: Mundo, jogador: Jogador, comandos: Comandos, botao: Botao):
     case 'marcar':
       // Uma presa por caçador: a marca nova apaga a antiga dele, e não a dos outros
       for (const inimigo of mundo.inimigos) if (inimigo.marcadoPor === jogador.id) inimigo.marcado = 0;
-      presa!.marcado = DURACAO_DA_MARCA;
+      presa!.marcado = DURACAO_DA_MARCA * jogador.atributos.duracao;
       presa!.marcadoPor = jogador.id;
       break;
     case 'rolamento': {
@@ -250,12 +257,12 @@ function executar(mundo: Mundo, jogador: Jogador, acao: Acao): void {
     case 'basico':
       return atacarComArma(mundo, jogador, acao);
     case 'corteQueAvanca':
-      return golpear(mundo, jogador, CORTE, CORTE.alcance, CORTE.abertura, acao.dirX, acao.dirZ);
+      return golpear(mundo, jogador, CORTE, CORTE.alcance * jogador.atributos.area, CORTE.abertura, acao.dirX, acao.dirZ);
     case 'danca': {
       const ultimo = acao.etapa === DANCA.golpes - 1;
       const angulo = Math.atan2(acao.dirX, acao.dirZ) + (acao.etapa * Math.PI * 6) / DANCA.golpes;
       const golpe = ultimo ? { dano: DANCA.danoFinal, empurrao: 12 } : { dano: DANCA.dano, empurrao: 1.5, repetido: true };
-      return golpear(mundo, jogador, golpe, DANCA.alcance, Math.PI * 2, Math.sin(angulo), Math.cos(angulo));
+      return golpear(mundo, jogador, golpe, DANCA.alcance * jogador.atributos.area, Math.PI * 2, Math.sin(angulo), Math.cos(angulo));
     }
     case 'flechaDividida':
       return atirar(mundo, 'flechaDividida', jogador.id, jogador, { velocidade: 22, dano: 16, empurrao: 5 });
@@ -271,11 +278,12 @@ function executar(mundo: Mundo, jogador: Jogador, acao: Acao): void {
 }
 
 function atacarComArma(mundo: Mundo, jogador: Jogador, { arma, dirX, dirZ }: Acao): void {
+  const comOleo = jogador.oleo > 0;
   switch (arma) {
     case 'espada':
-      return golpear(mundo, jogador, ESPADA_LONGA, ESPADA_LONGA.alcance, ESPADA_LONGA.abertura, dirX, dirZ);
+      return golpear(mundo, jogador, { ...ESPADA_LONGA, comOleo }, ESPADA_LONGA.alcance, ESPADA_LONGA.abertura, dirX, dirZ);
     case 'arco':
-      return atirar(mundo, 'flecha', jogador.id, jogador, ARCO);
+      return atirar(mundo, 'flecha', jogador.id, jogador, { ...ARCO, comOleo });
     case 'cajado':
       return atirar(mundo, 'brasa', jogador.id, jogador, CAJADO_DE_BRASA);
   }
@@ -344,11 +352,5 @@ function teleportar({ arena }: Mundo, jogador: Jogador): void {
   jogador.xAnterior = jogador.x;
   jogador.zAnterior = jogador.z;
   jogador.invulneravel = Math.max(jogador.invulneravel, 0.15);
-}
-
-/** O ponto sob o mouse, trazido para dentro do alcance. */
-function pontoDaMira({ x, z, miraX, miraZ, olharX, olharZ }: Jogador, alcance: number): { x: number; z: number } {
-  const distancia = Math.min(alcance, Math.hypot(miraX - x, miraZ - z));
-  return { x: x + olharX * distancia, z: z + olharZ * distancia };
 }
 

@@ -1,3 +1,4 @@
+import type { IdDeConsumivel } from './consumiveis.ts';
 import type { IdDeHabilidade } from './equipamento.ts';
 import type { TipoDeInimigo } from './inimigos.ts';
 import type { TipoDeProjetil } from './projeteis.ts';
@@ -28,12 +29,15 @@ export type Evento =
   | ({ tipo: 'semSopro' } & De)
   | ({ tipo: 'troca'; conjunto: 1 | 2 | 3 } & De)
   | ({ tipo: 'acerto'; dano: number; critico: boolean; queimadura: boolean } & De & Lugar & Direcao)
-  | ({ tipo: 'abate'; inimigo: TipoDeInimigo; olharX: number; olharZ: number } & Lugar & Direcao)
+  /** O jogador é quem derrubou. */
+  | ({ tipo: 'abate'; inimigo: TipoDeInimigo; olharX: number; olharZ: number } & De & Lugar & Direcao)
   | ({ tipo: 'ferido'; dano: number } & De & Lugar)
   /** A barreira recebeu o dano no lugar da vida. */
   | ({ tipo: 'absorvido'; dano: number } & De & Lugar)
   | ({ tipo: 'queda' } & De & Lugar)
   | ({ tipo: 'cura'; quanto: number } & De & Lugar)
+  /** Algo da bolsa foi usado. O lugar é onde fez efeito. */
+  | ({ tipo: 'consumo'; consumivel: IdDeConsumivel } & De & Lugar)
   | ({ tipo: 'sopro'; quanto: number } & De & Lugar)
   /** O golpe do espantalho bateu no chão. */
   | ({ tipo: 'impacto'; raio: number } & Lugar)

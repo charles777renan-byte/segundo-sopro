@@ -1,11 +1,14 @@
 import {
+  atributosBase,
   DT,
   FICHAS,
   type Acao,
+  type Atributos,
   type Chegada,
   type Equipamento,
   type EstadoDeInimigo,
   type Evento,
+  type IdDeConsumivel,
   type IdDeHabilidade,
   type Inimigo,
   type Jogador,
@@ -16,7 +19,7 @@ import {
   type Zona,
 } from '@segundo-sopro/sim';
 import { Escritor, Leitor } from './bytes.ts';
-import { escreverEvento, HABILIDADES_EM_ORDEM, INIMIGOS_EM_ORDEM, lerEvento, PROJETEIS_EM_ORDEM } from './eventos.ts';
+import { CONSUMIVEIS_EM_ORDEM, escreverEvento, HABILIDADES_EM_ORDEM, INIMIGOS_EM_ORDEM, lerEvento, PROJETEIS_EM_ORDEM } from './eventos.ts';
 
 /** O que se vê de um inimigo. O resto só interessa às regras. */
 export type InimigoNaFoto = Pick<
@@ -126,7 +129,7 @@ export function fotografar(mundo: Mundo, partida: number, eventos: readonly Even
 
 /** Junta à parte comum o que é só de quem vai receber. */
 export function enderecar(comum: Uint8Array, eu: Jogador, ultimoComando: number): Uint8Array {
-  const e = new Escritor(comum.length + 512);
+  const e = new Escritor(comum.length + 768);
   e.juntar(comum);
   e.u32(ultimoComando);
   escreverJogador(e, eu, (valor) => e.f64(valor));
@@ -217,15 +220,16 @@ function lerInimigo(l: Leitor): InimigoNaFoto {
 /** Os números do jogador, na ordem em que viajam. */
 const NUMEROS = [
   'x', 'z', 'raio', 'xAnterior', 'zAnterior', 'velX', 'velZ', 'olharX', 'olharZ', 'miraX', 'miraZ', 'vida', 'sopro',
-  'chanceDeCritico', 'invulneravel', 'muralha', 'instinto', 'tempoDaBarreira', 'barreira', 'pocoes', 'recargaDaPocao',
-  'recargaDaTroca', 'esperaDoAviso',
+  'invulneravel', 'muralha', 'instinto', 'tempoDaBarreira', 'barreira', 'pocoes', 'recargaDaPocao',
+  'recargaDaTroca', 'esperaDoAviso', 'guardados', 'oleo', 'ensopado', 'pao', 'emCombate',
 ] as const satisfies readonly (keyof Jogador)[];
+const ATRIBUTOS = Object.keys(atributosBase()) as (keyof Atributos)[];
 const PEDIDOS = ['basico', 'principal', 'suprema', 'peito', 'elmo', 'botas'] as const satisfies readonly (keyof Jogador['pedidos'])[];
 
 // Um campo novo no jogador que não viaje aqui não compila
 type Viaja =
   | (typeof NUMEROS)[number]
-  | 'id' | 'equipamento' | 'usos' | 'acao' | 'impulso' | 'pedidos' | 'ladoDoGolpe' | 'proximoConjunto';
+  | 'id' | 'equipamento' | 'atributos' | 'conjunto' | 'consumivel' | 'usos' | 'acao' | 'impulso' | 'pedidos' | 'ladoDoGolpe' | 'proximoConjunto';
 const TUDO_VIAJA: Exclude<keyof Jogador, Viaja> extends never ? true : never = true;
 void TUDO_VIAJA;
 
@@ -234,6 +238,9 @@ function escreverJogador(e: Escritor, jogador: Jogador, numero: (valor: number) 
   e.byte(jogador.id);
   for (const campo of NUMEROS) numero(jogador[campo]);
   for (const campo of PEDIDOS) numero(jogador.pedidos[campo]);
+  for (const campo of ATRIBUTOS) numero(jogador.atributos[campo]);
+  e.byte(jogador.conjunto);
+  e.byte(jogador.consumivel ? 1 + CONSUMIVEIS_EM_ORDEM.indexOf(jogador.consumivel) : 0);
   e.byte(jogador.ladoDoGolpe);
   e.byte(jogador.proximoConjunto);
   e.byte(ARMAS_EM_ORDEM.indexOf(equipamento.arma));
@@ -259,6 +266,9 @@ function lerJogador(l: Leitor, numero: () => number): Jogador {
   const id = l.byte();
   const numeros = Object.fromEntries(NUMEROS.map((campo) => [campo, numero()])) as Pick<Jogador, (typeof NUMEROS)[number]>;
   const pedidos = Object.fromEntries(PEDIDOS.map((campo) => [campo, numero()])) as Jogador['pedidos'];
+  const atributos = Object.fromEntries(ATRIBUTOS.map((campo) => [campo, numero()])) as unknown as Atributos;
+  const conjunto = l.byte() as Jogador['conjunto'];
+  const consumivel: IdDeConsumivel | undefined = CONSUMIVEIS_EM_ORDEM[l.byte() - 1];
   const ladoDoGolpe = l.byte() as Jogador['ladoDoGolpe'];
   const proximoConjunto = l.byte() as Jogador['proximoConjunto'];
   const equipamento: Equipamento = {
@@ -286,7 +296,7 @@ function lerJogador(l: Leitor, numero: () => number): Jogador {
     const [velX, velZ, resta] = [numero(), numero(), numero()];
     impulso = { id: HABILIDADES_EM_ORDEM[qualImpulso - 1]!, velX, velZ, resta, atingidos: [] };
   }
-  return { id, ...numeros, pedidos, ladoDoGolpe, proximoConjunto, equipamento, usos, acao, impulso };
+  return { id, ...numeros, pedidos, ladoDoGolpe, proximoConjunto, equipamento, atributos, conjunto, consumivel, usos, acao, impulso };
 }
 
 function repetir<T>(quantos: number, ler: () => T): T[] {

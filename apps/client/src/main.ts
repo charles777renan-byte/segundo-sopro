@@ -149,7 +149,7 @@ async function iniciar(): Promise<void> {
     marcas.enviar();
     mostrador.atualizar(vista);
     luta.atualizar(vista, segundos);
-    mostrarConjunto(vista.jogador.equipamento);
+    mostrarConjunto(vista.jogador.conjunto);
     if (ehModo(vista.chegada.quantos)) modo = vista.chegada.quantos;
     marcarModo(modo);
     tela.seguir(heroi.lugar.x, heroi.lugar.y, segundos);

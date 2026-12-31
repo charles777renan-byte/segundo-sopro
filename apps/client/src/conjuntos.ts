@@ -1,12 +1,12 @@
-import { CONJUNTOS, type Equipamento } from '@segundo-sopro/sim';
+import type { Jogador } from '@segundo-sopro/sim';
 
-/** Ferramenta da arena: mostra qual dos conjuntos prontos está vestido. */
-export function criarConjuntos(lista: HTMLElement): (equipamento: Equipamento) => void {
+/** Mostra qual dos três conjuntos guardados está vestido. */
+export function criarConjuntos(lista: HTMLElement): (conjunto: Jogador['conjunto']) => void {
   const itens = [...lista.children];
-  let vestido: Equipamento | undefined;
-  return (equipamento) => {
-    if (equipamento === vestido) return;
-    vestido = equipamento;
-    itens.forEach((item, i) => item.toggleAttribute('data-vestido', CONJUNTOS[i]!.arma === equipamento.arma));
+  let vestido = 0;
+  return (conjunto) => {
+    if (conjunto === vestido) return;
+    vestido = conjunto;
+    itens.forEach((item, i) => item.toggleAttribute('data-vestido', i + 1 === conjunto));
   };
 }
