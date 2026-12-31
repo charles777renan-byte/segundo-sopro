@@ -4,6 +4,10 @@ O que foi decidido depois do GDD, da mais nova para a mais antiga. Se este arqui
 
 ## 31 de dezembro de 2026
 
+### Fase 2 em versão curta
+
+O Charles aceitou uma fase 2 menor, porque no começo só ele vai jogar. **O teste de saída da fase 2 mudou:** no lugar dos 30 minutos com quatro jogadores e 120 ms de atraso, basta o jogo rodar com um servidor no computador dele e uma prova rápida com um segundo jogador simulado. A partida longa e o ajuste para internet lenta voltam **antes de abrir o jogo a outras pessoas**. Documento: `docs/superpowers/specs/2026-12-31-rede-curta-design.md`.
+
 ### Interface Clássica, inspirada no WoW
 
 Escolha do Charles, entre três opções jogáveis, depois de desistir dos Lampiões pelo visual. Documento: `docs/superpowers/specs/2026-12-31-interface-classica-design.md`. Ele jogou a versão pronta, gostou e autorizou juntar ao `main` em 31/12/2026.
