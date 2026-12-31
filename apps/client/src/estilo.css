@@ -345,10 +345,19 @@ kbd {
   margin: 0 0 0 8px;
 }
 
-#erro {
+#erro,
+#carregando {
+  position: fixed;
   inset: 0;
   display: grid;
   place-content: center;
   padding: 24px;
   text-align: center;
+}
+
+/* Cobre a interface, que sem o jogo por trás não diz nada */
+#carregando {
+  margin: 0;
+  font-size: 20px;
+  background: var(--fundo);
 }

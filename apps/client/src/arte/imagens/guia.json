@@ -1,0 +1,835 @@
+{
+ "arcanista": {
+  "larguraDoQuadro": 98,
+  "alturaDoQuadro": 79,
+  "colunas": 43,
+  "linhas": 52,
+  "ancoraX": 49,
+  "ancoraY": 69,
+  "direcoes": 8,
+  "porDirecao": 278,
+  "animacoes": {
+   "parado": [
+    0,
+    8
+   ],
+   "correr": [
+    8,
+    64
+   ],
+   "magia": [
+    72,
+    5
+   ],
+   "recolherMagia": [
+    77,
+    2
+   ],
+   "magiaAndando": [
+    79,
+    192
+   ],
+   "chamas": [
+    271,
+    5
+   ],
+   "recolherChamas": [
+    276,
+    2
+   ]
+  },
+  "outrasPaletas": []
+ },
+ "barreira": {
+  "larguraDoQuadro": 64,
+  "alturaDoQuadro": 74,
+  "colunas": 4,
+  "linhas": 3,
+  "ancoraX": 32,
+  "ancoraY": 69,
+  "direcoes": 1,
+  "porDirecao": 12,
+  "animacoes": {
+   "barreira": [
+    0,
+    12
+   ]
+  },
+  "outrasPaletas": []
+ },
+ "bolasDeFogo": {
+  "larguraDoQuadro": 106,
+  "alturaDoQuadro": 84,
+  "colunas": 13,
+  "linhas": 15,
+  "ancoraX": 53,
+  "ancoraY": 42,
+  "direcoes": 16,
+  "porDirecao": 12,
+  "animacoes": {
+   "brasa": [
+    0,
+    6
+   ],
+   "esfera": [
+    6,
+    6
+   ]
+  },
+  "outrasPaletas": []
+ },
+ "cacador": {
+  "larguraDoQuadro": 96,
+  "alturaDoQuadro": 90,
+  "colunas": 47,
+  "linhas": 49,
+  "ancoraX": 48,
+  "ancoraY": 71,
+  "direcoes": 8,
+  "porDirecao": 284,
+  "animacoes": {
+   "parado": [
+    0,
+    8
+   ],
+   "correr": [
+    8,
+    64
+   ],
+   "tiro": [
+    72,
+    5
+   ],
+   "recolherTiro": [
+    77,
+    2
+   ],
+   "tiroAndando": [
+    79,
+    192
+   ],
+   "temporal": [
+    271,
+    5
+   ],
+   "recolherTemporal": [
+    276,
+    2
+   ],
+   "rolamento": [
+    278,
+    6
+   ]
+  },
+  "outrasPaletas": []
+ },
+ "cercas": {
+  "larguraDoQuadro": 39,
+  "alturaDoQuadro": 50,
+  "colunas": 5,
+  "linhas": 4,
+  "ancoraX": 21,
+  "ancoraY": 41,
+  "direcoes": 1,
+  "porDirecao": 18,
+  "animacoes": {
+   "fatias": [
+    0,
+    18
+   ]
+  },
+  "outrasPaletas": []
+ },
+ "chao": {
+  "larguraDoQuadro": 3084,
+  "alturaDoQuadro": 1932,
+  "colunas": 1,
+  "linhas": 1,
+  "ancoraX": 1542,
+  "ancoraY": 966,
+  "direcoes": 1,
+  "porDirecao": 1,
+  "animacoes": {
+   "chao": [
+    0,
+    1
+   ]
+  },
+  "outrasPaletas": []
+ },
+ "chuva": {
+  "larguraDoQuadro": 17,
+  "alturaDoQuadro": 58,
+  "colunas": 4,
+  "linhas": 1,
+  "ancoraX": 9,
+  "ancoraY": 55,
+  "direcoes": 1,
+  "porDirecao": 4,
+  "animacoes": {
+   "caindo": [
+    0,
+    1
+   ],
+   "fincada": [
+    1,
+    3
+   ]
+  },
+  "outrasPaletas": []
+ },
+ "desertor": {
+  "larguraDoQuadro": 86,
+  "alturaDoQuadro": 89,
+  "colunas": 14,
+  "linhas": 12,
+  "ancoraX": 43,
+  "ancoraY": 69,
+  "direcoes": 8,
+  "porDirecao": 21,
+  "animacoes": {
+   "parado": [
+    0,
+    4
+   ],
+   "correr": [
+    4,
+    8
+   ],
+   "mirar": [
+    12,
+    2
+   ],
+   "soltar": [
+    14,
+    3
+   ],
+   "ferido": [
+    17,
+    1
+   ],
+   "caido": [
+    18,
+    3
+   ]
+  },
+  "outrasPaletas": [
+   [
+    0,
+    1711140,
+    11778744,
+    8094604,
+    11034691,
+    5199202,
+    8009282,
+    7354932,
+    3093311,
+    16771536,
+    16566946,
+    2760985,
+    2298411,
+    5913122,
+    15178362,
+    10849636,
+    15788248,
+    1776160,
+    8021062,
+    5061932,
+    2757664,
+    7499074,
+    1842196,
+    10261856,
+    16172110,
+    13403952,
+    5131310,
+    8145450,
+    11565632,
+    2889490,
+    4143971,
+    12829922,
+    3091998,
+    9078963,
+    1644073,
+    4860444,
+    5590384,
+    8024466,
+    3814482,
+    2498872,
+    4399403,
+    14457446,
+    9062946,
+    5974811,
+    15790331,
+    14659692,
+    16773803,
+    3420732,
+    5723231,
+    8749450,
+    2041670,
+    15266815,
+    11124958,
+    6717099,
+    3425132,
+    16777215
+   ],
+   [
+    0,
+    1711140,
+    11778744,
+    8094604,
+    11034691,
+    5199202,
+    8009282,
+    7354932,
+    3093311,
+    16771536,
+    16566946,
+    2760985,
+    2298411,
+    5913122,
+    15178362,
+    10849636,
+    15788248,
+    1776160,
+    8021062,
+    5061932,
+    2757664,
+    7039090,
+    1710368,
+    9867926,
+    16172110,
+    13403952,
+    4736595,
+    8145450,
+    11565632,
+    2889490,
+    4143971,
+    12829922,
+    2828854,
+    9078963,
+    1644073,
+    4860444,
+    5590384,
+    8024466,
+    3814482,
+    2498872,
+    4399403,
+    14457446,
+    9062946,
+    5974811,
+    15790331,
+    14659692,
+    16773803,
+    3420732,
+    5723231,
+    8749450,
+    2041670,
+    15266815,
+    11124958,
+    6717099,
+    3425132,
+    16777215
+   ]
+  ]
+ },
+ "enfeites": {
+  "larguraDoQuadro": 102,
+  "alturaDoQuadro": 122,
+  "colunas": 3,
+  "linhas": 2,
+  "ancoraX": 51,
+  "ancoraY": 111,
+  "direcoes": 1,
+  "porDirecao": 4,
+  "animacoes": {
+   "arvores": [
+    0,
+    3
+   ],
+   "poste": [
+    3,
+    1
+   ]
+  },
+  "outrasPaletas": []
+ },
+ "escudos": {
+  "larguraDoQuadro": 18,
+  "alturaDoQuadro": 24,
+  "colunas": 5,
+  "linhas": 4,
+  "ancoraX": 9,
+  "ancoraY": 30,
+  "direcoes": 16,
+  "porDirecao": 1,
+  "animacoes": {
+   "escudo": [
+    0,
+    1
+   ]
+  },
+  "outrasPaletas": []
+ },
+ "espantalho": {
+  "larguraDoQuadro": 160,
+  "alturaDoQuadro": 124,
+  "colunas": 12,
+  "linhas": 16,
+  "ancoraX": 80,
+  "ancoraY": 88,
+  "direcoes": 8,
+  "porDirecao": 23,
+  "animacoes": {
+   "parado": [
+    0,
+    4
+   ],
+   "andar": [
+    4,
+    8
+   ],
+   "preparar": [
+    12,
+    4
+   ],
+   "bater": [
+    16,
+    3
+   ],
+   "ferido": [
+    19,
+    1
+   ],
+   "caido": [
+    20,
+    3
+   ]
+  },
+  "outrasPaletas": [
+   [
+    0,
+    1314573,
+    8217681,
+    5718839,
+    3812390,
+    2822176,
+    10243174,
+    7680076,
+    1317404,
+    4856884,
+    2167823,
+    7309428,
+    11898722,
+    1380634,
+    9069894,
+    6242864,
+    13481096,
+    4874328,
+    3942944,
+    8548447,
+    10518100,
+    5128778,
+    2827312,
+    3162687,
+    1839632,
+    1910827,
+    16052346,
+    7032632,
+    16777184,
+    3811868,
+    11768412,
+    8019258,
+    854546,
+    460042,
+    16513716,
+    3876639,
+    2300439,
+    13478516,
+    15262814,
+    7236126,
+    14467208,
+    1380380,
+    15651740
+   ],
+   [
+    0,
+    1314573,
+    8217681,
+    5718839,
+    3812390,
+    2822176,
+    10243174,
+    7680076,
+    2036756,
+    4856884,
+    2167823,
+    9859169,
+    11898722,
+    1380634,
+    9069894,
+    6242864,
+    13481096,
+    7425349,
+    3942944,
+    8548447,
+    10518100,
+    5128778,
+    2827312,
+    5256242,
+    1839632,
+    3285023,
+    16052346,
+    7032632,
+    16777184,
+    3811868,
+    11768412,
+    8019258,
+    854546,
+    460042,
+    16513716,
+    3876639,
+    2300439,
+    13478516,
+    15262814,
+    7236126,
+    14467208,
+    1380380,
+    15651740
+   ]
+  ]
+ },
+ "explosao": {
+  "larguraDoQuadro": 152,
+  "alturaDoQuadro": 112,
+  "colunas": 3,
+  "linhas": 3,
+  "ancoraX": 77,
+  "ancoraY": 73,
+  "direcoes": 1,
+  "porDirecao": 8,
+  "animacoes": {
+   "explosao": [
+    0,
+    8
+   ]
+  },
+  "outrasPaletas": []
+ },
+ "feno": {
+  "larguraDoQuadro": 110,
+  "alturaDoQuadro": 81,
+  "colunas": 2,
+  "linhas": 2,
+  "ancoraX": 55,
+  "ancoraY": 54,
+  "direcoes": 1,
+  "porDirecao": 4,
+  "animacoes": {
+   "fardos": [
+    0,
+    4
+   ]
+  },
+  "outrasPaletas": []
+ },
+ "flechas": {
+  "larguraDoQuadro": 94,
+  "alturaDoQuadro": 50,
+  "colunas": 8,
+  "linhas": 12,
+  "ancoraX": 47,
+  "ancoraY": 25,
+  "direcoes": 32,
+  "porDirecao": 3,
+  "animacoes": {
+   "inimiga": [
+    0,
+    1
+   ],
+   "jogador": [
+    1,
+    1
+   ],
+   "dividida": [
+    2,
+    1
+   ]
+  },
+  "outrasPaletas": []
+ },
+ "guardiao": {
+  "larguraDoQuadro": 116,
+  "alturaDoQuadro": 90,
+  "colunas": 25,
+  "linhas": 32,
+  "ancoraX": 58,
+  "ancoraY": 74,
+  "direcoes": 8,
+  "porDirecao": 97,
+  "animacoes": {
+   "parado": [
+    0,
+    8
+   ],
+   "correr": [
+    8,
+    64
+   ],
+   "golpe0": [
+    72,
+    5
+   ],
+   "recolher0": [
+    77,
+    2
+   ],
+   "golpe1": [
+    79,
+    5
+   ],
+   "recolher1": [
+    84,
+    2
+   ],
+   "corte": [
+    86,
+    5
+   ],
+   "recolherCorte": [
+    91,
+    2
+   ],
+   "danca": [
+    93,
+    2
+   ],
+   "carga": [
+    95,
+    2
+   ]
+  },
+  "outrasPaletas": []
+ },
+ "icones": {
+  "larguraDoQuadro": 30,
+  "alturaDoQuadro": 30,
+  "colunas": 5,
+  "linhas": 4,
+  "ancoraX": 15,
+  "ancoraY": 15,
+  "direcoes": 1,
+  "porDirecao": 19,
+  "animacoes": {
+   "espada": [
+    0,
+    1
+   ],
+   "corteQueAvanca": [
+    1,
+    1
+   ],
+   "danca": [
+    2,
+    1
+   ],
+   "muralha": [
+    3,
+    1
+   ],
+   "provocar": [
+    4,
+    1
+   ],
+   "carga": [
+    5,
+    1
+   ],
+   "arco": [
+    6,
+    1
+   ],
+   "flechaDividida": [
+    7,
+    1
+   ],
+   "temporal": [
+    8,
+    1
+   ],
+   "instinto": [
+    9,
+    1
+   ],
+   "marcar": [
+    10,
+    1
+   ],
+   "rolamento": [
+    11,
+    1
+   ],
+   "cajado": [
+    12,
+    1
+   ],
+   "esfera": [
+    13,
+    1
+   ],
+   "chamas": [
+    14,
+    1
+   ],
+   "barreira": [
+    15,
+    1
+   ],
+   "recuperar": [
+    16,
+    1
+   ],
+   "teleporte": [
+    17,
+    1
+   ],
+   "pocao": [
+    18,
+    1
+   ]
+  },
+  "outrasPaletas": []
+ },
+ "labaredas": {
+  "larguraDoQuadro": 29,
+  "alturaDoQuadro": 59,
+  "colunas": 6,
+  "linhas": 3,
+  "ancoraX": 15,
+  "ancoraY": 53,
+  "direcoes": 1,
+  "porDirecao": 16,
+  "animacoes": {
+   "alta": [
+    0,
+    8
+   ],
+   "baixa": [
+    8,
+    8
+   ]
+  },
+  "outrasPaletas": []
+ },
+ "muros": {
+  "larguraDoQuadro": 55,
+  "alturaDoQuadro": 68,
+  "colunas": 6,
+  "linhas": 5,
+  "ancoraX": 28,
+  "ancoraY": 53,
+  "direcoes": 1,
+  "porDirecao": 26,
+  "animacoes": {
+   "fatias": [
+    0,
+    26
+   ]
+  },
+  "outrasPaletas": []
+ },
+ "rato": {
+  "larguraDoQuadro": 84,
+  "alturaDoQuadro": 55,
+  "colunas": 10,
+  "linhas": 16,
+  "ancoraX": 42,
+  "ancoraY": 41,
+  "direcoes": 8,
+  "porDirecao": 19,
+  "animacoes": {
+   "parado": [
+    0,
+    4
+   ],
+   "correr": [
+    4,
+    8
+   ],
+   "preparar": [
+    12,
+    2
+   ],
+   "bote": [
+    14,
+    2
+   ],
+   "caido": [
+    16,
+    3
+   ]
+  },
+  "outrasPaletas": [
+   [
+    0,
+    5185584,
+    13202552,
+    15772060,
+    9061203,
+    1317414,
+    13619892,
+    9675932,
+    6255744,
+    3885660,
+    16773808,
+    16756794,
+    2305084,
+    8414572,
+    4863554,
+    14863800,
+    12098194,
+    14078152,
+    7037040,
+    16777215
+   ],
+   [
+    0,
+    5185584,
+    13202552,
+    15772060,
+    9061203,
+    2364175,
+    15450243,
+    12879956,
+    9787707,
+    6764842,
+    16773808,
+    16756794,
+    4071707,
+    8414572,
+    4863554,
+    14863800,
+    12098194,
+    14078152,
+    7037040,
+    16777215
+   ]
+  ]
+ },
+ "trigo": {
+  "larguraDoQuadro": 56,
+  "alturaDoQuadro": 52,
+  "colunas": 5,
+  "linhas": 4,
+  "ancoraX": 26,
+  "ancoraY": 41,
+  "direcoes": 1,
+  "porDirecao": 20,
+  "animacoes": {
+   "moitas": [
+    0,
+    20
+   ]
+  },
+  "outrasPaletas": []
+ }
+}

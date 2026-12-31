@@ -7,18 +7,20 @@ import {
   Color,
   DynamicDrawUsage,
   Mesh,
+  RedFormat,
   ShaderMaterial,
   Texture,
   Vector2,
   type IUniform,
 } from 'three';
-import type { Folha } from './arte/assador.ts';
+import type { Folha, FolhaComPaleta } from './arte/folha.ts';
 
 /** Camadas de profundidade. Entre elas, quem está mais para baixo na tela cobre quem está atrás. */
 export const CAMADA_DO_CHAO = -8000;
 export const CAMADA_DAS_MARCAS = -7000;
 export const CAMADA_DAS_SOMBRAS = -6000;
 export const CAMADA_DOS_NUMEROS = 6000;
+const ORDEM_DA_SILHUETA = 10;
 
 /** Quantos pixels da tela valem um pixel de arte. Um valor só, dividido por todos os materiais. */
 export const uEscala: IUniform<number> = { value: 3 };
@@ -27,15 +29,18 @@ const VERTICES = /* glsl */ `
   attribute vec3 aLugar;
   attribute float aQuadro;
   attribute float aClarao;
+  attribute float aVariante;
   uniform vec2 uTamanho;
   uniform vec2 uAncora;
   uniform vec2 uGrade;
   uniform float uEscala;
   varying vec2 vUv;
   varying float vClarao;
+  varying float vVariante;
 
   void main() {
     vClarao = aClarao;
+    vVariante = aVariante;
     // Prende o sprite aos pixels da tela, para a arte nunca sair torta ou borrada
     vec2 lugar = floor(aLugar.xy * uEscala + 0.5) / uEscala;
     vec2 ponto = lugar - uAncora + position.xy * uTamanho;
@@ -45,12 +50,29 @@ const VERTICES = /* glsl */ `
   }
 `;
 
-const PIXELS = /* glsl */ `
+/** Na arte com paleta, a folha guarda o número da cor de cada pixel, e o zero é o vazio. */
+const COR_DO_PIXEL = /* glsl */ `
   uniform sampler2D uFolha;
   varying vec2 vUv;
+  varying float vVariante;
+  #ifdef COM_PALETA
+    uniform sampler2D uPaleta;
+    uniform float uVariantes;
+    vec4 corDoPixel() {
+      float numero = floor(texture2D(uFolha, vUv).r * 255.0 + 0.5);
+      if (numero < 0.5) return vec4(0.0);
+      return texture2D(uPaleta, vec2((numero + 0.5) / 256.0, (vVariante + 0.5) / uVariantes));
+    }
+  #else
+    vec4 corDoPixel() { return texture2D(uFolha, vUv); }
+  #endif
+`;
+
+const PIXELS = /* glsl */ `
+  ${COR_DO_PIXEL}
   varying float vClarao;
   void main() {
-    vec4 cor = texture2D(uFolha, vUv);
+    vec4 cor = corDoPixel();
     if (cor.a < 0.1) discard;
     gl_FragColor = vec4(mix(cor.rgb, vec3(1.0), vClarao), cor.a);
   }
@@ -58,22 +80,20 @@ const PIXELS = /* glsl */ `
 
 /** Só o contorno do sprite em uma cor. Aqui o clarão vale como opacidade. */
 const PIXELS_DO_VULTO = /* glsl */ `
-  uniform sampler2D uFolha;
+  ${COR_DO_PIXEL}
   uniform vec3 uCor;
-  varying vec2 vUv;
   varying float vClarao;
   void main() {
-    if (texture2D(uFolha, vUv).a < 0.1) discard;
+    if (corDoPixel().a < 0.1) discard;
     gl_FragColor = vec4(uCor, vClarao);
   }
 `;
 
 const PIXELS_DA_SILHUETA = /* glsl */ `
-  uniform sampler2D uFolha;
+  ${COR_DO_PIXEL}
   uniform vec3 uCor;
-  varying vec2 vUv;
   void main() {
-    vec4 cor = texture2D(uFolha, vUv);
+    vec4 cor = corDoPixel();
     if (cor.a < 0.1) discard;
     gl_FragColor = vec4(mix(cor.rgb, uCor, 0.3), 0.82);
   }
@@ -81,9 +101,33 @@ const PIXELS_DA_SILHUETA = /* glsl */ `
 
 interface Opcoes {
   transparente?: boolean;
-  /** Aproveita a imagem de outro lote, em vez de enviar outra cópia para a placa de vídeo. */
-  textura?: Texture;
+  /** Desenha depois da silhueta de quem está escondido, para ela não tampar. O maior fica por cima. */
+  porCima?: number;
+  /** Aproveita as imagens de outro lote, em vez de enviar outra cópia para a placa de vídeo. */
+  texturas?: Texturas;
   vulto?: string;
+}
+
+interface Texturas {
+  folha: Texture;
+  paleta?: Texture;
+}
+
+function enviarTexturas(folha: Folha | FolhaComPaleta): Texturas {
+  const prontas = ({ folha: f, paleta }: Texturas): Texturas => {
+    f.needsUpdate = true;
+    if (paleta) paleta.needsUpdate = true;
+    return { folha: f, paleta };
+  };
+  if (!('paletas' in folha)) return prontas({ folha: new DataTexture(folha.pixels, folha.largura, folha.altura) });
+  const cores = new Uint8Array(256 * folha.paletas.length * 4);
+  folha.paletas.forEach((paleta, linha) =>
+    paleta.forEach((c, i) => cores.set([c >> 16, (c >> 8) & 255, c & 255, 255], (linha * 256 + i) * 4)),
+  );
+  return prontas({
+    folha: new DataTexture(folha.indices, folha.largura, folha.altura, RedFormat),
+    paleta: new DataTexture(cores, 256, folha.paletas.length),
+  });
 }
 
 /**
@@ -95,33 +139,38 @@ export class LoteDeSprites {
   private readonly lugares: InstancedBufferAttribute;
   private readonly quadros: InstancedBufferAttribute;
   private readonly claroes: InstancedBufferAttribute;
-  private readonly folha: Folha;
+  private readonly variantes: InstancedBufferAttribute;
+  private readonly folha: Folha | FolhaComPaleta;
+  private readonly texturas: Texturas;
   private quantos = 0;
 
-  constructor(folha: Folha, capacidade: number, { transparente = false, textura, vulto }: Opcoes = {}) {
+  constructor(folha: Folha | FolhaComPaleta, capacidade: number, opcoes: Opcoes = {}) {
+    const { porCima, transparente = porCima !== undefined, texturas = enviarTexturas(folha), vulto } = opcoes;
     this.folha = folha;
+    this.texturas = texturas;
     const forma = new InstancedBufferGeometry();
     forma.setAttribute('position', new BufferAttribute(new Float32Array([0, 0, 0, 1, 0, 0, 1, 1, 0, 0, 1, 0]), 3));
     forma.setIndex([0, 2, 1, 0, 3, 2]);
     this.lugares = new InstancedBufferAttribute(new Float32Array(capacidade * 3), 3).setUsage(DynamicDrawUsage);
     this.quadros = new InstancedBufferAttribute(new Float32Array(capacidade), 1).setUsage(DynamicDrawUsage);
     this.claroes = new InstancedBufferAttribute(new Float32Array(capacidade), 1).setUsage(DynamicDrawUsage);
+    this.variantes = new InstancedBufferAttribute(new Float32Array(capacidade), 1).setUsage(DynamicDrawUsage);
     forma.setAttribute('aClarao', this.claroes);
+    forma.setAttribute('aVariante', this.variantes);
     forma.setAttribute('aLugar', this.lugares);
     forma.setAttribute('aQuadro', this.quadros);
     forma.instanceCount = 0;
 
-    if (!textura) {
-      textura = new DataTexture(folha.pixels, folha.largura, folha.altura);
-      textura.needsUpdate = true;
-    }
     const material = new ShaderMaterial({
       vertexShader: VERTICES,
       fragmentShader: vulto ? PIXELS_DO_VULTO : PIXELS,
       transparent: transparente,
       depthWrite: !transparente,
+      defines: texturas.paleta ? { COM_PALETA: '' } : {},
       uniforms: {
-        uFolha: { value: textura },
+        uFolha: { value: texturas.folha },
+        uPaleta: { value: texturas.paleta ?? null },
+        uVariantes: { value: 'paletas' in folha ? folha.paletas.length : 1 },
         uTamanho: { value: new Vector2(folha.larguraDoQuadro, folha.alturaDoQuadro) },
         uAncora: { value: new Vector2(folha.ancoraX, folha.ancoraY) },
         uGrade: { value: new Vector2(folha.colunas, folha.linhas) },
@@ -130,6 +179,7 @@ export class LoteDeSprites {
       },
     });
     this.malha = new Mesh(forma, material);
+    if (porCima !== undefined) this.malha.renderOrder = ORDEM_DA_SILHUETA + porCima;
     this.malha.frustumCulled = false;
   }
 
@@ -140,12 +190,14 @@ export class LoteDeSprites {
   /**
    * x e y são o ponto do chão, em pixels de arte. Sem camada, vale a posição na tela.
    * O clarão, de 0 a 1, deixa o sprite branco: é o sinal de que ele levou um golpe.
+   * A variante escolhe a paleta, nas folhas que têm mais de uma.
    */
-  por(x: number, y: number, quadro: number, camada = y, clarao = 0): void {
+  por(x: number, y: number, quadro: number, camada = y, clarao = 0, variante = 0): void {
     if (this.quantos >= this.quadros.count) return;
     this.lugares.setXYZ(this.quantos, x, y, camada);
     this.quadros.setX(this.quantos, quadro);
     this.claroes.setX(this.quantos, clarao);
+    this.variantes.setX(this.quantos, variante);
     this.quantos++;
   }
 
@@ -154,18 +206,19 @@ export class LoteDeSprites {
     this.lugares.needsUpdate = true;
     this.quadros.needsUpdate = true;
     this.claroes.needsUpdate = true;
+    this.variantes.needsUpdate = true;
   }
 
   /** Outro lote com os mesmos sprites, em uma cor só e transparentes: o rastro de quem corre. */
   criarVultos(cor: string, capacidade: number): LoteDeSprites {
-    const textura = this.malha.material.uniforms['uFolha']!.value as Texture;
-    return new LoteDeSprites(this.folha, capacidade, { transparente: true, textura, vulto: cor });
+    return new LoteDeSprites(this.folha, capacidade, { transparente: true, texturas: this.texturas, vulto: cor });
   }
 
   /** Mostra o sprite, tingido, onde algo o cobre: ninguém some atrás de um muro ou no meio do bando. */
   criarSilhueta(cor: string): Mesh {
-    const { uniforms } = this.malha.material;
+    const { uniforms, defines } = this.malha.material;
     const material = new ShaderMaterial({
+      defines,
       vertexShader: VERTICES,
       fragmentShader: PIXELS_DA_SILHUETA,
       transparent: true,
@@ -175,7 +228,7 @@ export class LoteDeSprites {
     });
     const silhueta = new Mesh(this.malha.geometry, material);
     silhueta.frustumCulled = false;
-    silhueta.renderOrder = 10;
+    silhueta.renderOrder = ORDEM_DA_SILHUETA;
     return silhueta;
   }
 }

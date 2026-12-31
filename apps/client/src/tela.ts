@@ -1,9 +1,8 @@
 import { Color, OrthographicCamera, Scene, WebGLRenderer } from 'three';
+import { MAIOR_LADO } from '@segundo-sopro/arte/guia';
+import { escolherEscala } from './escala.ts';
 import { uEscala } from './sprites.ts';
 
-/** Altura da vista em pixels de arte. A escala é sempre inteira, então o valor real fica perto disto. */
-const ALTURA_DESEJADA = 360;
-const ESCALA_MINIMA = 2;
 /** Quanto maior, mais colada a câmera fica no personagem. */
 const FIRMEZA_DA_CAMERA = 10;
 /** Quanto maior, mais rápido o tremor acaba. */
@@ -22,8 +21,10 @@ export interface Tela {
 
 export function criarTela(elemento: HTMLCanvasElement): Tela {
   const renderizador = new WebGLRenderer({ canvas: elemento, antialias: false, powerPreference: 'high-performance' });
+  if (renderizador.capabilities.maxTextureSize < MAIOR_LADO) throw new Error('A placa de vídeo não aceita as imagens do jogo');
   const cena = new Scene();
-  cena.background = new Color('#8f7434');
+  // Terra do trigal: é o que aparece entre as hastes depois que o chão desenhado acaba
+  cena.background = new Color().setStyle('#7d5a32', '');
   // A profundidade dos sprites vai de -8000 (chão) até alguns milhares: cabe tudo entre a câmera e o fundo
   const camera = new OrthographicCamera(0, 1, 0, -1, 0, 20000);
   camera.position.z = 10000;
@@ -37,7 +38,7 @@ export function criarTela(elemento: HTMLCanvasElement): Tela {
   function ajustarTamanho(): void {
     renderizador.setPixelRatio(devicePixelRatio);
     renderizador.setSize(innerWidth, innerHeight, false);
-    uEscala.value = Math.max(ESCALA_MINIMA, Math.round(elemento.height / ALTURA_DESEJADA));
+    uEscala.value = escolherEscala(elemento.height);
     largura = elemento.width / uEscala.value;
     altura = elemento.height / uEscala.value;
     camera.right = largura;

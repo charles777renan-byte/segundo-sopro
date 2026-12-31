@@ -8,6 +8,7 @@
     "build": "vite build"
   },
   "dependencies": {
+    "@segundo-sopro/arte": "0.1.0",
     "@segundo-sopro/sim": "0.1.0",
     "three": "^0.188.0"
   },

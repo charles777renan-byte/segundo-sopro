@@ -1,0 +1,130 @@
+import { describe, expect, test } from 'vitest';
+import { COM_ARCO } from '../src/heroi/comArco.ts';
+import { COM_CAJADO } from '../src/heroi/comCajado.ts';
+import { COM_ESPADA } from '../src/heroi/comEspada.ts';
+import { CORPO, montar } from '../src/heroi/esqueleto.ts';
+import type { Movimento, Pose } from '../src/heroi/poses.ts';
+import { sub, tam, type V3 } from '../src/vetores.ts';
+
+const ARMAS = { espada: COM_ESPADA, arco: COM_ARCO, cajado: COM_CAJADO };
+const TODAS = Object.entries(ARMAS).flatMap(([arma, movimentos]) =>
+  Object.entries<Movimento>(movimentos).flatMap(([nome, { quadros, pose }]) =>
+    Array.from({ length: quadros }, (_, i) => ({ nome, onde: `${arma} ${nome} ${i}`, pose: pose(i) })),
+  ),
+);
+const OITO = [0, 1, 2, 3, 4, 5, 6, 7];
+/** Ângulo no chão, em graus: 0 é a frente, positivo é a esquerda do personagem. */
+const graus = ([x, , z]: V3) => (Math.atan2(x, z) * 180) / Math.PI;
+
+describe('pés', () => {
+  test('nenhum entra no chão e, com o corpo plantado, um deles sempre apoia', () => {
+    for (const { nome, onde, pose } of TODAS) {
+      if (nome === 'rolamento') continue;
+      const { torE, torD } = montar(pose);
+      const menor = Math.min(torE[1], torD[1]);
+      expect(menor, onde).toBeGreaterThan(CORPO.tornozelo - 0.03);
+      if (!/correr|Andando/.test(nome)) expect(menor, onde).toBeLessThan(CORPO.tornozelo + 0.1);
+    }
+  });
+
+  const passadas: [string, (rumo: number, q: number) => Pose][] = [
+    ['correndo com a espada', (rumo, q) => COM_ESPADA.correr.pose(rumo * 8 + q)],
+    ['correndo com o arco', (rumo, q) => COM_ARCO.correr.pose(rumo * 8 + q)],
+    ['correndo com o cajado', (rumo, q) => COM_CAJADO.correr.pose(rumo * 8 + q)],
+    ['atirando e andando', (rumo, q) => COM_ARCO.tiroAndando.pose((rumo * 8 + q) * 3 + 1)],
+    ['lançando fogo e andando', (rumo, q) => COM_CAJADO.magiaAndando.pose((rumo * 8 + q) * 3 + 2)],
+  ];
+  test.each(passadas)('%s, o pé apoiado fica para trás nos oito rumos', (_nome, passo) => {
+    for (const rumo of OITO) {
+      const [x, z] = [Math.sin((rumo * Math.PI) / 4), Math.cos((rumo * Math.PI) / 4)];
+      let apoios = 0;
+      for (const q of OITO) {
+        const agora = montar(passo(rumo, q));
+        const depois = montar(passo(rumo, (q + 1) % 8));
+        for (const pe of ['torE', 'torD'] as const) {
+          const [a, d] = [agora[pe], depois[pe]];
+          if (a[1] > CORPO.tornozelo + 0.03 || d[1] > CORPO.tornozelo + 0.03) continue;
+          apoios++;
+          expect((d[0] - a[0]) * x + (d[2] - a[2]) * z, `rumo ${rumo}, quadro ${q}`).toBeLessThan(0);
+        }
+      }
+      expect(apoios).toBeGreaterThanOrEqual(2);
+    }
+  });
+});
+
+describe('espada', () => {
+  test.each(['golpe0', 'golpe1', 'corte'] as const)('%s: no quadro do acerto, a lâmina está na frente', (nome) => {
+    expect(Math.abs(graus(montar(COM_ESPADA[nome].pose(2)).arma.y))).toBeLessThan(65);
+  });
+
+  test('um golpe varre da direita para a esquerda e o outro volta', () => {
+    const angulo = (nome: 'golpe0' | 'golpe1', i: number) => {
+      const { arma } = montar(COM_ESPADA[nome].pose(i));
+      return graus([arma.o[0] + arma.y[0], 0, arma.o[2] + arma.y[2]]);
+    };
+    expect(angulo('golpe0', 2)).toBeLessThan(angulo('golpe0', 3));
+    expect(angulo('golpe1', 2)).toBeGreaterThan(angulo('golpe1', 3));
+  });
+});
+
+describe('arco', () => {
+  const puxando: [string, Pose][] = [
+    ['parado', COM_ARCO.tiro.pose(1)],
+    ...OITO.map((rumo): [string, Pose] => [`andando no rumo ${rumo}`, COM_ARCO.tiroAndando.pose(rumo * 24 + 1)]),
+  ];
+  test.each(puxando)('%s, a flecha puxada aponta para a mira', (_nome, pose) => {
+    const { maoE, maoD, arco } = montar(pose);
+    const flecha = sub(maoE, maoD);
+    expect(pose.puxada).toBe(1);
+    expect(tam(flecha)).toBeGreaterThan(0.5);
+    expect(Math.abs(graus(flecha))).toBeLessThan(12);
+    expect(Math.abs(graus(arco.z))).toBeLessThan(12);
+    expect(Math.abs(arco.y[1])).toBeGreaterThan(0.9);
+  });
+
+  test('a flecha sai da corda no quadro do disparo', () => {
+    for (const nome of ['tiro', 'temporal'] as const) {
+      expect([0, 1, 2, 3, 4].map((i) => COM_ARCO[nome].pose(i).puxada)).toEqual([1, 1, 0, 0, 0]);
+    }
+    expect([0, 1, 2].map((i) => COM_ARCO.tiroAndando.pose(i).puxada)).toEqual([1, 1, 0]);
+  });
+
+  test('no Temporal, a flecha aponta para o céu', () => {
+    const { maoE, maoD } = montar(COM_ARCO.temporal.pose(1));
+    const [x, y, z] = sub(maoE, maoD);
+    expect(y / Math.hypot(x, z)).toBeGreaterThan(1);
+  });
+
+  test('no rolamento, o corpo dá uma volta inteira encostado no chão, sem entrar nele', () => {
+    const { quadros, pose } = COM_ARCO.rolamento;
+    const alturas = Array.from({ length: quadros }, (_, i) => {
+      const { cabeca, quadril, peE, peD, joeE, joeD, ombE, ombD } = montar(pose(i));
+      const pontos = [cabeca.o, quadril.o, peE.o, peD.o, joeE, joeD, ombE, ombD];
+      const menor = Math.min(...pontos.map((p) => p[1]));
+      expect(menor, `quadro ${i}`).toBeGreaterThan(0.04);
+      expect(menor, `quadro ${i}`).toBeLessThan(0.25);
+      return cabeca.o[1] - quadril.o[1];
+    });
+    // De cabeça para baixo no meio, de pé no fim
+    expect(Math.min(...alturas)).toBeLessThan(-0.2);
+    expect(alturas.at(-1)).toBeGreaterThan(0.2);
+  });
+});
+
+describe('cajado', () => {
+  test('no quadro do disparo, a ponta do cajado está na frente', () => {
+    const poses = [COM_CAJADO.magia.pose(2), ...OITO.map((rumo) => COM_CAJADO.magiaAndando.pose(rumo * 24 + 2))];
+    for (const pose of poses) {
+      const { arma } = montar(pose);
+      expect(arma.y[2]).toBeGreaterThan(0.8);
+      expect(Math.abs(graus(arma.y))).toBeLessThan(20);
+    }
+  });
+
+  test('na Muralha de chamas, ergue o cajado e crava no chão', () => {
+    const [erguido, cravado] = [1, 2].map((i) => montar(COM_CAJADO.chamas.pose(i)).arma);
+    expect(erguido!.o[1] - cravado!.o[1]).toBeGreaterThan(0.5);
+    expect(cravado!.y[1]).toBeGreaterThan(0.9);
+  });
+});

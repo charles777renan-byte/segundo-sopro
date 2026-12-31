@@ -1,34 +1,45 @@
 import { Group } from 'three';
 import type { Mundo, Projetil } from '@segundo-sopro/sim';
-import { desenharFlechas, DIRECOES_DA_FLECHA, FLECHAS } from './arte/armas.ts';
-import { desenharBrasa, QUADROS_DO_FOGO } from './arte/fogo.ts';
+import type { Arte } from './arte/carregar.ts';
+import { quadroDe } from './arte/folha.ts';
 import { desenharSombra } from './arte/sombra.ts';
-import { linhaDaDirecao } from './direcao.ts';
 import type { Efeitos } from './efeitos.ts';
 import { paraTela, PIXELS_POR_METRO_DE_ALTURA } from './projecao.ts';
 import { CAMADA_DAS_SOMBRAS, LoteDeSprites } from './sprites.ts';
 
 const CAPACIDADE = 300;
-const ALTURA_DO_VOO = 0.85;
+/** Onde ficam a mão do arco e a brasa do cajado, em metros. */
+const ALTURA_DA_ARMA = 1.2;
+const ALTURA_DO_ALVO = 0.75;
+const DURACAO_DA_DESCIDA = 0.3;
+/** O que nasce mais longe do que isto veio de uma flecha que se dividiu, e já está embaixo. */
+const PERTO_DO_JOGADOR = 2;
+
+/** O tiro sai da arma e desce até a altura do bando, para não parecer que passa por cima dele. */
+export function alturaDoVoo(idade: number): number {
+  const t = Math.min(1, idade / DURACAO_DA_DESCIDA);
+  return ALTURA_DA_ARMA + (ALTURA_DO_ALVO - ALTURA_DA_ARMA) * t * t * (3 - 2 * t);
+}
 
 export interface DesenhoDosProjeteis {
   grupo: Group;
   atualizar(mundo: Mundo, fracao: number, segundos: number, efeitos: Efeitos): void;
 }
 
-export function criarProjeteis(): DesenhoDosProjeteis {
-  const flechas = new LoteDeSprites(desenharFlechas(), CAPACIDADE);
-  const brasas = new LoteDeSprites(desenharBrasa(12), CAPACIDADE);
-  const esferas = new LoteDeSprites(desenharBrasa(26), 16);
-  const sombras = new LoteDeSprites(desenharSombra(5), CAPACIDADE, { transparente: true });
-  const lotes = [flechas, brasas, esferas, sombras];
+export function criarProjeteis(arte: Pick<Arte, 'flechas' | 'bolasDeFogo'>): DesenhoDosProjeteis {
+  const flechas = new LoteDeSprites(arte.flechas, CAPACIDADE);
+  const bolas = new LoteDeSprites(arte.bolasDeFogo, CAPACIDADE);
+  const sombras = new LoteDeSprites(desenharSombra(8), CAPACIDADE, { transparente: true });
+  const lotes = [flechas, bolas, sombras];
   const grupo = new Group();
   grupo.add(...lotes.map((l) => l.malha));
   let relogio = 0;
+  /** Há quantos segundos cada tiro está no ar. As regras não contam, porque só o desenho usa. */
+  let idades = new Map<number, number>();
 
-  function linhaDaFlecha({ tipo, doJogador }: Projetil): number {
-    if (tipo === 'flechaDividida') return FLECHAS.dividida;
-    return doJogador ? FLECHAS.jogador : FLECHAS.inimiga;
+  function idadeAoNascer({ doJogador, x, z }: Projetil, { jogador }: Mundo): number {
+    const longe = Math.hypot(x - jogador.x, z - jogador.z) > PERTO_DO_JOGADOR;
+    return doJogador && longe ? DURACAO_DA_DESCIDA : 0;
   }
 
   return {
@@ -36,24 +47,29 @@ export function criarProjeteis(): DesenhoDosProjeteis {
     atualizar(mundo, fracao, segundos, efeitos) {
       relogio += segundos;
       for (const lote of lotes) lote.limpar();
+      const agora = new Map<number, number>();
       for (const projetil of mundo.projeteis) {
+        const { id, tipo, doJogador, velX, velZ } = projetil;
+        const antes = idades.get(id);
+        const idade = antes === undefined ? idadeAoNascer(projetil, mundo) : antes + segundos;
+        agora.set(id, idade);
+        const altura = alturaDoVoo(idade);
         const x = projetil.xAnterior + (projetil.x - projetil.xAnterior) * fracao;
         const z = projetil.zAnterior + (projetil.z - projetil.zAnterior) * fracao;
         const tela = paraTela(x, z);
-        const y = tela.y - ALTURA_DO_VOO * PIXELS_POR_METRO_DE_ALTURA;
-        const quadroDoFogo = Math.floor(relogio * 16 + projetil.id) % QUADROS_DO_FOGO;
+        const y = tela.y - altura * PIXELS_POR_METRO_DE_ALTURA;
+        const para = { x: velX, z: velZ };
         sombras.por(tela.x, tela.y, 0, CAMADA_DAS_SOMBRAS);
-        if (projetil.tipo === 'esfera') {
-          esferas.por(tela.x, y, quadroDoFogo, tela.y);
-          efeitos.faiscas(segundos * 130, x, z, ALTURA_DO_VOO, 0.35);
-        } else if (projetil.tipo === 'brasa') {
-          brasas.por(tela.x, y, quadroDoFogo, tela.y);
-          efeitos.faiscas(segundos * 45, x, z, ALTURA_DO_VOO, 0.12);
+        if (tipo === 'esfera' || tipo === 'brasa') {
+          bolas.por(tela.x, y, quadroDe(arte.bolasDeFogo, tipo, relogio * 16 + id, para), tela.y);
+          const [quantas, espalha] = tipo === 'esfera' ? [110, 0.35] : [35, 0.12];
+          efeitos.faiscas(segundos * quantas, x, z, altura, espalha);
         } else {
-          const coluna = linhaDaDirecao(projetil.velX, projetil.velZ, DIRECOES_DA_FLECHA);
-          flechas.por(tela.x, y, linhaDaFlecha(projetil) * DIRECOES_DA_FLECHA + coluna, tela.y);
+          const nome = tipo === 'flechaDividida' ? 'dividida' : doJogador ? 'jogador' : 'inimiga';
+          flechas.por(tela.x, y, quadroDe(arte.flechas, nome, 0, para), tela.y);
         }
       }
+      idades = agora;
       for (const lote of lotes) lote.enviar();
     },
   };

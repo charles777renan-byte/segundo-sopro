@@ -8,6 +8,7 @@ import {
   type Evento,
   type Mundo,
 } from '@segundo-sopro/sim';
+import { carregarArte, ErroDeArte } from './arte/carregar.ts';
 import { criarAuras } from './auras.ts';
 import { desenharAvisos } from './avisos.ts';
 import { criarCenario } from './cenario.ts';
@@ -25,17 +26,19 @@ import { criarTela } from './tela.ts';
 import { criarZonas } from './zonas.ts';
 
 const DANO_QUE_SACODE = 10;
+const carregando = document.querySelector<HTMLElement>('#carregando')!;
 
-try {
-  iniciar();
-} catch (erro) {
+iniciar().catch((erro: unknown) => {
+  carregando.remove();
   console.error(erro);
   const aviso = document.createElement('p');
   aviso.id = 'erro';
   aviso.textContent =
-    'O jogo não conseguiu abrir. Ele precisa de WebGL 2: atualize o navegador e ligue a aceleração de vídeo nas configurações.';
+    erro instanceof ErroDeArte
+      ? erro.message
+      : 'O jogo não conseguiu abrir. Ele precisa de WebGL 2: atualize o navegador e ligue a aceleração de vídeo nas configurações.';
   document.body.append(aviso);
-}
+});
 
 /** A roupa passa de uma partida para a outra. */
 function novaPartida(modo: Modo, equipamento?: Equipamento): Mundo {
@@ -50,20 +53,21 @@ function novaPartida(modo: Modo, equipamento?: Equipamento): Mundo {
   return mundo;
 }
 
-function iniciar(): void {
+async function iniciar(): Promise<void> {
+  const arte = await carregarArte();
   let modo: Modo = 0;
   let mundo = novaPartida(modo);
   const relogio = criarRelogio();
   const tela = criarTela(document.querySelector<HTMLCanvasElement>('#jogo')!);
   const controles = criarControles(tela);
   const painel = criarPainel(document.querySelector<HTMLElement>('#painel')!);
-  const heroi = criarHeroi();
-  const inimigos = criarInimigos();
-  const projeteis = criarProjeteis();
-  const zonas = criarZonas();
-  const auras = criarAuras();
+  const heroi = criarHeroi(arte);
+  const inimigos = criarInimigos(arte);
+  const projeteis = criarProjeteis(arte);
+  const zonas = criarZonas(arte);
+  const auras = criarAuras(arte);
   const marcas = criarMarcas();
-  const efeitos = criarEfeitos();
+  const efeitos = criarEfeitos(arte);
   const recomecar = () => {
     mundo = novaPartida(modo, mundo.jogador.equipamento);
     inimigos.limpar();
@@ -78,8 +82,10 @@ function iniciar(): void {
   const barra = criarBarraDeHabilidades(
     document.querySelector<HTMLElement>('#habilidades')!,
     document.querySelector<HTMLElement>('#conjuntos')!,
+    arte,
   );
-  tela.cena.add(criarCenario(mundo.arena), marcas.grupo);
+  const cenario = criarCenario(mundo.arena, arte);
+  tela.cena.add(cenario.grupo, marcas.grupo);
   tela.cena.add(...[heroi, inimigos, projeteis, zonas, auras, efeitos].map((parte) => parte.grupo));
 
   function simular(passos: number): void {
@@ -122,7 +128,8 @@ function iniciar(): void {
     projeteis.atualizar(mundo, fracao, segundos, efeitos);
     zonas.atualizar(mundo, fracao, segundos, marcas, efeitos);
     auras.atualizar(mundo.jogador, heroi.lugar, segundos, marcas);
-    efeitos.atualizar(segundos, marcas);
+    efeitos.atualizar(mundo.jogador, segundos, marcas);
+    cenario.atualizar(segundos);
     marcas.enviar();
     mostrador.atualizar(mundo);
     barra.atualizar(mundo.jogador);
@@ -132,6 +139,7 @@ function iniciar(): void {
     painel.registrar(duracao, performance.now() - inicio, mundo.inimigos.length);
   }
   requestAnimationFrame(quadro);
+  carregando.remove();
 
   // Só no modo de desenvolvimento: deixa os testes no navegador lerem o estado do jogo.
   if (import.meta.env.DEV) {

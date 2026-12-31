@@ -1,0 +1,14 @@
+{
+  "name": "@segundo-sopro/arte",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./fatias": "./src/cenario/fatias.ts",
+    "./guia": "./src/guia.ts",
+    "./png": "./src/png.ts"
+  },
+  "dependencies": {
+    "@segundo-sopro/sim": "0.1.0"
+  }
+}

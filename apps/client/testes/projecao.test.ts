@@ -2,10 +2,10 @@ import { describe, expect, test } from 'vitest';
 import { direcaoNoChao, paraChao, paraTela } from '../src/projecao.ts';
 
 describe('projeção isométrica', () => {
-  test('um ladrilho de 1 metro vira um losango de 32 por 16 pixels', () => {
+  test('um ladrilho de 1 metro vira um losango de 48 por 24 pixels', () => {
     const [topo, direita, base, esquerda] = [paraTela(0, 0), paraTela(1, 0), paraTela(1, 1), paraTela(0, 1)];
-    expect(direita.x - esquerda.x).toBe(32);
-    expect(base.y - topo.y).toBe(16);
+    expect(direita.x - esquerda.x).toBe(48);
+    expect(base.y - topo.y).toBe(24);
   });
 
   test('ir do chão para a tela e voltar dá no mesmo ponto', () => {

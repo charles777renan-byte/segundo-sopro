@@ -9,14 +9,50 @@ O que foi decidido depois do GDD, da mais nova para a mais antiga. Se este arqui
 Escolha do Charles, entre três estilos com o mesmo herói e o mesmo rato. Ele gostou da base do combate, mas não dos personagens, dos sprites, do cenário e das animações da arte provisória.
 
 - Corpo ágil, olhos grandes, cabelo e panos ao vento, golpes exagerados, luz de fim de tarde.
-- Primeiro só uma amostra no jogo: um herói, um rato e a arena. O resto espera a aprovação dela.
-- O documento, ainda à espera de aprovação, está em `docs/superpowers/specs/2026-12-30-estilo-anime-design.md`. As três amostras abrem em `/estudos/estilos/index.html`, com `npm run dev`.
+- Primeiro só uma amostra no jogo: um herói, um rato e a arena. O Charles jogou e aprovou em 30 de dezembro de 2026.
+- O documento, aprovado, está em `docs/superpowers/specs/2026-12-30-estilo-anime-design.md`. As três amostras do estudo saíram do projeto; ficam no histórico do Git, em `apps/client/estudos` do commit `f45c0fd`.
+- O estilo novo está no ramo `estilo-anime`. O `main` guarda o jogo com a arte antiga até não sobrar nada dela.
+- Nenhuma regra mudou: vida, dano, velocidade e tempos são os mesmos.
+- O segundo golpe volta na horizontal, em vez de descer de cima, porque as regras acertam um arco de 130 graus, de lado a lado.
+- Medido em 30 de dezembro de 2026, no computador do Charles, com o Guardião usando as habilidades: 144 quadros por segundo, o limite da tela, com 150 e com 300 inimigos, em 1920×1080 e em 1366×768. O pior quadro levou 7,7 ms. As imagens somam 1,3 MB. Com o Caçador e o Arcanista, no mesmo dia: 144 com 300 inimigos em 1920×1080, pior quadro de 7,6 ms, e 3,2 MB de imagens.
+
+### Caçador e Arcanista no estilo Anime
+
+- **Caçador:** capuz e capa curta claros, túnica verde, aljava nas costas. Deixou o azul-petróleo de antes, que se confundia com a cor do Sopro.
+- **Arcanista:** chapéu de aba larga com a ponta caída e túnica roxa comprida. O fogo do cajado é âmbar, porque laranja-avermelhado é só para perigo.
+- **O cachecol do Sopro aparece nas três roupas:** é a alma, e não a peça.
+- **Atirar andando tem passada própria.** O arco e o cajado são usados em movimento, e com as pernas paradas o personagem patinava. São 192 quadros a mais por direção.
+- **Uma mistura de peças aparece com a roupa da arma.** Hoje só existem os três conjuntos completos. Misturar de verdade pede o personagem em camadas, junto com o inventário.
+- As imagens dos heróis passam de 4096 pixels de lado, e o limite agora é 8192. Se a placa de vídeo não aceitar, o jogo avisa ao abrir.
+
+### Ícones no estilo Anime
+
+- **Quadrado cheio, com a cor do conjunto no fundo:** azul do Guardião, verde do Caçador, roxo do Arcanista, marrom da poção. Serve para quando as peças se misturarem.
+- **30×30 pixels, mostrados em dobro,** o mesmo tamanho de pixel do jogo em 1080p. A interface definitiva pode mudar isso.
+- Com eles, não sobra arte antiga no jogo.
+
+### Efeitos no estilo Anime
+
+- **O fogo do jogador é todo âmbar,** da brasa à Muralha de chamas. Antes ele dividia a cor com os avisos de perigo.
+- **A flecha do inimigo tem a cor do perigo;** as do jogador têm a do Sopro.
+- **Provocar** passa a rosa, na onda e na exclamação, porque o tom antigo parecia aviso.
+- **A explosão** tem o tamanho real do golpe. O herói e os avisos no chão aparecem através dela.
+- **A Barreira de Sopro** pinta só a casca, para o herói continuar à vista.
+- **Área de habilidade do jogador** tem borda em riscos que giram e quase nenhum fundo; aviso de inimigo tem fundo que enche.
+- Medido em 30 de dezembro de 2026, no computador do Charles: 144 quadros por segundo com 300 inimigos em 1920×1080, com o Arcanista e com o Caçador; pior quadro de 7,3 ms.
+
+### Espantalho e arqueiro no estilo Anime
+
+- **Espantalho oco:** poste que pula, peito aberto com uma luz amarela e garras de galho. Os braços ficam em cruz, sobem durante o aviso e batem no chão no passo do dano.
+- **Desertor arqueiro:** farda rasgada, chapéu de ferro e pano no rosto. Usa o mesmo esqueleto e o mesmo tiro do Caçador; o chapéu de ferro evita confundir os dois.
+- **Três cores de pano para cada um,** como os pelos do rato, e um cambaleio quando ficam atordoados.
+- Medido em 30 de dezembro de 2026, no computador do Charles: 144 quadros por segundo com 300 inimigos em 1920×1080, pior quadro de 7,2 ms.
 
 ### Visual em pixel art 2D isométrica
 
 Pedido do Charles. Substitui o HD-2D (sprites 2D em cenário 3D com câmera de cima) descrito no GDD.
 
-- Cada metro quadrado do chão vira um losango de 32 por 16 pixels, e um metro de altura sobe 20 pixels.
+- Cada metro quadrado do chão vira um losango de 48 por 24 pixels, e um metro de altura sobe 29 pixels. Antes do estilo Anime eram 32, 16 e 20; em 1080p a área visível é a mesma.
 - W, A, S e D seguem a tela: W anda para cima na tela, na diagonal do mapa. A velocidade é igual em todas as direções do chão, então andar para cima parece mais lento que andar para o lado, como em todo jogo isométrico.
 - A mira passa na altura do peito, para o personagem olhar exatamente para o cursor.
 - O zoom é sempre um número inteiro, para os pixels nunca ficarem tortos.
@@ -28,7 +64,7 @@ A tecnologia não mudou. O Three.js agora mostra apenas imagens 2D, desenhadas e
 
 ### Sprites gerados por código
 
-O arquivo `apps/client/src/arte/assador.ts` transforma formas simples em pixel art, com três tons e contorno, em oito direções. É a ideia do GDD de gerar sprites por script, mas sem depender do Blender nesta fase. Esta arte é provisória.
+O arquivo `apps/client/src/arte/assador.ts` transforma formas simples em pixel art, com três tons e contorno, em oito direções. É a ideia do GDD de gerar sprites por script, mas sem depender do Blender nesta fase. Esta arte é provisória. No estilo Anime, a mesma ideia virou o pacote `packages/arte`, que desenha tudo antes de o jogo abrir.
 
 ### O jogo não é de ondas
 
