@@ -7,7 +7,7 @@ MMO RPG isekai de navegador, em pixel art 2D isométrica. Responda sempre em por
 
 ## Fase atual: 1, horda no navegador
 
-Uma arena jogável, para um jogador, sem servidor. **O jogo não é de ondas:** elas existem só nesta arena de teste. No jogo vale o GDD: regiões, acampamentos e fendas. **Não avance para a fase 2 (rede) sem a aprovação do Charles.**
+Uma arena jogável, para um jogador, sem servidor. **O jogo não é de ondas:** elas existem só nesta arena de teste. No jogo vale o GDD: regiões, acampamentos e fendas. **A fase passou no teste de saída em 30/12/2026.** Antes da rede vem a interface (`docs/ANALISE-INTERFACE.md`), que ainda precisa de design aprovado. **Não avance para a fase 2 (rede) sem a aprovação do Charles.**
 
 Teste de saída:
 
@@ -15,7 +15,7 @@ Teste de saída:
 - [x] Os três conjuntos parecem diferentes de jogar (o Charles confirmou em 30/12/2026)
 - [x] Dá para morrer, reiniciar e jogar de novo sem recarregar a página
 - [x] Testes automáticos cobrem as regras de `packages/sim`
-- [ ] Quem testa pede para jogar de novo (quem avalia é o Charles)
+- [x] Quem testa pede para jogar de novo (o Charles confirmou em 30/12/2026)
 
 Passos:
 
