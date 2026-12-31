@@ -38,6 +38,7 @@ Passos:
 | --- | --- |
 | `npm install` | Instala as dependências |
 | `npm run dev` | Liga o servidor do jogo e a página, juntos: http://localhost:5173 |
+| http://localhost:5173/?conta=ana | Joga com outra conta, para testar. Sem isso, é a `principal` |
 | `npm run carga` | Mede o servidor com dois jogadores simulados e 150 inimigos, em uns 40 segundos |
 | `npm test` | Roda os testes uma vez |
 | `npm run arte` | Desenha de novo as imagens do estilo Anime. `npm run arte -- rato` faz só o rato. Tudo leva uns 5 minutos |
@@ -60,12 +61,16 @@ Passos:
   - `forca.ts`: **o único lugar** que transforma peças em números. `item.ts`: o que é um item e o sorteio de relíquias. `saque.ts`: o que cada inimigo deixa. `oficina.ts`: custos. `maestria.ts`: níveis de 1 a 100.
 - `packages/rede`: o que viaja entre o navegador e o servidor, em bytes. `comandos.ts` não confia em nada do que lê. `fotos.ts`: o mundo em um passo. Campo novo no jogador ou evento novo sem lugar aqui não compila.
 - `apps/server`: o servidor. Só atende este computador. `partida.ts`: quando o mundo anda e o que cada um recebe, sem saber do Colyseus. `sala.ts` e `servidor.ts`: a ligação. `jogar.ts`: o `npm run dev`.
+  - `conta/contas.ts`: **o único lugar** que cria, move ou destrói item, material e prata. Tudo passa por `executar(conta, chave, …)`, em uma transação: a mesma chave nunca faz duas vezes. `conta/banco.ts`: as tabelas.
+  - `aventuras.ts`: leva o que acontece na luta (abate, queda, consumível) para a conta, e a roupa da conta para a luta.
+  - O progresso fica em `dados/jogo.sqlite`, fora do Git. Para testar sem mexer nele, ligue com a variável `PROGRESSO` apontando para outro arquivo.
 - `packages/arte`: gera as imagens do estilo Anime fora do jogo, a partir de modelos em código. O resultado vai para o Git.
   - `folhas.ts`: a lista de tudo o que é gerado. `modelo.ts` e `desenhar.ts`: formas e pixels.
-  - `heroi/`: `esqueleto.ts` e `poses.ts` valem para todos; `comEspada.ts`, `comArco.ts` e `comCajado.ts` são os movimentos de cada arma; `guardiao.ts`, `cacador.ts` e `arcanista.ts` são as peças de cada linha; `roupa.ts` junta tudo. `rato.ts`, `espantalho.ts` e `desertor.ts`: os inimigos; o desertor usa o esqueleto do herói. `efeitos/`: flechas, fogo, escudos e Barreira. `icones.ts`: os da barra de habilidades. `interface/`: retratos, corujas, pedra, molduras e números. `cenario/`: chão, muros, cercas e plantas.
+  - `heroi/`: `esqueleto.ts` e `poses.ts` valem para todos; `comEspada.ts`, `comArco.ts` e `comCajado.ts` são os movimentos de cada arma; `guardiao.ts`, `cacador.ts` e `arcanista.ts` são as peças de cada linha; `roupa.ts` junta tudo. `rato.ts`, `espantalho.ts` e `desertor.ts`: os inimigos; o desertor usa o esqueleto do herói. `efeitos/`: flechas, fogo, escudos e Barreira. `icones.ts`: os da barra de habilidades. `iconesDeItens.ts`: os da bolsa, provisórios até o Charles escolher a arte dos equipamentos. `interface/`: retratos, corujas, pedra, molduras e números. `cenario/`: chão, muros, cercas e plantas.
   - O chão e as sombras são os da arena das regras. Se ela mudar, um teste falha e diz o que rodar.
 - `apps/client`: só desenha e lê os controles. Nunca decide regra.
   - `rede/`: `previsao.ts` adianta o próprio jogador com as mesmas regras; `vista.ts` é o mundo que o desenho e a interface leem, montado com as fotos; `partida.ts` junta os dois; `ligacao.ts` fala com o servidor.
+  - `bolsa/`: a janela de personagem, bolsa e oficina. `conta.ts` guarda o que o servidor contou e repete pedidos sem resposta; `textos.ts` são contas puras, com teste; `janela.ts` abre, fecha e desenha. Ela só pede: quem decide é o servidor. Sozinho na partida, a janela aberta pausa o jogo. `achados.ts`: as relíquias no chão.
   - `projecao.ts`: conversão entre o chão (metros) e a tela (pixels de arte).
   - `arte/imagens/`: as imagens geradas e o `guia.json`, que diz onde está cada quadro. Não edite à mão.
   - `quadros.ts`: escolhe o quadro do herói e dos inimigos pelo que as regras dizem. O corte aparece no passo do dano.

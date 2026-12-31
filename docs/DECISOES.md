@@ -16,6 +16,10 @@ Ele liberou porque agora não consegue jogar e testar: "Pode seguir com o que fa
 - **Acessórios existem desde já** e nunca são Comuns: sem atributo, não fariam nada.
 - **As três poções do Farol continuam de graça a cada partida.** As da bolsa curam mais e têm 20 s de recarga.
 - **Teste de saída trocado:** no lugar de dez pessoas completando o ciclo, um robô completa. As mil trocas com queda viram mil pedidos à oficina com o servidor caindo no meio. O teste com pessoas volta antes de abrir o jogo.
+- **A bolsa aberta pausa o jogo quando se está sozinho.** Com mais alguém na partida, ele continua.
+- **A oficina abre pela tecla O em qualquer lugar,** porque ainda não há aldeia com a Gorete para visitar.
+- **Arte provisória:** os ícones da bolsa são simples, e o corpo do personagem segue a arma, mesmo com peças misturadas. Os desenhos de verdade esperam a escolha da amostra.
+- **Quem mistura linhas de armadura aparece como Andarilho** no retrato.
 
 ### Fase 2 em versão curta
 

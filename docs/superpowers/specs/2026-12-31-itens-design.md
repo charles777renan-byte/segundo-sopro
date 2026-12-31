@@ -21,7 +21,7 @@ Caçar, achar uma relíquia quebrada, restaurar na oficina, vestir e voltar mais
 | Onde | O que faz |
 | --- | --- |
 | `packages/itens` | O catálogo, em JSON conferido ao abrir, e as contas: força, sorteio, custo, Maestria. Não guarda nada e não sabe de rede |
-| `packages/sim` | Ganha `atributos` no jogador e achados no chão. Continua sem importar nada |
+| `packages/sim` | Ganha `atributos` no jogador e os consumíveis. Continua sem importar nada |
 | `apps/server/src/conta` | O único lugar que cria, move e destrói item, material e prata |
 | `apps/client/src/bolsa` | A tela de personagem, bolsa e oficina |
 
@@ -30,7 +30,7 @@ Caçar, achar uma relíquia quebrada, restaurar na oficina, vestir e voltar mais
 ### Peças
 
 - Arma, peito, elmo e botas nunca ficam vazios, porque deles vêm os sete botões. Capa, amuleto e anel podem ficar.
-- As teclas 1, 2 e 3 viram **três conjuntos guardados**. Quem começa ganha as doze peças comuns de Grau I, então os três estilos continuam à mão. Vestir uma peça muda só o conjunto que está em uso.
+- As teclas 1, 2 e 3 viram **três conjuntos guardados**. Quem começa ganha as doze peças comuns de Grau I, então os três estilos continuam à mão. Vestir uma peça muda só o conjunto escolhido na janela, que abre no que está em uso.
 - Um conjunto comum de Grau I vale exatamente os números que o jogo já tinha.
 
 ### Força, em um lugar só
