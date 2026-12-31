@@ -39,4 +39,4 @@
 
 - [x] `npm run conferir`; quatro janelas do design; 144 quadros por segundo com 300 inimigos; morrer e recomeçar; revisão por quem não escreveu
 - [x] `CLAUDE.md`, `DECISOES.md`, situação no design
-- [ ] Juntar ao `main` só depois de o Charles jogar e gostar
+- [x] Juntar ao `main` só depois de o Charles jogar e gostar

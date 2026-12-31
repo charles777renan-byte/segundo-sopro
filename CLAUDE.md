@@ -7,7 +7,7 @@ MMO RPG isekai de navegador, em pixel art 2D isométrica. Responda sempre em por
 
 ## Fase atual: 1, horda no navegador
 
-Uma arena jogável, para um jogador, sem servidor. **O jogo não é de ondas:** elas existem só nesta arena de teste. No jogo vale o GDD: regiões, acampamentos e fendas. **A fase passou no teste de saída em 30/12/2026.** Antes da rede vem a interface de luta: a Clássica (`docs/superpowers/specs/2026-12-31-interface-classica-design.md`) está pronta no ramo `interface` e só vai para o `main` depois que o Charles jogar e gostar. **Não avance para a fase 2 (rede) sem a aprovação do Charles.**
+Uma arena jogável, para um jogador, sem servidor. **O jogo não é de ondas:** elas existem só nesta arena de teste. No jogo vale o GDD: regiões, acampamentos e fendas. **A fase passou no teste de saída em 30/12/2026.** Antes da rede vem a interface de luta: a Clássica (`docs/superpowers/specs/2026-12-31-interface-classica-design.md`) está pronta e no `main`: o Charles jogou e aprovou em 31/12/2026. **Não avance para a fase 2 (rede) sem a aprovação do Charles.**
 
 Teste de saída:
 

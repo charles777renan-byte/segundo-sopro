@@ -1,6 +1,6 @@
 # Interface de luta: a Clássica
 
-**Situação:** o Charles escolheu a Clássica em 31/12/2026, entre três opções jogáveis inspiradas no WoW. Aprovado por ele no mesmo dia e construído no ramo `interface`. Falta ele jogar e gostar para juntar ao `main`. Substitui o dos Lampiões.
+**Situação:** o Charles escolheu a Clássica em 31/12/2026, entre três opções jogáveis inspiradas no WoW. Aprovado por ele no mesmo dia e construído. Ele jogou, gostou e autorizou juntar ao `main` em 31/12/2026. Substitui o dos Lampiões.
 
 ![A Clássica na amostra](2026-12-31-interface-classica-referencia.jpg)
 

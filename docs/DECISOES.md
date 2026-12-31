@@ -6,7 +6,7 @@ O que foi decidido depois do GDD, da mais nova para a mais antiga. Se este arqui
 
 ### Interface Clássica, inspirada no WoW
 
-Escolha do Charles, entre três opções jogáveis, depois de desistir dos Lampiões pelo visual. Documento: `docs/superpowers/specs/2026-12-31-interface-classica-design.md`. Fica no ramo `interface` até ele jogar a versão pronta e gostar.
+Escolha do Charles, entre três opções jogáveis, depois de desistir dos Lampiões pelo visual. Documento: `docs/superpowers/specs/2026-12-31-interface-classica-design.md`. Ele jogou a versão pronta, gostou e autorizou juntar ao `main` em 31/12/2026.
 
 - **Do WoW vêm a lógica e o clima:** retrato redondo, alvo ao lado, mapa redondo e barra de pedra. O desenho é nosso: corujas entalhadas e os rostos dos nossos personagens.
 - **A Vida é verde e fica carmim abaixo de 35%.** Laranja-avermelhado continua só nos avisos de perigo no chão.
