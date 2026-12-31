@@ -1,4 +1,4 @@
-import { VIDA_DO_JOGADOR, type Evento, type Mundo } from '@segundo-sopro/sim';
+import { SOPRO_MAXIMO, VIDA_DO_JOGADOR, type Evento, type Mundo } from '@segundo-sopro/sim';
 
 /** Tempo para ver o Sopro subir antes de o aviso aparecer. */
 const ESPERA_DO_AVISO = 900;
@@ -8,10 +8,9 @@ export interface Mostrador {
   atualizar(mundo: Mundo): void;
 }
 
-/** Vida, poções, onda e aviso de queda. Só mexe na página quando algum valor muda. */
+/** Vida, Sopro, onda e aviso de queda. Só mexe na página quando algum valor muda. */
 export function criarMostrador(aoRecomecar: () => void): Mostrador {
   const achar = (id: string) => document.querySelector<HTMLElement>(`#${id}`)!;
-  const barra = achar('vida');
   const anuncio = achar('anuncio');
   const queda = document.querySelector<HTMLDialogElement>('#queda')!;
   const ultimos = new Map<HTMLElement, string>();
@@ -20,6 +19,17 @@ export function criarMostrador(aoRecomecar: () => void): Mostrador {
     if (ultimos.get(elemento) === texto) return;
     ultimos.set(elemento, texto);
     elemento.textContent = texto;
+  }
+
+  function encher(id: 'vida' | 'sopro', quanto: number, maximo: number, extra = ''): void {
+    const inteiro = Math.ceil(quanto);
+    const numero = achar(`${id}-numero`);
+    if (ultimos.get(numero)?.startsWith(`${inteiro} /`) !== true) {
+      const barra = achar(id);
+      barra.style.setProperty('--quanto', String(inteiro / maximo));
+      barra.setAttribute('aria-valuenow', String(inteiro));
+    }
+    escrever(numero, `${inteiro} / ${maximo}${extra}`);
   }
 
   // Enter funciona sozinho: o botão recebe o foco quando o aviso abre
@@ -45,18 +55,15 @@ export function criarMostrador(aoRecomecar: () => void): Mostrador {
           { duration: 2200, easing: 'ease-out' },
         );
       }
+      if (evento.tipo === 'semSopro') {
+        achar('sopro').animate([{ filter: 'brightness(2.2)' }, { filter: 'none' }], { duration: 350 });
+      }
       if (evento.tipo === 'queda') setTimeout(() => queda.showModal(), ESPERA_DO_AVISO);
     },
     atualizar(mundo) {
       const { abatidos, chegada, inimigos, jogador } = mundo;
-      const vida = Math.ceil(jogador.vida);
-      const texto = `${vida} / ${VIDA_DO_JOGADOR}`;
-      if (ultimos.get(achar('vida-numero')) !== texto) {
-        barra.style.setProperty('--quanto', String(vida / VIDA_DO_JOGADOR));
-        barra.setAttribute('aria-valuenow', String(vida));
-      }
-      escrever(achar('vida-numero'), texto);
-      escrever(achar('pocoes'), String(jogador.pocoes));
+      encher('vida', jogador.vida, VIDA_DO_JOGADOR, jogador.barreira > 0 ? ` + ${Math.ceil(jogador.barreira)}` : '');
+      encher('sopro', jogador.sopro, SOPRO_MAXIMO);
       escrever(
         achar('onda'),
         chegada.modo !== 'ondas'

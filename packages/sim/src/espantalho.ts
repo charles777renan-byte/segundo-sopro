@@ -1,4 +1,4 @@
-import { ferirJogador } from './combate.ts';
+import { ferirJogador } from './dano.ts';
 import { FICHAS, tentarAtacar, type Inimigo, type Visao } from './inimigos.ts';
 import { frear, irPara, mudarDeEstado, olharPara } from './locomocao.ts';
 import type { Mundo } from './mundo.ts';
@@ -6,8 +6,8 @@ import type { Mundo } from './mundo.ts';
 export const RAIO_DO_IMPACTO = 1.9;
 /** O golpe cai à frente dele, mais ou menos onde o jogador estava. */
 const DISTANCIA_DO_IMPACTO = 1.7;
-/** Quem lhe dá as costas é perseguido mais depressa. */
-const PRESSA_PELAS_COSTAS = 2;
+/** Quem lhe dá as costas é perseguido mais depressa. Quem o provoca, também. */
+const PRESSA = 2;
 
 /** Anda devagar, marca um círculo no chão e bate nele com os dois braços. */
 export function agirComoEspantalho(espantalho: Inimigo, mundo: Mundo, visao: Visao): void {
@@ -26,7 +26,8 @@ export function agirComoEspantalho(espantalho: Inimigo, mundo: Mundo, visao: Vis
       const ladoX = espantalho.x - jogador.x;
       const ladoZ = espantalho.z - jogador.z;
       const deCostas = ladoX * jogador.olharX + ladoZ * jogador.olharZ < 0;
-      return irPara(espantalho, visao.x, visao.z, ficha.velocidade * (deCostas ? PRESSA_PELAS_COSTAS : 1));
+      const pressa = deCostas || espantalho.provocado > 0 ? PRESSA : 1;
+      return irPara(espantalho, visao.x, visao.z, ficha.velocidade * pressa);
     }
 
     case 'preparando': {

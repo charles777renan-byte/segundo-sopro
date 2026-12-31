@@ -6,8 +6,16 @@ export interface Comandos {
   /** Ponto do chão para onde o mouse aponta. */
   miraX: number;
   miraZ: number;
-  /** Botão do ataque básico apertado. Segurar repete o golpe. */
+  /** Ataque básico da arma. Segurar repete. */
   atacar: boolean;
+  /** Habilidades: as duas da arma e uma de cada peça. */
+  principal: boolean;
+  suprema: boolean;
+  peito: boolean;
+  elmo: boolean;
+  botas: boolean;
   /** Beber uma poção agora. */
   beber: boolean;
+  /** Trocar para o conjunto 1, 2 ou 3. Zero não troca. */
+  conjunto: 0 | 1 | 2 | 3;
 }

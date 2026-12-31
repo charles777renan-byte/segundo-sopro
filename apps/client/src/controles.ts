@@ -11,6 +11,29 @@ const DIRECOES: Record<string, readonly [direita: number, baixo: number]> = {
   KeyD: [1, 0],
 };
 
+/** Valem no aperto, não enquanto a tecla fica presa: uma tecla segurada não gasta duas cargas. */
+const TECLAS: Record<string, Partial<Comandos>> = {
+  KeyQ: { suprema: true },
+  KeyE: { peito: true },
+  KeyR: { elmo: true },
+  Space: { botas: true },
+  KeyF: { beber: true },
+  Digit1: { conjunto: 1 },
+  Digit2: { conjunto: 2 },
+  Digit3: { conjunto: 3 },
+};
+const ACAO_DO_MOUSE: Record<number, 'atacar' | 'principal'> = { 0: 'atacar', 2: 'principal' };
+const SOLTOS = {
+  atacar: false,
+  principal: false,
+  suprema: false,
+  peito: false,
+  elmo: false,
+  botas: false,
+  beber: false,
+  conjunto: 0,
+} as const;
+
 /** A mira passa na altura do peito. No chão, apontar para o lado faria o personagem olhar torto. */
 const ALTURA_DA_MIRA = 0.8 * PIXELS_POR_METRO_DE_ALTURA;
 
@@ -21,15 +44,22 @@ export interface Controles {
 
 export function criarControles(tela: Tela): Controles {
   const apertadas = new Set<string>();
-  let segurando = false;
-  let clicou = false;
-  let bebeu = false;
+  /** Botões do mouse segurados. Eles repetem o ataque ou a habilidade principal. */
+  const segurados = { atacar: false, principal: false };
+  /** O que foi apertado desde a última leitura. */
+  let pedidos: Partial<Comandos> = {};
   const mouse = { x: innerWidth / 2, y: innerHeight };
 
   addEventListener('keydown', (e) => {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
-    // Só no aperto, não na repetição: segurar F não gasta todas as poções
-    if (e.code === 'KeyF' && !e.repeat) bebeu = true;
+    // Em um botão da página, Espaço continua sendo o clique do teclado
+    if (e.code === 'Space' && e.target instanceof HTMLButtonElement) return;
+    const pedido = TECLAS[e.code];
+    if (pedido) {
+      e.preventDefault();
+      if (!e.repeat) Object.assign(pedidos, pedido);
+      return;
+    }
     if (!(e.code in DIRECOES)) return;
     e.preventDefault();
     apertadas.add(e.code);
@@ -38,16 +68,18 @@ export function criarControles(tela: Tela): Controles {
   // Quem troca de janela segurando uma tecla não avisa que a soltou, e o personagem andaria sozinho.
   addEventListener('blur', () => {
     apertadas.clear();
-    segurando = false;
+    segurados.atacar = segurados.principal = false;
   });
   // mousedown, e não pointerdown: este último não avisa do segundo botão com o primeiro apertado
   addEventListener('mousedown', (e) => {
+    const acao = ACAO_DO_MOUSE[e.button];
     // Clique em botão da página não é golpe
-    if (e.button !== 0 || !(e.target instanceof HTMLCanvasElement)) return;
-    segurando = clicou = true;
+    if (!acao || !(e.target instanceof HTMLCanvasElement)) return;
+    segurados[acao] = pedidos[acao] = true;
   });
   addEventListener('mouseup', (e) => {
-    if (e.button === 0) segurando = false;
+    const acao = ACAO_DO_MOUSE[e.button];
+    if (acao) segurados[acao] = false;
   });
   addEventListener('contextmenu', (e) => e.preventDefault());
   addEventListener('pointermove', (e) => {
@@ -67,10 +99,9 @@ export function criarControles(tela: Tela): Controles {
       const mover = direcaoNoChao(direita, baixo);
       const alvo = tela.sobOMouse(mouse.x, mouse.y);
       const mira = paraChao(alvo.x, alvo.y + ALTURA_DA_MIRA);
-      const atacar = segurando || clicou;
-      const beber = bebeu;
-      clicou = bebeu = false;
-      return { moverX: mover.x, moverZ: mover.z, miraX: mira.x, miraZ: mira.z, atacar, beber };
+      const comandos = { moverX: mover.x, moverZ: mover.z, miraX: mira.x, miraZ: mira.z, ...SOLTOS, ...segurados, ...pedidos };
+      pedidos = {};
+      return comandos;
     },
   };
 }

@@ -1,14 +1,30 @@
-import { avancar, comecarOndas, criarMundo, criarRelogio, manterInimigos, type Mundo } from '@segundo-sopro/sim';
-import { criarAvisos } from './avisos.ts';
+import {
+  avancar,
+  comecarOndas,
+  criarMundo,
+  criarRelogio,
+  manterInimigos,
+  type Equipamento,
+  type Evento,
+  type Mundo,
+} from '@segundo-sopro/sim';
+import { criarAuras } from './auras.ts';
+import { desenharAvisos } from './avisos.ts';
 import { criarCenario } from './cenario.ts';
 import { criarControles } from './controles.ts';
 import { criarEfeitos } from './efeitos.ts';
+import { criarBarraDeHabilidades } from './habilidades.ts';
 import { criarHeroi } from './heroi.ts';
 import { criarInimigos } from './inimigos.ts';
+import { criarMarcas } from './marcas.ts';
 import { criarModos, type Modo } from './modos.ts';
 import { criarMostrador } from './mostrador.ts';
 import { criarPainel } from './painel.ts';
+import { criarProjeteis } from './projeteis.ts';
 import { criarTela } from './tela.ts';
+import { criarZonas } from './zonas.ts';
+
+const DANO_QUE_SACODE = 10;
 
 try {
   iniciar();
@@ -21,8 +37,10 @@ try {
   document.body.append(aviso);
 }
 
-function novaPartida(modo: Modo): Mundo {
+/** A roupa passa de uma partida para a outra. */
+function novaPartida(modo: Modo, equipamento?: Equipamento): Mundo {
   const mundo = criarMundo(undefined, Date.now() | 0);
+  if (equipamento) mundo.jogador.equipamento = equipamento;
   if (modo === 0) {
     comecarOndas(mundo);
   } else {
@@ -41,11 +59,15 @@ function iniciar(): void {
   const painel = criarPainel(document.querySelector<HTMLElement>('#painel')!);
   const heroi = criarHeroi();
   const inimigos = criarInimigos();
-  const avisos = criarAvisos();
+  const projeteis = criarProjeteis();
+  const zonas = criarZonas();
+  const auras = criarAuras();
+  const marcas = criarMarcas();
   const efeitos = criarEfeitos();
   const recomecar = () => {
-    mundo = novaPartida(modo);
+    mundo = novaPartida(modo, mundo.jogador.equipamento);
     inimigos.limpar();
+    zonas.limpar();
     efeitos.limpar();
   };
   const mostrador = criarMostrador(recomecar);
@@ -53,7 +75,12 @@ function iniciar(): void {
     modo = escolhido;
     recomecar();
   });
-  tela.cena.add(criarCenario(mundo.arena), heroi.grupo, inimigos.grupo, avisos.grupo, efeitos.grupo);
+  const barra = criarBarraDeHabilidades(
+    document.querySelector<HTMLElement>('#habilidades')!,
+    document.querySelector<HTMLElement>('#conjuntos')!,
+  );
+  tela.cena.add(criarCenario(mundo.arena), marcas.grupo);
+  tela.cena.add(...[heroi, inimigos, projeteis, zonas, auras, efeitos].map((parte) => parte.grupo));
 
   function simular(passos: number): void {
     if (passos === 0) return;
@@ -61,17 +88,20 @@ function iniciar(): void {
     for (let i = 0; i < passos; i++) {
       avancar(mundo, comandos);
       for (const evento of mundo.eventos) {
+        heroi.ouvir(evento, mundo.jogador);
         inimigos.ouvir(evento);
-        efeitos.ouvir(evento);
+        efeitos.ouvir(evento, mundo.jogador);
         mostrador.ouvir(evento);
-        if (evento.tipo === 'acerto') tela.tremer(1);
-        if (evento.tipo === 'ferido') {
-          heroi.piscar();
-          tela.tremer(4);
-        }
-        if (evento.tipo === 'impacto') tela.tremer(3);
+        sacudir(evento);
       }
     }
+  }
+
+  function sacudir(evento: Evento): void {
+    if (evento.tipo === 'ferido') tela.tremer(4);
+    else if (evento.tipo === 'impacto' || evento.tipo === 'explosao') tela.tremer(3);
+    // As áreas ferem várias vezes por segundo: se cada toque sacudisse, a tela não pararia
+    else if (evento.tipo === 'acerto' && evento.dano >= DANO_QUE_SACODE) tela.tremer(1);
   }
 
   let anterior = performance.now();
@@ -84,11 +114,18 @@ function iniciar(): void {
     const inicio = performance.now();
 
     simular(relogio.avancar(duracao / 1000));
-    heroi.atualizar(mundo.jogador, relogio.fracao(), segundos);
-    inimigos.atualizar(mundo, relogio.fracao(), segundos);
-    avisos.atualizar(mundo);
-    efeitos.atualizar(segundos);
+    const fracao = relogio.fracao();
+    marcas.limpar();
+    desenharAvisos(mundo, marcas);
+    heroi.atualizar(mundo.jogador, fracao, segundos);
+    inimigos.atualizar(mundo, fracao, segundos, marcas);
+    projeteis.atualizar(mundo, fracao, segundos, efeitos);
+    zonas.atualizar(mundo, fracao, segundos, marcas, efeitos);
+    auras.atualizar(mundo.jogador, heroi.lugar, segundos, marcas);
+    efeitos.atualizar(segundos, marcas);
+    marcas.enviar();
     mostrador.atualizar(mundo);
+    barra.atualizar(mundo.jogador);
     tela.seguir(heroi.lugar.x, heroi.lugar.y, segundos);
     tela.desenhar();
 

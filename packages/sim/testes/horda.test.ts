@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import {
+  atirar,
   avancar,
   comecarOndas,
   comporOnda,
@@ -145,7 +146,9 @@ describe('desertor arqueiro', () => {
       ...CAMPO_ABERTO,
       obstaculos: [{ tipo: 'parede', x: 0, z: 3.5, meiaLargura: 3, meiaProfundidade: 0.5 }],
     });
-    mundo.projeteis.push({ id: 99, x: 0, z: 8, xAnterior: 0, zAnterior: 8, velX: 0, velZ: -13, raio: 0.15, dano: 5, resta: 3 });
+    const arqueiro = surgir(mundo, 'arqueiro', 0, 8);
+    Object.assign(arqueiro, { olharX: 0, olharZ: -1, atordoado: 1000 });
+    atirar(mundo, 'flecha', arqueiro, { velocidade: 13, dano: 5 });
     expect(contar(passar(mundo, 2), 'ferido')).toBe(0);
     expect(mundo.projeteis).toHaveLength(0);
   });

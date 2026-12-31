@@ -1,10 +1,10 @@
+import { bracosAtirando, bracosComArco } from './armas.ts';
 import { assar, criarFolha, type Folha, type Peca, type Ponto } from './assador.ts';
 import { cor, tons } from './cores.ts';
 
 export const DIRECOES_DO_ARQUEIRO = 8;
 export const COLUNAS_DO_ARQUEIRO = 9;
 export const ARQUEIRO = { andando: 6, preparando: 6, soltando: 7, caido: 8 } as const;
-export const DIRECOES_DA_FLECHA = 32;
 
 const CONTORNO = cor('#1d1520');
 const PELE = tons('#8a5a48', '#bd8768', '#dcae8a');
@@ -13,10 +13,8 @@ const CAPUZ = tons('#26352c', '#3d5240', '#5f7752');
 const FARDA = tons('#54222e', '#873a3c', '#b45c4e');
 const COURO = tons('#38241f', '#5e3e2f', '#865c42');
 const CALCA = tons('#332e33', '#4f4749', '#6d6260');
-const ARCO = tons('#5b3520', '#96602f', '#c98f48');
-const CORDA = tons('#cfc4ab', '#efe6cf', '#fffbe8');
-const ACO = tons('#8d9aa8', '#cdd7dd', '#ffffff');
 const PENA = tons('#a03038', '#d9584e', '#ff8a72');
+const CORES = { manga: FARDA, pele: PELE, pena: PENA };
 
 /** Uma linha por direção; nas colunas, seis quadros andando e depois mira, disparo e queda. */
 export function desenharArqueiro(): Folha {
@@ -27,11 +25,11 @@ export function desenharArqueiro(): Folha {
       const fase = (q * Math.PI * 2) / ARQUEIRO.andando;
       const s = Math.abs(Math.cos(fase)) * 0.05;
       const passada = Math.sin(fase);
-      assar(folha, q, direcao, [...corpo(passada * 0.7, s), ...bracosAndando(passada, s)], opcoes);
+      assar(folha, q, direcao, [...corpo(passada * 0.7, s), ...bracosComArco(passada, s, CORES)], opcoes);
     }
-    assar(folha, ARQUEIRO.preparando, direcao, [...corpo(0.35, -0.05), ...bracosMirando(0.3)], opcoes);
-    assar(folha, ARQUEIRO.soltando, direcao, [...corpo(0.35, -0.05), ...bracosMirando(0)], opcoes);
-    assar(folha, ARQUEIRO.caido, direcao, deitar([...corpo(0, 0), ...bracosAndando(0, 0)]), opcoes);
+    assar(folha, ARQUEIRO.preparando, direcao, [...corpo(0.35, -0.05), ...bracosAtirando(0.3, CORES)], opcoes);
+    assar(folha, ARQUEIRO.soltando, direcao, [...corpo(0.35, -0.05), ...bracosAtirando(0, CORES)], opcoes);
+    assar(folha, ARQUEIRO.caido, direcao, deitar([...corpo(0, 0), ...bracosComArco(0, 0, CORES)]), opcoes);
   }
   return folha;
 }
@@ -61,63 +59,6 @@ function corpo(passada: number, s: number): Peca[] {
     { forma: 'esfera', centro: [0, 1.53 + s, -0.07], meia: [0.25, 0.21, 0.23], tons: CAPUZ },
     { forma: 'esfera', centro: [0, 1.38 + s, -0.1], meia: [0.24, 0.22, 0.18], tons: CAPUZ },
   ];
-}
-
-function bracosAndando(passada: number, s: number): Peca[] {
-  const esquerdo = { balanco: 0.5 + passada * 0.2, pivo: [0.3, 1.14 + s, 0] as Ponto };
-  const direito = { balanco: -passada * 0.6, pivo: [-0.3, 1.14 + s, 0] as Ponto };
-  return [
-    { forma: 'caixa', centro: [0.3, 0.92 + s, 0], meia: [0.075, 0.24, 0.085], tons: FARDA, ...esquerdo },
-    { forma: 'esfera', centro: [0.3, 0.64 + s, 0], meia: [0.08, 0.08, 0.08], tons: PELE, ...esquerdo },
-    { forma: 'caixa', centro: [-0.3, 0.92 + s, 0], meia: [0.075, 0.24, 0.085], tons: FARDA, ...direito },
-    { forma: 'esfera', centro: [-0.3, 0.64 + s, 0], meia: [0.08, 0.08, 0.08], tons: PELE, ...direito },
-    ...arco(0.32, 0.76 + s, 0.3, 0),
-  ];
-}
-
-/** Puxada: quanto a corda vem para trás, em metros. */
-function bracosMirando(puxada: number): Peca[] {
-  const y = 1.08;
-  return [
-    { forma: 'caixa', centro: [0.14, y, 0.32], meia: [0.075, 0.075, 0.3], tons: FARDA },
-    { forma: 'esfera', centro: [0.12, y, 0.62], meia: [0.08, 0.08, 0.08], tons: PELE },
-    { forma: 'caixa', centro: [-0.2, y, 0.18 - puxada * 0.5], meia: [0.19, 0.075, 0.085], tons: FARDA },
-    { forma: 'esfera', centro: [0.02, y, 0.42 - puxada], meia: [0.075, 0.075, 0.075], tons: PELE },
-    ...arco(0.12, y, 0.66, puxada),
-    ...(puxada > 0 ? flecha([0.1, y + 0.02, 0.6 - puxada * 0.5]) : []),
-  ];
-}
-
-function arco(x: number, y: number, z: number, puxada: number): Peca[] {
-  const ponta = 0.5;
-  const corda = z - 0.17;
-  const inclinacao = Math.atan2(puxada, ponta);
-  const metade = Math.hypot(puxada, ponta) / 2;
-  return [
-    { forma: 'caixa', centro: [x, y, z], meia: [0.035, 0.18, 0.035], tons: ARCO },
-    { forma: 'caixa', centro: [x, y + 0.33, z - 0.07], meia: [0.03, 0.19, 0.03], tons: ARCO, balanco: 0.45 },
-    { forma: 'caixa', centro: [x, y - 0.33, z - 0.07], meia: [0.03, 0.19, 0.03], tons: ARCO, balanco: -0.45 },
-    { forma: 'caixa', centro: [x, y + ponta / 2, corda - puxada / 2], meia: [0.014, metade, 0.014], tons: CORDA, balanco: -inclinacao },
-    { forma: 'caixa', centro: [x, y - ponta / 2, corda - puxada / 2], meia: [0.014, metade, 0.014], tons: CORDA, balanco: inclinacao },
-  ];
-}
-
-function flecha([x, y, z]: Ponto): Peca[] {
-  return [
-    { forma: 'caixa', centro: [x, y, z], meia: [0.025, 0.025, 0.36], tons: CORDA },
-    { forma: 'caixa', centro: [x, y, z + 0.4], meia: [0.05, 0.05, 0.07], tons: ACO },
-    { forma: 'caixa', centro: [x, y, z - 0.31], meia: [0.07, 0.07, 0.09], tons: PENA },
-  ];
-}
-
-/** Flecha voando, uma linha só com 32 direções. */
-export function desenharFlecha(): Folha {
-  const folha = criarFolha(36, 28, DIRECOES_DA_FLECHA, 1, 18, 14);
-  for (let direcao = 0; direcao < DIRECOES_DA_FLECHA; direcao++) {
-    const giro = (direcao * Math.PI * 2) / DIRECOES_DA_FLECHA;
-    assar(folha, direcao, 0, flecha([0, 0, 0]), { giro, contorno: CONTORNO });
-  }
-  return folha;
 }
 
 function deitar(pecas: Peca[]): Peca[] {

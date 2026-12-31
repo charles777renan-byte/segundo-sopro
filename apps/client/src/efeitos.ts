@@ -1,21 +1,35 @@
 import { Group } from 'three';
-import { ESPADA_LONGA, type Evento, type TipoDeInimigo } from '@segundo-sopro/sim';
 import {
+  ESPADA_LONGA,
+  type Evento,
+  type IdDeHabilidade,
+  type Jogador,
+  type TipoDeInimigo,
+} from '@segundo-sopro/sim';
+import { cor, type Cor } from './arte/cores.ts';
+import {
+  COLUNAS_DOS_NUMEROS,
   CORES_DE_PARTICULA,
   desenharAlgarismos,
   desenharCortes,
   desenharParticulas,
   DIRECOES_DO_CORTE,
+  EXCLAMACAO,
   LARGURA_DO_ALGARISMO,
+  LINHAS_DOS_NUMEROS,
   QUADROS_DO_CORTE,
 } from './arte/efeitos.ts';
 import { linhaDaDirecao } from './direcao.ts';
+import type { Marcas } from './marcas.ts';
 import { paraTela, PIXELS_POR_METRO_DE_ALTURA } from './projecao.ts';
 import { CAMADA_DOS_NUMEROS, LoteDeSprites } from './sprites.ts';
 
-const MAXIMO_DE_PARTICULAS = 1500;
-const MAXIMO_DE_ALGARISMOS = 600;
+const MAXIMO_DE_PARTICULAS = 2500;
+const MAXIMO_DE_ALGARISMOS = 900;
 const DURACAO_DO_CORTE = 0.17;
+/** O rastro já aparece aberto, porque o golpe acerta neste instante. */
+const COMECO_DO_CORTE = 0.03;
+const CORTE_GRANDE = { alcance: 2.7, abertura: (170 * Math.PI) / 180 };
 const DURACAO_DO_NUMERO = 0.65;
 const GRAVIDADE = 14;
 
@@ -29,6 +43,29 @@ const CORES_DO_ABATE: Record<TipoDeInimigo, readonly number[]> = {
   espantalho: [COR['#e0b455'], COR['#e0b455'], COR['#8a6a45']],
   arqueiro: [COR['#b45c4e'], COR['#fff6d8'], COR['#8a6a45']],
 };
+
+const FOGO = [COR['#fff0a8'], COR['#ffb03a'], COR['#ffb03a'], COR['#f2682c']];
+const SOPRO = [COR['#7fe0d4'], COR['#d9f8f1']];
+const POEIRA = [COR['#e0b455'], COR['#8a6a45']];
+
+/** Onda de choque que se abre no chão quando a habilidade começa. */
+const ONDAS: Partial<Record<IdDeHabilidade, { cor: Cor; raio: number; duracao: number }>> = {
+  muralha: { cor: cor('#b4c2cf'), raio: 1.8, duracao: 0.3 },
+  provocar: { cor: cor('#ff6a45'), raio: 11, duracao: 0.45 },
+  instinto: { cor: cor('#ffc23d'), raio: 1.8, duracao: 0.3 },
+  barreira: { cor: cor('#7fe0d4'), raio: 1.8, duracao: 0.3 },
+  recuperar: { cor: cor('#7fe0d4'), raio: 2.6, duracao: 0.4 },
+};
+const COR_DA_EXPLOSAO = cor('#ffb03a');
+
+interface Onda {
+  x: number;
+  z: number;
+  raio: number;
+  duracao: number;
+  tempo: number;
+  cor: Cor;
+}
 
 interface Particula {
   x: number;
@@ -45,7 +82,8 @@ interface Particula {
 interface Numero {
   x: number;
   y: number;
-  texto: string;
+  /** Colunas da folha de algarismos. */
+  texto: number[];
   linha: number;
   tempo: number;
 }
@@ -54,6 +92,7 @@ interface Corte {
   x: number;
   z: number;
   linha: number;
+  grande: boolean;
   lado: number;
   paraBaixo: boolean;
   tempo: number;
@@ -61,22 +100,26 @@ interface Corte {
 
 export interface Efeitos {
   grupo: Group;
-  ouvir(evento: Evento): void;
+  ouvir(evento: Evento, jogador: Jogador): void;
   limpar(): void;
-  atualizar(segundos: number): void;
+  /** Solta fagulhas em volta de um ponto. Uma quantidade quebrada vira chance. */
+  faiscas(quantas: number, x: number, z: number, altura: number, espalha: number): void;
+  atualizar(segundos: number, marcas: Marcas): void;
 }
 
 /** Só aparência: nada daqui muda o jogo, então pode usar sorteio comum. */
 export function criarEfeitos(): Efeitos {
-  const loteDeCortes = new LoteDeSprites(desenharCortes(ESPADA_LONGA.alcance, ESPADA_LONGA.abertura), 8);
+  const cortesPequenos = new LoteDeSprites(desenharCortes(ESPADA_LONGA.alcance, ESPADA_LONGA.abertura), 8);
+  const cortesGrandes = new LoteDeSprites(desenharCortes(CORTE_GRANDE.alcance, CORTE_GRANDE.abertura), 8);
   const loteDeParticulas = new LoteDeSprites(desenharParticulas(), MAXIMO_DE_PARTICULAS);
   const loteDeAlgarismos = new LoteDeSprites(desenharAlgarismos(), MAXIMO_DE_ALGARISMOS);
   const grupo = new Group();
-  grupo.add(loteDeCortes.malha, loteDeParticulas.malha, loteDeAlgarismos.malha);
+  grupo.add(cortesPequenos.malha, cortesGrandes.malha, loteDeParticulas.malha, loteDeAlgarismos.malha);
 
   let cortes: Corte[] = [];
   let particulas: Particula[] = [];
   let numeros: Numero[] = [];
+  let ondas: Onda[] = [];
 
   function espirrar(
     quantas: number,
@@ -102,49 +145,89 @@ export function criarEfeitos(): Efeitos {
     }
   }
 
-  function numerar(x: number, z: number, dano: number, linha: number, altura: number): void {
+  function numerar(
+    { x, z }: { x: number; z: number },
+    quanto: number,
+    tipo: keyof typeof LINHAS_DOS_NUMEROS,
+    altura: number,
+  ): void {
     const tela = paraTela(x, z);
+    const texto = [...String(Math.round(quanto))].map(Number);
+    if (tipo === 'critico') texto.push(EXCLAMACAO);
     numeros.push({
       x: tela.x + (Math.random() - 0.5) * 10,
       y: tela.y - altura * PIXELS_POR_METRO_DE_ALTURA,
-      texto: String(Math.round(dano)),
-      linha,
+      texto,
+      linha: LINHAS_DOS_NUMEROS[tipo],
       tempo: 0,
     });
   }
 
   return {
     grupo,
-    ouvir(evento) {
+    ouvir(evento, jogador) {
       switch (evento.tipo) {
         case 'golpe': {
-          const { x, z, dirX, dirZ, lado } = evento;
+          const { x, z, dirX, dirZ, lado, alcance } = evento;
           const linha = linhaDaDirecao(dirX, dirZ, DIRECOES_DO_CORTE);
-          cortes.push({ x, z, linha, lado, paraBaixo: dirX + dirZ >= 0, tempo: -ESPADA_LONGA.instante * 0.6 });
+          const grande = alcance > ESPADA_LONGA.alcance;
+          cortes.push({ x, z, linha, grande, lado, paraBaixo: dirX + dirZ >= 0, tempo: COMECO_DO_CORTE });
           return;
         }
         case 'acerto': {
-          const { dirX, dirZ } = evento;
-          espirrar(9, evento, [COR['#fff6d8'], COR['#fff6d8'], COR['#c4777a']], { dirX, dirZ, forca: 7 });
-          return numerar(evento.x, evento.z, evento.dano, 0, 1);
+          const { dirX, dirZ, dano, critico, queimadura } = evento;
+          if (queimadura) {
+            espirrar(2, evento, FOGO, { forca: 1, gravidade: 0 });
+            return numerar(evento, dano, 'fogo', 1);
+          }
+          const quantas = critico ? 16 : 7;
+          espirrar(quantas, evento, [COR['#fff6d8'], COR['#fff6d8'], COR['#c4777a']], { dirX, dirZ, forca: 7 });
+          return numerar(evento, dano, critico ? 'critico' : 'dano', critico ? 1.5 : 1);
         }
         case 'abate': {
           const { dirX, dirZ } = evento;
           return espirrar(16, evento, CORES_DO_ABATE[evento.inimigo], { dirX, dirZ, forca: 5, subida: 5 });
         }
         case 'impacto':
-          return espirrar(30, evento, [COR['#e0b455'], COR['#8a6a45']], { forca: 9, subida: 4, altura: 0.1 });
-        case 'estilhaco':
-          return espirrar(4, evento, [COR['#fff6d8'], COR['#8a6a45']], { forca: 3, altura: 0.8 });
+          return espirrar(30, evento, POEIRA, { forca: 9, subida: 4, altura: 0.1 });
+        case 'explosao': {
+          const { x, z, raio } = evento;
+          espirrar(45, evento, FOGO, { forca: 9, subida: 5 });
+          return void ondas.push({ x, z, raio, duracao: 0.25, tempo: 0, cor: COR_DA_EXPLOSAO });
+        }
+        case 'estilhaco': {
+          const deFogo = evento.projetil === 'brasa';
+          return espirrar(4, evento, deFogo ? FOGO : [COR['#fff6d8'], COR['#8a6a45']], { forca: 3, altura: 0.8 });
+        }
+        case 'habilidade': {
+          const { id, x, z } = evento;
+          const onda = ONDAS[id];
+          if (onda) ondas.push({ x, z, tempo: 0, ...onda });
+          if (id === 'carga' || id === 'rolamento') espirrar(14, evento, POEIRA, { forca: 4, altura: 0.1 });
+          if (id === 'barreira' || id === 'recuperar') {
+            espirrar(26, evento, SOPRO, { forca: 2.5, altura: 0.6, gravidade: -2, duracao: 0.7 });
+          }
+          if (id === 'teleporte') {
+            for (const ponta of [evento, jogador]) espirrar(22, ponta, SOPRO, { forca: 3, altura: 0.9, gravidade: -1 });
+          }
+          return;
+        }
+        case 'troca':
+          return espirrar(20, jogador, SOPRO, { forca: 2, altura: 0.9, gravidade: -1 });
+        case 'sopro':
+          return numerar(evento, evento.quanto, 'sopro', 2);
+        case 'absorvido':
+          espirrar(8, evento, SOPRO, { altura: 0.9 });
+          return numerar(evento, evento.dano, 'sopro', 2);
         case 'cura':
           espirrar(24, evento, [COR['#9be58a'], COR['#fff6d8']], { forca: 1.6, altura: 0.6, gravidade: -2, duracao: 0.8 });
-          return numerar(evento.x, evento.z, evento.quanto, 2, 2);
+          return numerar(evento, evento.quanto, 'cura', 2);
         case 'ferido':
           espirrar(10, evento, [COR['#c8473f'], COR['#fff6d8']], { altura: 0.9 });
-          return numerar(evento.x, evento.z, evento.dano, 1, 2);
+          return numerar(evento, evento.dano, 'ferido', 2);
         case 'queda':
           // O Sopro deixa o corpo e sobe devagar
-          return espirrar(110, evento, [COR['#7fe0d4'], COR['#d9f8f1']], {
+          return espirrar(110, evento, SOPRO, {
             forca: 1.6,
             subida: 3.2,
             altura: 0.9,
@@ -157,9 +240,27 @@ export function criarEfeitos(): Efeitos {
       cortes = [];
       particulas = [];
       numeros = [];
+      ondas = [];
     },
-    atualizar(segundos) {
-      loteDeCortes.limpar();
+    faiscas(quantas, x, z, altura, espalha) {
+      const inteiras = Math.floor(quantas) + (Math.random() < quantas % 1 ? 1 : 0);
+      for (let i = 0; i < inteiras; i++) {
+        const lugar = { x: x + (Math.random() - 0.5) * espalha * 2, z: z + (Math.random() - 0.5) * espalha * 2 };
+        espirrar(1, lugar, [FOGO[Math.floor(Math.random() * FOGO.length)]!], { forca: 0.6, subida: 1.2, altura, gravidade: -1 });
+      }
+    },
+    atualizar(segundos, marcas) {
+      for (const onda of ondas) {
+        onda.tempo += segundos;
+        const quanto = Math.min(1, onda.tempo / onda.duracao);
+        // Abre depressa e perde força no fim
+        const raio = onda.raio * (1 - (1 - quanto) ** 2);
+        marcas.anel(onda.x, onda.z, raio, 0.05 + 0.2 * (1 - quanto), 0.9 * (1 - quanto), onda.cor);
+      }
+      ondas = ondas.filter((o) => o.tempo < o.duracao);
+
+      cortesPequenos.limpar();
+      cortesGrandes.limpar();
       for (const corte of cortes) {
         corte.tempo += segundos;
         const quadro = Math.floor((corte.tempo / DURACAO_DO_CORTE) * QUADROS_DO_CORTE);
@@ -167,10 +268,11 @@ export function criarEfeitos(): Efeitos {
         const { x, y } = paraTela(corte.x, corte.z);
         const coluna = corte.linha * QUADROS_DO_CORTE * 2 + corte.lado * QUADROS_DO_CORTE + quadro;
         // Golpe para baixo passa na frente do jogador; para cima, passa atrás dele
-        loteDeCortes.por(x, y, coluna, corte.paraBaixo ? y + 40 : y - 1);
+        (corte.grande ? cortesGrandes : cortesPequenos).por(x, y, coluna, corte.paraBaixo ? y + 40 : y - 1);
       }
       cortes = cortes.filter((c) => c.tempo < DURACAO_DO_CORTE);
-      loteDeCortes.enviar();
+      cortesPequenos.enviar();
+      cortesGrandes.enviar();
 
       loteDeParticulas.limpar();
       for (const p of particulas) {
@@ -198,8 +300,9 @@ export function criarEfeitos(): Efeitos {
         const subida = 14 * (1 - Math.exp(-7 * n.tempo));
         const passo = LARGURA_DO_ALGARISMO - 1;
         const comeco = n.x - (n.texto.length * passo) / 2;
-        [...n.texto].forEach((algarismo, i) => {
-          loteDeAlgarismos.por(comeco + i * passo, n.y - subida, n.linha * 10 + Number(algarismo), CAMADA_DOS_NUMEROS);
+        n.texto.forEach((algarismo, i) => {
+          const quadro = n.linha * COLUNAS_DOS_NUMEROS + algarismo;
+          loteDeAlgarismos.por(comeco + i * passo, n.y - subida, quadro, CAMADA_DOS_NUMEROS);
         });
       }
       numeros = numeros.filter((n) => n.tempo < DURACAO_DO_NUMERO);

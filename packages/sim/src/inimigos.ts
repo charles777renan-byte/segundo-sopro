@@ -86,6 +86,13 @@ export interface Inimigo extends Corpo {
   recarga: number;
   /** Segundos em que ele ainda aparece branco por ter levado um golpe. */
   clarao: number;
+  /** Segundos que faltam de cada estado deixado pelas habilidades do jogador. */
+  queimando: number;
+  lento: number;
+  provocado: number;
+  marcado: number;
+  /** Segundos até o fogo ferir de novo. */
+  proximaQueimadura: number;
   /** Ponto do chão marcado pelo ataque em preparo. */
   alvoX: number;
   alvoZ: number;
@@ -127,6 +134,11 @@ export function surgir(mundo: Mundo, tipo: TipoDeInimigo, x: number, z: number):
     atordoado: 0,
     recarga: 0,
     clarao: 0,
+    queimando: 0,
+    lento: 0,
+    provocado: 0,
+    marcado: 0,
+    proximaQueimadura: 0,
     alvoX: 0,
     alvoZ: 0,
   };
@@ -145,8 +157,9 @@ export function avancarInimigos(mundo: Mundo): void {
     inimigo.xAnterior = inimigo.x;
     inimigo.zAnterior = inimigo.z;
     inimigo.tempo += DT;
-    inimigo.recarga = Math.max(0, inimigo.recarga - DT);
-    inimigo.clarao = Math.max(0, inimigo.clarao - DT);
+    for (const campo of ['recarga', 'clarao', 'lento', 'provocado', 'marcado'] as const) {
+      inimigo[campo] = Math.max(0, inimigo[campo] - DT);
+    }
     if (inimigo.atordoado > 0) {
       inimigo.atordoado -= DT;
       frear(inimigo);

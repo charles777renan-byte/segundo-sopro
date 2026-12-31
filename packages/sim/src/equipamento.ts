@@ -1,0 +1,80 @@
+import type { TipoDeArma } from './armas.ts';
+
+// "Você é o que veste": cada botão vem de uma peça, e as peças se misturam à vontade.
+
+export type Linha = 'guardiao' | 'cacador' | 'arcanista';
+
+export interface Equipamento {
+  arma: TipoDeArma;
+  peito: Linha;
+  elmo: Linha;
+  botas: Linha;
+}
+
+/** As teclas 1, 2 e 3. São só atalhos de teste: o jogo final usa o que o jogador vestir. */
+export const CONJUNTOS: readonly [Equipamento, Equipamento, Equipamento] = [
+  { arma: 'espada', peito: 'guardiao', elmo: 'guardiao', botas: 'guardiao' },
+  { arma: 'arco', peito: 'cacador', elmo: 'cacador', botas: 'cacador' },
+  { arma: 'cajado', peito: 'arcanista', elmo: 'arcanista', botas: 'arcanista' },
+];
+
+export type Botao = 'principal' | 'suprema' | 'peito' | 'elmo' | 'botas';
+
+const DA_ARMA = {
+  espada: { principal: 'corteQueAvanca', suprema: 'danca' },
+  arco: { principal: 'flechaDividida', suprema: 'temporal' },
+  cajado: { principal: 'esfera', suprema: 'chamas' },
+} as const;
+const DO_PEITO = { guardiao: 'muralha', cacador: 'instinto', arcanista: 'barreira' } as const;
+const DO_ELMO = { guardiao: 'provocar', cacador: 'marcar', arcanista: 'recuperar' } as const;
+const DAS_BOTAS = { guardiao: 'carga', cacador: 'rolamento', arcanista: 'teleporte' } as const;
+
+export type IdDeHabilidade =
+  | (typeof DA_ARMA)[TipoDeArma]['principal' | 'suprema']
+  | (typeof DO_PEITO)[Linha]
+  | (typeof DO_ELMO)[Linha]
+  | (typeof DAS_BOTAS)[Linha];
+
+export function habilidadeDoBotao(equipamento: Equipamento, botao: Botao): IdDeHabilidade {
+  switch (botao) {
+    case 'principal':
+    case 'suprema':
+      return DA_ARMA[equipamento.arma][botao];
+    case 'peito':
+      return DO_PEITO[equipamento.peito];
+    case 'elmo':
+      return DO_ELMO[equipamento.elmo];
+    case 'botas':
+      return DAS_BOTAS[equipamento.botas];
+  }
+}
+
+export interface FichaDeHabilidade {
+  nome: string;
+  /** Sopro gasto. */
+  custo: number;
+  /** Segundos para recuperar uma carga. */
+  recarga: number;
+  /** Quantos usos ficam guardados. */
+  cargas: number;
+}
+
+export const HABILIDADES: Record<IdDeHabilidade, FichaDeHabilidade> = {
+  corteQueAvanca: { nome: 'Corte que avança', custo: 20, recarga: 3, cargas: 1 },
+  danca: { nome: 'Dança de sete golpes', custo: 50, recarga: 16, cargas: 1 },
+  muralha: { nome: 'Muralha', custo: 20, recarga: 11, cargas: 1 },
+  provocar: { nome: 'Provocar', custo: 10, recarga: 9, cargas: 1 },
+  carga: { nome: 'Carga', custo: 10, recarga: 5, cargas: 1 },
+
+  flechaDividida: { nome: 'Flecha dividida', custo: 18, recarga: 2.5, cargas: 1 },
+  temporal: { nome: 'Temporal de flechas', custo: 50, recarga: 16, cargas: 1 },
+  instinto: { nome: 'Instinto', custo: 15, recarga: 14, cargas: 1 },
+  marcar: { nome: 'Marcar a presa', custo: 8, recarga: 7, cargas: 1 },
+  rolamento: { nome: 'Rolamento', custo: 0, recarga: 2.6, cargas: 2 },
+
+  esfera: { nome: 'Esfera de fogo', custo: 22, recarga: 2, cargas: 1 },
+  chamas: { nome: 'Muralha de chamas', custo: 55, recarga: 18, cargas: 1 },
+  barreira: { nome: 'Barreira de Sopro', custo: 25, recarga: 13, cargas: 1 },
+  recuperar: { nome: 'Recuperar Sopro', custo: 0, recarga: 15, cargas: 1 },
+  teleporte: { nome: 'Teleporte', custo: 10, recarga: 4, cargas: 1 },
+};

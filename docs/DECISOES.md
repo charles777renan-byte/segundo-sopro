@@ -22,6 +22,20 @@ A tecnologia não mudou. O Three.js agora mostra apenas imagens 2D, desenhadas e
 
 O arquivo `apps/client/src/arte/assador.ts` transforma formas simples em pixel art, com três tons e contorno, em oito direções. É a ideia do GDD de gerar sprites por script, mas sem depender do Blender nesta fase. Esta arte é provisória.
 
+### O jogo não é de ondas
+
+Lembrete do Charles. As ondas e os botões de 50, 150 e 300 existem só na arena da fase 1, para encher a tela e medir. No jogo vale o GDD: regiões com caça e acampamentos, e fendas geradas a cada entrada. Entre as fendas, só a Fenda de Caça usa ondas, até o chefe. Tudo o que é de ondas fica em `packages/sim/src/chegada.ts`, para sair sem mexer no resto.
+
+### Os três conjuntos
+
+- **A habilidade é da peça, não do conjunto.** A arma dá o ataque básico, a principal e a suprema; peito, elmo e botas dão uma cada. As regras e o desenho já aceitam peças misturadas. As teclas 1, 2 e 3 são atalhos da arena de teste.
+- **Guardião:** encara o bando de perto e aguenta. **Caçador:** é o que mais mata e o mais frágil; vive de distância e crítico. **Arcanista:** fogo em área, com a Barreira e o teleporte para escapar.
+- **Sopro:** 100 no máximo e 10 por segundo de volta. O ataque básico não gasta. Derrubar a presa marcada devolve 30.
+- **Recarga continua com outra roupa.** Trocar de conjunto não zera nada. A troca pedida no meio de um golpe acontece quando ele acaba.
+- **Queimando:** 3 de dano a cada meio segundo, por 3 segundos. Acertar de novo renova o tempo, sem somar.
+- **Nada de pisca-pisca.** Golpes repetidos em área não fazem os inimigos piscarem em branco: cansa e faz mal a quem é sensível à luz.
+- **Teste de equilíbrio com piloto automático** (8 partidas de até 4 minutos por conjunto): Guardião 105, Caçador 139 e Arcanista 117 inimigos por minuto. O piloto é simples; quem decide é quem joga.
+
 ### A horda
 
 - **Vez de atacar.** Só 4 ratos, 3 espantalhos e 4 arqueiros atacam ao mesmo tempo; os outros cercam e esperam. Sem isso, 100 ratos matariam o jogador em um segundo.
@@ -33,7 +47,7 @@ O arquivo `apps/client/src/arte/assador.ts` transforma formas simples em pixel a
 
 ### Desempenho medido
 
-Em 30 de dezembro de 2026, no computador do Charles (RTX 3050 de notebook), a 1920×1080, lutando e andando: 144 quadros por segundo, o limite da tela, com 150 e com 300 inimigos. O pior quadro levou 7,3 ms. As regras custam 0,1 ms por passo com 150 inimigos e 0,2 ms com 300. Falta medir em um notebook sem placa de vídeo dedicada.
+Em 30 de dezembro de 2026, no computador do Charles (RTX 3050 de notebook), a 1920×1080, lutando e andando: 144 quadros por segundo, o limite da tela, com 150 e com 300 inimigos, com os três conjuntos usando todas as habilidades. O pior quadro levou 13,9 ms. As regras custam cerca de 0,2 ms por passo com 150 inimigos e 0,35 ms com 300. Falta medir em um notebook sem placa de vídeo dedicada.
 
 ### Primeiro inimigo: rato de celeiro
 

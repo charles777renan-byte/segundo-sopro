@@ -82,17 +82,12 @@ body {
   outline-offset: 1px;
 }
 
-#situacao {
+#onda {
   position: fixed;
-  top: 42px;
+  top: 12px;
   left: 50%;
-  width: min(300px, 40vw);
   margin: 0;
   translate: -50% 0;
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 0 12px;
   pointer-events: none;
   text-shadow: 0 1px 2px #14151b, 0 0 6px #14151b;
 }
@@ -130,11 +125,10 @@ body {
 }
 
 #ajuda {
-  bottom: 12px;
-  left: 12px;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 16px;
+  top: 12px;
+  right: 12px;
+  display: grid;
+  gap: 4px;
   padding: 6px 12px;
   color: var(--apagado);
 }
@@ -147,25 +141,73 @@ kbd {
   border: 1px solid rgb(236 230 214 / 0.3);
 }
 
-#vida {
-  --quanto: 1;
+/* Provisório: a aparência definitiva da interface vem antes da fase 3. */
+#mesa {
   position: fixed;
-  top: 12px;
+  bottom: 12px;
   left: 50%;
-  width: min(300px, 40vw);
-  height: 22px;
+  width: min(546px, calc(100vw - 24px));
   translate: -50% 0;
+  pointer-events: none;
+}
+
+#mesa ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+}
+
+#conjuntos {
+  gap: 4px;
+}
+
+#conjuntos li {
+  padding: 2px 10px 2px 6px;
+  color: var(--apagado);
+  background: rgb(20 21 27 / 0.72);
+}
+
+#conjuntos li[data-vestido] {
+  color: #14151b;
+  background: var(--sopro);
+}
+
+#conjuntos li[data-vestido] kbd {
+  color: inherit;
+  border-color: rgb(20 21 27 / 0.5);
+}
+
+#barras {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  padding: 6px 4px;
+  background: rgb(20 21 27 / 0.85);
+}
+
+.medidor {
+  --quanto: 1;
+  position: relative;
+  height: 20px;
   display: grid;
   place-items: center;
   overflow: hidden;
-  pointer-events: none;
-  background: #2a1a20;
-  box-shadow: 0 0 0 2px #14151b, 0 0 0 4px #6a4a4c;
+  outline: 2px solid #6a4a4c;
 }
 
-/* A parte clara encolhe devagar atrás da vermelha e mostra quanto se perdeu */
-#vida::before,
-#vida::after {
+#vida {
+  background: #2a1a20;
+}
+
+#sopro {
+  background: #17262c;
+  outline-color: #3a6068;
+}
+
+/* A parte clara encolhe devagar atrás da colorida e mostra quanto se perdeu */
+.medidor::before,
+.medidor::after {
   content: '';
   position: absolute;
   inset: 0;
@@ -173,7 +215,7 @@ kbd {
   scale: var(--quanto) 1;
 }
 
-#vida::before {
+.medidor::before {
   background: #f0d9b0;
   transition: scale 0.5s 0.2s ease-out;
 }
@@ -182,10 +224,80 @@ kbd {
   background: linear-gradient(#d95f50 50%, #b8403c 50%);
 }
 
-#vida-numero {
+#sopro::after {
+  background: linear-gradient(#5cc4b8 50%, #3f9c98 50%);
+}
+
+.medidor span {
   position: relative;
   z-index: 1;
+  font-variant-numeric: tabular-nums;
   text-shadow: 0 1px #14151b, 0 -1px #14151b, 1px 0 #14151b, -1px 0 #14151b;
+}
+
+#habilidades {
+  background: rgb(20 21 27 / 0.85);
+}
+
+#habilidades li {
+  --falta: 0;
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  padding: 2px 2px 6px;
+}
+
+.icone {
+  width: 60px;
+  height: 60px;
+  background: center / 60px no-repeat;
+  image-rendering: pixelated;
+}
+
+/* Um véu cobre o ícone e desce até a habilidade ficar pronta */
+.veu {
+  position: absolute;
+  top: 2px;
+  width: 60px;
+  height: 60px;
+  background: rgb(20 21 27 / 0.72);
+  transform-origin: bottom;
+  scale: 1 var(--falta);
+}
+
+.numero {
+  position: absolute;
+  top: 16px;
+  font-size: 22px;
+  font-weight: 600;
+  text-shadow: 0 2px #14151b, 0 -1px #14151b, 1px 0 #14151b, -1px 0 #14151b;
+}
+
+.cargas {
+  position: absolute;
+  top: 40px;
+  right: 8px;
+  font-weight: 600;
+  text-shadow: 0 1px #14151b, 0 -1px #14151b, 1px 0 #14151b, -1px 0 #14151b;
+}
+
+#habilidades li[data-sem] .icone {
+  filter: grayscale(1) brightness(0.55);
+}
+
+#habilidades kbd {
+  margin: 2px 0;
+  line-height: 1.3;
+}
+
+.nome {
+  font-size: 11px;
+  line-height: 1.25;
+  text-align: center;
+  color: var(--apagado);
 }
 
 #queda {

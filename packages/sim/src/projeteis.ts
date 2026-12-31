@@ -1,63 +1,154 @@
 import type { Arena } from './arena.ts';
 import type { Corpo } from './colisao.ts';
-import { ferirJogador } from './combate.ts';
 import { DT } from './constantes.ts';
-import type { Inimigo } from './inimigos.ts';
+import { ferirEmVolta, ferirInimigo, ferirJogador } from './dano.ts';
 import type { Mundo } from './mundo.ts';
 
-const RAIO_DA_FLECHA = 0.15;
-const DURACAO_DA_FLECHA = 1.6;
+export type TipoDeProjetil = 'flecha' | 'flechaDividida' | 'brasa' | 'esfera';
+
+const FORMAS: Record<TipoDeProjetil, { raio: number; duracao: number; queima: boolean }> = {
+  flecha: { raio: 0.15, duracao: 1.6, queima: false },
+  flechaDividida: { raio: 0.2, duracao: 0.28, queima: false },
+  brasa: { raio: 0.2, duracao: 0.9, queima: true },
+  esfera: { raio: 0.35, duracao: 0.95, queima: true },
+};
+
+export const RAIO_DA_EXPLOSAO = 2.3;
+const LEQUE = { flechas: 5, abertura: (56 * Math.PI) / 180, dano: 14, perfura: 2 };
+const SAIDA = 0.6;
 
 export interface Projetil extends Corpo {
   id: number;
+  tipo: TipoDeProjetil;
+  doJogador: boolean;
   xAnterior: number;
   zAnterior: number;
   velX: number;
   velZ: number;
   dano: number;
-  /** Segundos até cair no chão sozinho. */
+  empurrao: number;
+  /** Quantos inimigos ainda atravessa. */
+  perfura: number;
+  /** Quem já foi atingido, para não ferir duas vezes ao atravessar. */
+  atingidos: number[];
+  /** Segundos até perder a força. */
   resta: number;
 }
 
-export function atirar(mundo: Mundo, quem: Inimigo, velocidade: number, dano: number): void {
+export interface Tiro {
+  velocidade: number;
+  dano: number;
+  empurrao?: number;
+  perfura?: number;
+  doJogador?: boolean;
+}
+
+type Origem = Record<'x' | 'z' | 'olharX' | 'olharZ', number>;
+
+export function atirar(mundo: Mundo, tipo: TipoDeProjetil, quem: Origem, tiro: Tiro): void {
   const { olharX: dirX, olharZ: dirZ } = quem;
-  const x = quem.x + dirX * 0.6;
-  const z = quem.z + dirZ * 0.6;
+  const x = quem.x + dirX * SAIDA;
+  const z = quem.z + dirZ * SAIDA;
+  lancar(mundo, tipo, x, z, dirX, dirZ, tiro, []);
+  mundo.eventos.push({ tipo: 'disparo', projetil: tipo, doJogador: tiro.doJogador ?? false, x, z, dirX, dirZ });
+}
+
+function lancar(
+  mundo: Mundo,
+  tipo: TipoDeProjetil,
+  x: number,
+  z: number,
+  dirX: number,
+  dirZ: number,
+  { velocidade, dano, empurrao = 0, perfura = 0, doJogador = false }: Tiro,
+  atingidos: number[],
+): void {
+  const { raio, duracao } = FORMAS[tipo];
   mundo.projeteis.push({
     id: mundo.proximoId++,
+    tipo,
+    doJogador,
     x,
     z,
+    raio,
     xAnterior: x,
     zAnterior: z,
     velX: dirX * velocidade,
     velZ: dirZ * velocidade,
-    raio: RAIO_DA_FLECHA,
     dano,
-    resta: DURACAO_DA_FLECHA,
+    empurrao,
+    perfura,
+    atingidos,
+    resta: duracao,
   });
-  mundo.eventos.push({ tipo: 'disparo', x, z, dirX, dirZ });
 }
 
 export function avancarProjeteis(mundo: Mundo): void {
-  const { arena, eventos, jogador } = mundo;
-  mundo.projeteis = mundo.projeteis.filter((projetil) => {
+  const voando = mundo.projeteis;
+  // A flecha dividida lança outras durante a volta: elas entram direto na lista nova
+  mundo.projeteis = [];
+  for (const projetil of voando) {
     projetil.xAnterior = projetil.x;
     projetil.zAnterior = projetil.z;
     projetil.x += projetil.velX * DT;
     projetil.z += projetil.velZ * DT;
     projetil.resta -= DT;
-
-    const { x, z, raio, dano } = projetil;
-    const acertou = jogador.vida > 0 && Math.hypot(x - jogador.x, z - jogador.z) < raio + jogador.raio;
-    if (acertou) ferirJogador(mundo, dano);
-    else if (projetil.resta > 0 && !bateu(x, z, arena)) return true;
-    eventos.push({ tipo: 'estilhaco', x, z });
-    return false;
-  });
+    const parou = projetil.doJogador ? acertarInimigos(mundo, projetil) : acertarJogador(mundo, projetil);
+    const bateu = !parou && naParede(projetil.x, projetil.z, mundo.arena);
+    if (!parou && !bateu && projetil.resta > 0) mundo.projeteis.push(projetil);
+    else terminar(mundo, projetil, bateu);
+  }
 }
 
-/** Cercas são baixas e vazadas: a flecha passa. */
-function bateu(x: number, z: number, arena: Arena): boolean {
+/** Responde se o projétil parou em alguém. */
+function acertarInimigos(mundo: Mundo, projetil: Projetil): boolean {
+  const { x, z, raio, atingidos, velX, velZ, dano, empurrao, tipo } = projetil;
+  for (let i = mundo.inimigos.length - 1; i >= 0; i--) {
+    const inimigo = mundo.inimigos[i]!;
+    const alcance = raio + inimigo.raio;
+    const dx = inimigo.x - x;
+    const dz = inimigo.z - z;
+    if (dx * dx + dz * dz > alcance * alcance || atingidos.includes(inimigo.id)) continue;
+    if (tipo === 'esfera') return true;
+    atingidos.push(inimigo.id);
+    const velocidade = Math.hypot(velX, velZ);
+    ferirInimigo(mundo, inimigo, { dano, empurrao, queima: FORMAS[tipo].queima }, velX / velocidade, velZ / velocidade);
+    if (projetil.perfura-- <= 0) return true;
+  }
+  return false;
+}
+
+function acertarJogador(mundo: Mundo, { x, z, raio, dano }: Projetil): boolean {
+  const { jogador } = mundo;
+  if (jogador.vida <= 0 || jogador.invulneravel > 0) return false;
+  if (Math.hypot(x - jogador.x, z - jogador.z) >= raio + jogador.raio) return false;
+  ferirJogador(mundo, dano);
+  return true;
+}
+
+function terminar(mundo: Mundo, projetil: Projetil, naParede: boolean): void {
+  const { x, z, tipo, dano, empurrao } = projetil;
+  if (tipo === 'esfera') {
+    mundo.eventos.push({ tipo: 'explosao', x, z, raio: RAIO_DA_EXPLOSAO });
+    ferirEmVolta(mundo, { dano, empurrao, queima: true }, x, z, RAIO_DA_EXPLOSAO);
+    return;
+  }
+  mundo.eventos.push({ tipo: 'estilhaco', projetil: tipo, x, z });
+  if (tipo === 'flechaDividida' && !naParede) abrirLeque(mundo, projetil);
+}
+
+function abrirLeque(mundo: Mundo, { x, z, velX, velZ, atingidos }: Projetil): void {
+  const velocidade = Math.hypot(velX, velZ);
+  const centro = Math.atan2(velX, velZ);
+  for (let i = 0; i < LEQUE.flechas; i++) {
+    const angulo = centro + (i / (LEQUE.flechas - 1) - 0.5) * LEQUE.abertura;
+    const tiro = { velocidade, dano: LEQUE.dano, empurrao: 4, perfura: LEQUE.perfura, doJogador: true };
+    lancar(mundo, 'flecha', x, z, Math.sin(angulo), Math.cos(angulo), tiro, [...atingidos]);
+  }
+}
+
+/** Cercas são baixas e vazadas: os projéteis passam. */
+function naParede(x: number, z: number, arena: Arena): boolean {
   if (Math.abs(x) > arena.meiaLargura || Math.abs(z) > arena.meiaProfundidade) return true;
   return arena.obstaculos.some(
     (o) => o.tipo !== 'cerca' && Math.abs(x - o.x) < o.meiaLargura && Math.abs(z - o.z) < o.meiaProfundidade,

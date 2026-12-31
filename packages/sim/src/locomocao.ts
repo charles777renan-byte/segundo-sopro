@@ -17,8 +17,9 @@ export function irPara(inimigo: Inimigo, x: number, z: number, velocidade: numbe
   const dz = z - inimigo.z;
   const distancia = Math.hypot(dx, dz) || 1;
   const quanto = Math.min(1, AGILIDADE * DT);
-  inimigo.velX += ((dx / distancia) * velocidade - inimigo.velX) * quanto;
-  inimigo.velZ += ((dz / distancia) * velocidade - inimigo.velZ) * quanto;
+  const rapida = velocidade * (inimigo.lento > 0 ? 0.5 : 1);
+  inimigo.velX += ((dx / distancia) * rapida - inimigo.velX) * quanto;
+  inimigo.velZ += ((dz / distancia) * rapida - inimigo.velZ) * quanto;
   const rapidez = Math.hypot(inimigo.velX, inimigo.velZ);
   if (rapidez > 0.1) olharNaDirecao(inimigo, inimigo.velX / rapidez, inimigo.velZ / rapidez);
 }

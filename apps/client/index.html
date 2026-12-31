@@ -18,16 +18,28 @@
         <button type="button" value="300" aria-pressed="false">300</button>
       </div>
     </div>
-    <div id="vida" role="meter" aria-label="Vida" aria-valuemin="0" aria-valuemax="100">
-      <span id="vida-numero"></span>
-    </div>
-    <p id="situacao"><span><kbd>F</kbd> Poção <b id="pocoes"></b></span><span id="onda"></span></p>
+    <p id="onda"></p>
     <p id="anuncio" role="status"></p>
     <p id="ajuda">
       <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> andar</span>
       <span><kbd>Mouse</kbd> mirar</span>
-      <span><kbd>Botão esquerdo</kbd> atacar</span>
     </p>
+    <section id="mesa" aria-label="Personagem">
+      <ol id="conjuntos">
+        <li><kbd>1</kbd> Guardião</li>
+        <li><kbd>2</kbd> Caçador</li>
+        <li><kbd>3</kbd> Arcanista</li>
+      </ol>
+      <div id="barras">
+        <div id="vida" class="medidor" role="meter" aria-label="Vida" aria-valuemin="0" aria-valuemax="100">
+          <span id="vida-numero"></span>
+        </div>
+        <div id="sopro" class="medidor" role="meter" aria-label="Sopro" aria-valuemin="0" aria-valuemax="100">
+          <span id="sopro-numero"></span>
+        </div>
+      </div>
+      <ol id="habilidades"></ol>
+    </section>
     <dialog id="queda" aria-labelledby="queda-titulo">
       <h1 id="queda-titulo">Você caiu</h1>
       <p id="queda-resumo"></p>

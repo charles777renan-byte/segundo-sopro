@@ -7,14 +7,14 @@ MMO RPG isekai de navegador, em pixel art 2D isométrica. Responda sempre em por
 
 ## Fase atual: 1, horda no navegador
 
-Uma arena jogável, para um jogador, sem servidor. **Não avance para a fase 2 (rede) sem a aprovação do Charles.**
+Uma arena jogável, para um jogador, sem servidor. **O jogo não é de ondas:** elas existem só nesta arena de teste. No jogo vale o GDD: regiões, acampamentos e fendas. **Não avance para a fase 2 (rede) sem a aprovação do Charles.**
 
 Teste de saída:
 
-- [x] 60 quadros por segundo, com 150 inimigos, no computador do Charles (30/12/2026: 144, o limite da tela, com 150 e com 300 em 1920×1080; medir de novo depois das habilidades)
+- [x] 60 quadros por segundo, com 150 inimigos, no computador do Charles (30/12/2026: 144, o limite da tela, com 150 e com 300 em 1920×1080, usando as habilidades)
 - [ ] Os três conjuntos parecem diferentes de jogar
 - [x] Dá para morrer, reiniciar e jogar de novo sem recarregar a página
-- [ ] Testes automáticos cobrem as regras de `packages/sim`
+- [x] Testes automáticos cobrem as regras de `packages/sim`
 - [ ] Quem testa pede para jogar de novo (quem avalia é o Charles)
 
 Passos:
@@ -22,7 +22,7 @@ Passos:
 - [x] 1. Personagem andando e mirando
 - [x] 2. Um inimigo: rato de celeiro, ataque básico da espada, vida, queda e recomeço
 - [x] 3. A horda: ondas, três papéis, poção, controle de 50, 150 e 300 inimigos
-- [ ] 4. Os três conjuntos de equipamento
+- [x] 4. Os três conjuntos de equipamento, com 15 habilidades, Sopro e troca nas teclas 1, 2 e 3
 
 ## Comandos
 
@@ -39,13 +39,16 @@ Passos:
 - `packages/sim`: as regras do jogo. Não importa nada de fora, nem Three.js nem o navegador, porque na fase 2 roda no servidor. Um teste garante isso. Passo fixo de 1/60 de segundo; `avancar(mundo, comandos)` é a única forma de o mundo mudar.
   - `mapa.ts`: o mapa de direções que todos os inimigos consultam.
   - `inimigos.ts`: fichas e o que é comum a todos. `rato.ts`, `espantalho.ts` e `arqueiro.ts`: o comportamento de cada um.
-  - `bando.ts`: afasta quem está sobreposto. `chegada.ts`: as ondas. `combate.ts`: quem fere quem.
+  - `bando.ts`: afasta quem está sobreposto. `chegada.ts`: as ondas da arena de teste.
+  - `equipamento.ts`: peças, conjuntos e a ficha de cada habilidade (custo, recarga, cargas). `acoes.ts`: o que cada uma faz.
+  - `dano.ts`: quem fere quem, crítico e Queimando. `projeteis.ts`: flechas e fogo. `zonas.ts`: áreas que ficam no chão.
   - `mundo.eventos`: o que aconteceu no último passo. O cliente usa para efeitos; as regras não dependem disso.
   - Sorteio só com `sortear(mundo)`, nunca `Math.random()`: a mesma semente repete a mesma partida.
 - `apps/client`: só desenha e lê os controles. Nunca decide regra.
   - `projecao.ts`: conversão entre o chão (metros) e a tela (pixels de arte).
   - `arte/`: sprites gerados por código, a partir de formas simples.
-  - `sprites.ts`: desenha muitos sprites de uma vez, por instâncias.
+  - `sprites.ts`: desenha muitos sprites de uma vez, por instâncias. `marcas.ts`: avisos e áreas no chão.
+  - `habilidades.ts`: a barra de baixo, provisória até o estilo da interface ser definido.
 
 ## Decisões fixas
 

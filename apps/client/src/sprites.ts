@@ -8,6 +8,7 @@ import {
   DynamicDrawUsage,
   Mesh,
   ShaderMaterial,
+  Texture,
   Vector2,
   type IUniform,
 } from 'three';
@@ -55,6 +56,18 @@ const PIXELS = /* glsl */ `
   }
 `;
 
+/** Só o contorno do sprite em uma cor. Aqui o clarão vale como opacidade. */
+const PIXELS_DO_VULTO = /* glsl */ `
+  uniform sampler2D uFolha;
+  uniform vec3 uCor;
+  varying vec2 vUv;
+  varying float vClarao;
+  void main() {
+    if (texture2D(uFolha, vUv).a < 0.1) discard;
+    gl_FragColor = vec4(uCor, vClarao);
+  }
+`;
+
 const PIXELS_DA_SILHUETA = /* glsl */ `
   uniform sampler2D uFolha;
   uniform vec3 uCor;
@@ -66,6 +79,13 @@ const PIXELS_DA_SILHUETA = /* glsl */ `
   }
 `;
 
+interface Opcoes {
+  transparente?: boolean;
+  /** Aproveita a imagem de outro lote, em vez de enviar outra cópia para a placa de vídeo. */
+  textura?: Texture;
+  vulto?: string;
+}
+
 /**
  * Muitos sprites da mesma folha em um único desenho da placa de vídeo.
  * A ordem na frente ou atrás sai da profundidade, então nada precisa ser ordenado aqui.
@@ -75,9 +95,11 @@ export class LoteDeSprites {
   private readonly lugares: InstancedBufferAttribute;
   private readonly quadros: InstancedBufferAttribute;
   private readonly claroes: InstancedBufferAttribute;
+  private readonly folha: Folha;
   private quantos = 0;
 
-  constructor(folha: Folha, capacidade: number, { transparente = false } = {}) {
+  constructor(folha: Folha, capacidade: number, { transparente = false, textura, vulto }: Opcoes = {}) {
+    this.folha = folha;
     const forma = new InstancedBufferGeometry();
     forma.setAttribute('position', new BufferAttribute(new Float32Array([0, 0, 0, 1, 0, 0, 1, 1, 0, 0, 1, 0]), 3));
     forma.setIndex([0, 2, 1, 0, 3, 2]);
@@ -89,11 +111,13 @@ export class LoteDeSprites {
     forma.setAttribute('aQuadro', this.quadros);
     forma.instanceCount = 0;
 
-    const textura = new DataTexture(folha.pixels, folha.largura, folha.altura);
-    textura.needsUpdate = true;
+    if (!textura) {
+      textura = new DataTexture(folha.pixels, folha.largura, folha.altura);
+      textura.needsUpdate = true;
+    }
     const material = new ShaderMaterial({
       vertexShader: VERTICES,
-      fragmentShader: PIXELS,
+      fragmentShader: vulto ? PIXELS_DO_VULTO : PIXELS,
       transparent: transparente,
       depthWrite: !transparente,
       uniforms: {
@@ -102,6 +126,7 @@ export class LoteDeSprites {
         uAncora: { value: new Vector2(folha.ancoraX, folha.ancoraY) },
         uGrade: { value: new Vector2(folha.colunas, folha.linhas) },
         uEscala,
+        uCor: { value: new Color().setStyle(vulto ?? '#ffffff', '') },
       },
     });
     this.malha = new Mesh(forma, material);
@@ -129,6 +154,12 @@ export class LoteDeSprites {
     this.lugares.needsUpdate = true;
     this.quadros.needsUpdate = true;
     this.claroes.needsUpdate = true;
+  }
+
+  /** Outro lote com os mesmos sprites, em uma cor só e transparentes: o rastro de quem corre. */
+  criarVultos(cor: string, capacidade: number): LoteDeSprites {
+    const textura = this.malha.material.uniforms['uFolha']!.value as Texture;
+    return new LoteDeSprites(this.folha, capacidade, { transparente: true, textura, vulto: cor });
   }
 
   /** Mostra o sprite, tingido, onde algo o cobre: ninguém some atrás de um muro ou no meio do bando. */

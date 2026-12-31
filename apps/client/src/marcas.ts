@@ -1,0 +1,157 @@
+import {
+  BufferAttribute,
+  DynamicDrawUsage,
+  GreaterDepth,
+  Group,
+  InstancedBufferAttribute,
+  InstancedBufferGeometry,
+  LessEqualDepth,
+  Mesh,
+  ShaderMaterial,
+} from 'three';
+import type { Cor } from './arte/cores.ts';
+import { paraTela, PIXELS_POR_METRO_X, PIXELS_POR_METRO_Y } from './projecao.ts';
+import { CAMADA_DAS_MARCAS, uEscala } from './sprites.ts';
+
+const CAPACIDADE = 200;
+const CIRCULO = 0;
+const LINHA = 1;
+const ANEL = 2;
+const MEIA_LARGURA_DA_LINHA = 0.3;
+
+const VERTICES = /* glsl */ `
+  attribute vec4 aArea;   // centro (pixels de arte) e metade do tamanho
+  attribute vec4 aForma;  // tipo, raio ou comprimento, meia largura, progresso ou força de 0 a 1
+  attribute vec2 aDirecao;
+  attribute vec4 aCor;    // e, no fim, quanto a marca aparece por cima do bando
+  uniform float uEscala;
+  varying vec2 vPixel;
+  varying vec4 vForma;
+  varying vec2 vDirecao;
+  varying vec4 vCor;
+  void main() {
+    vPixel = position.xy * aArea.zw;
+    vForma = aForma;
+    vDirecao = aDirecao;
+    vCor = aCor;
+    vec2 centro = floor(aArea.xy * uEscala + 0.5) / uEscala;
+    vec2 ponto = centro + vPixel;
+    gl_Position = projectionMatrix * viewMatrix * vec4(ponto.x, -ponto.y, ${CAMADA_DAS_MARCAS}.0, 1.0);
+  }
+`;
+
+const PIXELS = /* glsl */ `
+  uniform float uPorCima;
+  varying vec2 vPixel;
+  varying vec4 vForma;
+  varying vec2 vDirecao;
+  varying vec4 vCor;
+  void main() {
+    float forca = mix(1.0, vCor.a, uPorCima);
+    // Arredonda para o pixel de arte antes de voltar ao chão: a marca sai em pixels, como o resto
+    vec2 pixel = (floor(vPixel) + 0.5) / vec2(${PIXELS_POR_METRO_X}.0, ${PIXELS_POR_METRO_Y}.0);
+    vec2 chao = vec2(pixel.y + pixel.x, pixel.y - pixel.x) / 2.0;
+    if (vForma.x > 1.5) {
+      if (abs(length(chao) - vForma.y) > vForma.z) discard;
+      gl_FragColor = vec4(vCor.rgb, vForma.w * forca);
+      return;
+    }
+    float ateABorda;
+    float cheio;
+    if (vForma.x < 0.5) {
+      float distancia = length(chao);
+      ateABorda = vForma.y - distancia;
+      cheio = distancia / vForma.y;
+    } else {
+      float aoLongo = dot(chao, vDirecao) + vForma.y / 2.0;
+      float aoLado = abs(chao.x * vDirecao.y - chao.y * vDirecao.x);
+      ateABorda = min(vForma.z - aoLado, min(aoLongo, vForma.y - aoLongo));
+      cheio = aoLongo / vForma.y;
+    }
+    if (ateABorda < 0.0) discard;
+    float opacidade = ateABorda < 0.09 ? 0.95 : cheio < vForma.w ? 0.55 : 0.2;
+    gl_FragColor = vec4(vCor.rgb, opacidade * forca);
+  }
+`;
+
+export interface Marcas {
+  grupo: Group;
+  limpar(): void;
+  /** Área que enche do centro para a borda, conforme o progresso. */
+  circulo(x: number, z: number, raio: number, progresso: number, cor: Cor, porCima: number): void;
+  /** Faixa que sai de um ponto e enche ao longo da direção. */
+  linha(x: number, z: number, dirX: number, dirZ: number, comprimento: number, progresso: number, cor: Cor, porCima: number): void;
+  anel(x: number, z: number, raio: number, meiaLargura: number, forca: number, cor: Cor): void;
+  enviar(): void;
+}
+
+/** Tudo o que se desenha no chão: avisos de ataque, áreas de habilidades e ondas de choque. */
+export function criarMarcas(): Marcas {
+  const forma = new InstancedBufferGeometry();
+  forma.setAttribute('position', new BufferAttribute(new Float32Array([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0]), 3));
+  forma.setIndex([0, 2, 1, 0, 3, 2]);
+  const criar = (nome: string, tamanho: number) => {
+    const atributo = new InstancedBufferAttribute(new Float32Array(CAPACIDADE * tamanho), tamanho);
+    forma.setAttribute(nome, atributo.setUsage(DynamicDrawUsage));
+    return atributo;
+  };
+  const areas = criar('aArea', 4);
+  const formas = criar('aForma', 4);
+  const direcoes = criar('aDirecao', 2);
+  const cores = criar('aCor', 4);
+  let quantas = 0;
+
+  // O segundo desenho aparece fraco por cima do bando: um aviso nunca fica escondido por ele
+  const grupo = new Group();
+  for (const [porCima, profundidade, ordem] of [
+    [0, LessEqualDepth, 0],
+    [1, GreaterDepth, 9],
+  ] as const) {
+    const material = new ShaderMaterial({
+      vertexShader: VERTICES,
+      fragmentShader: PIXELS,
+      transparent: true,
+      depthWrite: false,
+      depthFunc: profundidade,
+      uniforms: { uEscala, uPorCima: { value: porCima } },
+    });
+    const malha = new Mesh(forma, material);
+    malha.frustumCulled = false;
+    malha.renderOrder = ordem;
+    grupo.add(malha);
+  }
+
+  /** O alcance é a distância do centro até o ponto mais longe da marca, em metros. */
+  function por(x: number, z: number, alcance: number, [r, g, b]: Cor, porCima: number): number | undefined {
+    if (quantas >= CAPACIDADE) return undefined;
+    const tela = paraTela(x, z);
+    const largura = Math.ceil(alcance * Math.SQRT2 * PIXELS_POR_METRO_X) + 1;
+    areas.setXYZW(quantas, tela.x, tela.y, largura, largura / 2);
+    cores.setXYZW(quantas, r / 255, g / 255, b / 255, porCima);
+    return quantas++;
+  }
+
+  return {
+    grupo,
+    limpar: () => (quantas = 0),
+    circulo(x, z, raio, progresso, cor, porCima) {
+      const i = por(x, z, raio, cor, porCima);
+      if (i !== undefined) formas.setXYZW(i, CIRCULO, raio, 0, progresso);
+    },
+    linha(x, z, dirX, dirZ, comprimento, progresso, cor, porCima) {
+      const meio = comprimento / 2;
+      const i = por(x + dirX * meio, z + dirZ * meio, meio + MEIA_LARGURA_DA_LINHA, cor, porCima);
+      if (i === undefined) return;
+      formas.setXYZW(i, LINHA, comprimento, MEIA_LARGURA_DA_LINHA, progresso);
+      direcoes.setXY(i, dirX, dirZ);
+    },
+    anel(x, z, raio, meiaLargura, forca, cor) {
+      const i = por(x, z, raio + meiaLargura, cor, forca * 0.35);
+      if (i !== undefined) formas.setXYZW(i, ANEL, raio, meiaLargura, forca);
+    },
+    enviar() {
+      forma.instanceCount = quantas;
+      areas.needsUpdate = formas.needsUpdate = direcoes.needsUpdate = cores.needsUpdate = true;
+    },
+  };
+}

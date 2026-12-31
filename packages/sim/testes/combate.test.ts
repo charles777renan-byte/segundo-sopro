@@ -5,6 +5,7 @@ import { CAMPO_ABERTO, contar, passar } from './apoio.ts';
 /** Um rato que não reage, para medir só o golpe do jogador. */
 function comAlvo(x: number, z: number): Mundo {
   const mundo = criarMundo(CAMPO_ABERTO);
+  mundo.jogador.chanceDeCritico = 0;
   const alvo = surgir(mundo, 'rato', x, z);
   alvo.vida = 1000;
   alvo.atordoado = 1000;
