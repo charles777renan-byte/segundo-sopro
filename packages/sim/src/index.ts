@@ -2,7 +2,7 @@ export { DURACAO_DA_PROVOCACAO, type Acao } from './acoes.ts';
 export * from './arena.ts';
 export { TRAVA_DA_MIRA, VELOCIDADE_DA_FLECHA } from './arqueiro.ts';
 export * from './armas.ts';
-export { comecarOndas, comporOnda, manterInimigos } from './chegada.ts';
+export { comecarOndas, comporOnda, manterInimigos, type Chegada } from './chegada.ts';
 export * from './comandos.ts';
 export * from './equipamento.ts';
 export * from './constantes.ts';
