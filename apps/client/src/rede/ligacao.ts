@@ -36,7 +36,7 @@ export function criarLigacao(conta: string, ouvinte: {
   aoResponder(chave: string, resposta: Resposta): void;
   aoAvisar(texto: string): void;
 }): Ligacao {
-  const servidor = new Client(`http://${ENDERECO}:${PORTA}`);
+  const servidor = new Client(`http://${ENDERECO}:${import.meta.env['VITE_PORTA'] ?? PORTA}`);
   let sala: Room | undefined;
 
   async function entrar(): Promise<void> {
