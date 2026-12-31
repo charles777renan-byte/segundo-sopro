@@ -1,6 +1,6 @@
 # Estilo Anime: o visual do jogo e a primeira amostra
 
-Situação: **esperando a aprovação do Charles.** Nada disto foi feito no jogo ainda.
+Situação: **aprovado pelo Charles em 30/12/2026.** Em construção no ramo `estilo-anime`.
 
 ![Referência do estilo](2026-12-30-estilo-anime-referencia.png)
 
