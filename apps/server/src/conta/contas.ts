@@ -13,7 +13,6 @@ import {
   materialDoDesmanche,
   MATERIAIS,
   maximaDepoisDoConserto,
-  naBolsa,
   nivelDe,
   OFICINA,
   PECAS_INICIAIS,
@@ -179,7 +178,13 @@ export function abrirContas(caminho: string, sorte: () => number = Math.random):
     anotar(conta, motivo, 'item', -1);
   }
 
-  const quantosNaBolsa = (conta: number) => naBolsa(ver(conta)).length;
+  /** O mesmo que `naBolsa(ver(conta)).length`, sem ler a conta inteira: roda em todo pedido. */
+  function quantosNaBolsa(conta: number): number {
+    return sql<{ quantos: number }>(
+      'SELECT count(*) AS quantos FROM itens WHERE conta = ? AND fim IS NULL AND id NOT IN (SELECT item FROM vestidos WHERE conta = ?)',
+      conta, conta,
+    )[0]!.quantos;
+  }
 
   /** Quem já passou do limite ainda pode trocar uma peça por outra: só não pode aumentar. */
   function exigirLugarNaBolsa(conta: number, antes: number): void {

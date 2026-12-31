@@ -18,14 +18,16 @@ interface Andamento {
 
 const PROGRAMA = fileURLToPath(new URL('./operacoes.ts', import.meta.url));
 
-/** Liga o programa, deixa trabalhar um pouco e derruba sem aviso. Responde o que ele contou. */
-function trabalharEDerrubar(arquivo: string, { ultima, feitas }: Andamento, espera: number): Promise<Andamento> {
+/** Liga o programa, deixa fazer pelo menos tantas operações e derruba sem aviso, onde quer que ele esteja. Responde o que ele contou. */
+function trabalharEDerrubar(arquivo: string, { ultima, feitas }: Andamento, quantas: number): Promise<Andamento> {
   return new Promise((resolver, rejeitar) => {
     const filho = spawn(process.execPath, [PROGRAMA, arquivo, String(ultima + 1), ...feitas.map(String)], { stdio: ['ignore', 'pipe', 'inherit'] });
     let saida = '';
+    let contadas = 0;
     filho.stdout.on('data', (pedaco) => {
-      if (saida === '') setTimeout(() => filho.kill('SIGKILL'), espera);
       saida += pedaco;
+      contadas += String(pedaco).split('\n').length - 1;
+      if (contadas >= quantas) filho.kill('SIGKILL');
     });
     filho.on('error', rejeitar);
     filho.on('exit', () => {
@@ -43,7 +45,7 @@ test('derrubado no meio muitas vezes, o servidor não perde nem duplica nada', {
   try {
     let andamento: Andamento = { ultima: -1, feitas: [] };
     for (let queda = 0; queda < QUEDAS; queda++) {
-      andamento = await trabalharEDerrubar(arquivo, andamento, 20 + queda * 7);
+      andamento = await trabalharEDerrubar(arquivo, andamento, 90 + queda * 7);
     }
     const { ultima } = andamento;
     const derrubado = abrirContas(arquivo);
