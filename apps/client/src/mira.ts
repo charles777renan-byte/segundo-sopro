@@ -36,7 +36,7 @@ export function criarMira(): Mira {
     `,
     uniforms: { uDirecao, uCor: { value: new Color().setStyle('#b9f4e4', '') } },
   });
-  const malha = new Mesh(new PlaneGeometry(64, 40), material);
+  const malha = new Mesh(new PlaneGeometry(RAIO * 4 * PIXELS_POR_METRO_X, RAIO * 4 * PIXELS_POR_METRO_Y), material);
   malha.frustumCulled = false;
   malha.position.z = CAMADA_DAS_MARCAS;
 

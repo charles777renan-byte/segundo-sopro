@@ -26,6 +26,7 @@ export function desenharCortes(alcance: number, abertura: number): Folha {
     DIRECOES_DO_CORTE,
     meiaLargura,
     meiaAltura + ALTURA_DO_CORTE,
+    1,
   );
   const [branco, claro, medio] = [cor('#ffffff'), cor('#c9f7ec'), cor('#74d6c8')];
   for (let direcao = 0; direcao < DIRECOES_DO_CORTE; direcao++) {
@@ -76,7 +77,7 @@ export const CORES_DE_PARTICULA = [
 
 /** Um quadradinho de 2 pixels por cor. */
 export function desenharParticulas(): Folha {
-  const folha = criarFolha(2, 2, CORES_DE_PARTICULA.length, 1, 1, 1);
+  const folha = criarFolha(2, 2, CORES_DE_PARTICULA.length, 1, 1, 1, 1);
   CORES_DE_PARTICULA.forEach((tom, i) => {
     for (const [x, y] of [[0, 0], [1, 0], [0, 1], [1, 1]] as const) pintar(folha, i * 2 + x, y, cor(tom));
   });

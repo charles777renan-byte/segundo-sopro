@@ -5,7 +5,7 @@ export interface Imagem {
   largura: number;
   altura: number;
   /** Número da cor de cada pixel. O zero é o vazio. */
-  indices: Uint8Array;
+  indices: Uint8Array<ArrayBuffer>;
   /** Cores em 0xRRGGBB. */
   paleta: number[];
 }

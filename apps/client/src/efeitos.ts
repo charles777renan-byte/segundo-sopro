@@ -6,6 +6,7 @@ import {
   type Jogador,
   type TipoDeInimigo,
 } from '@segundo-sopro/sim';
+import { AMPLIACAO } from './arte/assador.ts';
 import { cor, type Cor } from './arte/cores.ts';
 import {
   COLUNAS_DOS_NUMEROS,
@@ -155,7 +156,7 @@ export function criarEfeitos(): Efeitos {
     const texto = [...String(Math.round(quanto))].map(Number);
     if (tipo === 'critico') texto.push(EXCLAMACAO);
     numeros.push({
-      x: tela.x + (Math.random() - 0.5) * 10,
+      x: tela.x + (Math.random() - 0.5) * 15,
       y: tela.y - altura * PIXELS_POR_METRO_DE_ALTURA,
       texto,
       linha: LINHAS_DOS_NUMEROS[tipo],
@@ -268,7 +269,7 @@ export function criarEfeitos(): Efeitos {
         const { x, y } = paraTela(corte.x, corte.z);
         const coluna = corte.linha * QUADROS_DO_CORTE * 2 + corte.lado * QUADROS_DO_CORTE + quadro;
         // Golpe para baixo passa na frente do jogador; para cima, passa atrás dele
-        (corte.grande ? cortesGrandes : cortesPequenos).por(x, y, coluna, corte.paraBaixo ? y + 40 : y - 1);
+        (corte.grande ? cortesGrandes : cortesPequenos).por(x, y, coluna, corte.paraBaixo ? y + 60 : y - 1);
       }
       cortes = cortes.filter((c) => c.tempo < DURACAO_DO_CORTE);
       cortesPequenos.enviar();
@@ -297,8 +298,8 @@ export function criarEfeitos(): Efeitos {
       for (const n of numeros) {
         n.tempo += segundos;
         // Sobe rápido, para e some
-        const subida = 14 * (1 - Math.exp(-7 * n.tempo));
-        const passo = LARGURA_DO_ALGARISMO - 1;
+        const subida = 21 * (1 - Math.exp(-7 * n.tempo));
+        const passo = (LARGURA_DO_ALGARISMO - 1) * AMPLIACAO;
         const comeco = n.x - (n.texto.length * passo) / 2;
         n.texto.forEach((algarismo, i) => {
           const quadro = n.linha * COLUNAS_DOS_NUMEROS + algarismo;

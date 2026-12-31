@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "exports": {
+    "./guia": "./src/guia.ts",
     "./png": "./src/png.ts"
   },
   "dependencies": {

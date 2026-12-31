@@ -62,7 +62,7 @@ export function criarZonas(): DesenhoDasZonas {
       const recuo = i % 2 ? 0.3 : -0.3;
       const [px, pz] = [x + dirZ * lado + dirX * recuo, z - dirX * lado + dirZ * recuo];
       const tela = paraTela(px, pz);
-      labaredas.por(tela.x, tela.y + 3, Math.floor(relogio * 14 + i * 2.3 + 60) % QUADROS_DO_FOGO, tela.y);
+      labaredas.por(tela.x, tela.y + 4, Math.floor(relogio * 14 + i * 2.3 + 60) % QUADROS_DO_FOGO, tela.y);
       efeitos.faiscas(segundos * 7, px, pz, 1, 0.4);
     }
   }

@@ -1,10 +1,10 @@
 // O chão é o plano (x, z), em metros. A tela é medida em pixels de arte, com y para baixo.
-// Cada metro quadrado do chão vira um losango de 32 por 16 pixels.
+// Cada metro quadrado do chão vira um losango de 48 por 24 pixels.
 
-export const PIXELS_POR_METRO_X = 16;
-export const PIXELS_POR_METRO_Y = 8;
+export const PIXELS_POR_METRO_X = 24;
+export const PIXELS_POR_METRO_Y = 12;
 /** Quanto um metro de altura sobe na tela. */
-export const PIXELS_POR_METRO_DE_ALTURA = 20;
+export const PIXELS_POR_METRO_DE_ALTURA = 29;
 
 export function paraTela(x: number, z: number): { x: number; y: number } {
   return { x: (x - z) * PIXELS_POR_METRO_X, y: (x + z) * PIXELS_POR_METRO_Y };

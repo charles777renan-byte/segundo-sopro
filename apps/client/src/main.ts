@@ -8,6 +8,7 @@ import {
   type Evento,
   type Mundo,
 } from '@segundo-sopro/sim';
+import { carregarArte, ErroDeArte } from './arte/carregar.ts';
 import { criarAuras } from './auras.ts';
 import { desenharAvisos } from './avisos.ts';
 import { criarCenario } from './cenario.ts';
@@ -26,16 +27,16 @@ import { criarZonas } from './zonas.ts';
 
 const DANO_QUE_SACODE = 10;
 
-try {
-  iniciar();
-} catch (erro) {
+iniciar().catch((erro: unknown) => {
   console.error(erro);
   const aviso = document.createElement('p');
   aviso.id = 'erro';
   aviso.textContent =
-    'O jogo não conseguiu abrir. Ele precisa de WebGL 2: atualize o navegador e ligue a aceleração de vídeo nas configurações.';
+    erro instanceof ErroDeArte
+      ? erro.message
+      : 'O jogo não conseguiu abrir. Ele precisa de WebGL 2: atualize o navegador e ligue a aceleração de vídeo nas configurações.';
   document.body.append(aviso);
-}
+});
 
 /** A roupa passa de uma partida para a outra. */
 function novaPartida(modo: Modo, equipamento?: Equipamento): Mundo {
@@ -50,15 +51,16 @@ function novaPartida(modo: Modo, equipamento?: Equipamento): Mundo {
   return mundo;
 }
 
-function iniciar(): void {
+async function iniciar(): Promise<void> {
+  const arte = await carregarArte();
   let modo: Modo = 0;
   let mundo = novaPartida(modo);
   const relogio = criarRelogio();
   const tela = criarTela(document.querySelector<HTMLCanvasElement>('#jogo')!);
   const controles = criarControles(tela);
   const painel = criarPainel(document.querySelector<HTMLElement>('#painel')!);
-  const heroi = criarHeroi();
-  const inimigos = criarInimigos();
+  const heroi = criarHeroi(arte.guardiao);
+  const inimigos = criarInimigos(arte.rato);
   const projeteis = criarProjeteis();
   const zonas = criarZonas();
   const auras = criarAuras();

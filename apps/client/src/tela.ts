@@ -1,9 +1,7 @@
 import { Color, OrthographicCamera, Scene, WebGLRenderer } from 'three';
+import { escolherEscala } from './escala.ts';
 import { uEscala } from './sprites.ts';
 
-/** Altura da vista em pixels de arte. A escala é sempre inteira, então o valor real fica perto disto. */
-const ALTURA_DESEJADA = 360;
-const ESCALA_MINIMA = 2;
 /** Quanto maior, mais colada a câmera fica no personagem. */
 const FIRMEZA_DA_CAMERA = 10;
 /** Quanto maior, mais rápido o tremor acaba. */
@@ -37,7 +35,7 @@ export function criarTela(elemento: HTMLCanvasElement): Tela {
   function ajustarTamanho(): void {
     renderizador.setPixelRatio(devicePixelRatio);
     renderizador.setSize(innerWidth, innerHeight, false);
-    uEscala.value = Math.max(ESCALA_MINIMA, Math.round(elemento.height / ALTURA_DESEJADA));
+    uEscala.value = escolherEscala(elemento.height);
     largura = elemento.width / uEscala.value;
     altura = elemento.height / uEscala.value;
     camera.right = largura;

@@ -1,5 +1,6 @@
 import { Group, type Mesh } from 'three';
 import { CONJUNTOS, type Equipamento, type Evento, type Jogador } from '@segundo-sopro/sim';
+import type { FolhaAnimada } from './arte/carregar.ts';
 import {
   COLUNA_DO_ATAQUE,
   COLUNA_DO_ROLAMENTO,
@@ -15,15 +16,10 @@ import { desenharSombra } from './arte/sombra.ts';
 import { linhaDaDirecao } from './direcao.ts';
 import { criarMira } from './mira.ts';
 import { paraTela } from './projecao.ts';
+import { animarGuardiao } from './quadros.ts';
 import { CAMADA_DAS_SOMBRAS, LoteDeSprites } from './sprites.ts';
 
-/** Metros percorridos em um ciclo completo de passada. */
-const PASSADA = 2.4;
-const SEGUNDOS_POR_RESPIRO = 0.7;
 const DURACAO_DO_CLARAO = 0.12;
-const QUADROS_DO_ROLAMENTO_POR_SEGUNDO = 14;
-/** Na Dança, o corpo gira junto com os golpes: três voltas em sete golpes de 0,2 segundo. */
-const GIRO_DA_DANCA = (Math.PI * 6) / 1.4;
 const INTERVALO_DOS_VULTOS = 0.03;
 const DURACAO_DO_VULTO = 0.28;
 const COR_DO_SOPRO = '#7fe0d4';
@@ -38,6 +34,8 @@ export interface Heroi {
 }
 
 interface Roupa {
+  /** Escolhe o quadro. Chamar uma vez por quadro desenhado. */
+  animar(jogador: Jogador, segundos: number): number;
   corpo: LoteDeSprites;
   vultos: LoteDeSprites;
   silhueta: Mesh;
@@ -51,7 +49,7 @@ interface Vulto {
   tempo: number;
 }
 
-export function criarHeroi(): Heroi {
+export function criarHeroi(guardiao: FolhaAnimada): Heroi {
   const sombra = new LoteDeSprites(desenharSombra(11), 1, { transparente: true });
   const mira = criarMira();
   const grupo = new Group();
@@ -64,8 +62,11 @@ export function criarHeroi(): Heroi {
     const chave = `${arma} ${peito} ${elmo} ${botas}`;
     let roupa = roupas.get(chave);
     if (!roupa) {
-      const corpo = new LoteDeSprites(desenharHeroi(equipamento), 1);
-      roupa = { corpo, vultos: corpo.criarVultos(COR_DO_SOPRO, 16), silhueta: corpo.criarSilhueta(COR_DO_SOPRO) };
+      // Só o Guardião completo já tem a arte nova; as outras combinações usam a provisória
+      const nova = arma === 'espada' && peito === 'guardiao' && elmo === 'guardiao' && botas === 'guardiao';
+      const corpo = new LoteDeSprites(nova ? guardiao : desenharHeroi(equipamento), 1);
+      const animar = nova ? animarGuardiao(guardiao) : animarProvisorio();
+      roupa = { animar, corpo, vultos: corpo.criarVultos(COR_DO_SOPRO, 16), silhueta: corpo.criarSilhueta(COR_DO_SOPRO) };
       grupo.add(corpo.malha, roupa.vultos.malha, roupa.silhueta);
       roupas.set(chave, roupa);
     }
@@ -76,48 +77,9 @@ export function criarHeroi(): Heroi {
 
   const lugar = { x: 0, y: 0 };
   let ultimoQuadro = 0;
-  let ciclo = 0;
-  let relogio = 0;
   let clarao = 0;
   let proximoVulto = 0;
   let vultos: Vulto[] = [];
-
-  function escolherColuna(jogador: Jogador, segundos: number): number {
-    const { acao, impulso, olharX, olharZ, velX, velZ } = jogador;
-    if (impulso?.id === 'rolamento') {
-      return COLUNA_DO_ROLAMENTO + (Math.floor(relogio * QUADROS_DO_ROLAMENTO_POR_SEGUNDO) % QUADROS_DO_ROLAMENTO);
-    }
-    // Com a espada esticada no meio do golpe
-    if (acao?.id === 'danca') return COLUNA_DO_ATAQUE + 2;
-    if (acao) {
-      const q = Math.min(QUADROS_DO_ATAQUE - 1, Math.floor((acao.tempo / acao.duracao) * QUADROS_DO_ATAQUE));
-      const lado = acao.arma === 'espada' ? jogador.ladoDoGolpe : 0;
-      return COLUNA_DO_ATAQUE + lado * QUADROS_DO_ATAQUE + q;
-    }
-    const velocidade = Math.hypot(velX, velZ);
-    if (velocidade < 0.5) {
-      ciclo = 0;
-      return Math.floor(relogio / SEGUNDOS_POR_RESPIRO) % QUADROS_PARADO;
-    }
-    // Andando de costas para a mira, as pernas giram ao contrário
-    const sentido = velX * olharX + velZ * olharZ < -0.1 * velocidade ? -1 : 1;
-    ciclo = (ciclo + 1 + (sentido * velocidade * segundos) / PASSADA) % 1;
-    return QUADROS_PARADO + (Math.floor(ciclo * QUADROS_ANDANDO) % QUADROS_ANDANDO);
-  }
-
-  function escolherLinha({ acao, impulso, olharX, olharZ }: Jogador): number {
-    let [x, z] = [olharX, olharZ];
-    if (acao?.id === 'danca') {
-      const angulo = Math.atan2(acao.dirX, acao.dirZ) + acao.tempo * GIRO_DA_DANCA;
-      [x, z] = [Math.sin(angulo), Math.cos(angulo)];
-    } else if (acao?.arma === 'espada') {
-      // O golpe vai para onde começou. Flechas e fogo saem para onde a mira está
-      [x, z] = [acao.dirX, acao.dirZ];
-    } else if (impulso) {
-      [x, z] = [impulso.velX, impulso.velZ];
-    }
-    return linhaDaDirecao(x, z, DIRECOES_DO_HEROI);
-  }
 
   return {
     grupo,
@@ -145,10 +107,9 @@ export function criarHeroi(): Heroi {
         vultos = [];
         return;
       }
-      relogio += segundos;
       clarao = Math.max(0, clarao - segundos);
       const roupa = vestir(jogador.equipamento);
-      ultimoQuadro = escolherLinha(jogador) * COLUNAS_DO_HEROI + escolherColuna(jogador, segundos);
+      ultimoQuadro = roupa.animar(jogador, segundos);
 
       proximoVulto -= segundos;
       if (jogador.impulso && proximoVulto <= 0) {
@@ -176,5 +137,43 @@ export function criarHeroi(): Heroi {
       sombra.enviar();
       mira.atualizar(lugar.x, lugar.y, jogador.olharX, jogador.olharZ);
     },
+  };
+}
+
+/** Metros percorridos em um ciclo completo de passada. */
+const PASSADA = 2.4;
+const SEGUNDOS_POR_RESPIRO = 0.7;
+const QUADROS_DO_ROLAMENTO_POR_SEGUNDO = 14;
+
+/** Quadros da arte provisória, que ainda veste o Caçador e o Arcanista. */
+function animarProvisorio(): Roupa['animar'] {
+  let relogio = 0;
+  let ciclo = 0;
+
+  function escolherColuna({ acao, impulso, olharX, olharZ, velX, velZ, ladoDoGolpe }: Jogador, segundos: number): number {
+    if (impulso?.id === 'rolamento') {
+      return COLUNA_DO_ROLAMENTO + (Math.floor(relogio * QUADROS_DO_ROLAMENTO_POR_SEGUNDO) % QUADROS_DO_ROLAMENTO);
+    }
+    if (acao) {
+      const q = Math.min(QUADROS_DO_ATAQUE - 1, Math.floor((acao.tempo / acao.duracao) * QUADROS_DO_ATAQUE));
+      return COLUNA_DO_ATAQUE + (acao.arma === 'espada' ? ladoDoGolpe : 0) * QUADROS_DO_ATAQUE + q;
+    }
+    const velocidade = Math.hypot(velX, velZ);
+    if (velocidade < 0.5) {
+      ciclo = 0;
+      return Math.floor(relogio / SEGUNDOS_POR_RESPIRO) % QUADROS_PARADO;
+    }
+    // Andando de costas para a mira, as pernas giram ao contrário
+    const sentido = velX * olharX + velZ * olharZ < -0.1 * velocidade ? -1 : 1;
+    ciclo = (ciclo + 1 + (sentido * velocidade * segundos) / PASSADA) % 1;
+    return QUADROS_PARADO + (Math.floor(ciclo * QUADROS_ANDANDO) % QUADROS_ANDANDO);
+  }
+
+  return (jogador, segundos) => {
+    relogio += segundos;
+    const { acao, impulso, olharX, olharZ } = jogador;
+    // Flechas e fogo saem para onde a mira está, mesmo no meio do ataque
+    const [x, z] = impulso && !acao ? [impulso.velX, impulso.velZ] : [olharX, olharZ];
+    return linhaDaDirecao(x, z, DIRECOES_DO_HEROI) * COLUNAS_DO_HEROI + escolherColuna(jogador, segundos);
   };
 }

@@ -1,5 +1,14 @@
-import { PIXELS_POR_METRO_DE_ALTURA, PIXELS_POR_METRO_X, PIXELS_POR_METRO_Y } from '../projecao.ts';
 import type { Cor, Tons } from './cores.ts';
+import type { Folha } from './folha.ts';
+
+export type { Folha };
+
+// Arte provisória, feita para ladrilhos de 32 por 16 pixels. O jogo agora usa 48 por 24: ela é
+// ampliada uma vez e meia, até cada peça ganhar a versão nova em `packages/arte`.
+const PIXELS_POR_METRO_X = 16;
+const PIXELS_POR_METRO_Y = 8;
+const PIXELS_POR_METRO_DE_ALTURA = 20;
+export const AMPLIACAO = 1.5;
 
 // "Assa" sprites de pixel art a partir de formas simples em metros. Para cada pixel, um raio
 // paralelo à câmera isométrica procura a forma mais próxima, e a luz escolhe um de três tons.
@@ -20,19 +29,6 @@ export interface Peca {
   pivo?: Ponto;
   /** Muda a cor conforme o ponto da peça (em metros, a partir do centro). Serve para tijolos e palha. */
   pintar?: (x: number, y: number, z: number, eixo: number) => Tons;
-}
-
-export interface Folha {
-  pixels: Uint8Array<ArrayBuffer>;
-  largura: number;
-  altura: number;
-  larguraDoQuadro: number;
-  alturaDoQuadro: number;
-  colunas: number;
-  linhas: number;
-  /** Pixel do quadro que fica sobre o ponto do chão onde o sprite está. */
-  ancoraX: number;
-  ancoraY: number;
 }
 
 export interface Opcoes {
@@ -59,11 +55,12 @@ export function criarFolha(
   linhas: number,
   ancoraX: number,
   ancoraY: number,
+  escala = AMPLIACAO,
 ): Folha {
   const largura = larguraDoQuadro * colunas;
   const altura = alturaDoQuadro * linhas;
   const pixels = new Uint8Array(largura * altura * 4);
-  return { pixels, largura, altura, larguraDoQuadro, alturaDoQuadro, colunas, linhas, ancoraX, ancoraY };
+  return { pixels, largura, altura, larguraDoQuadro, alturaDoQuadro, colunas, linhas, ancoraX, ancoraY, escala };
 }
 
 export function assar(folha: Folha, coluna: number, linha: number, pecas: readonly Peca[], opcoes: Opcoes): void {

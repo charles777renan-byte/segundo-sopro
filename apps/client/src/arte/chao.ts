@@ -19,7 +19,7 @@ const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
 export function desenharChao(arena: Arena): Folha {
   const meiaLargura = (arena.meiaLargura + arena.meiaProfundidade) * PIXELS_POR_METRO_X + MARGEM;
   const meiaAltura = (arena.meiaLargura + arena.meiaProfundidade) * PIXELS_POR_METRO_Y + MARGEM;
-  const folha = criarFolha(meiaLargura * 2, meiaAltura * 2, 1, 1, meiaLargura, meiaAltura);
+  const folha = criarFolha(meiaLargura * 2, meiaAltura * 2, 1, 1, meiaLargura, meiaAltura, 1);
 
   for (let py = 0; py < folha.altura; py++) {
     for (let px = 0; px < folha.largura; px++) {

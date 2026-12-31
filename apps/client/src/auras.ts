@@ -40,7 +40,7 @@ export function criarAuras(): Auras {
           const angulo = relogio * VOLTAS_POR_SEGUNDO * Math.PI * 2 + (i * Math.PI * 2) / ESCUDOS;
           const [dx, dz] = [Math.sin(angulo), Math.cos(angulo)];
           const desvio = paraTela(dx * DISTANCIA_DOS_ESCUDOS, dz * DISTANCIA_DOS_ESCUDOS);
-          escudos.por(lugar.x + desvio.x, lugar.y + desvio.y - 6, linhaDaDirecao(dx, dz, DIRECOES_DO_ESCUDO), lugar.y + desvio.y);
+          escudos.por(lugar.x + desvio.x, lugar.y + desvio.y - 9, linhaDaDirecao(dx, dz, DIRECOES_DO_ESCUDO), lugar.y + desvio.y);
         }
       }
       if (vida > 0 && barreira > 0 && visivel(tempoDaBarreira)) {
