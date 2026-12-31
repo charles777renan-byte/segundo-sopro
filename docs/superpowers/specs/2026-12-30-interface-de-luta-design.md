@@ -2,8 +2,6 @@
 
 **Situação:** abandonado. O Charles escolheu os Lampiões e aprovou este documento, mas em 31/12/2026 voltou atrás no visual e pediu algo mais inspirado no WoW. As novas opções estão na amostra, no ramo `interface`. Este texto fica só como registro.
 
-![Os Lampiões na amostra](2026-12-30-interface-referencia.jpg)
-
 Amostra para jogar: http://localhost:5173/estudos/interface/index.html, no ramo `interface`.
 
 ## Para quê
