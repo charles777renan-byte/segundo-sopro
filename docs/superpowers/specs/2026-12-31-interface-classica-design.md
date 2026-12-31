@@ -1,10 +1,10 @@
 # Interface de luta: a Clássica
 
-**Situação:** o Charles escolheu a Clássica em 31/12/2026, entre três opções jogáveis inspiradas no WoW. Este documento espera a aprovação dele. Nada entrou no jogo ainda. Ele substitui o dos Lampiões.
+**Situação:** o Charles escolheu a Clássica em 31/12/2026, entre três opções jogáveis inspiradas no WoW. Aprovado por ele no mesmo dia e construído no ramo `interface`. Falta ele jogar e gostar para juntar ao `main`. Substitui o dos Lampiões.
 
 ![A Clássica na amostra](2026-12-31-interface-classica-referencia.jpg)
 
-Amostra para jogar: http://localhost:5173/estudos/interface/index.html#1, no ramo `interface`.
+A amostra saiu do projeto; está no commit `2c61792`.
 
 ## Para quê
 
@@ -53,7 +53,7 @@ Os botões de teste, o painel de desempenho e a lista de conjuntos 1, 2 e 3 são
 - `apps/client/src/interface/`: contas puras, com teste (zoom e arranjo, rastro das barras, escolha do alvo, situação de cada botão, brilho de quando volta), e as partes que mexem na página (quadros, botões, mapa e explicação).
 - `mostrador.ts` perde as barras e guarda a onda e a queda.
 - `packages/sim` não muda: a interface só lê o estado.
-- `apps/client/estudos` sai no fim. A amostra continua no histórico do Git.
+- `apps/client/estudos` saiu. A amostra continua no histórico do Git.
 
 Decisões minhas, que podem ser trocadas:
 

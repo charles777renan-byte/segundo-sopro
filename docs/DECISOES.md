@@ -2,6 +2,20 @@
 
 O que foi decidido depois do GDD, da mais nova para a mais antiga. Se este arquivo e o `GDD.md` discordarem, vale este.
 
+## 31 de dezembro de 2026
+
+### Interface Clássica, inspirada no WoW
+
+Escolha do Charles, entre três opções jogáveis, depois de desistir dos Lampiões pelo visual. Documento: `docs/superpowers/specs/2026-12-31-interface-classica-design.md`. Fica no ramo `interface` até ele jogar a versão pronta e gostar.
+
+- **Do WoW vêm a lógica e o clima:** retrato redondo, alvo ao lado, mapa redondo e barra de pedra. O desenho é nosso: corujas entalhadas e os rostos dos nossos personagens.
+- **A Vida é verde e fica carmim abaixo de 35%.** Laranja-avermelhado continua só nos avisos de perigo no chão.
+- **O alvo só informa:** é o inimigo mais perto da mira. O combate não muda.
+- **O mapa redondo entrou antes da fase 4,** porque veio junto na versão escolhida. O mapa grande continua lá.
+- **A poção mostra a recarga dela,** que já existia nas regras e não aparecia.
+- Medido em 31 de dezembro de 2026, no computador do Charles, com 300 inimigos em 1920×1080, em um navegador sem janela e sem limite de quadros: mais de 2.000 por segundo com a interface, e 99% dos quadros em até 1,3 ms. Falta confirmar os 144 na tela de verdade, com a janela à vista.
+- As amostras saíram do projeto; ficam no histórico do Git, em `apps/client/estudos/interface`: os Lampiões no commit `a83129e` e as três do WoW no `2c61792`.
+
 ## 30 de dezembro de 2026
 
 ### Estilo Anime

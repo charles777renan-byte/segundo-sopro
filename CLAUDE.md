@@ -7,7 +7,7 @@ MMO RPG isekai de navegador, em pixel art 2D isométrica. Responda sempre em por
 
 ## Fase atual: 1, horda no navegador
 
-Uma arena jogável, para um jogador, sem servidor. **O jogo não é de ondas:** elas existem só nesta arena de teste. No jogo vale o GDD: regiões, acampamentos e fendas. **A fase passou no teste de saída em 30/12/2026.** Antes da rede vem a interface (`docs/ANALISE-INTERFACE.md`), que ainda precisa de design aprovado. **Não avance para a fase 2 (rede) sem a aprovação do Charles.**
+Uma arena jogável, para um jogador, sem servidor. **O jogo não é de ondas:** elas existem só nesta arena de teste. No jogo vale o GDD: regiões, acampamentos e fendas. **A fase passou no teste de saída em 30/12/2026.** Antes da rede vem a interface de luta: a Clássica (`docs/superpowers/specs/2026-12-31-interface-classica-design.md`) está pronta no ramo `interface` e só vai para o `main` depois que o Charles jogar e gostar. **Não avance para a fase 2 (rede) sem a aprovação do Charles.**
 
 Teste de saída:
 
@@ -47,7 +47,7 @@ Passos:
   - Sorteio só com `sortear(mundo)`, nunca `Math.random()`: a mesma semente repete a mesma partida.
 - `packages/arte`: gera as imagens do estilo Anime fora do jogo, a partir de modelos em código. O resultado vai para o Git.
   - `folhas.ts`: a lista de tudo o que é gerado. `modelo.ts` e `desenhar.ts`: formas e pixels.
-  - `heroi/`: `esqueleto.ts` e `poses.ts` valem para todos; `comEspada.ts`, `comArco.ts` e `comCajado.ts` são os movimentos de cada arma; `guardiao.ts`, `cacador.ts` e `arcanista.ts` são as peças de cada linha; `roupa.ts` junta tudo. `rato.ts`, `espantalho.ts` e `desertor.ts`: os inimigos; o desertor usa o esqueleto do herói. `efeitos/`: flechas, fogo, escudos e Barreira. `icones.ts`: os da barra de habilidades. `cenario/`: chão, muros, cercas e plantas.
+  - `heroi/`: `esqueleto.ts` e `poses.ts` valem para todos; `comEspada.ts`, `comArco.ts` e `comCajado.ts` são os movimentos de cada arma; `guardiao.ts`, `cacador.ts` e `arcanista.ts` são as peças de cada linha; `roupa.ts` junta tudo. `rato.ts`, `espantalho.ts` e `desertor.ts`: os inimigos; o desertor usa o esqueleto do herói. `efeitos/`: flechas, fogo, escudos e Barreira. `icones.ts`: os da barra de habilidades. `interface/`: retratos, corujas, pedra, molduras e números. `cenario/`: chão, muros, cercas e plantas.
   - O chão e as sombras são os da arena das regras. Se ela mudar, um teste falha e diz o que rodar.
 - `apps/client`: só desenha e lê os controles. Nunca decide regra.
   - `projecao.ts`: conversão entre o chão (metros) e a tela (pixels de arte).
@@ -55,7 +55,7 @@ Passos:
   - `quadros.ts`: escolhe o quadro do herói e dos inimigos pelo que as regras dizem. O corte aparece no passo do dano.
   - `arte/`: carrega as imagens. `efeitos.ts`, `barra.ts` e `sombra.ts` desenham na hora o rastro, a poeira, os números, as barrinhas e as sombras.
   - `sprites.ts`: desenha muitos sprites de uma vez, por instâncias. `marcas.ts`: avisos e áreas no chão.
-  - `habilidades.ts`: a barra de baixo, provisória até o estilo da interface ser definido.
+  - `interface/`: retrato, alvo, mapa e barra. Só lê o mundo. `zoom.ts`, `medidor.ts`, `alvo.ts` e `situacao.ts` são contas puras, com teste; o resto mexe na página, e só quando um valor muda. O mouse passa por tudo. As medidas das peças vêm de `packages/arte/src/interface/medidas.ts`.
 
 ## Decisões fixas
 
