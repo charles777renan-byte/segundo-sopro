@@ -75,6 +75,7 @@ async function iniciar(): Promise<void> {
     zonas.limpar();
     efeitos.limpar();
     luta.limpar();
+    mostrador.limpar();
   };
   const mostrador = criarMostrador(recomecar);
   criarModos(document.querySelector<HTMLElement>('#modos')!, (escolhido) => {

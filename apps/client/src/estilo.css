@@ -5,7 +5,6 @@
   --apagado: #b5ad9d;
   --contorno: #120e16;
   --ouro: #ffd75e;
-  --sopro: #2bbcb4;
   --painel: rgb(16 14 24 / 0.93);
   --bronze: #96602a;
   /* Tamanho, em pontos da página, de um pixel da arte da interface. O jogo ajusta ao abrir. */
@@ -41,9 +40,12 @@ body {
 #dica,
 #anuncio,
 #ajuda,
-#painel,
-#conjuntos {
+#canto {
   pointer-events: none;
+}
+
+#modos {
+  pointer-events: auto;
 }
 
 #luta {
@@ -221,7 +223,10 @@ body {
 #mapa .seta {
   --giro: 0;
   position: absolute;
-  inset: calc(39 * var(--p));
+  top: calc(39 * var(--p));
+  left: calc(39 * var(--p));
+  width: calc(12 * var(--p));
+  height: calc(12 * var(--p));
   rotate: calc(var(--giro) * 1deg);
   fill: var(--ouro);
   stroke: var(--contorno);
@@ -404,6 +409,11 @@ body {
   paint-order: stroke fill;
 }
 
+/* Com o alvo embaixo do seu quadro, o anúncio da onda desce para não cobrir o rosto dele */
+[data-alvo-embaixo] #anuncio {
+  top: calc(136 * var(--p));
+}
+
 #queda {
   padding: 28px 40px;
   text-align: center;
@@ -467,7 +477,7 @@ kbd {
 
 #canto {
   left: 12px;
-  width: 216px;
+  width: 236px;
 }
 
 #ajuda {

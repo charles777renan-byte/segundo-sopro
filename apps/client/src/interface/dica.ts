@@ -31,7 +31,8 @@ export function criarDica(dica: HTMLElement, explicados: readonly Explicado[]) {
 
   addEventListener('pointermove', ({ clientX: x, clientY: y }) => {
     const agora = lugares.findIndex((l) => x >= l.left && x < l.right && y >= l.top && y < l.bottom);
-    if (agora === sob) return;
+    // Depois de aberta, a explicação fica; antes disso, qualquer movimento recomeça a espera
+    if (agora === sob && (sob < 0 || !dica.hidden)) return;
     esconder();
     sob = agora;
     if (sob >= 0) espera = setTimeout(mostrar, ESPERA);

@@ -36,6 +36,15 @@ export function situacaoDoBotao(jogador: Jogador, botao: BotaoDaBarra): Situacao
   };
 }
 
+/** O que se vê no botão, em palavras, para leitor de tela. */
+export function fraseDaSituacao({ segundos, cargas, apagado }: Situacao, botao: BotaoDaBarra): string {
+  if (botao === 'pocao' && apagado) return 'acabou';
+  const partes = segundos > 0 ? [`recarregando, ${segundos} s`] : apagado ? [] : ['pronto'];
+  if (apagado) partes.push('falta Sopro');
+  if (cargas !== undefined) partes.push(cargas === 1 ? '1 uso' : `${cargas} usos`);
+  return partes.join(', ');
+}
+
 /** Percebe quando uma habilidade termina de recarregar, para o botão brilhar. */
 export function criarVoltas() {
   let roupa: Jogador['equipamento'] | undefined;

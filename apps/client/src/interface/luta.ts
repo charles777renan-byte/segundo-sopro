@@ -10,10 +10,10 @@ import { criarNumeros, criarMedida, marcar, recortar } from './pecas.ts';
 import { criarQuadroDoAlvo, criarQuadroDoJogador } from './quadros.ts';
 import { alvoAoLado, escolherZoom } from './zoom.ts';
 
-/** As corujas ficam um pouco por cima da placa. */
+/** Quanto as corujas passam da placa, somando os dois lados. O resto delas fica atrás. */
 const SOBRA_DAS_CORUJAS = (CORUJA.largura - 17) * 2;
 /** Largura, em pontos da página, das ferramentas de teste no canto. */
-const LARGURA_DAS_FERRAMENTAS = 240;
+const LARGURA_DAS_FERRAMENTAS = 260;
 
 export interface InterfaceDeLuta {
   ouvir(evento: Evento): void;

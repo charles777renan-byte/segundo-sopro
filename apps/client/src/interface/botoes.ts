@@ -2,7 +2,7 @@ import { HABILIDADES, habilidadeDoBotao, type Equipamento, type Jogador, type Ti
 import type { Arte } from '../arte/carregar.ts';
 import type { Explicado } from './dica.ts';
 import { criarNumeros, marcar, recortar } from './pecas.ts';
-import { criarVoltas, situacaoDoBotao, type BotaoDaBarra } from './situacao.ts';
+import { criarVoltas, fraseDaSituacao, situacaoDoBotao, type BotaoDaBarra } from './situacao.ts';
 
 const GOLPES: Record<TipoDeArma, string> = { espada: 'Espadada', arco: 'Flechada', cajado: 'Brasa' };
 /** O desenho da tecla e o nome dela para leitores de tela. */
@@ -52,18 +52,26 @@ export function criarBotoes(lista: HTMLElement, arte: Pick<Arte, 'icones' | 'tec
     const cargas = criar('canvas', 'numeros cargas');
     lista.append(elemento);
     const explicado: Explicado = { elemento, nome: '', detalhe: '' };
-    return { botao, elemento, icone, sombra, segundos, brilho, cargas, nomeDaTecla, explicado, passo: 0 };
+    return { botao, elemento, icone, sombra, segundos, brilho, cargas, nomeDaTecla, explicado, passo: 0, dito: '' };
   });
 
   function vestir(equipamento: Equipamento): void {
     if (equipamento === vestido) return;
     vestido = equipamento;
-    for (const { botao, elemento, icone, nomeDaTecla, explicado } of botoes) {
+    for (const { botao, icone, explicado } of botoes) {
       const { desenho, nome, detalhe } = descrever(botao, equipamento);
       icone.style.backgroundImage = icones[desenho]!;
-      elemento.setAttribute('aria-label', `${nomeDaTecla}: ${nome}`);
       Object.assign(explicado, { nome, detalhe });
     }
+  }
+
+  /** O que está desenhado também vai em palavras, só quando muda. */
+  function dizer(b: (typeof botoes)[number], estado: string): void {
+    const { nome, detalhe } = b.explicado;
+    const dito = `${b.nomeDaTecla}: ${nome}. ${detalhe.replace('\n', ', ')}. Agora: ${estado}`;
+    if (dito === b.dito) return;
+    b.dito = dito;
+    b.elemento.setAttribute('aria-label', dito);
   }
 
   return {
@@ -72,7 +80,9 @@ export function criarBotoes(lista: HTMLElement, arte: Pick<Arte, 'icones' | 'tec
       vestir(jogador.equipamento);
       const voltaram = voltas.atualizar(jogador);
       for (const b of botoes) {
-        const { falta, segundos, cargas, apagado } = situacaoDoBotao(jogador, b.botao);
+        const situacao = situacaoDoBotao(jogador, b.botao);
+        const { falta, segundos, cargas, apagado } = situacao;
+        dizer(b, fraseDaSituacao(situacao, b.botao));
         marcar(b.elemento, 'data-apagado', apagado);
         const passo = Math.ceil(falta * PASSOS_DA_SOMBRA);
         if (passo !== b.passo) {

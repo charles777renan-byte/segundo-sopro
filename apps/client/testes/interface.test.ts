@@ -1,8 +1,9 @@
 import { describe, expect, test } from 'vitest';
 import { CONJUNTOS, criarMundo, HABILIDADES, RECARGA_DA_POCAO, surgir } from '@segundo-sopro/sim';
 import { criarAlvo } from '../src/interface/alvo.ts';
+import { reduzir } from '../src/interface/mapa.ts';
 import { forcaDoPerigo, fraseDoMedidor, seguirRastro } from '../src/interface/medidor.ts';
-import { criarVoltas, situacaoDoBotao } from '../src/interface/situacao.ts';
+import { criarVoltas, fraseDaSituacao, situacaoDoBotao } from '../src/interface/situacao.ts';
 import { alvoAoLado, escolherZoom } from '../src/interface/zoom.ts';
 
 describe('zoom', () => {
@@ -128,6 +129,31 @@ describe('botões', () => {
     jogador.usos.rolamento = { cargas: 1, recarga: 1 };
     expect(situacaoDoBotao(jogador, 'botas')).toMatchObject({ falta: 0, segundos: 0, cargas: 1 });
   });
+});
+
+describe('estado do botão para leitor de tela', () => {
+  const pronto = { falta: 0, segundos: 0, cargas: undefined, apagado: false };
+
+  test.each([
+    [pronto, 'pronto'],
+    [{ ...pronto, falta: 0.6, segundos: 10 }, 'recarregando, 10 s'],
+    [{ ...pronto, apagado: true }, 'falta Sopro'],
+    [{ ...pronto, falta: 0.6, segundos: 10, apagado: true }, 'recarregando, 10 s, falta Sopro'],
+    [{ ...pronto, cargas: 2 }, 'pronto, 2 usos'],
+    [{ ...pronto, cargas: 1 }, 'pronto, 1 uso'],
+    [{ ...pronto, cargas: 0, apagado: true }, 'acabou'],
+  ])('%o vira "%s"', (situacao, frase) => {
+    expect(fraseDaSituacao(situacao, situacao.cargas === 0 ? 'pocao' : 'suprema')).toBe(frase);
+  });
+});
+
+test('o mapa encolhe o chão pela média das cores', () => {
+  // Dois quadrados de 4 por 4: um metade preto e metade branco, outro vermelho
+  const indices = Uint8Array.from({ length: 32 }, (_, i) => (i % 8 < 2 ? 1 : i % 8 < 4 ? 2 : 3));
+  const chao = { largura: 8, larguraDoQuadro: 8, alturaDoQuadro: 4, indices, paletas: [[0, 0x000000, 0xffffff, 0xff0000]] };
+  const { largura, altura, pixels } = reduzir(chao, 4);
+  expect([largura, altura]).toEqual([2, 1]);
+  expect([...pixels]).toEqual([128, 128, 128, 255, 255, 0, 0, 255]);
 });
 
 describe('habilidade que volta', () => {

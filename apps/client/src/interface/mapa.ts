@@ -2,10 +2,12 @@ import { RAIO_DO_MAPA } from '@segundo-sopro/arte/interface';
 import type { Arena, Mundo, TipoDeObstaculo } from '@segundo-sopro/sim';
 import type { FolhaAnimada } from '../arte/carregar.ts';
 import { paraTela } from '../projecao.ts';
-import { criarMedida, pintarQuadro } from './pecas.ts';
+import { criarMedida } from './pecas.ts';
 
-/** Um pixel do mapa vale isto em pixels do jogo. */
-const REDUCAO = 11;
+/** Um pixel do mapa vale isto em pixels do jogo. Com 14, ele alcança um pouco mais do que a tela mostra. */
+const REDUCAO = 14;
+/** Quantos pixels de cada lado entram na média de um pixel do mapa. */
+const AMOSTRAS = 4;
 /** Dez vezes por segundo bastam, e sobra computador para a horda. */
 const INTERVALO = 0.1;
 const LADO = RAIO_DO_MAPA * 2;
@@ -51,11 +53,11 @@ export function criarMapa(elemento: HTMLElement, chao: FolhaAnimada, arena: Aren
 
 function pintarTerreno(chao: FolhaAnimada, { obstaculos }: Arena): HTMLCanvasElement {
   const terreno = document.createElement('canvas');
-  terreno.width = Math.ceil(chao.larguraDoQuadro / REDUCAO);
-  terreno.height = Math.ceil(chao.alturaDoQuadro / REDUCAO);
+  const { largura, altura, pixels } = reduzir(chao, REDUCAO);
+  terreno.width = largura;
+  terreno.height = altura;
   const pincel = terreno.getContext('2d')!;
-  pincel.imageSmoothingQuality = 'high';
-  pincel.drawImage(pintarQuadro(chao, 'chao'), 0, 0, terreno.width, terreno.height);
+  pincel.putImageData(new ImageData(pixels, largura, altura), 0, 0);
   for (const { tipo, x, z, meiaLargura, meiaProfundidade } of obstaculos) {
     const [a, b] = [Math.max(MENOR_METADE, meiaLargura), Math.max(MENOR_METADE, meiaProfundidade)];
     pincel.fillStyle = CORES[tipo];
@@ -67,4 +69,28 @@ function pintarTerreno(chao: FolhaAnimada, { obstaculos }: Arena): HTMLCanvasEle
     pincel.fill();
   }
   return terreno;
+}
+
+/** Encolhe a imagem pela média das cores, sem pintá-la inteira: o chão tem seis milhões de pixels. */
+export function reduzir(
+  folha: Pick<FolhaAnimada, 'largura' | 'larguraDoQuadro' | 'alturaDoQuadro' | 'indices' | 'paletas'>,
+  vezes: number,
+): { largura: number; altura: number; pixels: Uint8ClampedArray<ArrayBuffer> } {
+  const largura = Math.floor(folha.larguraDoQuadro / vezes);
+  const altura = Math.floor(folha.alturaDoQuadro / vezes);
+  const pixels = new Uint8ClampedArray(largura * altura * 4);
+  const paleta = folha.paletas[0]!;
+  for (let i = 0; i < largura * altura; i++) {
+    const soma = [0, 0, 0] as [number, number, number];
+    for (let a = 0; a < AMOSTRAS * AMOSTRAS; a++) {
+      const x = Math.floor(((i % largura) + ((a % AMOSTRAS) + 0.5) / AMOSTRAS) * vezes);
+      const y = Math.floor((Math.floor(i / largura) + (Math.floor(a / AMOSTRAS) + 0.5) / AMOSTRAS) * vezes);
+      const cor = paleta[folha.indices[y * folha.largura + x]!]!;
+      soma[0] += cor >> 16;
+      soma[1] += (cor >> 8) & 255;
+      soma[2] += cor & 255;
+    }
+    pixels.set([...soma.map((s) => s / (AMOSTRAS * AMOSTRAS)), 255], i * 4);
+  }
+  return { largura, altura, pixels };
 }

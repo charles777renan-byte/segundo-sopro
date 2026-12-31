@@ -6,6 +6,8 @@ const ESPERA_DO_AVISO = 900;
 export interface Mostrador {
   ouvir(evento: Evento): void;
   atualizar(mundo: Mundo): void;
+  /** Chamar ao começar outra partida: o aviso da queda anterior não pode abrir por cima dela. */
+  limpar(): void;
 }
 
 /** Onda e aviso de queda. Só mexe na página quando algum valor muda. */
@@ -13,6 +15,7 @@ export function criarMostrador(aoRecomecar: () => void): Mostrador {
   const achar = (id: string) => document.querySelector<HTMLElement>(`#${id}`)!;
   const anuncio = achar('anuncio');
   const queda = document.querySelector<HTMLDialogElement>('#queda')!;
+  let espera: ReturnType<typeof setTimeout> | undefined;
   const ultimos = new Map<HTMLElement, string>();
 
   function escrever(elemento: HTMLElement, texto: string): void {
@@ -30,6 +33,7 @@ export function criarMostrador(aoRecomecar: () => void): Mostrador {
   queda.addEventListener('cancel', (e) => e.preventDefault());
 
   return {
+    limpar: () => clearTimeout(espera),
     ouvir(evento) {
       if (evento.tipo === 'onda') {
         anuncio.textContent = `Onda ${evento.numero}`;
@@ -44,7 +48,7 @@ export function criarMostrador(aoRecomecar: () => void): Mostrador {
           { duration: 2200, easing: 'ease-out' },
         );
       }
-      if (evento.tipo === 'queda') setTimeout(() => queda.showModal(), ESPERA_DO_AVISO);
+      if (evento.tipo === 'queda') espera = setTimeout(() => queda.showModal(), ESPERA_DO_AVISO);
     },
     atualizar(mundo) {
       const { abatidos, chegada, inimigos, jogador } = mundo;
