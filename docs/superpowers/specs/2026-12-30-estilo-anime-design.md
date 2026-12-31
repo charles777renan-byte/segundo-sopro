@@ -1,6 +1,6 @@
 # Estilo Anime: o visual do jogo e a primeira amostra
 
-Situação: **documento e amostra aprovados pelo Charles em 30/12/2026.** O resto da arte está sendo refeito no ramo `estilo-anime`.
+Situação: **documento e amostra aprovados pelo Charles em 30/12/2026.** Toda a arte do jogo foi refeita neste estilo e está no `main`.
 
 ![Referência do estilo](2026-12-30-estilo-anime-referencia.png)
 
@@ -88,6 +88,6 @@ A ordem, um passo de cada vez:
 - [x] 3. Efeitos das habilidades, flechas e fogo, mais os números de dano, os sinais e as barrinhas de vida
 - [x] 4. Ícones: 19, um por ação da barra
 
-O `main` só recebe o estilo novo quando não sobrar arte antiga. O estudo em `apps/client/estudos` sai do projeto nessa hora.
+O `main` recebeu o estilo novo em 30/12/2026, quando não sobrou arte antiga. O estudo dos três estilos saiu do projeto; está no commit `f45c0fd`, em `apps/client/estudos`.
 
 **Fica para quando existir inventário:** montar o personagem em camadas, para misturar peças de conjuntos diferentes. O GDD aponta isso como o maior risco de arte. O gerador já nasce com as peças separadas, mas a amostra não prova essa parte.

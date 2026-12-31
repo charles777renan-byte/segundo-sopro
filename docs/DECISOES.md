@@ -10,7 +10,7 @@ Escolha do Charles, entre três estilos com o mesmo herói e o mesmo rato. Ele g
 
 - Corpo ágil, olhos grandes, cabelo e panos ao vento, golpes exagerados, luz de fim de tarde.
 - Primeiro só uma amostra no jogo: um herói, um rato e a arena. O Charles jogou e aprovou em 30 de dezembro de 2026.
-- O documento, aprovado, está em `docs/superpowers/specs/2026-12-30-estilo-anime-design.md`. As três amostras do estudo abrem em `/estudos/estilos/index.html`, com `npm run dev`.
+- O documento, aprovado, está em `docs/superpowers/specs/2026-12-30-estilo-anime-design.md`. As três amostras do estudo saíram do projeto; ficam no histórico do Git, em `apps/client/estudos` do commit `f45c0fd`.
 - O estilo novo está no ramo `estilo-anime`. O `main` guarda o jogo com a arte antiga até não sobrar nada dela.
 - Nenhuma regra mudou: vida, dano, velocidade e tempos são os mesmos.
 - O segundo golpe volta na horizontal, em vez de descer de cima, porque as regras acertam um arco de 130 graus, de lado a lado.
