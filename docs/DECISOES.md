@@ -17,6 +17,10 @@ Escolha do Charles, entre três opções jogáveis, depois de desistir dos Lampi
 - Medido em 31 de dezembro de 2026, no computador do Charles, com 300 inimigos em 1920×1080, em um navegador sem janela e sem limite de quadros: mais de 2.000 por segundo com a interface, e 99% dos quadros em até 1,3 ms. Falta confirmar os 144 na tela de verdade, com a janela à vista.
 - As amostras saíram do projeto; ficam no histórico do Git, em `apps/client/estudos/interface`: os Lampiões no commit `a83129e` e as três do WoW no `2c61792`.
 
+### Pedido: sistema de builds com uma árvore imensa
+
+O Charles quer um sistema de builds e habilidades parecido com o de Path of Exile 1 e 2, com uma árvore imensa. **É um pedido, ainda sem design:** falta decidir com ele de onde vêm os pontos (o GDD não tem nível de personagem) e como a árvore convive com "você é o que veste". Nomes, desenho e pontos da árvore serão nossos.
+
 ## 30 de dezembro de 2026
 
 ### Estilo Anime
