@@ -30,7 +30,7 @@ export function escudo(): Modelo {
 const [FUNDO, SOPRO, CLARO, BRILHO] = ['#157c88', '#2bbcb4', '#7ef0d6', '#e4fff6'].map(hex);
 
 /** Quanto falta para a linha mais próxima de uma colmeia, em pixels. */
-function ateAColmeia(x: number, y: number, lado: number): number {
+export function ateAColmeia(x: number, y: number, lado: number): number {
   const passo = lado * Math.sqrt(3);
   const meio = ([a, b]: readonly [number, number]) =>
     [a - passo * Math.round(a / passo), b - lado * 3 * Math.round(b / (lado * 3))] as const;
@@ -64,4 +64,3 @@ export function desenharBarreira(i: number): Int32Array {
     return undefined;
   }).cores;
 }
-

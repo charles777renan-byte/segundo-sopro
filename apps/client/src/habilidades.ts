@@ -8,7 +8,8 @@ import {
   type Jogador,
   type TipoDeArma,
 } from '@segundo-sopro/sim';
-import { desenharIcones, ICONES, LADO_DO_ICONE, type Icone } from './arte/icones.ts';
+import type { Arte, FolhaAnimada } from './arte/carregar.ts';
+import { pixelsDoQuadro, quadroDe } from './arte/folha.ts';
 
 const GOLPES: Record<TipoDeArma, string> = { espada: 'Espadada', arco: 'Flechada', cajado: 'Brasa' };
 const CASAS: readonly [botao: Botao | 'basico' | 'pocao', tecla: string][] = [
@@ -35,8 +36,12 @@ export interface BarraDeHabilidades {
 }
 
 /** As sete ações, com a tecla de cada uma, a recarga e as cargas. Muda junto com a roupa. */
-export function criarBarraDeHabilidades(lista: HTMLElement, conjuntos: HTMLElement): BarraDeHabilidades {
-  const imagens = recortarIcones();
+export function criarBarraDeHabilidades(
+  lista: HTMLElement,
+  conjuntos: HTMLElement,
+  { icones }: Pick<Arte, 'icones'>,
+): BarraDeHabilidades {
+  const imagens = recortarIcones(icones);
   const casas = CASAS.map(([botao, tecla]) => criarCasa(lista, botao, tecla));
   const atalhos = [...conjuntos.children] as HTMLElement[];
   let vestido = '';
@@ -52,7 +57,7 @@ export function criarBarraDeHabilidades(lista: HTMLElement, conjuntos: HTMLEleme
     });
     for (const { botao, icone, nome } of casas) {
       const id = botao === 'basico' ? arma : botao === 'pocao' ? botao : habilidadeDoBotao(equipamento, botao);
-      icone.style.backgroundImage = imagens[id];
+      icone.style.backgroundImage = imagens[id]!;
       nome.textContent = botao === 'basico' ? GOLPES[arma] : id === 'pocao' ? 'Poção' : HABILIDADES[id as IdDeHabilidade].nome;
     }
   }
@@ -112,16 +117,15 @@ function marcar(elemento: HTMLElement, atributo: string, ligado: boolean): void 
   if (elemento.hasAttribute(atributo) !== ligado) elemento.toggleAttribute(atributo, ligado);
 }
 
-function recortarIcones(): Record<Icone, string> {
-  const folha = desenharIcones();
+/** Um endereço de imagem por ação, para o estilo da página usar. */
+function recortarIcones(folha: FolhaAnimada): Record<string, string> {
   const tela = document.createElement('canvas');
-  tela.width = tela.height = LADO_DO_ICONE;
+  tela.width = folha.larguraDoQuadro;
+  tela.height = folha.alturaDoQuadro;
   const pincel = tela.getContext('2d')!;
-  const imagem = new ImageData(new Uint8ClampedArray(folha.pixels), folha.largura, folha.altura);
-  const recortes = ICONES.map((icone, i) => {
-    pincel.clearRect(0, 0, LADO_DO_ICONE, LADO_DO_ICONE);
-    pincel.putImageData(imagem, -i * LADO_DO_ICONE, 0);
-    return [icone, `url(${tela.toDataURL()})`];
+  const recortes = Object.keys(folha.animacoes).map((nome) => {
+    pincel.putImageData(new ImageData(pixelsDoQuadro(folha, quadroDe(folha, nome)), tela.width, tela.height), 0, 0);
+    return [nome, `url(${tela.toDataURL()})`];
   });
-  return Object.fromEntries(recortes) as Record<Icone, string>;
+  return Object.fromEntries(recortes) as Record<string, string>;
 }

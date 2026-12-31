@@ -47,13 +47,13 @@ Passos:
   - Sorteio só com `sortear(mundo)`, nunca `Math.random()`: a mesma semente repete a mesma partida.
 - `packages/arte`: gera as imagens do estilo Anime fora do jogo, a partir de modelos em código. O resultado vai para o Git.
   - `folhas.ts`: a lista de tudo o que é gerado. `modelo.ts` e `desenhar.ts`: formas e pixels.
-  - `heroi/`: `esqueleto.ts` e `poses.ts` valem para todos; `comEspada.ts`, `comArco.ts` e `comCajado.ts` são os movimentos de cada arma; `guardiao.ts`, `cacador.ts` e `arcanista.ts` são as peças de cada linha; `roupa.ts` junta tudo. `rato.ts`, `espantalho.ts` e `desertor.ts`: os inimigos; o desertor usa o esqueleto do herói. `efeitos/`: flechas, fogo, escudos e Barreira. `cenario/`: chão, muros, cercas e plantas.
+  - `heroi/`: `esqueleto.ts` e `poses.ts` valem para todos; `comEspada.ts`, `comArco.ts` e `comCajado.ts` são os movimentos de cada arma; `guardiao.ts`, `cacador.ts` e `arcanista.ts` são as peças de cada linha; `roupa.ts` junta tudo. `rato.ts`, `espantalho.ts` e `desertor.ts`: os inimigos; o desertor usa o esqueleto do herói. `efeitos/`: flechas, fogo, escudos e Barreira. `icones.ts`: os da barra de habilidades. `cenario/`: chão, muros, cercas e plantas.
   - O chão e as sombras são os da arena das regras. Se ela mudar, um teste falha e diz o que rodar.
 - `apps/client`: só desenha e lê os controles. Nunca decide regra.
   - `projecao.ts`: conversão entre o chão (metros) e a tela (pixels de arte).
   - `arte/imagens/`: as imagens geradas e o `guia.json`, que diz onde está cada quadro. Não edite à mão.
   - `quadros.ts`: escolhe o quadro do herói e dos inimigos pelo que as regras dizem. O corte aparece no passo do dano.
-  - `arte/`: carrega as imagens novas. `efeitos.ts` e `barra.ts` desenham na hora o rastro, a poeira, os números e as barrinhas. A arte provisória que resta são os ícones, com `armas.ts` e `assador.ts`.
+  - `arte/`: carrega as imagens. `efeitos.ts`, `barra.ts` e `sombra.ts` desenham na hora o rastro, a poeira, os números, as barrinhas e as sombras.
   - `sprites.ts`: desenha muitos sprites de uma vez, por instâncias. `marcas.ts`: avisos e áreas no chão.
   - `habilidades.ts`: a barra de baixo, provisória até o estilo da interface ser definido.
 

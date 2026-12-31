@@ -39,7 +39,7 @@ export async function carregarImagem(
     if (largura !== daFolha.larguraDoQuadro * daFolha.colunas || altura !== daFolha.alturaDoQuadro * daFolha.linhas) {
       throw new Error('A imagem e o guia são de versões diferentes');
     }
-    return { ...daFolha, largura, altura, indices, paletas: [paleta, ...outrasPaletas], escala: 1 };
+    return { ...daFolha, largura, altura, indices, paletas: [paleta, ...outrasPaletas] };
   } catch (causa) {
     throw new ErroDeArte(nome, causa);
   }

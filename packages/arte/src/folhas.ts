@@ -47,6 +47,7 @@ import {
   type TipoDeBola,
   type TipoDeLabareda,
 } from './efeitos/fogo.ts';
+import { AREA_DO_ICONE, desenharIcone, ICONES, type Icone } from './icones.ts';
 import { ANIMACOES_DO_RATO, rato, TROCAS_DE_PELO, type AnimacaoDoRato } from './rato.ts';
 
 export const DIRECOES = 8;
@@ -155,6 +156,13 @@ export const FOLHAS: Readonly<Record<string, Folha>> = {
     animacoes: { barreira: QUADROS_DA_BARREIRA },
     direcoes: 1,
     desenhar: (_, i) => desenharBarreira(i),
+  },
+  icones: {
+    area: AREA_DO_ICONE,
+    animacoes: Object.fromEntries(ICONES.map((icone) => [icone, 1])),
+    direcoes: 1,
+    inteira: true,
+    desenhar: (nome) => desenharIcone(nome as Icone),
   },
   chao: {
     area: areaDoChao(ARENA_DE_HALMERE),

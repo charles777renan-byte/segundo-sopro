@@ -86,7 +86,7 @@ A ordem, um passo de cada vez:
 - [x] 1. Caçador e Arcanista: roupa, arma e movimentos, com passada de verdade ao atirar andando
 - [x] 2. Espantalho e arqueiro, com três cores de roupa cada
 - [x] 3. Efeitos das habilidades, flechas e fogo, mais os números de dano, os sinais e as barrinhas de vida
-- [ ] 4. Ícones
+- [x] 4. Ícones: 19, um por ação da barra
 
 O `main` só recebe o estilo novo quando não sobrar arte antiga. O estudo em `apps/client/estudos` sai do projeto nessa hora.
 

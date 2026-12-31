@@ -7,7 +7,6 @@ export const folhaVazia = (nome: keyof typeof guia): FolhaAnimada => ({
   ...guia[nome],
   largura: 1,
   altura: 1,
-  escala: 1,
   indices: new Uint8Array(1),
   paletas: [[0]],
 });

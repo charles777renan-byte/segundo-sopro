@@ -1,6 +1,8 @@
 import { paraChao, PIXELS_POR_METRO_DE_ALTURA, PIXELS_POR_METRO_X, PIXELS_POR_METRO_Y } from '../projecao.ts';
-import { criarFolha, pintar, type Folha } from './assador.ts';
+
 import { acaso, cor, type Cor } from './cores.ts';
+import type { Folha } from './folha.ts';
+import { criarFolha, pintar } from './pintura.ts';
 
 export const DIRECOES_DO_CORTE = 16;
 export const QUADROS_DO_CORTE = 5;
@@ -36,7 +38,6 @@ export function desenharCortes(alcance: number, abertura: number): Folha {
     DIRECOES_DO_CORTE,
     meiaLargura,
     meiaAltura + ALTURA_DO_CORTE,
-    1,
   );
   for (let direcao = 0; direcao < DIRECOES_DO_CORTE; direcao++) {
     const frente = (direcao * Math.PI * 2) / DIRECOES_DO_CORTE;
@@ -86,7 +87,7 @@ export const QUADROS_DA_ESTRELA = 4;
 /** Estrela de quatro pontas no lugar do acerto. A segunda linha é a do crítico. */
 export function desenharEstrelas(): Folha {
   const [meio, lado] = [21, 43];
-  const folha = criarFolha(lado, lado, QUADROS_DA_ESTRELA, 2, meio + 0.5, meio + 0.5, 1);
+  const folha = criarFolha(lado, lado, QUADROS_DA_ESTRELA, 2, meio + 0.5, meio + 0.5);
   const TAMANHOS = [9, 14, 11, 7];
   for (let linha = 0; linha < 2; linha++) {
     const [branco, claro, beirada] = [cor('#ffffff'), cor('#fff1c4'), cor(linha ? '#ffc23d' : '#f3d999')];
@@ -115,7 +116,7 @@ export const VARIACOES_DA_POEIRA = 3;
 /** Nuvenzinha que cresce e se desfaz em pedaços. */
 export function desenharPoeira(): Folha {
   const [largura, altura] = [26, 20];
-  const folha = criarFolha(largura, altura, QUADROS_DA_POEIRA, VARIACOES_DA_POEIRA, largura / 2, altura - 4, 1);
+  const folha = criarFolha(largura, altura, QUADROS_DA_POEIRA, VARIACOES_DA_POEIRA, largura / 2, altura - 4);
   const [escuro, medio, claro] = [cor('#a5846a'), cor('#cdb08d'), cor('#ecdcbd')];
   const CRESCE = [0.55, 0.85, 1, 0.95, 0.75];
   for (let v = 0; v < VARIACOES_DA_POEIRA; v++) {
@@ -164,7 +165,7 @@ export const CORES_DO_FOGO = ['#fff0a8', '#ffc84a', '#f09a26', '#c26a16'] as con
 
 /** Um quadradinho de 2 pixels por cor. */
 export function desenharParticulas(): Folha {
-  const folha = criarFolha(2, 2, CORES_DE_PARTICULA.length, 1, 1, 1, 1);
+  const folha = criarFolha(2, 2, CORES_DE_PARTICULA.length, 1, 1, 1);
   CORES_DE_PARTICULA.forEach((tom, i) => {
     for (const [x, y] of [[0, 0], [1, 0], [0, 1], [1, 1]] as const) pintar(folha, i * 2 + x, y, cor(tom));
   });
@@ -206,7 +207,7 @@ export const EXCLAMACAO = 10;
 /** Uma linha por cor: cada tipo de número tem a sua. */
 export function desenharAlgarismos(): Folha {
   const altura = ALTURA_DO_DESENHO + 2;
-  const folha = criarFolha(LARGURA_DO_ALGARISMO, altura, ALGARISMOS.length, CORES_DOS_NUMEROS.length, 0, altura, 1);
+  const folha = criarFolha(LARGURA_DO_ALGARISMO, altura, ALGARISMOS.length, CORES_DOS_NUMEROS.length, 0, altura);
   CORES_DOS_NUMEROS.forEach((tom, linha) => {
     ALGARISMOS.forEach((desenho, i) => carimbar(folha, i * LARGURA_DO_ALGARISMO, linha * altura, desenho, tom));
   });
@@ -231,7 +232,7 @@ const PROVOCADO = ['01111', '01111', '01111', '01111', '01110', '01110', '01100'
 /** Sinais que aparecem em cima da cabeça dos inimigos. */
 export function desenharEstados(): Folha {
   const lado = 15;
-  const folha = criarFolha(lado, lado, 2, 1, 7, lado, 1);
+  const folha = criarFolha(lado, lado, 2, 1, 7, lado);
   carimbar(folha, 0, 0, MARCADO, ['#fff0a0', '#ffc23d']);
   carimbar(folha, lado + 4, 1, PROVOCADO, ['#ffc4e0', COR_DA_PROVOCACAO]);
   return folha;

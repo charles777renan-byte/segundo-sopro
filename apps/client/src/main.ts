@@ -82,6 +82,7 @@ async function iniciar(): Promise<void> {
   const barra = criarBarraDeHabilidades(
     document.querySelector<HTMLElement>('#habilidades')!,
     document.querySelector<HTMLElement>('#conjuntos')!,
+    arte,
   );
   const cenario = criarCenario(mundo.arena, arte);
   tela.cena.add(cenario.grupo, marcas.grupo);

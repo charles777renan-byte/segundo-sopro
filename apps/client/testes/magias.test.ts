@@ -1,9 +1,8 @@
 import type { InstancedBufferGeometry, Mesh } from 'three';
 import { describe, expect, test } from 'vitest';
-import { criarMundo } from '@segundo-sopro/sim';
-import { CORES_DO_FOGO, desenharAlgarismos, desenharEstados } from '../src/arte/efeitos.ts';
-import { desenharBarras } from '../src/arte/barra.ts';
-import { quadroDe, type Folha } from '../src/arte/folha.ts';
+import { CONJUNTOS, criarMundo, HABILIDADES } from '@segundo-sopro/sim';
+import { CORES_DO_FOGO } from '../src/arte/efeitos.ts';
+import { pixelsDoQuadro, quadroDe } from '../src/arte/folha.ts';
 import guia from '../src/arte/imagens/guia.json' with { type: 'json' };
 import { criarEfeitos } from '../src/efeitos.ts';
 import { alturaDoVoo } from '../src/projeteis.ts';
@@ -32,13 +31,16 @@ test('o fogo do jogador fica longe do laranja-avermelhado do perigo', () => {
   }
 });
 
-test.each<[string, Folha]>([
-  ['números', desenharAlgarismos()],
-  ['sinais', desenharEstados()],
-  ['barras', desenharBarras()],
-])('%s: pixel do mesmo tamanho do resto da arte', (_nome, folha) => {
-  expect(folha.escala).toBe(1);
-  expect(folha.pixels.some((v) => v > 0)).toBe(true);
+test('recorta um quadro da folha com as cores prontas, e deixa o vazio transparente', () => {
+  // Dois quadros de 2x1: o segundo tem um pixel vazio e um vermelho
+  const folha = { largura: 4, larguraDoQuadro: 2, alturaDoQuadro: 1, colunas: 2, indices: new Uint8Array([1, 1, 0, 2]), paletas: [[0, 0x102030, 0xff0000]] };
+  expect([...pixelsDoQuadro(folha, 1)]).toEqual([0, 0, 0, 0, 255, 0, 0, 255]);
+});
+
+test('toda ação da barra tem um ícone na imagem', () => {
+  for (const nome of [...Object.keys(HABILIDADES), ...CONJUNTOS.map((c) => c.arma), 'pocao']) {
+    expect(guia.icones.animacoes, nome).toHaveProperty(nome);
+  }
 });
 
 test('a explosão aparece no instante do golpe e some em menos de meio segundo', () => {

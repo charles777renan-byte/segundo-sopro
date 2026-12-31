@@ -25,6 +25,12 @@ Escolha do Charles, entre três estilos com o mesmo herói e o mesmo rato. Ele g
 - **Uma mistura de peças aparece com a roupa da arma.** Hoje só existem os três conjuntos completos. Misturar de verdade pede o personagem em camadas, junto com o inventário.
 - As imagens dos heróis passam de 4096 pixels de lado, e o limite agora é 8192. Se a placa de vídeo não aceitar, o jogo avisa ao abrir.
 
+### Ícones no estilo Anime
+
+- **Quadrado cheio, com a cor do conjunto no fundo:** azul do Guardião, verde do Caçador, roxo do Arcanista, marrom da poção. Serve para quando as peças se misturarem.
+- **30×30 pixels, mostrados em dobro,** o mesmo tamanho de pixel do jogo em 1080p. A interface definitiva pode mudar isso.
+- Com eles, não sobra arte antiga no jogo.
+
 ### Efeitos no estilo Anime
 
 - **O fogo do jogador é todo âmbar,** da brasa à Muralha de chamas. Antes ele dividia a cor com os avisos de perigo.

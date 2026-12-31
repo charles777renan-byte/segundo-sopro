@@ -161,7 +161,6 @@ export class LoteDeSprites {
     forma.setAttribute('aQuadro', this.quadros);
     forma.instanceCount = 0;
 
-    const { escala } = folha;
     const material = new ShaderMaterial({
       vertexShader: VERTICES,
       fragmentShader: vulto ? PIXELS_DO_VULTO : PIXELS,
@@ -172,8 +171,8 @@ export class LoteDeSprites {
         uFolha: { value: texturas.folha },
         uPaleta: { value: texturas.paleta ?? null },
         uVariantes: { value: 'paletas' in folha ? folha.paletas.length : 1 },
-        uTamanho: { value: new Vector2(folha.larguraDoQuadro, folha.alturaDoQuadro).multiplyScalar(escala) },
-        uAncora: { value: new Vector2(folha.ancoraX, folha.ancoraY).multiplyScalar(escala) },
+        uTamanho: { value: new Vector2(folha.larguraDoQuadro, folha.alturaDoQuadro) },
+        uAncora: { value: new Vector2(folha.ancoraX, folha.ancoraY) },
         uGrade: { value: new Vector2(folha.colunas, folha.linhas) },
         uEscala,
         uCor: { value: new Color().setStyle(vulto ?? '#ffffff', '') },

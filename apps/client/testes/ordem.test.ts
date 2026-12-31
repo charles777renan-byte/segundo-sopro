@@ -1,6 +1,6 @@
 import type { Material, Mesh } from 'three';
 import { expect, test } from 'vitest';
-import { criarFolha } from '../src/arte/assador.ts';
+import { criarFolha } from '../src/arte/pintura.ts';
 import { criarEfeitos } from '../src/efeitos.ts';
 import { folhaVazia } from './falsos.ts';
 import { LoteDeSprites } from '../src/sprites.ts';

@@ -43,7 +43,7 @@ function naLingua({ x: cx, largura, altura, fase }: Lingua, camada: (typeof CAMA
 }
 
 /** Pinta as línguas juntas, camada por camada: elas se fundem em uma chama só. */
-function pintarFogo(quadro: Quadro, linguas: readonly Lingua[], doLugar: (x: number, y: number) => [number, number]): void {
+export function pintarFogo(quadro: Quadro, linguas: readonly Lingua[], doLugar: (x: number, y: number) => [number, number]): void {
   for (const camada of CAMADAS) {
     quadro.pintar((x, y) => {
       const [u, v] = doLugar(x, y);

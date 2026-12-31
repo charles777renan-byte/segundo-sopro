@@ -33,9 +33,9 @@ export interface Opcoes {
 
 const R = Math.SQRT1_2;
 const C30 = Math.cos(Math.PI / 6);
-const DIREITA: V3 = [R, 0, -R];
-const CIMA: V3 = [-R / 2, C30, -R / 2];
-const OLHO: V3 = [C30 * R, 0.5, C30 * R];
+export const DIREITA: V3 = [R, 0, -R];
+export const CIMA: V3 = [-R / 2, C30, -R / 2];
+export const OLHO: V3 = [C30 * R, 0.5, C30 * R];
 /** Fim de tarde: a luz vem do alto, à esquerda da tela, e outra mais fraca contorna o lado oposto. */
 const LUZ = uni([-0.75, 1, 0.55]);
 const CONTRALUZ = uni([0.9, 0.5, -0.9]);

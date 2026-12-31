@@ -610,6 +610,95 @@
   },
   "outrasPaletas": []
  },
+ "icones": {
+  "larguraDoQuadro": 30,
+  "alturaDoQuadro": 30,
+  "colunas": 5,
+  "linhas": 4,
+  "ancoraX": 15,
+  "ancoraY": 15,
+  "direcoes": 1,
+  "porDirecao": 19,
+  "animacoes": {
+   "espada": [
+    0,
+    1
+   ],
+   "corteQueAvanca": [
+    1,
+    1
+   ],
+   "danca": [
+    2,
+    1
+   ],
+   "muralha": [
+    3,
+    1
+   ],
+   "provocar": [
+    4,
+    1
+   ],
+   "carga": [
+    5,
+    1
+   ],
+   "arco": [
+    6,
+    1
+   ],
+   "flechaDividida": [
+    7,
+    1
+   ],
+   "temporal": [
+    8,
+    1
+   ],
+   "instinto": [
+    9,
+    1
+   ],
+   "marcar": [
+    10,
+    1
+   ],
+   "rolamento": [
+    11,
+    1
+   ],
+   "cajado": [
+    12,
+    1
+   ],
+   "esfera": [
+    13,
+    1
+   ],
+   "chamas": [
+    14,
+    1
+   ],
+   "barreira": [
+    15,
+    1
+   ],
+   "recuperar": [
+    16,
+    1
+   ],
+   "teleporte": [
+    17,
+    1
+   ],
+   "pocao": [
+    18,
+    1
+   ]
+  },
+  "outrasPaletas": []
+ },
  "labaredas": {
   "larguraDoQuadro": 29,
   "alturaDoQuadro": 59,

@@ -11,8 +11,6 @@ interface Grade {
   /** Pixel do quadro que fica sobre o ponto do chão onde o sprite está. */
   ancoraX: number;
   ancoraY: number;
-  /** Quantos pixels de arte vale cada pixel da imagem. */
-  escala: number;
 }
 
 /** Desenhada na hora, com a cor pronta em cada pixel. */
@@ -45,4 +43,21 @@ export function quadroDe(
   const [inicio, quantos] = animacoes[nome]!;
   const linha = olhar ? linhaDaDirecao(olhar.x, olhar.z, direcoes) : 0;
   return linha * porDirecao + inicio! + (Math.floor(instante) % quantos!);
+}
+
+/** Um quadro com as cores prontas, para usar fora da placa de vídeo, como na barra de habilidades. */
+export function pixelsDoQuadro(
+  folha: Pick<FolhaComPaleta, 'largura' | 'larguraDoQuadro' | 'alturaDoQuadro' | 'colunas' | 'indices' | 'paletas'>,
+  quadro: number,
+): Uint8ClampedArray<ArrayBuffer> {
+  const { largura, larguraDoQuadro: l, alturaDoQuadro: a, colunas, indices, paletas } = folha;
+  const [x0, y0] = [(quadro % colunas) * l, Math.floor(quadro / colunas) * a];
+  const pixels = new Uint8ClampedArray(l * a * 4);
+  for (let i = 0; i < l * a; i++) {
+    const numero = indices[(y0 + Math.floor(i / l)) * largura + x0 + (i % l)]!;
+    if (numero === 0) continue;
+    const cor = paletas[0]![numero]!;
+    pixels.set([cor >> 16, (cor >> 8) & 255, cor & 255, 255], i * 4);
+  }
+  return pixels;
 }
