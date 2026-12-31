@@ -12,7 +12,7 @@ Uma arena jogável, para um jogador, sem servidor. **O jogo não é de ondas:** 
 Teste de saída:
 
 - [x] 60 quadros por segundo, com 150 inimigos, no computador do Charles (30/12/2026: 144, o limite da tela, com 150 e com 300 em 1920×1080, usando as habilidades)
-- [ ] Os três conjuntos parecem diferentes de jogar
+- [x] Os três conjuntos parecem diferentes de jogar (o Charles confirmou em 30/12/2026)
 - [x] Dá para morrer, reiniciar e jogar de novo sem recarregar a página
 - [x] Testes automáticos cobrem as regras de `packages/sim`
 - [ ] Quem testa pede para jogar de novo (quem avalia é o Charles)
