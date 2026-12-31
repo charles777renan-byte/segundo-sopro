@@ -3,8 +3,9 @@ import { carregarImagem } from '../../src/arte/carregar.ts';
 import { pixelsDoQuadro, quadroDe } from '../../src/arte/folha.ts';
 import enderecoDosIcones from '../../src/arte/imagens/icones.png?url';
 import { escolherEscala } from '../../src/escala.ts';
+import { arrumar, type Arrumacao } from './medidas.ts';
 import {
-  apagada, armacao, casa, encherVidro, etiqueta, LAMPIAO, SOPRO, tabua, telaDe, texto, TINTA, VIDA, type Tela,
+  apagada, armacao, casa, encherVidro, etiqueta, LAMPIAO, mouseCom, SOPRO, tabua, telaDe, texto, TINTA, VIDA, type Tela,
 } from './pecas.ts';
 
 // Amostra para escolher a interface de luta. O jogo roda por baixo, sem nenhuma mudança.
@@ -21,27 +22,10 @@ const chefe = achar('chefe');
 const dica = achar('dica');
 const ctx = hud.getContext('2d')!;
 
-const SOBRE = [
-  'Vida e Sopro são a luz de dois lampiões. O vidro esvazia, balança e pisca quando a vida está baixa.',
-  'Barras finas e ícones pela metade. Sobra tela para a horda, e a borda fica vermelha quando a vida está baixa.',
-  'Vida à esquerda e Sopro à direita, em um arco em volta de você. Uma habilidade pronta aparece sobre a cabeça.',
-];
 const GOLPES = { espada: 'Espadada', arco: 'Flechada', cajado: 'Brasa' };
 const CASAS: readonly [botao: Botao | 'basico' | 'pocao', tecla: string][] = [
   ['basico', '<'], ['principal', '>'], ['suprema', 'Q'], ['peito', 'E'], ['elmo', 'R'], ['botas', '_'], ['pocao', 'F'],
 ];
-
-let opcao = 0;
-const botoes = [...document.querySelectorAll<HTMLButtonElement>('#escolha button')];
-function escolher(qual: number): void {
-  opcao = qual;
-  botoes.forEach((b, i) => b.setAttribute('aria-pressed', String(i === qual)));
-  achar('sobre').textContent = SOBRE[qual]!;
-  history.replaceState(null, '', `#${qual + 1}`);
-  // Devolve o teclado ao jogo
-  quadro.contentWindow?.focus();
-}
-botoes.forEach((b, i) => b.addEventListener('click', () => escolher(i)));
 
 async function esperarOJogo(): Promise<Jogo> {
   for (;;) {
@@ -56,7 +40,7 @@ const janela = quadro.contentWindow!;
 const estilo = janela.document.createElement('style');
 estilo.textContent = '#mesa, #ajuda, #painel, #onda { display: none !important } #modos { margin: 0 }';
 janela.document.head.append(estilo);
-escolher(Math.max(0, Math.min(2, Number(location.hash.slice(1)) - 1 || 0)));
+janela.focus();
 
 const icones = new Map(
   Object.keys(folha.animacoes).map((nome) => {
@@ -70,7 +54,7 @@ const pecas = {
   tabua: tabua(292, 50),
   aco: casa(36, 'aco'),
   latao: casa(36, 'latao'),
-  etiquetas: new Map(CASAS.map(([, tecla]) => [tecla, etiqueta(tecla)])),
+  etiquetas: new Map(CASAS.map(([, tecla]) => [tecla, tecla === '<' || tecla === '>' ? mouseCom(tecla) : etiqueta(tecla)])),
   vidroDaVida: telaDe(LAMPIAO.vidroL, LAMPIAO.vidroA),
   vidroDoSopro: telaDe(LAMPIAO.vidroL, LAMPIAO.vidroA),
 };
@@ -78,12 +62,18 @@ const pecas = {
 /** Valores que correm atrás dos de verdade, para o olho ver o que se perdeu. */
 const estado = { vida: 1, sopro: 1, rastroDaVida: 1, rastroDoSopro: 1, balanco: 0, doChefe: 1, rastroDoChefe: 1 };
 const eram = new Map<string, boolean>();
+let vestido = '';
+/** Recargas curtas voltam o tempo todo: avisar de cada uma viraria ruído. */
+const RECARGA_QUE_AVISA = 7;
 let prontas: { nome: string; tempo: number }[] = [];
 let lugares: { x: number; y: number; lado: number; nome: string; detalhe: string }[] = [];
 const mouse = { x: -1, y: -1 };
 janela.addEventListener('pointermove', (e) => Object.assign(mouse, { x: e.clientX, y: e.clientY }));
 
+/** Zoom do jogo e zoom da interface: em janela baixa o jogo encolhe e a interface não. */
+let zoomDoJogo = 2;
 let S = 2;
+let arrumacao: Arrumacao = { zoom: 2, emPe: false };
 const por = (imagem: Tela, x: number, y: number, vezes = S) =>
   ctx.drawImage(imagem, Math.round(x), Math.round(y), imagem.width * vezes, imagem.height * vezes);
 const caixa = (cor: string, x: number, y: number, l: number, a: number) => {
@@ -105,6 +95,10 @@ function correr(segundos: number, jogador: Jogador, abatidos: number): void {
 /** Uma fila de sete casas. A da poção fica um pouco separada, porque não é habilidade. */
 function fila(jogador: Jogador, x0: number, y: number, vezes: number, passo: number, folga: number): void {
   const { equipamento, usos } = jogador;
+  const roupa = JSON.stringify(equipamento);
+  // Trocar de roupa não é uma habilidade voltando
+  if (roupa !== vestido) eram.clear();
+  vestido = roupa;
   CASAS.forEach(([botao, tecla], i) => {
     const x = x0 + (i * passo + (botao === 'pocao' ? folga : 0)) * vezes;
     const id = botao === 'basico' ? equipamento.arma : botao === 'pocao' ? 'pocao' : habilidadeDoBotao(equipamento, botao);
@@ -126,12 +120,12 @@ function fila(jogador: Jogador, x0: number, y: number, vezes: number, passo: num
     const cargas = botao === 'pocao' ? jogador.pocoes : ficha && ficha.cargas > 1 ? uso!.cargas : undefined;
     if (cargas !== undefined) por(texto(String(cargas), '#fff6df', TINTA), x + 34 * vezes - 6 * S, y - 2 * S);
     const papel = pecas.etiquetas.get(tecla)!;
-    por(papel, x + 18 * vezes - (papel.width * S) / 2, y + 32 * vezes);
+    por(papel, x + 18 * vezes - (papel.width * S) / 2, y + (43 - papel.height) * vezes);
     const nome = botao === 'basico' ? GOLPES[equipamento.arma] : ficha ? ficha.nome : 'Poção';
     const detalhe = !ficha ? '' : [ficha.custo ? `${ficha.custo} de Sopro` : 'Sem custo', `${String(ficha.recarga).replace('.', ',')} s de recarga`].join(', ');
     lugares.push({ x, y, lado: 36 * vezes, nome, detalhe });
     // Avisa quando uma habilidade volta
-    if (!uso) return;
+    if (!uso || ficha.recarga < RECARGA_QUE_AVISA) return;
     if (eram.get(id) === false && falta === 0) prontas.push({ nome: id, tempo: 0 });
     eram.set(id, falta === 0);
   });
@@ -153,10 +147,13 @@ function lampioes(jogador: Jogador, t: number): void {
   const falha = estado.vida < 0.3 && Math.sin(t * 9) + Math.sin(t * 23) > 0.7 ? -0.03 : 0;
   encherVidro(pecas.vidroDaVida, VIDA, Math.max(0, estado.vida + falha), estado.rastroDaVida, t, estado.balanco);
   encherVidro(pecas.vidroDoSopro, SOPRO, estado.sopro, estado.rastroDoSopro, t + 7, 0);
-  const topo = A - (altura + 2) * S;
+  // Sem largura para os dois ao lado, eles sobem e ficam de pé nas pontas da tábua
+  const { emPe } = arrumacao;
+  const topo = A - (altura + (emPe ? 54 : 2)) * S;
+  const [esquerda, direita] = emPe ? [x, x + (total - largura) * S] : [x - (largura - 8) * S, x + (total - 8) * S];
   for (const [vidro, onde, cor, forca] of [
-    [pecas.vidroDaVida, x - (largura - 8) * S, '255 90 120', estado.vida],
-    [pecas.vidroDoSopro, x + (total - 8) * S, '90 240 220', estado.sopro],
+    [pecas.vidroDaVida, esquerda, '255 90 120', estado.vida],
+    [pecas.vidroDoSopro, direita, '90 240 220', estado.sopro],
   ] as const) {
     const [cx, cy] = [onde + (largura / 2) * S, topo + (vidroY + vidroA / 2) * S];
     const brilho = ctx.createRadialGradient(cx, cy, 10 * S, cx, cy, 62 * S);
@@ -174,87 +171,48 @@ function lampioes(jogador: Jogador, t: number): void {
     }
     por(pecas.armacao, onde, topo);
   }
-  numero(jogador.vida, x - (largura / 2 - 8) * S, topo + (vidroY + 24) * S, jogador.barreira);
-  numero(jogador.sopro, x + (total - 8 + largura / 2) * S, topo + (vidroY + 24) * S);
+  numero(jogador.vida, esquerda + (largura / 2) * S, topo + (vidroY + 24) * S, jogador.barreira);
+  numero(jogador.sopro, direita + (largura / 2) * S, topo + (vidroY + 24) * S);
 }
 
-function barraFina(x: number, y: number, largura: number, altura: number, quanto: number, rastro: number, tons: readonly string[], daDireita = false): void {
+function barraFina(x: number, y: number, largura: number, altura: number, quanto: number, rastro: number, tons: readonly string[]): void {
   caixa(TINTA, x - S, y - S, largura + 2 * S, altura + 2 * S);
   caixa('#3a2832', x, y, largura, altura);
   const parte = (q: number) => Math.round((largura * q) / S) * S;
-  const de = (q: number) => (daDireita ? x + largura - parte(q) : x);
-  caixa('#f6e2b8', de(rastro), y, parte(rastro), altura);
-  caixa(tons[2]!, de(quanto), y, parte(quanto), altura);
-  caixa(tons[3]!, de(quanto), y, parte(quanto), S);
-  caixa(tons[1]!, de(quanto), y + altura - S, parte(quanto), S);
+  caixa('#f6e2b8', x, y, parte(rastro), altura);
+  caixa(tons[2]!, x, y, parte(quanto), altura);
+  caixa(tons[3]!, x, y, parte(quanto), S);
+  caixa(tons[1]!, x, y + altura - S, parte(quanto), S);
 }
 
-function discreta(jogador: Jogador, t: number): void {
-  const { width: L, height: A } = hud;
-  const vezes = Math.max(1, S - 1);
-  const largura = (6 * 40 + 36 + 6) * vezes;
-  const x = Math.round((L - largura) / 2);
-  const y = A - 36 * vezes - 12 * S;
-  fila(jogador, x, y, vezes, 40, 6);
-  const meia = Math.round((largura / 2 - 3 * S) / S) * S;
-  const alto = y - 10 * S;
-  // As duas encolhem para o meio, onde o herói está
-  barraFina(x, alto, meia, 5 * S, estado.vida, estado.rastroDaVida, VIDA, true);
-  barraFina(x + largura - meia, alto, meia, 5 * S, estado.sopro, estado.rastroDoSopro, SOPRO);
-  if (jogador.barreira > 0) caixa(SOPRO[3]!, x + meia - (meia * jogador.barreira) / VIDA_DO_JOGADOR, alto - 3 * S, (meia * jogador.barreira) / VIDA_DO_JOGADOR, S);
+/** Com a vida baixa, a beira da tela pulsa em vinho. Laranja fica só para os avisos de perigo no chão. */
+function bordaDaVidaBaixa(t: number): void {
   if (estado.vida >= 0.35) return;
-  const forca = (0.35 - estado.vida) * (1.3 + 0.35 * Math.sin(t * 5));
+  const { width: L, height: A } = hud;
+  const forca = Math.min(0.75, (0.35 - estado.vida) * (2.6 + 0.7 * Math.sin(t * 5)));
   const borda = ctx.createRadialGradient(L / 2, A / 2, Math.min(L, A) * 0.42, L / 2, A / 2, Math.hypot(L, A) / 2);
   borda.addColorStop(0, 'rgb(143 28 68 / 0)');
-  borda.addColorStop(1, `rgb(143 28 68 / ${Math.min(0.75, forca * 2)})`);
+  borda.addColorStop(1, `rgb(143 28 68 / ${forca})`);
   ctx.fillStyle = borda;
   ctx.fillRect(0, 0, L, A);
 }
 
-/** Pixels do arco, do pé para a cabeça. O sinal diz o lado: -1 é a esquerda. */
-const arco = (() => {
-  const lista: { x: number; y: number; onde: number; fundo: number }[] = [];
-  for (let y = -50; y < 50; y++) {
-    for (let x = 1; x < 50; x++) {
-      const longe = Math.hypot(x + 0.5, y + 0.5);
-      if (longe < 39 || longe > 45) continue;
-      const onde = 0.5 - Math.atan2(y + 0.5, x + 0.5) / 1.9;
-      if (onde < -0.02 || onde > 1.02) continue;
-      lista.push({ x, y, onde, fundo: longe - 39 });
-    }
-  }
-  return lista;
-})();
-
-function pertoDoHeroi(jogador: Jogador, segundos: number, t: number): void {
-  const { width: L, height: A } = hud;
-  const vezes = S;
-  fila(jogador, Math.round((L - (6 * 39 + 42) * vezes) / 2), A - 46 * S, vezes, 39, 6);
+/** A habilidade que voltou aparece um instante sobre a cabeça do herói. */
+function avisarProntas(segundos: number): void {
   const origem = jogo.tela.sobOMouse(0, 0);
-  const x = Math.round((jogo.heroi.lugar.x - origem.x) * S);
-  const y = Math.round((jogo.heroi.lugar.y - origem.y - 29) * S);
-  const pulsa = estado.vida < 0.3 && Math.sin(t * 10) > 0;
-  for (const [lado, quanto, rastro, tons] of [[-1, estado.vida, estado.rastroDaVida, VIDA], [1, estado.sopro, estado.rastroDoSopro, SOPRO]] as const) {
-    for (const p of arco) {
-      const borda = p.fundo < 1 || p.fundo > 5 || p.onde < 0 || p.onde > 1;
-      const cor = borda ? TINTA : p.onde <= quanto ? tons[p.fundo > 3.6 ? 3 : pulsa && lado < 0 ? 4 : 2]! : p.onde <= rastro ? '#f6e2b8' : 'rgb(28 16 24 / 0.55)';
-      ctx.fillStyle = cor;
-      ctx.fillRect(x + (lado < 0 ? -p.x - 1 : p.x) * S, y + p.y * S, S, S);
-      if (lado < 0 && jogador.barreira > 0 && p.fundo > 5 && p.onde <= jogador.barreira / VIDA_DO_JOGADOR) {
-        ctx.fillStyle = SOPRO[3]!;
-        ctx.fillRect(x + (-p.x - 2) * S, y + p.y * S, S, S);
-      }
-    }
-  }
+  const x = (jogo.heroi.lugar.x - origem.x) * zoomDoJogo;
+  const y = (jogo.heroi.lugar.y - origem.y - 62) * zoomDoJogo;
+  const vezes = Math.max(1, S - 1);
   prontas.forEach((pronta, i) => {
     pronta.tempo += segundos;
-    const sobe = Math.min(1, pronta.tempo / 0.15) * 6 * S;
-    por(icones.get(pronta.nome)!.cheio, x + (i - prontas.length / 2) * 34 * Math.max(1, S - 1), y - 62 * S - sobe, Math.max(1, S - 1));
+    const sobe = Math.min(1, pronta.tempo / 0.15) * 6 * vezes;
+    por(icones.get(pronta.nome)!.cheio, x + (i - prontas.length / 2) * 34 * vezes, y - 30 * vezes - sobe, vezes);
   });
+  prontas = prontas.filter((p) => p.tempo < 0.9);
 }
 
 function barraDoChefe(): void {
-  const largura = Math.min(300 * S, Math.round(hud.width * 0.36));
+  const largura = Math.min(300 * S, Math.round(hud.width * 0.5));
   const x = Math.round((hud.width - largura) / 2);
   const y = Math.round(38 * devicePixelRatio);
   barraFina(x, y, largura, 6 * S, estado.doChefe, estado.rastroDoChefe, ['', '#5d2a6e', '#9a4fb0', '#d79be8']);
@@ -284,7 +242,9 @@ function desenhar(agora: number): void {
   antes = agora;
   const [l, a] = [Math.round(innerWidth * devicePixelRatio), Math.round(innerHeight * devicePixelRatio)];
   if (hud.width !== l || hud.height !== a) [hud.width, hud.height] = [l, a];
-  S = escolherEscala(a);
+  zoomDoJogo = escolherEscala(a);
+  arrumacao = arrumar(l, a);
+  S = arrumacao.zoom;
   ctx.imageSmoothingEnabled = false;
   ctx.clearRect(0, 0, l, a);
   lugares = [];
@@ -294,11 +254,10 @@ function desenhar(agora: number): void {
   chefe.hidden = jogador.vida <= 0;
   if (jogador.vida > 0) {
     barraDoChefe();
-    if (opcao === 0) lampioes(jogador, t);
-    else if (opcao === 1) discreta(jogador, t);
-    else pertoDoHeroi(jogador, segundos, t);
+    bordaDaVidaBaixa(t);
+    lampioes(jogador, t);
+    avisarProntas(segundos);
   }
-  prontas = prontas.filter((p) => p.tempo < 0.9 && opcao === 2);
   explicar();
 }
 requestAnimationFrame(desenhar);

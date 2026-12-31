@@ -142,8 +142,7 @@ const LETRAS: Record<string, string> = {
   '6': '0110 1000 1000 1110 1001 1001 0110', '7': '1111 0001 0001 0010 0010 0100 0100', '8': '0110 1001 1001 0110 1001 1001 0110',
   '9': '0110 1001 1001 0111 0001 0001 0110', Q: '0110 1001 1001 1001 1001 1010 0101', E: '1111 1000 1000 1110 1000 1000 1111',
   R: '1110 1001 1001 1110 1010 1001 1001', F: '1111 1000 1000 1110 1000 1000 1000', '+': '0000 0100 1110 0100 0000 0000 0000',
-  // Botões do mouse e a barra de espaço
-  '<': '0111110 1110001 1110001 1111111 1000001 1000001 0111110', '>': '0111110 1000111 1000111 1111111 1000001 1000001 0111110',
+  // A barra de espaço
   _: '00000000000 00000000000 00000000000 10000000001 10000000001 11111111111 00000000000',
 };
 const prontas = new Map<string, Tela>();
@@ -177,6 +176,21 @@ export function etiqueta(tecla: string): Tela {
   });
   tela.getContext('2d')!.drawImage(letra, 2, 1);
   return tela;
+}
+
+const MOUSE = [
+  '...#####...', '..#aa#bb#..', '.#aaa#bbb#.', '#aaaa#bbbb#', '#aaaa#bbbb#', '#aaaa#bbbb#', '###########',
+  '#ooooooooo#', '#ooooooooo#', '#ooooooooo#', '.#ooooooo#.', '..#sssss#..', '...#####...',
+];
+
+/** Um mouse de papel com o botão da ação pintado. */
+export function mouseCom(botao: '<' | '>'): Tela {
+  const apertado = botao === '<' ? 'a' : 'b';
+  return telaDe(11, 13, (x, y) => {
+    const c = MOUSE[y]![x]!;
+    if (c === '.') return -1;
+    return hex(c === '#' ? '#2a1a22' : c === apertado ? '#cc8730' : c === 's' ? '#d6bd8c' : '#f3e4bf');
+  });
 }
 
 export function apagada(imagem: Tela): Tela {
