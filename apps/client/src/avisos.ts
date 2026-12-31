@@ -1,6 +1,7 @@
-import { FICHAS, RAIO_DO_IMPACTO, type Mundo } from '@segundo-sopro/sim';
+import { FICHAS, RAIO_DO_IMPACTO } from '@segundo-sopro/sim';
 import { cor } from './arte/cores.ts';
 import type { Marcas } from './marcas.ts';
+import type { Vista } from './rede/vista.ts';
 
 const PERIGO = cor('#ff5a36');
 const ALCANCE_DA_LINHA = 10;
@@ -8,8 +9,8 @@ const ALCANCE_DA_LINHA = 10;
 const POR_CIMA = 0.4;
 
 /** Todo ataque forte é avisado no chão. A marca enche até o momento do golpe. */
-export function desenharAvisos(mundo: Mundo, marcas: Marcas): void {
-  for (const inimigo of mundo.inimigos) {
+export function desenharAvisos({ inimigos }: Pick<Vista, 'inimigos'>, marcas: Marcas): void {
+  for (const inimigo of inimigos) {
     if (inimigo.estado !== 'preparando' || inimigo.tipo === 'rato') continue;
     const progresso = Math.min(1, inimigo.tempo / FICHAS[inimigo.tipo].preparo);
     const { x, z, raio, olharX, olharZ, alvoX, alvoZ } = inimigo;

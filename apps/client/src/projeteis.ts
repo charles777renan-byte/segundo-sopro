@@ -1,10 +1,11 @@
 import { Group } from 'three';
-import type { Mundo, Projetil } from '@segundo-sopro/sim';
+import type { ProjetilNaFoto } from '@segundo-sopro/rede';
 import type { Arte } from './arte/carregar.ts';
 import { quadroDe } from './arte/folha.ts';
 import { desenharSombra } from './arte/sombra.ts';
 import type { Efeitos } from './efeitos.ts';
 import { paraTela, PIXELS_POR_METRO_DE_ALTURA } from './projecao.ts';
+import type { Vista } from './rede/vista.ts';
 import { CAMADA_DAS_SOMBRAS, LoteDeSprites } from './sprites.ts';
 
 const CAPACIDADE = 300;
@@ -21,9 +22,11 @@ export function alturaDoVoo(idade: number): number {
   return ALTURA_DA_ARMA + (ALTURA_DO_ALVO - ALTURA_DA_ARMA) * t * t * (3 - 2 * t);
 }
 
+type VistaDosTiros = Pick<Vista, 'projeteis' | 'jogador' | 'outros'>;
+
 export interface DesenhoDosProjeteis {
   grupo: Group;
-  atualizar(mundo: Mundo, fracao: number, segundos: number, efeitos: Efeitos): void;
+  atualizar(vista: VistaDosTiros, fracao: number, segundos: number, efeitos: Efeitos): void;
 }
 
 export function criarProjeteis(arte: Pick<Arte, 'flechas' | 'bolasDeFogo'>): DesenhoDosProjeteis {
@@ -37,21 +40,22 @@ export function criarProjeteis(arte: Pick<Arte, 'flechas' | 'bolasDeFogo'>): Des
   /** Há quantos segundos cada tiro está no ar. As regras não contam, porque só o desenho usa. */
   let idades = new Map<number, number>();
 
-  function idadeAoNascer({ doJogador, x, z }: Projetil, { jogador }: Mundo): number {
-    const longe = Math.hypot(x - jogador.x, z - jogador.z) > PERTO_DO_JOGADOR;
-    return doJogador && longe ? DURACAO_DA_DESCIDA : 0;
+  function idadeAoNascer({ dono, x, z }: ProjetilNaFoto, { jogador, outros }: VistaDosTiros): number {
+    const autor = [jogador, ...outros].find(({ id }) => id === dono);
+    const longe = autor && Math.hypot(x - autor.x, z - autor.z) > PERTO_DO_JOGADOR;
+    return longe ? DURACAO_DA_DESCIDA : 0;
   }
 
   return {
     grupo,
-    atualizar(mundo, fracao, segundos, efeitos) {
+    atualizar(vista, fracao, segundos, efeitos) {
       relogio += segundos;
       for (const lote of lotes) lote.limpar();
       const agora = new Map<number, number>();
-      for (const projetil of mundo.projeteis) {
-        const { id, tipo, doJogador, velX, velZ } = projetil;
+      for (const projetil of vista.projeteis) {
+        const { id, tipo, dono, velX, velZ } = projetil;
         const antes = idades.get(id);
-        const idade = antes === undefined ? idadeAoNascer(projetil, mundo) : antes + segundos;
+        const idade = antes === undefined ? idadeAoNascer(projetil, vista) : antes + segundos;
         agora.set(id, idade);
         const altura = alturaDoVoo(idade);
         const x = projetil.xAnterior + (projetil.x - projetil.xAnterior) * fracao;
@@ -65,7 +69,7 @@ export function criarProjeteis(arte: Pick<Arte, 'flechas' | 'bolasDeFogo'>): Des
           const [quantas, espalha] = tipo === 'esfera' ? [110, 0.35] : [35, 0.12];
           efeitos.faiscas(segundos * quantas, x, z, altura, espalha);
         } else {
-          const nome = tipo === 'flechaDividida' ? 'dividida' : doJogador ? 'jogador' : 'inimiga';
+          const nome = tipo === 'flechaDividida' ? 'dividida' : dono > 0 ? 'jogador' : 'inimiga';
           flechas.por(tela.x, y, quadroDe(arte.flechas, nome, 0, para), tela.y);
         }
       }

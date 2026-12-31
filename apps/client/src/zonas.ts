@@ -1,11 +1,13 @@
 import { Group } from 'three';
-import { MEIA_LARGURA_DAS_CHAMAS, RAIO_DO_TEMPORAL, type Mundo, type Zona } from '@segundo-sopro/sim';
+import { MEIA_LARGURA_DAS_CHAMAS, RAIO_DO_TEMPORAL } from '@segundo-sopro/sim';
+import type { ZonaNaFoto } from '@segundo-sopro/rede';
 import type { Arte } from './arte/carregar.ts';
 import { cor } from './arte/cores.ts';
 import { quadroDe } from './arte/folha.ts';
 import type { Efeitos } from './efeitos.ts';
 import type { Marcas } from './marcas.ts';
 import { paraTela, PIXELS_POR_METRO_DE_ALTURA } from './projecao.ts';
+import type { Vista } from './rede/vista.ts';
 import { LoteDeSprites } from './sprites.ts';
 
 const COR_DO_TEMPORAL = cor('#2bbcb4');
@@ -27,7 +29,7 @@ interface FlechaCaindo {
 export interface DesenhoDasZonas {
   grupo: Group;
   limpar(): void;
-  atualizar(mundo: Mundo, fracao: number, segundos: number, marcas: Marcas, efeitos: Efeitos): void;
+  atualizar(vista: Pick<Vista, 'zonas'>, fracao: number, segundos: number, marcas: Marcas, efeitos: Efeitos): void;
 }
 
 /** As áreas que as habilidades deixam no chão: temporal de flechas e muralha de chamas. */
@@ -40,7 +42,7 @@ export function criarZonas(arte: Pick<Arte, 'chuva' | 'labaredas'>): DesenhoDasZ
   let relogio = 0;
   let sobra = 0;
 
-  function chover({ x, z, tempo, duracao }: Zona, segundos: number, marcas: Marcas): void {
+  function chover({ x, z, tempo, duracao }: ZonaNaFoto, segundos: number, marcas: Marcas): void {
     marcas.cerco(x, z, RAIO_DO_TEMPORAL, relogio, COR_DO_TEMPORAL, 0.3);
     // Para um pouco antes do fim: a última flecha chega ao chão junto com o último dano
     if (tempo > duracao - DURACAO_DA_DESCIDA) return;
@@ -52,7 +54,7 @@ export function criarZonas(arte: Pick<Arte, 'chuva' | 'labaredas'>): DesenhoDasZ
     }
   }
 
-  function queimar(zona: Zona, fracao: number, segundos: number, efeitos: Efeitos): void {
+  function queimar(zona: ZonaNaFoto, fracao: number, segundos: number, efeitos: Efeitos): void {
     const { dirX, dirZ, tempo, duracao } = zona;
     const x = zona.xAnterior + (zona.x - zona.xAnterior) * fracao;
     const z = zona.zAnterior + (zona.z - zona.zAnterior) * fracao;
@@ -73,11 +75,11 @@ export function criarZonas(arte: Pick<Arte, 'chuva' | 'labaredas'>): DesenhoDasZ
   return {
     grupo,
     limpar: () => (caindo = []),
-    atualizar(mundo, fracao, segundos, marcas, efeitos) {
+    atualizar(vista, fracao, segundos, marcas, efeitos) {
       relogio += segundos;
       flechas.limpar();
       labaredas.limpar();
-      for (const zona of mundo.zonas) {
+      for (const zona of vista.zonas) {
         if (zona.tipo === 'temporal') chover(zona, segundos, marcas);
         else queimar(zona, fracao, segundos, efeitos);
       }

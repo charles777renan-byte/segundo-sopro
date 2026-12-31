@@ -1,11 +1,12 @@
-import type { Evento, Mundo } from '@segundo-sopro/sim';
+import type { Evento } from '@segundo-sopro/sim';
+import type { Vista } from './rede/vista.ts';
 
 /** Tempo para ver o Sopro subir antes de o aviso aparecer. */
 const ESPERA_DO_AVISO = 900;
 
 export interface Mostrador {
   ouvir(evento: Evento): void;
-  atualizar(mundo: Mundo): void;
+  atualizar(vista: Vista): void;
   /** Chamar ao começar outra partida: o aviso da queda anterior não pode abrir por cima dela. */
   limpar(): void;
 }
@@ -26,14 +27,20 @@ export function criarMostrador(aoRecomecar: () => void): Mostrador {
 
   // Enter funciona sozinho: o botão recebe o foco quando o aviso abre
   achar('recomecar').addEventListener('click', () => {
-    queda.close();
+    limpar();
     aoRecomecar();
   });
   // Esc fecharia o aviso e deixaria o jogador preso, sem personagem e sem botão
   queda.addEventListener('cancel', (e) => e.preventDefault());
 
+  function limpar(): void {
+    clearTimeout(espera);
+    espera = undefined;
+    queda.close();
+  }
+
   return {
-    limpar: () => clearTimeout(espera),
+    limpar,
     ouvir(evento) {
       if (evento.tipo === 'onda') {
         anuncio.textContent = `Onda ${evento.numero}`;
@@ -48,19 +55,19 @@ export function criarMostrador(aoRecomecar: () => void): Mostrador {
           { duration: 2200, easing: 'ease-out' },
         );
       }
-      if (evento.tipo === 'queda') espera = setTimeout(() => queda.showModal(), ESPERA_DO_AVISO);
     },
-    atualizar(mundo) {
-      const { abatidos, chegada, inimigos, jogador } = mundo;
+    atualizar({ abatidos, chegada, inimigos, jogador, outros }) {
       escrever(
         achar('onda'),
         chegada.modo !== 'ondas'
           ? 'Teste: você não morre'
           : chegada.onda === 0
             ? 'Prepare-se'
-            : `Onda ${chegada.onda} · faltam ${inimigos.length + chegada.fila.length}`,
+            : `Onda ${chegada.onda} · faltam ${inimigos.length + chegada.faltaChegar}`,
       );
-      if (jogador.vida > 0) return;
+      // Enquanto alguém do grupo está de pé, a partida continua
+      if (jogador.vida > 0 || outros.some(({ vida }) => vida > 0)) return;
+      espera ??= setTimeout(() => queda.showModal(), ESPERA_DO_AVISO);
       const caidos = abatidos === 1 ? '1 inimigo abatido' : `${abatidos} inimigos abatidos`;
       escrever(achar('queda-resumo'), `Sua alma voltou ao Farol. Onda ${chegada.onda}, ${caidos}.`);
     },

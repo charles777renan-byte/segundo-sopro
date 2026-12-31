@@ -1,0 +1,101 @@
+import { avancar, criarMundo, entrar, type Arena, type Comandos, type Evento, type Jogador } from '@segundo-sopro/sim';
+import { arredondar, type ComandoNumerado } from '@segundo-sopro/rede';
+
+/** Quanto da diferença ainda se vê depois de cada passo. Em um quinto de segundo ela some. */
+const RESTO_POR_PASSO = 0.75;
+/** Diferença maior que esta, em metros, não desliza: ele foi mesmo para outro lugar. */
+const MAIOR_DESLIZE = 2;
+/** Quantos passos sem resposta até parar de adiantar: meio segundo. */
+const MAXIMO_SEM_RESPOSTA = 30;
+/** O servidor pode juntar dois comandos, e o acontecimento cair alguns passos ao lado. */
+const FOLGA_DO_EVENTO = 8;
+
+export interface Previsao {
+  /** Falso quando o servidor está calado há tempo demais. */
+  readonly podeAdiantar: boolean;
+  /** Parte do que o servidor disse e repete o que ele ainda não tinha visto. */
+  conferir(eu: Jogador, ultimoComando: number): void;
+  /** Usa o comando agora. Responde o que mandar ao servidor e o que já dá para mostrar. */
+  passar(comandos: Comandos): { comando: ComandoNumerado; eventos: Evento[] };
+  /** O jogador como a tela deve mostrar. */
+  ver(): Jogador;
+  /** Se este acontecimento já foi mostrado quando foi adiantado. */
+  jaMostrado(evento: Evento, ultimoComando: number): boolean;
+}
+
+/**
+ * Adianta só o próprio jogador, com as mesmas regras, em um mundo sem inimigos. O que depende
+ * deles (dano, abate, Sopro ganho) espera o servidor.
+ */
+export function criarPrevisao(arena: Arena, inicial: Jogador): Previsao {
+  const mundo = criarMundo(arena);
+  entrar(mundo, { id: inicial.id });
+  mundo.jogadores = [inicial];
+  let numero = 0;
+  let semResposta: ComandoNumerado[] = [];
+  let mostrados: { chave: string; numero: number }[] = [];
+  /** O que falta deslizar até o lugar certo, agora e no passo anterior. */
+  let desvio = { x: 0, z: 0 };
+  let desvioAnterior = desvio;
+
+  function dar1Passo(comandos: Comandos): Evento[] {
+    avancar(mundo, { [inicial.id]: comandos });
+    // Os tiros e as áreas de verdade vêm do servidor
+    mundo.projeteis = [];
+    mundo.zonas = [];
+    return mundo.eventos.filter((evento) => 'jogador' in evento && evento.jogador === inicial.id);
+  }
+
+  return {
+    get podeAdiantar() {
+      return semResposta.length < MAXIMO_SEM_RESPOSTA;
+    },
+
+    conferir(eu, ultimoComando) {
+      const antes = mundo.jogadores[0]!;
+      semResposta = semResposta.filter((comando) => comando.numero > ultimoComando);
+      mostrados = mostrados.filter((visto) => visto.numero >= ultimoComando - FOLGA_DO_EVENTO);
+      mundo.jogadores = [eu];
+      for (const { comandos } of semResposta) dar1Passo(comandos);
+      const x = desvio.x + antes.x - eu.x;
+      const z = desvio.z + antes.z - eu.z;
+      desvio = Math.hypot(x, z) > MAIOR_DESLIZE ? { x: 0, z: 0 } : { x, z };
+    },
+
+    passar(crus) {
+      const comando = { numero: ++numero, comandos: arredondar(crus) };
+      semResposta.push(comando);
+      const eventos = dar1Passo(comando.comandos);
+      for (const evento of eventos) mostrados.push({ chave: chaveDe(evento), numero });
+      desvioAnterior = desvio;
+      desvio = { x: desvio.x * RESTO_POR_PASSO, z: desvio.z * RESTO_POR_PASSO };
+      return { comando, eventos };
+    },
+
+    ver() {
+      const jogador = mundo.jogadores[0]!;
+      return {
+        ...jogador,
+        x: jogador.x + desvio.x,
+        z: jogador.z + desvio.z,
+        xAnterior: jogador.xAnterior + desvioAnterior.x,
+        zAnterior: jogador.zAnterior + desvioAnterior.z,
+      };
+    },
+
+    jaMostrado(evento, ultimoComando) {
+      const chave = chaveDe(evento);
+      const qual = mostrados.findIndex(
+        (visto) => visto.chave === chave && Math.abs(visto.numero - ultimoComando) <= FOLGA_DO_EVENTO,
+      );
+      if (qual < 0) return false;
+      mostrados.splice(qual, 1);
+      return true;
+    },
+  };
+}
+
+function chaveDe(evento: Evento): string {
+  const dono = 'jogador' in evento ? evento.jogador : 0;
+  return `${evento.tipo} ${dono} ${evento.tipo === 'habilidade' ? evento.id : ''}`;
+}

@@ -4,7 +4,6 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "node --watch src/index.ts",
     "start": "node src/index.ts"
   },
   "dependencies": {
@@ -15,6 +14,7 @@
     "@segundo-sopro/sim": "0.1.0"
   },
   "devDependencies": {
-    "@colyseus/sdk": "^0.18.11"
+    "@colyseus/sdk": "^0.18.11",
+    "vite": "^8.4.6"
   }
 }

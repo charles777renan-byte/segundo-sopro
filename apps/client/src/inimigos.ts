@@ -1,5 +1,6 @@
 import { Group } from 'three';
-import { DURACAO_DA_PROVOCACAO, FICHAS, type Evento, type Inimigo, type Mundo, type TipoDeInimigo } from '@segundo-sopro/sim';
+import { DURACAO_DA_PROVOCACAO, FICHAS, type Evento, type TipoDeInimigo } from '@segundo-sopro/sim';
+import type { InimigoNaFoto } from '@segundo-sopro/rede';
 import { desenharBarras, QUADROS_DA_BARRA } from './arte/barra.ts';
 import type { Arte, FolhaAnimada } from './arte/carregar.ts';
 import { cor } from './arte/cores.ts';
@@ -10,6 +11,7 @@ import { linhaDaDirecao } from './direcao.ts';
 import type { Marcas } from './marcas.ts';
 import { paraTela, PIXELS_POR_METRO_DE_ALTURA } from './projecao.ts';
 import { colunaDoDesertor, colunaDoEspantalho, colunaDoRato, DIRECOES, quadroDoCaido } from './quadros.ts';
+import type { Vista } from './rede/vista.ts';
 import { CAMADA_DAS_SOMBRAS, CAMADA_DOS_NUMEROS, LoteDeSprites } from './sprites.ts';
 
 /** Vivos e caídos juntos. */
@@ -34,7 +36,7 @@ interface Aparencia {
   /** Quadro de quem caiu há tantos segundos. */
   caido(tempo: number): number;
   /** Qual quadro mostrar para o que ele está fazendo. */
-  coluna(inimigo: Inimigo, relogio: number): number;
+  coluna(inimigo: InimigoNaFoto, relogio: number): number;
 }
 
 interface Caido {
@@ -52,7 +54,7 @@ export interface DesenhoDosInimigos {
   grupo: Group;
   ouvir(evento: Evento): void;
   limpar(): void;
-  atualizar(mundo: Mundo, fracao: number, segundos: number, marcas: Marcas): void;
+  atualizar(vista: Pick<Vista, 'inimigos'>, fracao: number, segundos: number, marcas: Marcas): void;
 }
 
 export function criarInimigos(arte: Pick<Arte, 'rato' | 'espantalho' | 'desertor' | 'labaredas'>): DesenhoDosInimigos {
@@ -126,12 +128,12 @@ export function criarInimigos(arte: Pick<Arte, 'rato' | 'espantalho' | 'desertor
       caidos.push({ tipo, x, z, velX: dirX * empurrao, velZ: dirZ * empurrao, linha, variante, tempo: 0 });
     },
     limpar: () => (caidos = []),
-    atualizar(mundo, fracao, segundos, marcas) {
+    atualizar(vista, fracao, segundos, marcas) {
       relogio += segundos;
       for (const lote of lotes) lote.limpar();
       vistos = [];
 
-      for (const inimigo of mundo.inimigos) {
+      for (const inimigo of vista.inimigos) {
         const aparencia = aparencias[inimigo.tipo];
         const x = inimigo.xAnterior + (inimigo.x - inimigo.xAnterior) * fracao;
         const z = inimigo.zAnterior + (inimigo.z - inimigo.zAnterior) * fracao;

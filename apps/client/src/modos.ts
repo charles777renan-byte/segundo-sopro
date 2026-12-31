@@ -1,5 +1,4 @@
-/** Zero joga as ondas; os outros mantêm essa quantidade de inimigos, sem deixar o jogador morrer. */
-export type Modo = 0 | 50 | 150 | 300;
+import type { Modo } from '@segundo-sopro/rede';
 
 /** Botões para escolher entre jogar as ondas e testar o desempenho. */
 export function criarModos(elemento: HTMLElement, aoEscolher: (modo: Modo) => void): void {

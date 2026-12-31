@@ -32,7 +32,7 @@ test('trocar de roupa e teleportar no mesmo instante deixa vultos da roupa nova,
 
   jogador.equipamento = CONJUNTOS[2];
   Object.assign(jogador, { velX: 0, velZ: 0 });
-  heroi.ouvir({ tipo: 'habilidade', id: 'teleporte', x: 0, z: 0, dirX: 0, dirZ: 1, alvoX: 0, alvoZ: 5 }, jogador);
+  heroi.ouvir({ tipo: 'habilidade', jogador: 1, id: 'teleporte', x: 0, z: 0, dirX: 0, dirZ: 1, alvoX: 0, alvoZ: 5 }, jogador);
   for (let i = 0; i < 6; i++) heroi.atualizar(jogador, 1, 0.01);
 
   const vultos = heroi.grupo.getObjectByName('vultos de arcanista') as Mesh & { geometry: { instanceCount: number } };

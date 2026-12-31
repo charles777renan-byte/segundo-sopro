@@ -1,4 +1,6 @@
-import { FICHAS, type Inimigo, type Mundo } from '@segundo-sopro/sim';
+import { FICHAS } from '@segundo-sopro/sim';
+import type { InimigoNaFoto } from '@segundo-sopro/rede';
+import type { Vista } from '../rede/vista.ts';
 import { seguirRastro } from './medidor.ts';
 
 /** Metros em volta da mira. */
@@ -9,7 +11,7 @@ const APEGO = 0.5;
 const DESPEDIDA = 1.5;
 
 export interface Alvo {
-  inimigo: Inimigo;
+  inimigo: InimigoNaFoto;
   /** Nunca menor que zero. */
   vida: number;
   /** Parte da vida que o rastro mostra, de 0 a 1. */
@@ -21,8 +23,8 @@ export function criarAlvo() {
   let alvo: (Alvo & { semVer: number }) | undefined;
 
   return {
-    atualizar({ inimigos, jogador }: Pick<Mundo, 'inimigos' | 'jogador'>, segundos: number): Alvo | undefined {
-      let perto: Inimigo | undefined;
+    atualizar({ inimigos, jogador }: Pick<Vista, 'inimigos' | 'jogador'>, segundos: number): Alvo | undefined {
+      let perto: InimigoNaFoto | undefined;
       let menor = ALCANCE;
       for (const inimigo of inimigos) {
         const apego = inimigo === alvo?.inimigo ? APEGO : 0;

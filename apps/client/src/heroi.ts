@@ -34,11 +34,12 @@ interface Vulto {
   tempo: number;
 }
 
-export function criarHeroi(folhas: Readonly<Record<Linha, FolhaAnimada>>): Heroi {
+export function criarHeroi(folhas: Readonly<Record<Linha, FolhaAnimada>>, { comMira = true } = {}): Heroi {
   const sombra = new LoteDeSprites(desenharSombra(16), 1, { transparente: true });
   const mira = criarMira();
   const grupo = new Group();
-  grupo.add(sombra.malha, mira.malha);
+  grupo.add(sombra.malha);
+  if (comMira) grupo.add(mira.malha);
 
   const vestir = (linha: Linha): Roupa => {
     const corpo = new LoteDeSprites(folhas[linha], 1);

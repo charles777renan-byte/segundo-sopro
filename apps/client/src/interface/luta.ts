@@ -1,6 +1,7 @@
 import { CORUJA, PLACA } from '@segundo-sopro/arte/interface';
-import { VIDA_DO_JOGADOR, type Arena, type Evento, type Mundo } from '@segundo-sopro/sim';
+import { VIDA_DO_JOGADOR, type Arena, type Evento } from '@segundo-sopro/sim';
 import type { Arte } from '../arte/carregar.ts';
+import type { Vista } from '../rede/vista.ts';
 import { criarAlvo } from './alvo.ts';
 import { criarBotoes } from './botoes.ts';
 import { criarDica } from './dica.ts';
@@ -16,13 +17,14 @@ const SOBRA_DAS_CORUJAS = (CORUJA.largura - 17) * 2;
 const LARGURA_DAS_FERRAMENTAS = 260;
 
 export interface InterfaceDeLuta {
+  /** Só o que aconteceu com o próprio jogador. */
   ouvir(evento: Evento): void;
-  atualizar(mundo: Mundo, segundos: number): void;
+  atualizar(vista: Vista, segundos: number): void;
   /** Chamar ao começar outra partida. */
   limpar(): void;
 }
 
-/** Retrato, alvo, mapa e barra. Só lê o mundo; nunca decide regra. */
+/** Retrato, alvo, mapa e barra. Só lê a vista; nunca decide regra. */
 export function criarInterfaceDeLuta(arte: Arte, arena: Arena): InterfaceDeLuta {
   const achar = (id: string) => document.querySelector<HTMLElement>(`#${id}`)!;
   const raiz = document.documentElement;
@@ -64,12 +66,12 @@ export function criarInterfaceDeLuta(arte: Arte, arena: Arena): InterfaceDeLuta 
       // A explicação aberta seria a da roupa antiga
       else if (tipo === 'troca') dica.esconder();
     },
-    atualizar(mundo, segundos) {
-      jogador.atualizar(mundo.jogador, segundos);
-      doAlvo.atualizar(alvo.atualizar(mundo, segundos));
-      botoes.atualizar(mundo.jogador);
-      mapa.atualizar(mundo, segundos);
-      const forca = forcaDoPerigo(mundo.jogador.vida / VIDA_DO_JOGADOR);
+    atualizar(vista, segundos) {
+      jogador.atualizar(vista.jogador, segundos);
+      doAlvo.atualizar(alvo.atualizar(vista, segundos));
+      botoes.atualizar(vista.jogador);
+      mapa.atualizar(vista, segundos);
+      const forca = forcaDoPerigo(vista.jogador.vida / VIDA_DO_JOGADOR);
       marcar(perigo, 'hidden', forca === 0);
       acender(Math.round(forca * 50) / 50);
     },

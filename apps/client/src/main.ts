@@ -1,13 +1,5 @@
-import {
-  avancar,
-  comecarOndas,
-  criarMundo,
-  criarRelogio,
-  manterInimigos,
-  type Equipamento,
-  type Evento,
-  type Mundo,
-} from '@segundo-sopro/sim';
+import { ARENA_DE_HALMERE, criarRelogio, type Evento } from '@segundo-sopro/sim';
+import type { Modo } from '@segundo-sopro/rede';
 import { carregarArte, ErroDeArte } from './arte/carregar.ts';
 import { criarAuras } from './auras.ts';
 import { desenharAvisos } from './avisos.ts';
@@ -19,10 +11,14 @@ import { criarHeroi } from './heroi.ts';
 import { criarInimigos } from './inimigos.ts';
 import { criarInterfaceDeLuta } from './interface/luta.ts';
 import { criarMarcas } from './marcas.ts';
-import { criarModos, type Modo } from './modos.ts';
+import { criarModos } from './modos.ts';
 import { criarMostrador } from './mostrador.ts';
+import { criarOutros } from './outros.ts';
 import { criarPainel } from './painel.ts';
 import { criarProjeteis } from './projeteis.ts';
+import { criarLigacao } from './rede/ligacao.ts';
+import { criarPartidaRemota, type PartidaRemota } from './rede/partida.ts';
+import type { Vista } from './rede/vista.ts';
 import { criarTela } from './tela.ts';
 import { criarZonas } from './zonas.ts';
 
@@ -41,67 +37,83 @@ iniciar().catch((erro: unknown) => {
   document.body.append(aviso);
 });
 
-/** A roupa passa de uma partida para a outra. */
-function novaPartida(modo: Modo, equipamento?: Equipamento): Mundo {
-  const mundo = criarMundo(undefined, Date.now() | 0);
-  if (equipamento) mundo.jogador.equipamento = equipamento;
-  if (modo === 0) {
-    comecarOndas(mundo);
-  } else {
-    manterInimigos(mundo, modo);
-    mundo.imortal = true;
-  }
-  return mundo;
-}
-
 async function iniciar(): Promise<void> {
   const arte = await carregarArte();
+  const achar = (id: string) => document.querySelector<HTMLElement>(`#${id}`)!;
+  const semServidor = achar('ligacao');
   let modo: Modo = 0;
-  let mundo = novaPartida(modo);
   const relogio = criarRelogio();
   const tela = criarTela(document.querySelector<HTMLCanvasElement>('#jogo')!);
   const controles = criarControles(tela);
-  const painel = criarPainel(document.querySelector<HTMLElement>('#painel')!);
+  const painel = criarPainel(achar('painel'));
   const heroi = criarHeroi(arte);
+  const outros = criarOutros(arte);
   const inimigos = criarInimigos(arte);
   const projeteis = criarProjeteis(arte);
   const zonas = criarZonas(arte);
   const auras = criarAuras(arte);
   const marcas = criarMarcas();
   const efeitos = criarEfeitos(arte);
-  const recomecar = () => {
-    mundo = novaPartida(modo, mundo.jogador.equipamento);
-    inimigos.limpar();
-    zonas.limpar();
-    efeitos.limpar();
-    luta.limpar();
-    mostrador.limpar();
-  };
-  const mostrador = criarMostrador(recomecar);
-  criarModos(document.querySelector<HTMLElement>('#modos')!, (escolhido) => {
-    modo = escolhido;
-    recomecar();
-  });
-  const luta = criarInterfaceDeLuta(arte, mundo.arena);
-  const mostrarConjunto = criarConjuntos(document.querySelector<HTMLElement>('#conjuntos')!);
-  const cenario = criarCenario(mundo.arena, arte);
+  const luta = criarInterfaceDeLuta(arte, ARENA_DE_HALMERE);
+  const mostrarConjunto = criarConjuntos(achar('conjuntos'));
+  const mostrador = criarMostrador(() => ligacao.recomecar(modo));
+  const cenario = criarCenario(ARENA_DE_HALMERE, arte);
   tela.cena.add(cenario.grupo, marcas.grupo);
-  tela.cena.add(...[heroi, inimigos, projeteis, zonas, auras, efeitos].map((parte) => parte.grupo));
+  tela.cena.add(...[heroi, outros, inimigos, projeteis, zonas, auras, efeitos].map((parte) => parte.grupo));
+
+  function limpar(): void {
+    for (const parte of [inimigos, zonas, efeitos, luta, mostrador]) parte.limpar();
+  }
+
+  const novaPartida = () => criarPartidaRemota({ enviar: (comandos) => ligacao.enviar(comandos), aoTrocar: limpar });
+  let partida: PartidaRemota = novaPartida();
+  let ligado = false;
+  const ligacao = criarLigacao({
+    aoEntrar() {
+      ligado = true;
+      semServidor.hidden = true;
+      partida = novaPartida();
+      limpar();
+    },
+    aoReceber(foto) {
+      // A sala nova começa nas ondas. Quem estava em um teste volta para ele
+      if (!partida.vista && modo !== 0) ligacao.recomecar(modo);
+      partida.receber(foto);
+    },
+    aoCair() {
+      ligado = false;
+      semServidor.hidden = false;
+      carregando.remove();
+    },
+  });
+  criarModos(achar('modos'), (escolhido) => {
+    modo = escolhido;
+    ligacao.recomecar(modo);
+  });
 
   function simular(passos: number): void {
     if (passos === 0) return;
     const comandos = controles.ler();
     for (let i = 0; i < passos; i++) {
-      avancar(mundo, comandos);
-      for (const evento of mundo.eventos) {
-        heroi.ouvir(evento, mundo.jogador);
-        inimigos.ouvir(evento);
-        efeitos.ouvir(evento, mundo.jogador);
-        mostrador.ouvir(evento);
-        luta.ouvir(evento);
-        sacudir(evento);
-      }
+      const eventos = partida.passar(comandos);
+      if (partida.vista) for (const evento of eventos) contar(evento, partida.vista);
     }
+  }
+
+  /** Espalha um acontecimento por quem desenha. O que é de outro jogador não mexe na nossa interface. */
+  function contar(evento: Evento, { jogador, outros: resto }: Vista): void {
+    const id = 'jogador' in evento ? evento.jogador : 0;
+    const nosso = id === 0 || id === jogador.id;
+    const dono = nosso ? jogador : resto.find((outro) => outro.id === id);
+    inimigos.ouvir(evento);
+    // Quem já saiu não tem mais desenho
+    if (!dono) return;
+    efeitos.ouvir(evento, dono);
+    if (!nosso) return outros.ouvir(evento, dono);
+    heroi.ouvir(evento, dono);
+    mostrador.ouvir(evento);
+    luta.ouvir(evento);
+    sacudir(evento);
   }
 
   function sacudir(evento: Evento): void {
@@ -120,28 +132,33 @@ async function iniciar(): Promise<void> {
     anterior = agora;
     const inicio = performance.now();
 
-    simular(relogio.avancar(duracao / 1000));
+    const passos = relogio.avancar(duracao / 1000);
+    // Sem servidor, o jogo fica parado onde estava, com o aviso por cima
+    if (!ligado || !partida.vista) return;
+    simular(passos);
+    const { vista } = partida;
     const fracao = relogio.fracao();
     marcas.limpar();
-    desenharAvisos(mundo, marcas);
-    heroi.atualizar(mundo.jogador, fracao, segundos);
-    inimigos.atualizar(mundo, fracao, segundos, marcas);
-    projeteis.atualizar(mundo, fracao, segundos, efeitos);
-    zonas.atualizar(mundo, fracao, segundos, marcas, efeitos);
-    auras.atualizar(mundo.jogador, heroi.lugar, segundos, marcas);
-    efeitos.atualizar(mundo.jogador, segundos, marcas);
+    desenharAvisos(vista, marcas);
+    heroi.atualizar(vista.jogador, fracao, segundos);
+    outros.atualizar(vista.outros, fracao, segundos, marcas);
+    inimigos.atualizar(vista, fracao, segundos, marcas);
+    projeteis.atualizar(vista, fracao, segundos, efeitos);
+    zonas.atualizar(vista, fracao, segundos, marcas, efeitos);
+    auras.atualizar(vista.jogador, heroi.lugar, segundos, marcas);
+    efeitos.atualizar(vista.jogador, segundos, marcas);
     cenario.atualizar(segundos);
     marcas.enviar();
-    mostrador.atualizar(mundo);
-    luta.atualizar(mundo, segundos);
-    mostrarConjunto(mundo.jogador.equipamento);
+    mostrador.atualizar(vista);
+    luta.atualizar(vista, segundos);
+    mostrarConjunto(vista.jogador.equipamento);
     tela.seguir(heroi.lugar.x, heroi.lugar.y, segundos);
     tela.desenhar();
+    carregando.remove();
 
-    painel.registrar(duracao, performance.now() - inicio, mundo.inimigos.length);
+    painel.registrar(duracao, performance.now() - inicio, vista.inimigos.length);
   }
   requestAnimationFrame(quadro);
-  carregando.remove();
 
   // Só no modo de desenvolvimento: deixa os testes no navegador lerem o estado do jogo.
   if (import.meta.env.DEV) {
@@ -150,8 +167,9 @@ async function iniciar(): Promise<void> {
         heroi,
         tela,
         luta,
+        ligacao,
         get mundo() {
-          return mundo;
+          return partida.vista;
         },
       },
     });

@@ -1,0 +1,94 @@
+import { ARENA_DE_HALMERE, type Arena, type Comandos, type Evento } from '@segundo-sopro/sim';
+import type { ComandoNumerado, Foto } from '@segundo-sopro/rede';
+import { criarPrevisao, type Previsao } from './previsao.ts';
+import { criarVista, mostrar, parar, type Vista } from './vista.ts';
+
+/** Fotos guardadas além disto são atraso demais: pula direto para perto da última. */
+const MUITO_ATRASO = 15;
+/** Se sobrou foto por tantos passos seguidos, dá para andar mais perto do servidor. */
+const PASSOS_ATE_ENCURTAR = 30;
+
+export interface PartidaRemota {
+  /** Vazia até a primeira foto chegar. */
+  readonly vista: Vista | undefined;
+  receber(foto: Foto): void;
+  /** Um passo do relógio do navegador. Responde o que mostrar agora. */
+  passar(comandos: Comandos): Evento[];
+}
+
+/** O lado do navegador: adianta o próprio jogador e mostra o resto pelas fotos, uma por passo. */
+export function criarPartidaRemota({
+  enviar,
+  aoTrocar,
+  arena = ARENA_DE_HALMERE,
+}: {
+  enviar: (comandos: ComandoNumerado[]) => void;
+  /** Começou outra partida: o que estava na tela não vale mais. */
+  aoTrocar: () => void;
+  arena?: Arena;
+}): PartidaRemota {
+  let vista: Vista | undefined;
+  let previsao: Previsao;
+  let partida = 0;
+  let fila: Foto[] = [];
+  let ultima: Foto | undefined;
+  let sobrando = 0;
+
+  /** Mostra a próxima foto, e mais de uma se a vista ficou para trás. */
+  function andar(naTela: Vista): Evento[] {
+    let quantas = Math.min(1, fila.length);
+    sobrando = fila.length > 1 ? sobrando + 1 : 0;
+    if (fila.length > MUITO_ATRASO) quantas = fila.length - 1;
+    else if (sobrando >= PASSOS_ATE_ENCURTAR) quantas = 2;
+    if (quantas > 1) sobrando = 0;
+    if (quantas === 0) parar(naTela);
+    const eventos: Evento[] = [];
+    for (const foto of fila.splice(0, quantas)) {
+      mostrar(naTela, foto);
+      eventos.push(...foto.eventos.filter((evento) => !previsao.jaMostrado(evento, foto.ultimoComando)));
+    }
+    return eventos;
+  }
+
+  return {
+    get vista() {
+      return vista;
+    },
+
+    receber(foto) {
+      if (!vista) {
+        previsao = criarPrevisao(arena, foto.eu);
+        vista = criarVista(arena, foto);
+        partida = foto.partida;
+        return;
+      }
+      if (foto.partida !== partida) {
+        partida = foto.partida;
+        fila = [];
+        // Uma vista nova: os números dos inimigos recomeçam, e um deslizaria até o lugar do outro
+        vista = criarVista(arena, foto);
+        aoTrocar();
+      } else {
+        fila.push(foto);
+      }
+      ultima = foto;
+    },
+
+    passar(comandos) {
+      if (!vista) return [];
+      if (ultima) previsao.conferir(ultima.eu, ultima.ultimoComando);
+      ultima = undefined;
+      const mostrar: Evento[] = [];
+      const adiantou = previsao.podeAdiantar;
+      if (adiantou) {
+        const { comando, eventos } = previsao.passar(comandos);
+        enviar([comando]);
+        mostrar.push(...eventos);
+      }
+      mostrar.push(...andar(vista));
+      vista.jogador = previsao.ver();
+      if (!adiantou) Object.assign(vista.jogador, { xAnterior: vista.jogador.x, zAnterior: vista.jogador.z });
+      return mostrar;
+    },
+  };
+}

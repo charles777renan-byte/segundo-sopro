@@ -587,3 +587,20 @@ kbd {
   font-size: 20px;
   background: var(--fundo);
 }
+
+#ligacao {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: grid;
+  place-content: center;
+  margin: 0;
+  padding: 24px;
+  text-align: center;
+  font-size: 20px;
+  background: rgb(0 0 0 / 0.7);
+}
+
+#ligacao[hidden] {
+  display: none;
+}

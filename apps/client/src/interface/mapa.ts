@@ -1,7 +1,8 @@
 import { RAIO_DO_MAPA } from '@segundo-sopro/arte/interface';
-import type { Arena, Mundo, TipoDeObstaculo } from '@segundo-sopro/sim';
+import type { Arena, TipoDeObstaculo } from '@segundo-sopro/sim';
 import type { FolhaAnimada } from '../arte/carregar.ts';
 import { paraTela } from '../projecao.ts';
+import type { Vista } from '../rede/vista.ts';
 import { criarMedida } from './pecas.ts';
 
 /** Um pixel do mapa vale isto em pixels do jogo. Com 14, ele alcança um pouco mais do que a tela mostra. */
@@ -14,6 +15,8 @@ const LADO = RAIO_DO_MAPA * 2;
 const FORA_DO_TERRENO = '#7d5a32';
 /** Carmim, e não o laranja-avermelhado dos avisos de perigo. */
 const INIMIGO = '#d81f3c';
+/** A cor do Sopro. */
+const OUTRO_JOGADOR = '#7fe0d4';
 const CORES: Record<TipoDeObstaculo, string> = { parede: '#c4bfc4', cerca: '#6b4226', feno: '#e8c264' };
 /** Uma cerca de meio metro sumiria no mapa. */
 const MENOR_METADE = 0.6;
@@ -30,7 +33,7 @@ export function criarMapa(elemento: HTMLElement, chao: FolhaAnimada, arena: Aren
   let falta = 0;
 
   return {
-    atualizar({ inimigos, jogador }: Mundo, segundos: number) {
+    atualizar({ inimigos, jogador, outros }: Vista, segundos: number) {
       const olhar = paraTela(jogador.olharX, jogador.olharZ);
       virar(Math.round((Math.atan2(olhar.y, olhar.x) * 180) / Math.PI));
       if ((falta -= segundos) > 0) return;
@@ -46,6 +49,12 @@ export function criarMapa(elemento: HTMLElement, chao: FolhaAnimada, arena: Aren
         const ali = paraTela(x, z);
         const tamanho = tipo === 'rato' ? 1 : 2;
         pincel.fillRect(noMapa(ali.x - aqui.x), noMapa(ali.y - aqui.y), tamanho, tamanho);
+      }
+      pincel.fillStyle = OUTRO_JOGADOR;
+      for (const { x, z, vida } of outros) {
+        if (vida <= 0) continue;
+        const ali = paraTela(x, z);
+        pincel.fillRect(noMapa(ali.x - aqui.x) - 1, noMapa(ali.y - aqui.y) - 1, 3, 3);
       }
     },
   };

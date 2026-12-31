@@ -1,0 +1,76 @@
+import type { Arena, Jogador } from '@segundo-sopro/sim';
+import type { Foto, InimigoNaFoto, ProjetilNaFoto, ZonaNaFoto } from '@segundo-sopro/rede';
+
+/**
+ * O mundo como a tela mostra. O próprio jogador está adiantado; o resto é o que o servidor contou,
+ * um ou dois passos atrás. O desenho e a interface só leem isto.
+ */
+export interface Vista {
+  arena: Arena;
+  passo: number;
+  jogador: Jogador;
+  outros: Jogador[];
+  inimigos: InimigoNaFoto[];
+  projeteis: ProjetilNaFoto[];
+  zonas: ZonaNaFoto[];
+  abatidos: number;
+  chegada: Pick<Foto, 'modo' | 'onda' | 'faltaChegar'>;
+}
+
+export function criarVista(arena: Arena, foto: Foto): Vista {
+  const vista: Vista = {
+    arena,
+    passo: 0,
+    jogador: foto.eu,
+    outros: [],
+    inimigos: [],
+    projeteis: [],
+    zonas: [],
+    abatidos: 0,
+    chegada: foto,
+  };
+  mostrar(vista, foto);
+  return vista;
+}
+
+/** Passa para a foto seguinte. Cada um continua sendo o mesmo objeto, e lembra de onde veio. */
+export function mostrar(vista: Vista, foto: Foto): void {
+  const { passo, abatidos, modo, onda, faltaChegar, jogadores, eu } = foto;
+  Object.assign(vista, { passo, abatidos, chegada: { modo, onda, faltaChegar } });
+  vista.outros = jogadores.filter(({ id }) => id !== eu.id);
+  const antigos = vista.inimigos;
+  vista.inimigos = continuar(antigos, foto.inimigos);
+  const vivos = new Set(vista.inimigos);
+  for (const inimigo of antigos) if (!vivos.has(inimigo)) inimigo.vida = 0;
+  vista.projeteis = continuar(vista.projeteis, foto.projeteis);
+  vista.zonas = continuar(vista.zonas, foto.zonas);
+}
+
+/** Nada novo chegou: sem isto, o desenho repetiria o último deslize. */
+export function parar(vista: Vista): void {
+  for (const lista of [vista.inimigos, vista.projeteis, vista.zonas, vista.outros]) {
+    for (const coisa of lista) {
+      coisa.xAnterior = coisa.x;
+      coisa.zAnterior = coisa.z;
+    }
+  }
+}
+
+interface Coisa {
+  id: number;
+  tipo: string;
+  x: number;
+  z: number;
+  xAnterior: number;
+  zAnterior: number;
+}
+
+function continuar<T extends Coisa>(antes: readonly T[], agora: readonly T[]): T[] {
+  const conhecidos = new Map(antes.map((coisa) => [coisa.id, coisa]));
+  return agora.map((nova) => {
+    const mesma = conhecidos.get(nova.id);
+    if (!mesma || mesma.tipo !== nova.tipo) return nova;
+    const { x, z } = mesma;
+    return Object.assign(mesma, nova, { xAnterior: x, zAnterior: z });
+  });
+}

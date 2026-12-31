@@ -1,0 +1,16 @@
+import { fileURLToPath } from 'node:url';
+import { createServer } from 'vite';
+import { ligar } from './servidor.ts';
+
+// O servidor e a página em um processo só: fechar um fecha o outro, e nenhum fica esquecido ligado
+try {
+  await ligar();
+  const pagina = await createServer({ root: fileURLToPath(new URL('../../client', import.meta.url)) });
+  await pagina.listen();
+  pagina.printUrls();
+  console.log('  O servidor do jogo está ligado, só para este computador. Para fechar: Ctrl+C\n');
+} catch (erro) {
+  console.error(`\nNão deu para abrir o jogo: ${erro instanceof Error ? erro.message : erro}`);
+  console.error('Se ele já estiver aberto em outra janela, feche a outra primeiro.\n');
+  process.exit(1);
+}
