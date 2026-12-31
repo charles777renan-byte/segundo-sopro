@@ -61,6 +61,8 @@ export interface Material {
   /** De peça: é do que ela é feita. De monstro: só cai deles. */
   tipo: 'dePeca' | 'deMonstro';
   grau: NumeroDoGrau;
+  /** De onde vem, para a tela dizer a quem precisa. */
+  vem: string;
   /** Na loja da Gorete. O que não tem preço ela não vende. */
   preco?: number;
 }
@@ -95,7 +97,7 @@ const FORMAS: { [L in keyof Dados]: Record<keyof Required<Dados[L][number]>, For
   },
   bases: { id: 'texto', nome: 'texto', lugar: 'texto', familia: 'texto', grau: 'numero', material: 'texto' },
   famosas: { nome: 'texto', base: 'texto', atributos: 'lista', lembranca: 'texto' },
-  materiais: { id: 'texto', nome: 'texto', tipo: 'texto', grau: 'numero', preco: 'numero?' },
+  materiais: { id: 'texto', nome: 'texto', tipo: 'texto', grau: 'numero', vem: 'texto', preco: 'numero?' },
   consumiveis: { id: 'texto', efeito: 'texto', preco: 'numero' },
   habilidades: { id: 'texto', familia: 'texto', botao: 'texto', efeito: 'texto' },
 };

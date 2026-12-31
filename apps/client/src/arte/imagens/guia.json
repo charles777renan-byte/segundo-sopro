@@ -718,87 +718,159 @@
  "icones": {
   "larguraDoQuadro": 30,
   "alturaDoQuadro": 30,
-  "colunas": 5,
-  "linhas": 4,
+  "colunas": 7,
+  "linhas": 6,
   "ancoraX": 15,
   "ancoraY": 15,
   "direcoes": 1,
-  "porDirecao": 19,
+  "porDirecao": 37,
   "animacoes": {
-   "espada": [
+   "elmo-guardiao": [
     0,
     1
    ],
-   "corteQueAvanca": [
+   "elmo-cacador": [
     1,
     1
    ],
-   "danca": [
+   "elmo-arcanista": [
     2,
     1
    ],
-   "muralha": [
+   "peito-guardiao": [
     3,
     1
    ],
-   "provocar": [
+   "peito-cacador": [
     4,
     1
    ],
-   "carga": [
+   "peito-arcanista": [
     5,
     1
    ],
-   "arco": [
+   "botas-guardiao": [
     6,
     1
    ],
-   "flechaDividida": [
+   "botas-cacador": [
     7,
     1
    ],
-   "temporal": [
+   "botas-arcanista": [
     8,
     1
    ],
-   "instinto": [
+   "capa": [
     9,
     1
    ],
-   "marcar": [
+   "anel": [
     10,
     1
    ],
-   "rolamento": [
+   "amuleto": [
     11,
     1
    ],
-   "cajado": [
+   "pocaoVermelha": [
     12,
     1
    ],
-   "esfera": [
+   "pocaoDeSopro": [
     13,
     1
    ],
-   "chamas": [
+   "oleoDeBrasa": [
     14,
     1
    ],
-   "barreira": [
+   "bombaDeResina": [
     15,
     1
    ],
-   "recuperar": [
+   "ensopadoDeHalmere": [
     16,
     1
    ],
-   "teleporte": [
+   "paoDeSal": [
     17,
     1
    ],
-   "pocao": [
+   "espada": [
     18,
+    1
+   ],
+   "corteQueAvanca": [
+    19,
+    1
+   ],
+   "danca": [
+    20,
+    1
+   ],
+   "muralha": [
+    21,
+    1
+   ],
+   "provocar": [
+    22,
+    1
+   ],
+   "carga": [
+    23,
+    1
+   ],
+   "arco": [
+    24,
+    1
+   ],
+   "flechaDividida": [
+    25,
+    1
+   ],
+   "temporal": [
+    26,
+    1
+   ],
+   "instinto": [
+    27,
+    1
+   ],
+   "marcar": [
+    28,
+    1
+   ],
+   "rolamento": [
+    29,
+    1
+   ],
+   "cajado": [
+    30,
+    1
+   ],
+   "esfera": [
+    31,
+    1
+   ],
+   "chamas": [
+    32,
+    1
+   ],
+   "barreira": [
+    33,
+    1
+   ],
+   "recuperar": [
+    34,
+    1
+   ],
+   "teleporte": [
+    35,
+    1
+   ],
+   "pocao": [
+    36,
     1
    ]
   },

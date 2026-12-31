@@ -1,6 +1,6 @@
 import type { InstancedBufferGeometry, Mesh } from 'three';
 import { describe, expect, test } from 'vitest';
-import { DT, type Comandos, type Evento } from '@segundo-sopro/sim';
+import { conjuntosIniciais, DT, vestir, type Comandos, type Evento } from '@segundo-sopro/sim';
 import { enderecar, fotografar, lerFoto, type ComandoNumerado, type Modo } from '@segundo-sopro/rede';
 import { PARADO } from '../../../packages/sim/testes/apoio.ts';
 import { criarPartida } from '../../server/src/partida.ts';
@@ -62,6 +62,20 @@ const esperarFotos = (jogo: ReturnType<typeof ligar>) => {
 };
 
 describe('o próprio jogador', () => {
+  test('a tecla 2 veste na hora o que está guardado, e não o conjunto do começo', () => {
+    const jogo = ligar({ atraso: 8 });
+    esperarFotos(jogo);
+    const [um, dois, tres] = conjuntosIniciais();
+    const misturado = { ...dois, equipamento: { ...dois.equipamento, peito: 'arcanista' as const } };
+    vestir(jogo.servidor.mundo, jogo.id, [um, misturado, tres]);
+    jogo.remota.vestir([um, misturado, tres]);
+    jogo.passar({ conjunto: 2 });
+    expect(jogo.remota.vista!.jogador.equipamento).toEqual(misturado.equipamento);
+    // E continua depois que o servidor confirma
+    for (let i = 0; i < 40; i++) jogo.passar();
+    expect(jogo.remota.vista!.jogador.equipamento).toEqual(misturado.equipamento);
+  });
+
   test('anda no mesmo passo do aperto, mesmo com atraso', () => {
     const jogo = ligar({ atraso: 5 });
     esperarFotos(jogo);

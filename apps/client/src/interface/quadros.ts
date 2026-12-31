@@ -1,10 +1,10 @@
 import { VAO_DA_VIDA } from '@segundo-sopro/arte/interface';
 import { FICHAS, soproMaximo, vidaMaxima, type Jogador, type TipoDeArma, type TipoDeInimigo } from '@segundo-sopro/sim';
+import { nomeDaRoupa } from '../bolsa/textos.ts';
 import type { Alvo } from './alvo.ts';
 import { fraseDoMedidor, seguirRastro, VIDA_BAIXA } from './medidor.ts';
 import { criarMedida, escrever, marcar, type EscreverNumeros } from './pecas.ts';
 
-const CONJUNTOS: Record<TipoDeArma, string> = { espada: 'Guardião', arco: 'Caçador', cajado: 'Arcanista' };
 const INIMIGOS: Record<TipoDeInimigo, string> = {
   rato: 'Rato de celeiro',
   espantalho: 'Espantalho',
@@ -53,9 +53,9 @@ export function criarQuadroDoJogador(retratos: Record<string, string>, escreverN
       mostrarVida(jogador.vida, vidaCheia, rastros.vida, jogador.barreira);
       mostrarSopro(jogador.sopro, soproCheio, rastros.sopro);
       marcar(vida, 'data-baixa', parte < VIDA_BAIXA);
+      escrever(nome, nomeDaRoupa(jogador.equipamento));
       if (jogador.equipamento.arma === arma) return;
       arma = jogador.equipamento.arma;
-      nome.textContent = CONJUNTOS[arma];
       retrato.style.backgroundImage = retratos[arma]!;
     },
     /** O Sopro pisca quando não dá para usar o que foi pedido. */

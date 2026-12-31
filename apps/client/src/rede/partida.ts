@@ -1,4 +1,4 @@
-import { ARENA_DE_HALMERE, type Arena, type Comandos, type Evento } from '@segundo-sopro/sim';
+import { ARENA_DE_HALMERE, type Arena, type Comandos, type Conjuntos, type Evento } from '@segundo-sopro/sim';
 import type { ComandoNumerado, Foto } from '@segundo-sopro/rede';
 import { criarPrevisao, type Previsao } from './previsao.ts';
 import { criarVista, mostrar, parar, type Vista } from './vista.ts';
@@ -15,6 +15,10 @@ const PASSOS_ATE_ENCURTAR = 30;
 export interface PartidaRemota {
   /** Vazia até a primeira foto chegar. */
   readonly vista: Vista | undefined;
+  /** Pela última foto, que chega mesmo com o jogo pausado. */
+  readonly sozinho: boolean;
+  /** O que as teclas 1, 2 e 3 vestem, para trocar na hora. */
+  vestir(conjuntos: Conjuntos): void;
   receber(foto: Foto): void;
   /** Um passo do relógio do navegador. Responde o que mostrar agora. */
   passar(comandos: Comandos): Evento[];
@@ -37,6 +41,8 @@ export function criarPartidaRemota({
   let fila: Foto[] = [];
   let ultima: Foto | undefined;
   let sobrando = 0;
+  let conjuntos: Conjuntos | undefined;
+  let sozinho = true;
 
   /** Mostra a próxima foto, e mais de uma se a vista ficou para trás. */
   function andar(naTela: Vista): Evento[] {
@@ -60,9 +66,20 @@ export function criarPartidaRemota({
       return vista;
     },
 
+    get sozinho() {
+      return sozinho;
+    },
+
+    vestir(novos) {
+      conjuntos = novos;
+      if (vista) previsao.guardar(novos);
+    },
+
     receber(foto) {
+      sozinho = foto.jogadores.length < 2;
       if (!vista) {
         previsao = criarPrevisao(arena, foto.eu);
+        if (conjuntos) previsao.guardar(conjuntos);
         vista = criarVista(arena, foto);
         partida = foto.partida;
         return;

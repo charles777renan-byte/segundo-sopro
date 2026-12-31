@@ -14,7 +14,7 @@ import { alvoAoLado, escolherZoom } from './zoom.ts';
 /** Quanto as corujas passam da placa, somando os dois lados. O resto delas fica atrás. */
 const SOBRA_DAS_CORUJAS = (CORUJA.largura - 17) * 2;
 /** Largura, em pontos da página, das ferramentas de teste no canto. */
-const LARGURA_DAS_FERRAMENTAS = 260;
+const LARGURA_DAS_FERRAMENTAS = 296;
 
 export interface InterfaceDeLuta {
   /** Só o que aconteceu com o próprio jogador. */

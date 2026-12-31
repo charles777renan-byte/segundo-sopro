@@ -44,13 +44,15 @@
     <p id="ajuda">
       <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> andar</span>
       <span><kbd>Mouse</kbd> mirar</span>
+      <button type="button" data-abrir="personagem"><kbd>B</kbd> bolsa e personagem</button>
+      <button type="button" data-abrir="restaurar"><kbd>O</kbd> oficina</button>
     </p>
     <div id="canto">
       <dl id="painel" aria-label="Desempenho"></dl>
-      <ol id="conjuntos" aria-label="Conjuntos de teste">
-        <li><kbd>1</kbd> Guardião</li>
-        <li><kbd>2</kbd> Caçador</li>
-        <li><kbd>3</kbd> Arcanista</li>
+      <ol id="conjuntos" aria-label="Conjuntos">
+        <li><kbd>1</kbd> <span></span></li>
+        <li><kbd>2</kbd> <span></span></li>
+        <li><kbd>3</kbd> <span></span></li>
       </ol>
       <div id="modos" role="group" aria-label="Inimigos">
         <button type="button" value="0" aria-pressed="true">Ondas</button>
@@ -59,6 +61,21 @@
         <button type="button" value="300" aria-pressed="false">300</button>
       </div>
     </div>
+    <ol id="recados" role="log" aria-label="Avisos"></ol>
+    <section id="janela" aria-label="Bolsa e oficina" hidden>
+      <header>
+        <div role="tablist">
+          <button type="button" role="tab" data-aba="personagem">Personagem</button>
+          <button type="button" role="tab" data-aba="restaurar">Restaurar</button>
+          <button type="button" role="tab" data-aba="criar">Criar</button>
+          <button type="button" role="tab" data-aba="loja">Loja</button>
+        </div>
+        <p class="prata"></p>
+        <button type="button" class="fechar">Fechar <kbd>Esc</kbd></button>
+      </header>
+      <p class="recado" role="status"></p>
+      <div class="corpo"></div>
+    </section>
     <dialog id="queda" aria-labelledby="queda-titulo">
       <h1 id="queda-titulo">Você caiu</h1>
       <p id="queda-resumo"></p>

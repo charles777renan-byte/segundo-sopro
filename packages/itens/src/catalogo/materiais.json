@@ -1,19 +1,19 @@
 {
   "materiais": [
-    {"id": "cobre", "nome": "Cobre", "tipo": "dePeca", "grau": 1, "preco": 6},
-    {"id": "ferro", "nome": "Ferro", "tipo": "dePeca", "grau": 2, "preco": 12},
-    {"id": "linho", "nome": "Linho", "tipo": "dePeca", "grau": 1, "preco": 6},
-    {"id": "la", "nome": "Lã", "tipo": "dePeca", "grau": 2, "preco": 12},
-    {"id": "pinho", "nome": "Pinho", "tipo": "dePeca", "grau": 1, "preco": 6},
-    {"id": "carvalho", "nome": "Carvalho", "tipo": "dePeca", "grau": 2, "preco": 12},
-    {"id": "peleCrua", "nome": "Pele crua", "tipo": "dePeca", "grau": 1, "preco": 6},
-    {"id": "couroCurtido", "nome": "Couro curtido", "tipo": "dePeca", "grau": 2, "preco": 12},
-    {"id": "presaPequena", "nome": "Presa pequena", "tipo": "deMonstro", "grau": 1},
-    {"id": "palhaNegra", "nome": "Palha negra", "tipo": "deMonstro", "grau": 1},
-    {"id": "contaDeOracao", "nome": "Conta de oração", "tipo": "deMonstro", "grau": 2},
-    {"id": "insigniaPartida", "nome": "Insígnia partida", "tipo": "deMonstro", "grau": 2},
-    {"id": "ecoFraco", "nome": "Eco fraco", "tipo": "deMonstro", "grau": 1},
-    {"id": "lagrimaSolida", "nome": "Lágrima sólida", "tipo": "deMonstro", "grau": 2}
+    {"id": "cobre", "nome": "Cobre", "tipo": "dePeca", "grau": 1, "vem": "Loja", "preco": 6},
+    {"id": "ferro", "nome": "Ferro", "tipo": "dePeca", "grau": 2, "vem": "Loja", "preco": 12},
+    {"id": "linho", "nome": "Linho", "tipo": "dePeca", "grau": 1, "vem": "Loja", "preco": 6},
+    {"id": "la", "nome": "Lã", "tipo": "dePeca", "grau": 2, "vem": "Loja", "preco": 12},
+    {"id": "pinho", "nome": "Pinho", "tipo": "dePeca", "grau": 1, "vem": "Espantalhos e loja", "preco": 6},
+    {"id": "carvalho", "nome": "Carvalho", "tipo": "dePeca", "grau": 2, "vem": "Espantalhos e loja", "preco": 12},
+    {"id": "peleCrua", "nome": "Pele crua", "tipo": "dePeca", "grau": 1, "vem": "Desertores e loja", "preco": 6},
+    {"id": "couroCurtido", "nome": "Couro curtido", "tipo": "dePeca", "grau": 2, "vem": "Desertores e loja", "preco": 12},
+    {"id": "presaPequena", "nome": "Presa pequena", "tipo": "deMonstro", "grau": 1, "vem": "Ratos"},
+    {"id": "palhaNegra", "nome": "Palha negra", "tipo": "deMonstro", "grau": 1, "vem": "Espantalhos"},
+    {"id": "contaDeOracao", "nome": "Conta de oração", "tipo": "deMonstro", "grau": 2, "vem": "O último inimigo da onda 3 em diante"},
+    {"id": "insigniaPartida", "nome": "Insígnia partida", "tipo": "deMonstro", "grau": 2, "vem": "O último inimigo da onda 3 em diante"},
+    {"id": "ecoFraco", "nome": "Eco fraco", "tipo": "deMonstro", "grau": 1, "vem": "O último inimigo de cada onda"},
+    {"id": "lagrimaSolida", "nome": "Lágrima sólida", "tipo": "deMonstro", "grau": 2, "vem": "O último inimigo da onda 3 em diante"}
   ],
   "consumiveis": [
     {"id": "pocaoVermelha", "efeito": "Recupera 60 de Vida na hora", "preco": 18},

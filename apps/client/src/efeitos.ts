@@ -4,6 +4,7 @@ import {
   type Evento,
   type IdDeHabilidade,
   type Jogador,
+  RESINA,
   type TipoDeInimigo,
 } from '@segundo-sopro/sim';
 import type { Arte } from './arte/carregar.ts';
@@ -77,6 +78,8 @@ const ONDAS: Partial<Record<IdDeHabilidade, { cor: Cor; raio: number; duracao: n
   recuperar: { cor: cor('#7fe0d4'), raio: 2.6, duracao: 0.4 },
 };
 const COR_DA_EXPLOSAO = cor('#ffc84a');
+const COR_DA_RESINA = cor('#e0b455');
+const RESINA_NO_AR = [COR['#e0b455'], COR['#8a6a45'], COR['#fff0a8']];
 
 interface Onda {
   x: number;
@@ -288,6 +291,15 @@ export function criarEfeitos(arte: Pick<Arte, 'explosao'>): Efeitos {
             for (const ponta of [evento, jogador]) espirrar(22, ponta, SOPRO, { forca: 3, altura: 0.9, gravidade: -1 });
           }
           return;
+        }
+        case 'consumo': {
+          const { consumivel, x, z } = evento;
+          if (consumivel === 'bombaDeResina') {
+            espirrar(50, evento, RESINA_NO_AR, { forca: 6, subida: 5, altura: 0.3 });
+            return void ondas.push({ x, z, raio: RESINA.raio, duracao: 0.35, tempo: 0, cor: COR_DA_RESINA });
+          }
+          const cores = consumivel === 'pocaoDeSopro' ? SOPRO : consumivel === 'oleoDeBrasa' ? FOGO : [COR['#fff6d8']];
+          return espirrar(18, evento, cores, { forca: 1.4, altura: 0.8, gravidade: -1, duracao: 0.7 });
         }
         case 'troca':
           return espirrar(20, jogador, SOPRO, { forca: 2, altura: 0.9, gravidade: -1 });

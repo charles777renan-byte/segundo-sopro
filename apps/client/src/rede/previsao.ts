@@ -1,4 +1,4 @@
-import { avancar, criarMundo, entrar, type Arena, type Comandos, type Evento, type Jogador } from '@segundo-sopro/sim';
+import { avancar, criarMundo, entrar, type Arena, type Comandos, type Conjuntos, type Evento, type Jogador } from '@segundo-sopro/sim';
 import { arredondar, type ComandoNumerado } from '@segundo-sopro/rede';
 
 /** Quanto da diferença ainda se vê depois de cada passo. Em um quinto de segundo ela some. */
@@ -17,6 +17,8 @@ export interface Previsao {
   conferir(eu: Jogador, ultimoComando: number): void;
   /** Usa o comando agora. Responde o que mandar ao servidor e o que já dá para mostrar. */
   passar(comandos: Comandos): { comando: ComandoNumerado; eventos: Evento[] };
+  /** O que as teclas 1, 2 e 3 vestem. A roupa do corpo vem nas fotos. */
+  guardar(conjuntos: Conjuntos): void;
   /** O jogador como a tela deve mostrar. */
   ver(): Jogador;
   /** Se este acontecimento já foi mostrado quando foi adiantado. */
@@ -72,6 +74,8 @@ export function criarPrevisao(arena: Arena, inicial: Jogador): Previsao {
       desvio = { x: desvio.x * RESTO_POR_PASSO, z: desvio.z * RESTO_POR_PASSO };
       return { comando, eventos };
     },
+
+    guardar: (conjuntos) => void (mundo.roupas[inicial.id] = conjuntos),
 
     ver() {
       const jogador = mundo.jogadores[0]!;
