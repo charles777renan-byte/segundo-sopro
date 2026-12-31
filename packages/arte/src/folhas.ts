@@ -1,6 +1,7 @@
 import { desenhar, type Area, type Desenho } from './desenhar.ts';
 import { ANIMACOES, poseDo } from './heroi/poses.ts';
 import { heroiDoGuardiao } from './heroi/roupa.ts';
+import { ANIMACOES_DO_RATO, rato, TROCAS_DE_PELO, type AnimacaoDoRato } from './rato.ts';
 
 export const DIRECOES = 8;
 
@@ -15,6 +16,7 @@ export interface Folha {
 }
 
 const HEROI: Area = { largura: 160, altura: 130, ancoraX: 80, ancoraY: 92 };
+const RATO: Area = { largura: 120, altura: 96, ancoraX: 60, ancoraY: 60 };
 
 export const FOLHAS: Readonly<Record<string, Folha>> = {
   guardiao: {
@@ -22,5 +24,11 @@ export const FOLHAS: Readonly<Record<string, Folha>> = {
     animacoes: ANIMACOES,
     desenhar: (animacao, quadro, giro) =>
       desenhar(heroiDoGuardiao(poseDo(animacao as keyof typeof ANIMACOES, quadro)), giro, HEROI),
+  },
+  rato: {
+    area: RATO,
+    animacoes: ANIMACOES_DO_RATO,
+    desenhar: (animacao, quadro, giro) => desenhar(rato(animacao as AnimacaoDoRato, quadro), giro, RATO),
+    variacoes: TROCAS_DE_PELO,
   },
 };
