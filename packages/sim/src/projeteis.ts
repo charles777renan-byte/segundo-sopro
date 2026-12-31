@@ -20,7 +20,8 @@ const SAIDA = 0.6;
 export interface Projetil extends Corpo {
   id: number;
   tipo: TipoDeProjetil;
-  doJogador: boolean;
+  /** Id do jogador que atirou, ou zero se foi um inimigo. */
+  dono: number;
   xAnterior: number;
   zAnterior: number;
   velX: number;
@@ -40,34 +41,34 @@ export interface Tiro {
   dano: number;
   empurrao?: number;
   perfura?: number;
-  doJogador?: boolean;
 }
 
 type Origem = Record<'x' | 'z' | 'olharX' | 'olharZ', number>;
 
-export function atirar(mundo: Mundo, tipo: TipoDeProjetil, quem: Origem, tiro: Tiro): void {
+export function atirar(mundo: Mundo, tipo: TipoDeProjetil, dono: number, quem: Origem, tiro: Tiro): void {
   const { olharX: dirX, olharZ: dirZ } = quem;
   const x = quem.x + dirX * SAIDA;
   const z = quem.z + dirZ * SAIDA;
-  lancar(mundo, tipo, x, z, dirX, dirZ, tiro, []);
-  mundo.eventos.push({ tipo: 'disparo', projetil: tipo, doJogador: tiro.doJogador ?? false, x, z, dirX, dirZ });
+  lancar(mundo, tipo, dono, x, z, dirX, dirZ, tiro, []);
+  mundo.eventos.push({ tipo: 'disparo', projetil: tipo, jogador: dono, x, z, dirX, dirZ });
 }
 
 function lancar(
   mundo: Mundo,
   tipo: TipoDeProjetil,
+  dono: number,
   x: number,
   z: number,
   dirX: number,
   dirZ: number,
-  { velocidade, dano, empurrao = 0, perfura = 0, doJogador = false }: Tiro,
+  { velocidade, dano, empurrao = 0, perfura = 0 }: Tiro,
   atingidos: number[],
 ): void {
   const { raio, duracao } = FORMAS[tipo];
   mundo.projeteis.push({
     id: mundo.proximoId++,
     tipo,
-    doJogador,
+    dono,
     x,
     z,
     raio,
@@ -93,7 +94,7 @@ export function avancarProjeteis(mundo: Mundo): void {
     projetil.x += projetil.velX * DT;
     projetil.z += projetil.velZ * DT;
     projetil.resta -= DT;
-    const parou = projetil.doJogador ? acertarInimigos(mundo, projetil) : acertarJogador(mundo, projetil);
+    const parou = projetil.dono > 0 ? acertarInimigos(mundo, projetil) : acertarJogador(mundo, projetil);
     const bateu = !parou && naParede(projetil.x, projetil.z, mundo.arena);
     if (!parou && !bateu && projetil.resta > 0) mundo.projeteis.push(projetil);
     else terminar(mundo, projetil, bateu);
@@ -102,7 +103,7 @@ export function avancarProjeteis(mundo: Mundo): void {
 
 /** Responde se o projétil parou em alguém. */
 function acertarInimigos(mundo: Mundo, projetil: Projetil): boolean {
-  const { x, z, raio, atingidos, velX, velZ, dano, empurrao, tipo } = projetil;
+  const { dono, x, z, raio, atingidos, velX, velZ, dano, empurrao, tipo } = projetil;
   for (let i = mundo.inimigos.length - 1; i >= 0; i--) {
     const inimigo = mundo.inimigos[i]!;
     const alcance = raio + inimigo.raio;
@@ -112,38 +113,40 @@ function acertarInimigos(mundo: Mundo, projetil: Projetil): boolean {
     if (tipo === 'esfera') return true;
     atingidos.push(inimigo.id);
     const velocidade = Math.hypot(velX, velZ);
-    ferirInimigo(mundo, inimigo, { dano, empurrao, queima: FORMAS[tipo].queima }, velX / velocidade, velZ / velocidade);
+    ferirInimigo(mundo, dono, inimigo, { dano, empurrao, queima: FORMAS[tipo].queima }, velX / velocidade, velZ / velocidade);
     if (projetil.perfura-- <= 0) return true;
   }
   return false;
 }
 
 function acertarJogador(mundo: Mundo, { x, z, raio, dano }: Projetil): boolean {
-  const { jogador } = mundo;
-  if (jogador.vida <= 0 || jogador.invulneravel > 0) return false;
-  if (Math.hypot(x - jogador.x, z - jogador.z) >= raio + jogador.raio) return false;
-  ferirJogador(mundo, dano);
-  return true;
+  for (const jogador of mundo.jogadores) {
+    if (jogador.vida <= 0 || jogador.invulneravel > 0) continue;
+    if (Math.hypot(x - jogador.x, z - jogador.z) >= raio + jogador.raio) continue;
+    ferirJogador(mundo, jogador, dano);
+    return true;
+  }
+  return false;
 }
 
 function terminar(mundo: Mundo, projetil: Projetil, naParede: boolean): void {
-  const { x, z, tipo, dano, empurrao } = projetil;
+  const { dono, x, z, tipo, dano, empurrao } = projetil;
   if (tipo === 'esfera') {
     mundo.eventos.push({ tipo: 'explosao', x, z, raio: RAIO_DA_EXPLOSAO });
-    ferirEmVolta(mundo, { dano, empurrao, queima: true }, x, z, RAIO_DA_EXPLOSAO);
+    ferirEmVolta(mundo, dono, { dano, empurrao, queima: true }, x, z, RAIO_DA_EXPLOSAO);
     return;
   }
   mundo.eventos.push({ tipo: 'estilhaco', projetil: tipo, x, z });
   if (tipo === 'flechaDividida' && !naParede) abrirLeque(mundo, projetil);
 }
 
-function abrirLeque(mundo: Mundo, { x, z, velX, velZ, atingidos }: Projetil): void {
+function abrirLeque(mundo: Mundo, { dono, x, z, velX, velZ, atingidos }: Projetil): void {
   const velocidade = Math.hypot(velX, velZ);
   const centro = Math.atan2(velX, velZ);
   for (let i = 0; i < LEQUE.flechas; i++) {
     const angulo = centro + (i / (LEQUE.flechas - 1) - 0.5) * LEQUE.abertura;
-    const tiro = { velocidade, dano: LEQUE.dano, empurrao: 4, perfura: LEQUE.perfura, doJogador: true };
-    lancar(mundo, 'flecha', x, z, Math.sin(angulo), Math.cos(angulo), tiro, [...atingidos]);
+    const tiro = { velocidade, dano: LEQUE.dano, empurrao: 4, perfura: LEQUE.perfura };
+    lancar(mundo, 'flecha', dono, x, z, Math.sin(angulo), Math.cos(angulo), tiro, [...atingidos]);
   }
 }
 

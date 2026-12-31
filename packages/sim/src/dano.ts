@@ -1,5 +1,6 @@
-import { DT, LIMITE_DE_ALVOS, MULTIPLICADOR_DO_CRITICO, SOPRO_MAXIMO } from './constantes.ts';
+import { CHANCE_DE_CRITICO, DT, LIMITE_DE_ALVOS, MULTIPLICADOR_DO_CRITICO, SOPRO_MAXIMO } from './constantes.ts';
 import { FICHAS, type Inimigo } from './inimigos.ts';
+import type { Jogador } from './jogador.ts';
 import { mudarDeEstado } from './locomocao.ts';
 import type { Mundo } from './mundo.ts';
 import { sortear } from './sorteio.ts';
@@ -32,9 +33,17 @@ export interface Golpe {
   lento?: number;
 }
 
-export function ferirInimigo(mundo: Mundo, inimigo: Inimigo, golpe: Golpe, dirX: number, dirZ: number): void {
-  const { jogador } = mundo;
-  const chance = jogador.chanceDeCritico + (jogador.instinto > 0 ? CRITICO_DO_INSTINTO : 0);
+/** O autor é o id do jogador. Ele pode já ter saído: o que lançou continua valendo. */
+export function ferirInimigo(
+  mundo: Mundo,
+  autor: number,
+  inimigo: Inimigo,
+  golpe: Golpe,
+  dirX: number,
+  dirZ: number,
+): void {
+  const jogador = mundo.jogadores.find(({ id }) => id === autor);
+  const chance = (jogador?.chanceDeCritico ?? CHANCE_DE_CRITICO) + (jogador && jogador.instinto > 0 ? CRITICO_DO_INSTINTO : 0);
   const critico = sortear(mundo) < chance;
   const dano =
     golpe.dano * (critico ? MULTIPLICADOR_DO_CRITICO : 1) * (inimigo.marcado > 0 ? DANO_NA_PRESA : 1);
@@ -43,10 +52,11 @@ export function ferirInimigo(mundo: Mundo, inimigo: Inimigo, golpe: Golpe, dirX:
     // Quem já queima mantém o ritmo do fogo e só ganha mais tempo
     if (inimigo.queimando <= 0) inimigo.proximaQueimadura = INTERVALO_DO_FOGO;
     inimigo.queimando = DURACAO_DO_FOGO;
+    inimigo.queimandoPor = autor;
   }
   if (golpe.lento) inimigo.lento = Math.max(inimigo.lento, golpe.lento);
   if (!golpe.repetido) inimigo.clarao = DURACAO_DO_CLARAO;
-  if (perderVida(mundo, inimigo, dano, dirX, dirZ, critico, false)) return;
+  if (perderVida(mundo, autor, inimigo, dano, dirX, dirZ, critico, false)) return;
 
   const { peso } = FICHAS[inimigo.tipo];
   if (!golpe.empurrao || peso >= PESO_FIRME) return;
@@ -59,6 +69,7 @@ export function ferirInimigo(mundo: Mundo, inimigo: Inimigo, golpe: Golpe, dirX:
 /** Responde se o inimigo caiu. */
 function perderVida(
   mundo: Mundo,
+  autor: number,
   inimigo: Inimigo,
   dano: number,
   dirX: number,
@@ -68,25 +79,27 @@ function perderVida(
 ): boolean {
   const { x, z, tipo, olharX, olharZ } = inimigo;
   inimigo.vida -= dano;
-  mundo.eventos.push({ tipo: 'acerto', x, z, dirX, dirZ, dano, critico, queimadura });
+  mundo.eventos.push({ tipo: 'acerto', jogador: autor, x, z, dirX, dirZ, dano, critico, queimadura });
   if (inimigo.vida > 0) return false;
 
   mundo.inimigos.splice(mundo.inimigos.indexOf(inimigo), 1);
   mundo.abatidos++;
   mundo.eventos.push({ tipo: 'abate', inimigo: tipo, x, z, dirX, dirZ, olharX, olharZ });
-  if (inimigo.marcado > 0) ganharSopro(mundo, SOPRO_DA_PRESA);
+  const cacador = mundo.jogadores.find(({ id }) => id === inimigo.marcadoPor);
+  if (inimigo.marcado > 0 && cacador) ganharSopro(mundo, cacador, SOPRO_DA_PRESA);
   return true;
 }
 
-export function ganharSopro({ jogador, eventos }: Mundo, quanto: number): void {
+export function ganharSopro({ eventos }: Mundo, jogador: Jogador, quanto: number): void {
   const ganho = Math.min(quanto, SOPRO_MAXIMO - jogador.sopro);
   jogador.sopro += ganho;
-  if (ganho >= 1) eventos.push({ tipo: 'sopro', x: jogador.x, z: jogador.z, quanto: ganho });
+  if (ganho >= 1) eventos.push({ tipo: 'sopro', jogador: jogador.id, x: jogador.x, z: jogador.z, quanto: ganho });
 }
 
 /** Acerta quem está no arco à frente de um ponto. Abertura de 2π acerta em volta toda. */
 export function ferirNoArco(
   mundo: Mundo,
+  autor: number,
   golpe: Golpe,
   { x, z, dirX, dirZ, alcance, abertura }: Record<'x' | 'z' | 'dirX' | 'dirZ' | 'alcance' | 'abertura', number>,
 ): void {
@@ -102,12 +115,12 @@ export function ferirNoArco(
     const colado = distancia < DISTANCIA_COLADA;
     if (!colado && (dx * dirX + dz * dirZ) / distancia < limite) continue;
     restam--;
-    ferirInimigo(mundo, inimigo, golpe, colado ? dirX : dx / distancia, colado ? dirZ : dz / distancia);
+    ferirInimigo(mundo, autor, inimigo, golpe, colado ? dirX : dx / distancia, colado ? dirZ : dz / distancia);
   }
 }
 
-export function ferirEmVolta(mundo: Mundo, golpe: Golpe, x: number, z: number, raio: number): void {
-  ferirNoArco(mundo, golpe, { x, z, dirX: 0, dirZ: 1, alcance: raio, abertura: Math.PI * 2 });
+export function ferirEmVolta(mundo: Mundo, autor: number, golpe: Golpe, x: number, z: number, raio: number): void {
+  ferirNoArco(mundo, autor, golpe, { x, z, dirX: 0, dirZ: 1, alcance: raio, abertura: Math.PI * 2 });
 }
 
 export function avancarFogo(mundo: Mundo): void {
@@ -119,29 +132,29 @@ export function avancarFogo(mundo: Mundo): void {
     if (inimigo.proximaQueimadura > 0) continue;
     inimigo.proximaQueimadura += INTERVALO_DO_FOGO;
     const dano = DANO_DO_FOGO * (inimigo.marcado > 0 ? DANO_NA_PRESA : 1);
-    perderVida(mundo, inimigo, dano, 0, 0, false, true);
+    perderVida(mundo, inimigo.queimandoPor, inimigo, dano, 0, 0, false, true);
   }
 }
 
-export function ferirJogador(mundo: Mundo, danoBruto: number): void {
-  const { eventos, jogador } = mundo;
+export function ferirJogador(mundo: Mundo, jogador: Jogador, danoBruto: number): void {
+  const { eventos } = mundo;
   if (jogador.vida <= 0 || jogador.invulneravel > 0) return;
-  const { x, z } = jogador;
+  const { id, x, z } = jogador;
   let dano = Math.max(1, Math.round(danoBruto * (jogador.muralha > 0 ? DANO_ATRAS_DA_MURALHA : 1)));
 
   const absorvido = Math.min(dano, jogador.barreira);
   if (absorvido > 0) {
     jogador.barreira -= absorvido;
     dano -= absorvido;
-    eventos.push({ tipo: 'absorvido', x, z, dano: absorvido });
+    eventos.push({ tipo: 'absorvido', jogador: id, x, z, dano: absorvido });
     if (dano === 0) return;
   }
 
   if (!mundo.imortal) jogador.vida = Math.max(0, jogador.vida - dano);
-  eventos.push({ tipo: 'ferido', x, z, dano });
+  eventos.push({ tipo: 'ferido', jogador: id, x, z, dano });
   if (jogador.vida > 0) return;
   jogador.acao = undefined;
   jogador.impulso = undefined;
   jogador.velX = jogador.velZ = 0;
-  eventos.push({ tipo: 'queda', x, z });
+  eventos.push({ tipo: 'queda', jogador: id, x, z });
 }

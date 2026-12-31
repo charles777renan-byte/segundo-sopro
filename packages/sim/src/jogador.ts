@@ -25,6 +25,7 @@ export interface Impulso {
 }
 
 export interface Jogador extends Corpo {
+  id: number;
   xAnterior: number;
   zAnterior: number;
   velX: number;
@@ -65,10 +66,11 @@ export interface Jogador extends Corpo {
   esperaDoAviso: number;
 }
 
-export function criarJogador(): Jogador {
+export function criarJogador(id: number): Jogador {
   const ids = Object.keys(HABILIDADES) as IdDeHabilidade[];
   const usos = Object.fromEntries(ids.map((id) => [id, { cargas: HABILIDADES[id].cargas, recarga: 0 }]));
   return {
+    id,
     x: 0,
     z: 0,
     raio: RAIO_DO_JOGADOR,

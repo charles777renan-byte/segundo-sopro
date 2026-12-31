@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest';
-import { CONJUNTOS, criarMundo, HABILIDADES, RECARGA_DA_POCAO, surgir } from '@segundo-sopro/sim';
+import { CONJUNTOS, HABILIDADES, RECARGA_DA_POCAO, surgir } from '@segundo-sopro/sim';
+import { criarPartida } from '../../../packages/sim/testes/apoio.ts';
 import { criarAlvo } from '../src/interface/alvo.ts';
 import { reduzir } from '../src/interface/mapa.ts';
 import { forcaDoPerigo, fraseDoMedidor, seguirRastro } from '../src/interface/medidor.ts';
@@ -49,7 +50,7 @@ describe('barras', () => {
 
 describe('alvo', () => {
   function cena() {
-    const mundo = criarMundo();
+    const mundo = criarPartida();
     const a = surgir(mundo, 'rato', 5, 0);
     const b = surgir(mundo, 'espantalho', 5.6, 0);
     const mirar = (x: number) => Object.assign(mundo.jogador, { miraX: x, miraZ: 0 });
@@ -89,12 +90,12 @@ describe('alvo', () => {
     mirar(5);
     alvo.atualizar(mundo, 0.016);
     alvo.limpar();
-    expect(alvo.atualizar(criarMundo(), 0.016)).toBeUndefined();
+    expect(alvo.atualizar(criarPartida(), 0.016)).toBeUndefined();
   });
 });
 
 describe('botões', () => {
-  const guardiao = () => criarMundo().jogador;
+  const guardiao = () => criarPartida().jogador;
 
   test('pronto, com Sopro', () => {
     expect(situacaoDoBotao(guardiao(), 'peito')).toEqual({ falta: 0, segundos: 0, cargas: undefined, apagado: false });
@@ -157,15 +158,15 @@ test('o mapa encolhe o chão pela média das cores', () => {
 });
 
 describe('habilidade que volta', () => {
-  const gastar = (jogador: ReturnType<typeof criarMundo>['jogador']) => {
+  const gastar = (jogador: ReturnType<typeof criarPartida>['jogador']) => {
     jogador.usos.muralha = { cargas: 0, recarga: 5 };
   };
-  const voltar = (jogador: ReturnType<typeof criarMundo>['jogador']) => {
+  const voltar = (jogador: ReturnType<typeof criarPartida>['jogador']) => {
     jogador.usos.muralha = { cargas: 1, recarga: 0 };
   };
 
   test('avisa uma vez só', () => {
-    const { jogador } = criarMundo();
+    const { jogador } = criarPartida();
     const voltas = criarVoltas();
     expect(voltas.atualizar(jogador)).toEqual([]);
     gastar(jogador);
@@ -176,7 +177,7 @@ describe('habilidade que volta', () => {
   });
 
   test('trocar de roupa não é uma habilidade voltando', () => {
-    const { jogador } = criarMundo();
+    const { jogador } = criarPartida();
     const voltas = criarVoltas();
     gastar(jogador);
     voltas.atualizar(jogador);
@@ -188,11 +189,11 @@ describe('habilidade que volta', () => {
   });
 
   test('recomeçar no meio da recarga também não', () => {
-    const { jogador } = criarMundo();
+    const { jogador } = criarPartida();
     const voltas = criarVoltas();
     gastar(jogador);
     voltas.atualizar(jogador);
     voltas.limpar();
-    expect(voltas.atualizar(criarMundo().jogador)).toEqual([]);
+    expect(voltas.atualizar(criarPartida().jogador)).toEqual([]);
   });
 });

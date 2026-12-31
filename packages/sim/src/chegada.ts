@@ -56,19 +56,23 @@ export function comporOnda(onda: number): TipoDeInimigo[] {
 }
 
 export function avancarChegada(mundo: Mundo): void {
-  if (mundo.jogador.vida <= 0) return;
+  if (mundo.jogadores.every(({ vida }) => vida <= 0)) return;
   if (mundo.chegada.modo === 'ondas') avancarOndas(mundo);
   if (mundo.chegada.modo === 'constante') repor(mundo);
 }
 
 function avancarOndas(mundo: Mundo): void {
-  const { chegada, inimigos, jogador } = mundo;
+  const { chegada, inimigos, jogadores } = mundo;
   if (chegada.fila.length === 0) {
     // A espera só corre com a arena vazia: a próxima onda nunca atropela a atual
     if (inimigos.length > 0) return;
     chegada.espera -= DT;
     if (chegada.espera > 0) return;
-    if (chegada.onda > 0) jogador.pocoes = Math.min(MAXIMO_DE_POCOES, jogador.pocoes + 1);
+    if (chegada.onda > 0) {
+      for (const jogador of jogadores) {
+        if (jogador.vida > 0) jogador.pocoes = Math.min(MAXIMO_DE_POCOES, jogador.pocoes + 1);
+      }
+    }
     chegada.onda++;
     chegada.fila = embaralhar(mundo, comporOnda(chegada.onda));
     chegada.intervalo = DURACAO_DA_CHEGADA / chegada.fila.length;
@@ -115,9 +119,9 @@ function chegar(mundo: Mundo, tipo: TipoDeInimigo): void {
   surgir(mundo, tipo, x, z);
 }
 
-/** Um ponto da beirada longe do jogador, para o próximo grupo sair do trigal. */
+/** Um ponto da beirada longe de todos, para o próximo grupo sair do trigal. */
 function escolherLugar(mundo: Mundo): void {
-  const { arena, chegada, jogador } = mundo;
+  const { arena, chegada, jogadores } = mundo;
   let x = 0;
   let z = 0;
   // O limite só importa em arenas pequenas demais para respeitar a distância
@@ -127,7 +131,7 @@ function escolherLugar(mundo: Mundo): void {
     const aoLongo = sortear(mundo) * 1.8 - 0.9;
     x = arena.meiaLargura * (naLateral ? ponta : aoLongo);
     z = arena.meiaProfundidade * (naLateral ? aoLongo : ponta);
-    if (Math.hypot(x - jogador.x, z - jogador.z) >= DISTANCIA_MINIMA_DA_CHEGADA) break;
+    if (jogadores.every((j) => Math.hypot(x - j.x, z - j.z) >= DISTANCIA_MINIMA_DA_CHEGADA)) break;
   }
   chegada.grupo = { x, z, restam: TAMANHO_DO_GRUPO };
 }

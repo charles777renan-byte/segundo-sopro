@@ -4,6 +4,7 @@ import { DT } from './constantes.ts';
 import { agirComoEspantalho } from './espantalho.ts';
 import { frear, mudarDeEstado } from './locomocao.ts';
 import { proximoPonto } from './mapa.ts';
+import type { Jogador } from './jogador.ts';
 import type { Mundo } from './mundo.ts';
 import { agirComoRato } from './rato.ts';
 
@@ -22,7 +23,7 @@ export interface FichaDeInimigo {
   preparo: number;
   /** Tempo parado depois do ataque: é a chance de o jogador revidar. */
   recuperacao: number;
-  /** Quantos deste tipo podem atacar ao mesmo tempo. Os outros cercam e esperam a vez. */
+  /** Quantos deste tipo podem atacar o mesmo jogador ao mesmo tempo. Os outros cercam e esperam a vez. */
   simultaneos: number;
 }
 
@@ -91,15 +92,22 @@ export interface Inimigo extends Corpo {
   lento: number;
   provocado: number;
   marcado: number;
+  /** De quem é cada estado: zero quando não é de ninguém. */
+  queimandoPor: number;
+  provocadoPor: number;
+  marcadoPor: number;
   /** Segundos até o fogo ferir de novo. */
   proximaQueimadura: number;
+  /** Id do jogador que ele persegue. Zero antes de escolher. */
+  alvo: number;
   /** Ponto do chão marcado pelo ataque em preparo. */
   alvoX: number;
   alvoZ: number;
 }
 
-/** O que um inimigo sabe do jogador neste passo. */
+/** O que um inimigo sabe de quem ele persegue, neste passo. */
 export interface Visao {
+  jogador: Jogador;
   distancia: number;
   /** Sem muro no caminho. */
   direto: boolean;
@@ -138,7 +146,11 @@ export function surgir(mundo: Mundo, tipo: TipoDeInimigo, x: number, z: number):
     lento: 0,
     provocado: 0,
     marcado: 0,
+    queimandoPor: 0,
+    provocadoPor: 0,
+    marcadoPor: 0,
     proximaQueimadura: 0,
+    alvo: 0,
     alvoX: 0,
     alvoZ: 0,
   };
@@ -146,11 +158,37 @@ export function surgir(mundo: Mundo, tipo: TipoDeInimigo, x: number, z: number):
   return inimigo;
 }
 
+/** Só larga um alvo por outro que esteja pelo menos isto mais perto, para não ficar indeciso. */
+const APEGO_AO_ALVO = 2;
+
+/** Quem ele persegue: quem o provocou ou o mais perto de pé. No meio de um ataque, não troca. */
+function escolherAlvo({ jogadores }: Mundo, inimigo: Inimigo): Jogador | undefined {
+  const atual = jogadores.find(({ id }) => id === inimigo.alvo);
+  if (atual && inimigo.estado !== 'perseguindo') return atual;
+  if (inimigo.provocado > 0) {
+    const quemProvocou = jogadores.find(({ id, vida }) => id === inimigo.provocadoPor && vida > 0);
+    if (quemProvocou) return quemProvocou;
+  }
+  let perto: Jogador | undefined;
+  let menor = Infinity;
+  for (const jogador of jogadores) {
+    if (jogador.vida <= 0) continue;
+    const apego = jogador === atual ? APEGO_AO_ALVO : 0;
+    const distancia = Math.hypot(jogador.x - inimigo.x, jogador.z - inimigo.z) - apego;
+    if (distancia >= menor) continue;
+    menor = distancia;
+    perto = jogador;
+  }
+  return perto ?? atual ?? jogadores[0];
+}
+
 export function avancarInimigos(mundo: Mundo): void {
-  const { atacando, inimigos, jogador, mapa } = mundo;
-  atacando.rato = atacando.espantalho = atacando.arqueiro = 0;
-  for (const { tipo, estado } of inimigos) {
-    if (estado === 'preparando' || estado === 'atacando') atacando[tipo]++;
+  const { inimigos, mapas } = mundo;
+  mundo.atacando = {};
+  for (const { id } of mundo.jogadores) mundo.atacando[id] = { rato: 0, espantalho: 0, arqueiro: 0 };
+  for (const { alvo, tipo, estado } of inimigos) {
+    const vagas = mundo.atacando[alvo];
+    if (vagas && (estado === 'preparando' || estado === 'atacando')) vagas[tipo]++;
   }
 
   for (const inimigo of inimigos) {
@@ -160,15 +198,17 @@ export function avancarInimigos(mundo: Mundo): void {
     for (const campo of ['recarga', 'clarao', 'lento', 'provocado', 'marcado'] as const) {
       inimigo[campo] = Math.max(0, inimigo[campo] - DT);
     }
+    const jogador = escolherAlvo(mundo, inimigo);
+    inimigo.alvo = jogador?.id ?? 0;
     if (inimigo.atordoado > 0) {
       inimigo.atordoado -= DT;
       frear(inimigo);
-    } else if (jogador.vida <= 0 && inimigo.estado === 'perseguindo') {
+    } else if (!jogador || (jogador.vida <= 0 && inimigo.estado === 'perseguindo')) {
       frear(inimigo);
     } else {
-      const { x, z, direto } = proximoPonto(mapa, inimigo.x, inimigo.z, jogador.x, jogador.z);
+      const { x, z, direto } = proximoPonto(mapas[jogador.id]!, inimigo.x, inimigo.z, jogador.x, jogador.z);
       const distancia = Math.hypot(jogador.x - inimigo.x, jogador.z - inimigo.z);
-      AGIR[inimigo.tipo](inimigo, mundo, { distancia, direto, x, z });
+      AGIR[inimigo.tipo](inimigo, mundo, { jogador, distancia, direto, x, z });
     }
     inimigo.x += inimigo.velX * DT;
     inimigo.z += inimigo.velZ * DT;
@@ -177,9 +217,10 @@ export function avancarInimigos(mundo: Mundo): void {
 
 /** Começa o ataque se ele estiver pronto e ainda houver vaga para o tipo dele. */
 export function tentarAtacar(inimigo: Inimigo, mundo: Mundo): boolean {
-  const { tipo } = inimigo;
-  if (inimigo.recarga > 0 || mundo.atacando[tipo] >= FICHAS[tipo].simultaneos) return false;
-  mundo.atacando[tipo]++;
+  const { alvo, tipo } = inimigo;
+  const vagas = mundo.atacando[alvo]!;
+  if (inimigo.recarga > 0 || vagas[tipo] >= FICHAS[tipo].simultaneos) return false;
+  vagas[tipo]++;
   mudarDeEstado(inimigo, 'preparando');
   return true;
 }

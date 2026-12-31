@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest';
-import { avancar, criarMundo, DT, ESPADA_LONGA, type Comandos } from '@segundo-sopro/sim';
+import { DT, ESPADA_LONGA, type Comandos } from '@segundo-sopro/sim';
+import { avancar, criarPartida } from '../../../packages/sim/testes/apoio.ts';
 import {
   desenharCortes,
   desenharEstrelas,
@@ -90,7 +91,7 @@ describe('poeira dos pés', () => {
     ...mudancas,
   });
   function contar(segundos: number, mudancas: Partial<Comandos>) {
-    const mundo = criarMundo({ meiaLargura: 50, meiaProfundidade: 50, obstaculos: [] }, 1);
+    const mundo = criarPartida({ meiaLargura: 50, meiaProfundidade: 50, obstaculos: [] }, 1);
     const passos = criarPassos();
     const total = { passos: 0, arrasto: 0 };
     const x = mundo.jogador.x;

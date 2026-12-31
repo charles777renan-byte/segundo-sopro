@@ -70,25 +70,24 @@ const COM_ACAO: Partial<Record<IdDeHabilidade, Pick<Acao, 'duracao' | 'passo' | 
   chamas: { duracao: 0.55, passo: 0.2, etapas: [0.3] },
 };
 
-export function avancarAcoes(mundo: Mundo, comandos: Comandos): void {
-  const { jogador } = mundo;
+export function avancarAcoes(mundo: Mundo, jogador: Jogador, comandos: Comandos): void {
   passarTempo(jogador);
-  beber(mundo, comandos.beber);
-  if (jogador.impulso?.id === 'carga') atropelar(mundo);
-  if (jogador.acao) avancarAcao(mundo, jogador.acao);
+  beber(mundo, jogador, comandos.beber);
+  if (jogador.impulso?.id === 'carga') atropelar(mundo, jogador);
+  if (jogador.acao) avancarAcao(mundo, jogador, jogador.acao);
   // Entre o fim de um golpe e o começo do próximo, para trocar mesmo com o ataque segurado
-  trocarConjunto(mundo, comandos.conjunto);
+  trocarConjunto(mundo, jogador, comandos.conjunto);
 
   const { pedidos } = jogador;
   pedidos.basico = comandos.atacar ? MEMORIA_DO_APERTO : Math.max(0, pedidos.basico - DT);
   // As botas vêm primeiro: escapar tem prioridade sobre atacar
   for (const botao of ['botas', 'peito', 'elmo', 'principal', 'suprema'] as const) {
     pedidos[botao] = comandos[botao] ? MEMORIA_DO_APERTO : Math.max(0, pedidos[botao] - DT);
-    if (pedidos[botao] > 0 && usar(mundo, comandos, botao)) pedidos[botao] = 0;
+    if (pedidos[botao] > 0 && usar(mundo, jogador, comandos, botao)) pedidos[botao] = 0;
   }
   if (pedidos.basico > 0 && !jogador.acao && !jogador.impulso) {
     pedidos.basico = 0;
-    atacar(mundo);
+    atacar(jogador);
   }
 }
 
@@ -118,7 +117,7 @@ function passarTempo(jogador: Jogador): void {
   }
 }
 
-function trocarConjunto({ eventos, jogador }: Mundo, pedido: Comandos['conjunto']): void {
+function trocarConjunto({ eventos }: Mundo, jogador: Jogador, pedido: Comandos['conjunto']): void {
   if (pedido !== 0) jogador.proximoConjunto = pedido;
   const conjunto = jogador.proximoConjunto;
   if (conjunto === 0 || jogador.acao || jogador.impulso || jogador.recargaDaTroca > 0) return;
@@ -128,20 +127,20 @@ function trocarConjunto({ eventos, jogador }: Mundo, pedido: Comandos['conjunto'
   if (novo.arma === arma && novo.peito === peito && novo.elmo === elmo && novo.botas === botas) return;
   jogador.equipamento = { ...novo };
   jogador.recargaDaTroca = RECARGA_DA_TROCA;
-  eventos.push({ tipo: 'troca', conjunto });
+  eventos.push({ tipo: 'troca', jogador: jogador.id, conjunto });
 }
 
-function beber({ eventos, jogador }: Mundo, pediu: boolean): void {
+function beber({ eventos }: Mundo, jogador: Jogador, pediu: boolean): void {
   const falta = VIDA_DO_JOGADOR - jogador.vida;
   if (!pediu || falta <= 0 || jogador.pocoes <= 0 || jogador.recargaDaPocao > 0) return;
   const quanto = Math.min(CURA_DA_POCAO, falta);
   jogador.pocoes--;
   jogador.vida += quanto;
   jogador.recargaDaPocao = RECARGA_DA_POCAO;
-  eventos.push({ tipo: 'cura', x: jogador.x, z: jogador.z, quanto });
+  eventos.push({ tipo: 'cura', jogador: jogador.id, x: jogador.x, z: jogador.z, quanto });
 }
 
-function atacar({ jogador }: Mundo): void {
+function atacar(jogador: Jogador): void {
   const { arma } = jogador.equipamento;
   const { duracao, instante, passo } = ARMAS[arma];
   jogador.ladoDoGolpe = jogador.ladoDoGolpe ? 0 : 1;
@@ -154,8 +153,8 @@ function comecar(jogador: Jogador, id: Acao['id'], ficha: Pick<Acao, 'duracao' |
 }
 
 /** Tenta usar a habilidade de um botão. Responde se ela saiu. */
-function usar(mundo: Mundo, comandos: Comandos, botao: Botao): boolean {
-  const { eventos, jogador } = mundo;
+function usar(mundo: Mundo, jogador: Jogador, comandos: Comandos, botao: Botao): boolean {
+  const { eventos } = mundo;
   const id = habilidadeDoBotao(jogador.equipamento, botao);
   const { custo, recarga } = HABILIDADES[id];
   const uso = jogador.usos[id];
@@ -163,11 +162,11 @@ function usar(mundo: Mundo, comandos: Comandos, botao: Botao): boolean {
   const ocupado = (ficha && (jogador.acao || jogador.impulso)) || (botao === 'botas' && jogador.impulso);
   if (uso.cargas <= 0 || ocupado) return false;
 
-  const presa = id === 'marcar' ? acharPresa(mundo) : undefined;
+  const presa = id === 'marcar' ? acharPresa(mundo, jogador) : undefined;
   if (id === 'marcar' && !presa) return false;
   if (id === 'recuperar' && jogador.sopro >= SOPRO_MAXIMO - 1) return false;
   if (jogador.sopro < custo) {
-    if (jogador.esperaDoAviso === 0) eventos.push({ tipo: 'semSopro' });
+    if (jogador.esperaDoAviso === 0) eventos.push({ tipo: 'semSopro', jogador: jogador.id });
     jogador.esperaDoAviso = ESPERA_ENTRE_AVISOS;
     return false;
   }
@@ -176,7 +175,7 @@ function usar(mundo: Mundo, comandos: Comandos, botao: Botao): boolean {
   if (uso.recarga <= 0) uso.recarga = recarga;
   uso.cargas--;
   const { x, z, olharX: dirX, olharZ: dirZ, miraX: alvoX, miraZ: alvoZ } = jogador;
-  eventos.push({ tipo: 'habilidade', id, x, z, dirX, dirZ, alvoX, alvoZ });
+  eventos.push({ tipo: 'habilidade', jogador: jogador.id, id, x, z, dirX, dirZ, alvoX, alvoZ });
   // Sair do lugar cancela o ataque em andamento
   if (botao === 'botas') jogador.acao = undefined;
   if (ficha) comecar(jogador, id, ficha);
@@ -189,7 +188,7 @@ function usar(mundo: Mundo, comandos: Comandos, botao: Botao): boolean {
       jogador.muralha = DURACAO_DA_MURALHA;
       break;
     case 'provocar':
-      provocar(mundo);
+      provocar(mundo, jogador);
       break;
     case 'carga':
       impulsionar(jogador, id, dirX, dirZ, CARGA.velocidade, CARGA.duracao);
@@ -199,7 +198,10 @@ function usar(mundo: Mundo, comandos: Comandos, botao: Botao): boolean {
       jogador.instinto = DURACAO_DO_INSTINTO;
       break;
     case 'marcar':
-      for (const inimigo of mundo.inimigos) inimigo.marcado = inimigo === presa ? DURACAO_DA_MARCA : 0;
+      // Uma presa por caçador: a marca nova apaga a antiga dele, e não a dos outros
+      for (const inimigo of mundo.inimigos) if (inimigo.marcadoPor === jogador.id) inimigo.marcado = 0;
+      presa!.marcado = DURACAO_DA_MARCA;
+      presa!.marcadoPor = jogador.id;
       break;
     case 'rolamento': {
       const { moverX, moverZ } = comandos;
@@ -214,10 +216,10 @@ function usar(mundo: Mundo, comandos: Comandos, botao: Botao): boolean {
       jogador.tempoDaBarreira = BARREIRA.duracao;
       break;
     case 'recuperar':
-      ganharSopro(mundo, SOPRO_RECUPERADO);
+      ganharSopro(mundo, jogador, SOPRO_RECUPERADO);
       break;
     case 'teleporte':
-      teleportar(mundo);
+      teleportar(mundo, jogador);
       break;
   }
   return true;
@@ -234,69 +236,66 @@ function impulsionar(
   jogador.impulso = { id, velX: dirX * velocidade, velZ: dirZ * velocidade, resta: duracao, atingidos: [] };
 }
 
-function avancarAcao(mundo: Mundo, acao: Acao): void {
+function avancarAcao(mundo: Mundo, jogador: Jogador, acao: Acao): void {
   acao.tempo += DT;
   while (acao.etapa < acao.etapas.length && acao.tempo >= acao.etapas[acao.etapa]! - DT / 2) {
-    executar(mundo, acao);
+    executar(mundo, jogador, acao);
     acao.etapa++;
   }
-  if (acao.tempo >= acao.duracao - DT / 2) mundo.jogador.acao = undefined;
+  if (acao.tempo >= acao.duracao - DT / 2) jogador.acao = undefined;
 }
 
-function executar(mundo: Mundo, acao: Acao): void {
-  const { jogador } = mundo;
+function executar(mundo: Mundo, jogador: Jogador, acao: Acao): void {
   switch (acao.id) {
     case 'basico':
-      return atacarComArma(mundo, acao);
+      return atacarComArma(mundo, jogador, acao);
     case 'corteQueAvanca':
-      return golpear(mundo, CORTE, CORTE.alcance, CORTE.abertura, acao.dirX, acao.dirZ);
+      return golpear(mundo, jogador, CORTE, CORTE.alcance, CORTE.abertura, acao.dirX, acao.dirZ);
     case 'danca': {
       const ultimo = acao.etapa === DANCA.golpes - 1;
       const angulo = Math.atan2(acao.dirX, acao.dirZ) + (acao.etapa * Math.PI * 6) / DANCA.golpes;
       const golpe = ultimo ? { dano: DANCA.danoFinal, empurrao: 12 } : { dano: DANCA.dano, empurrao: 1.5, repetido: true };
-      return golpear(mundo, golpe, DANCA.alcance, Math.PI * 2, Math.sin(angulo), Math.cos(angulo));
+      return golpear(mundo, jogador, golpe, DANCA.alcance, Math.PI * 2, Math.sin(angulo), Math.cos(angulo));
     }
     case 'flechaDividida':
-      return atirar(mundo, 'flechaDividida', jogador, { velocidade: 22, dano: 16, empurrao: 5, doJogador: true });
+      return atirar(mundo, 'flechaDividida', jogador.id, jogador, { velocidade: 22, dano: 16, empurrao: 5 });
     case 'temporal': {
       const { x, z } = pontoDaMira(jogador, ALCANCE_DO_TEMPORAL);
-      return cairTemporal(mundo, x, z);
+      return cairTemporal(mundo, jogador.id, x, z);
     }
     case 'esfera':
-      return atirar(mundo, 'esfera', jogador, { velocidade: 13, dano: 24, empurrao: 7, doJogador: true });
+      return atirar(mundo, 'esfera', jogador.id, jogador, { velocidade: 13, dano: 24, empurrao: 7 });
     case 'chamas':
       return acenderChamas(mundo, jogador);
   }
 }
 
-function atacarComArma(mundo: Mundo, { arma, dirX, dirZ }: Acao): void {
-  const { jogador } = mundo;
+function atacarComArma(mundo: Mundo, jogador: Jogador, { arma, dirX, dirZ }: Acao): void {
   switch (arma) {
     case 'espada':
-      return golpear(mundo, ESPADA_LONGA, ESPADA_LONGA.alcance, ESPADA_LONGA.abertura, dirX, dirZ);
+      return golpear(mundo, jogador, ESPADA_LONGA, ESPADA_LONGA.alcance, ESPADA_LONGA.abertura, dirX, dirZ);
     case 'arco':
-      return atirar(mundo, 'flecha', jogador, { ...ARCO, doJogador: true });
+      return atirar(mundo, 'flecha', jogador.id, jogador, ARCO);
     case 'cajado':
-      return atirar(mundo, 'brasa', jogador, { ...CAJADO_DE_BRASA, doJogador: true });
+      return atirar(mundo, 'brasa', jogador.id, jogador, CAJADO_DE_BRASA);
   }
 }
 
 function golpear(
   mundo: Mundo,
+  { id, x, z, ladoDoGolpe: lado }: Jogador,
   golpe: Golpe,
   alcance: number,
   abertura: number,
   dirX: number,
   dirZ: number,
 ): void {
-  const { x, z, ladoDoGolpe: lado } = mundo.jogador;
-  mundo.eventos.push({ tipo: 'golpe', x, z, dirX, dirZ, lado, alcance });
-  ferirNoArco(mundo, golpe, { x, z, dirX, dirZ, alcance, abertura });
+  mundo.eventos.push({ tipo: 'golpe', jogador: id, x, z, dirX, dirZ, lado, alcance });
+  ferirNoArco(mundo, id, golpe, { x, z, dirX, dirZ, alcance, abertura });
 }
 
 /** Na carga, quem está na frente leva dano uma vez e é carregado junto. */
-function atropelar(mundo: Mundo): void {
-  const { jogador } = mundo;
+function atropelar(mundo: Mundo, jogador: Jogador): void {
   const { velX, velZ, atingidos } = jogador.impulso!;
   for (let i = mundo.inimigos.length - 1; i >= 0; i--) {
     const inimigo = mundo.inimigos[i]!;
@@ -306,7 +305,7 @@ function atropelar(mundo: Mundo): void {
     if (!atingidos.includes(inimigo.id)) {
       atingidos.push(inimigo.id);
       const { velocidade } = CARGA;
-      ferirInimigo(mundo, inimigo, { dano: CARGA.dano }, velX / velocidade, velZ / velocidade);
+      ferirInimigo(mundo, jogador.id, inimigo, { dano: CARGA.dano }, velX / velocidade, velZ / velocidade);
     }
     const { peso } = FICHAS[inimigo.tipo];
     inimigo.velX = velX / Math.sqrt(peso);
@@ -316,15 +315,16 @@ function atropelar(mundo: Mundo): void {
   }
 }
 
-function provocar({ inimigos, jogador }: Mundo): void {
+function provocar({ inimigos }: Mundo, jogador: Jogador): void {
   for (const inimigo of inimigos) {
     if (Math.hypot(inimigo.x - jogador.x, inimigo.z - jogador.z) > RAIO_DA_PROVOCACAO) continue;
     inimigo.provocado = DURACAO_DA_PROVOCACAO;
+    inimigo.provocadoPor = jogador.id;
     if (inimigo.tipo === 'arqueiro' && inimigo.estado === 'preparando') mudarDeEstado(inimigo, 'perseguindo');
   }
 }
 
-function acharPresa({ inimigos, jogador }: Mundo): Inimigo | undefined {
+function acharPresa({ inimigos }: Mundo, jogador: Jogador): Inimigo | undefined {
   let presa: Inimigo | undefined;
   let menor = FOLGA_DA_MARCA;
   for (const inimigo of inimigos) {
@@ -337,7 +337,7 @@ function acharPresa({ inimigos, jogador }: Mundo): Inimigo | undefined {
   return presa;
 }
 
-function teleportar({ arena, jogador }: Mundo): void {
+function teleportar({ arena }: Mundo, jogador: Jogador): void {
   Object.assign(jogador, pontoDaMira(jogador, ALCANCE_DO_TELEPORTE));
   resolverParedes(jogador, arena);
   // Sem isto o desenho mostraria o personagem deslizando de um ponto ao outro

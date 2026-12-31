@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest';
-import { avancar, CONJUNTOS, criarMundo, DT, manterInimigos, type Comandos, type Mundo } from '@segundo-sopro/sim';
+import { CONJUNTOS, DT, manterInimigos, type Comandos } from '@segundo-sopro/sim';
+import { avancar, criarPartida, type Partida } from '../../../packages/sim/testes/apoio.ts';
 import guia from '../src/arte/imagens/guia.json' with { type: 'json' };
 import {
   animarHeroi,
@@ -18,8 +19,8 @@ const dentro = (quadro: number, nome: keyof typeof animacoes) => {
   return coluna(quadro) >= inicio && coluna(quadro) < inicio + quantos;
 };
 
-function partida(conjunto: 0 | 1 | 2 = 0): Mundo {
-  const mundo = criarMundo(undefined, 1);
+function partida(conjunto: 0 | 1 | 2 = 0): Partida {
+  const mundo = criarPartida(undefined, 1);
   mundo.imortal = true;
   mundo.jogador.equipamento = CONJUNTOS[conjunto];
   return mundo;

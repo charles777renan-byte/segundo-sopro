@@ -1,33 +1,19 @@
 import { describe, expect, test } from 'vitest';
-import {
-  avancar,
-  CONJUNTOS,
-  criarMundo,
-  HABILIDADES,
-  habilidadeDoBotao,
-  SOPRO_MAXIMO,
-  surgir,
-  VIDA_DO_JOGADOR,
-  type Arena,
-  type Botao,
-  type Inimigo,
-  type Mundo,
-  type TipoDeInimigo,
-} from '../src/index.ts';
-import { CAMPO_ABERTO, contar, PARADO, passar } from './apoio.ts';
+import { CONJUNTOS, HABILIDADES, habilidadeDoBotao, SOPRO_MAXIMO, surgir, VIDA_DO_JOGADOR, type Arena, type Botao, type Inimigo, type TipoDeInimigo } from '../src/index.ts';
+import { avancar, CAMPO_ABERTO, contar, criarPartida, PARADO, type Partida, passar } from './apoio.ts';
 
 const [GUARDIAO, CACADOR, ARCANISTA] = [0, 1, 2] as const;
 const BOTOES: Botao[] = ['principal', 'suprema', 'peito', 'elmo', 'botas'];
 
-function com(conjunto: 0 | 1 | 2, arena: Arena = CAMPO_ABERTO): Mundo {
-  const mundo = criarMundo(arena);
+function com(conjunto: 0 | 1 | 2, arena: Arena = CAMPO_ABERTO): Partida {
+  const mundo = criarPartida(arena);
   mundo.jogador.equipamento = { ...CONJUNTOS[conjunto] };
   mundo.jogador.chanceDeCritico = 0;
   return mundo;
 }
 
 /** Um inimigo que não reage nem cai, para medir só o efeito das habilidades. */
-function alvo(mundo: Mundo, x: number, z: number, tipo: TipoDeInimigo = 'rato'): Inimigo {
+function alvo(mundo: Partida, x: number, z: number, tipo: TipoDeInimigo = 'rato'): Inimigo {
   const inimigo = surgir(mundo, tipo, x, z);
   inimigo.vida = 1000;
   inimigo.atordoado = 1000;
@@ -35,7 +21,7 @@ function alvo(mundo: Mundo, x: number, z: number, tipo: TipoDeInimigo = 'rato'):
 }
 
 /** Aperta um botão por um instante e deixa o tempo correr. */
-function usar(mundo: Mundo, botao: Botao, segundos = 0.5, mira: { miraX?: number; miraZ?: number } = {}) {
+function usar(mundo: Partida, botao: Botao, segundos = 0.5, mira: { miraX?: number; miraZ?: number } = {}) {
   return [...passar(mundo, 0.05, { [botao]: true, ...mira }), ...passar(mundo, segundos, mira)];
 }
 
@@ -55,14 +41,14 @@ describe('peças e habilidades', () => {
   });
 
   test('as teclas 1, 2 e 3 trocam o conjunto', () => {
-    const mundo = criarMundo(CAMPO_ABERTO);
+    const mundo = criarPartida(CAMPO_ABERTO);
     expect(mundo.jogador.equipamento).toEqual(CONJUNTOS[0]);
     expect(contar(passar(mundo, 0.1, { conjunto: 3 }), 'troca')).toBe(1);
     expect(mundo.jogador.equipamento).toEqual(CONJUNTOS[2]);
   });
 
   test('não dá para trocar no meio de um golpe', () => {
-    const mundo = criarMundo(CAMPO_ABERTO);
+    const mundo = criarPartida(CAMPO_ABERTO);
     passar(mundo, 0.05, { atacar: true });
     passar(mundo, 0.05, { conjunto: 2 });
     expect(mundo.jogador.equipamento).toEqual(CONJUNTOS[0]);
@@ -71,7 +57,7 @@ describe('peças e habilidades', () => {
 
 describe('trocar lutando', () => {
   test('com o ataque segurado, a troca espera só o golpe atual acabar', () => {
-    const mundo = criarMundo(CAMPO_ABERTO);
+    const mundo = criarPartida(CAMPO_ABERTO);
     passar(mundo, 0.05, { atacar: true });
     avancar(mundo, { ...PARADO, atacar: true, conjunto: 2 });
     expect(mundo.jogador.equipamento).toEqual(CONJUNTOS[0]);

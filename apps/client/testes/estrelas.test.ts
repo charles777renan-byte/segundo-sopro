@@ -1,6 +1,7 @@
 import type { InstancedBufferGeometry, Mesh } from 'three';
 import { expect, test } from 'vitest';
-import { avancar, criarMundo, DT, manterInimigos, type Comandos } from '@segundo-sopro/sim';
+import { DT, manterInimigos, type Comandos } from '@segundo-sopro/sim';
+import { avancar, criarPartida } from '../../../packages/sim/testes/apoio.ts';
 import { criarEfeitos } from '../src/efeitos.ts';
 import { folhaVazia, SEM_MARCAS } from './falsos.ts';
 
@@ -21,7 +22,7 @@ const PARADO: Comandos = {
 
 /** Quantas estrelas aparecem ao mesmo tempo, no pior quadro, com o bando em cima do jogador. */
 function maximoDeEstrelas(aperto: Partial<Comandos>): { estrelas: number; acertos: number } {
-  const mundo = criarMundo(undefined, 1);
+  const mundo = criarPartida(undefined, 1);
   mundo.imortal = true;
   manterInimigos(mundo, 150);
   for (let i = 0; i < 480; i++) avancar(mundo, PARADO);

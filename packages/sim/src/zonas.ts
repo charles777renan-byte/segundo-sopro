@@ -13,6 +13,8 @@ const QUEIMADURA: Golpe = { dano: 7, empurrao: 3, queima: true, repetido: true }
 export interface Zona {
   id: number;
   tipo: 'temporal' | 'chamas';
+  /** Id do jogador que a criou. */
+  dono: number;
   x: number;
   z: number;
   xAnterior: number;
@@ -25,17 +27,18 @@ export interface Zona {
   proximoPulso: number;
 }
 
-export function cairTemporal(mundo: Mundo, x: number, z: number): void {
-  criarZona(mundo, 'temporal', x, z, 0, 0, TEMPORAL.duracao);
+export function cairTemporal(mundo: Mundo, dono: number, x: number, z: number): void {
+  criarZona(mundo, 'temporal', dono, x, z, 0, 0, TEMPORAL.duracao);
 }
 
-export function acenderChamas(mundo: Mundo, { x, z, olharX, olharZ }: Jogador): void {
-  criarZona(mundo, 'chamas', x + olharX * 1.5, z + olharZ * 1.5, olharX, olharZ, CHAMAS.duracao);
+export function acenderChamas(mundo: Mundo, { id, x, z, olharX, olharZ }: Jogador): void {
+  criarZona(mundo, 'chamas', id, x + olharX * 1.5, z + olharZ * 1.5, olharX, olharZ, CHAMAS.duracao);
 }
 
 function criarZona(
   mundo: Mundo,
   tipo: Zona['tipo'],
+  dono: number,
   x: number,
   z: number,
   dirX: number,
@@ -43,7 +46,7 @@ function criarZona(
   duracao: number,
 ): void {
   const id = mundo.proximoId++;
-  mundo.zonas.push({ id, tipo, x, z, xAnterior: x, zAnterior: z, dirX, dirZ, tempo: 0, duracao, proximoPulso: 0 });
+  mundo.zonas.push({ id, tipo, dono, x, z, xAnterior: x, zAnterior: z, dirX, dirZ, tempo: 0, duracao, proximoPulso: 0 });
 }
 
 export function avancarZonas(mundo: Mundo): void {
@@ -59,7 +62,7 @@ export function avancarZonas(mundo: Mundo): void {
     if (zona.proximoPulso > 0) continue;
     if (zona.tipo === 'temporal') {
       zona.proximoPulso += TEMPORAL.intervalo;
-      ferirEmVolta(mundo, TEMPORAL, zona.x, zona.z, RAIO_DO_TEMPORAL);
+      ferirEmVolta(mundo, zona.dono, TEMPORAL, zona.x, zona.z, RAIO_DO_TEMPORAL);
     } else {
       zona.proximoPulso += CHAMAS.intervalo;
       queimarFaixa(mundo, zona);
@@ -68,13 +71,13 @@ export function avancarZonas(mundo: Mundo): void {
   mundo.zonas = mundo.zonas.filter((zona) => zona.tempo < zona.duracao);
 }
 
-function queimarFaixa(mundo: Mundo, { x, z, dirX, dirZ }: Zona): void {
+function queimarFaixa(mundo: Mundo, { dono, x, z, dirX, dirZ }: Zona): void {
   for (let i = mundo.inimigos.length - 1; i >= 0; i--) {
     const inimigo = mundo.inimigos[i]!;
     const dx = inimigo.x - x;
     const dz = inimigo.z - z;
     if (Math.abs(dx * dirX + dz * dirZ) > CHAMAS.meiaEspessura + inimigo.raio) continue;
     if (Math.abs(dx * dirZ - dz * dirX) > MEIA_LARGURA_DAS_CHAMAS + inimigo.raio) continue;
-    ferirInimigo(mundo, inimigo, QUEIMADURA, dirX, dirZ);
+    ferirInimigo(mundo, dono, inimigo, QUEIMADURA, dirX, dirZ);
   }
 }

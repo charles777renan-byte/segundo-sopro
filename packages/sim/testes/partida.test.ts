@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
-import { avancar, comecarOndas, criarMundo, type Comandos, type Mundo } from '../src/index.ts';
-import { PARADO } from './apoio.ts';
+import { comecarOndas, type Comandos } from '../src/index.ts';
+import { avancar, criarPartida, PARADO, type Partida } from './apoio.ts';
 
 // Gravado em 31/12/2026, antes de as regras aceitarem mais de um jogador. Com um só, a mesma
 // semente tem de repetir a mesma partida. Se uma regra mudar de propósito, grave de novo.
@@ -31,7 +31,7 @@ function pilotar(passo: number, conjunto: 1 | 2 | 3): Comandos {
 }
 
 /** Um número só para tudo o que importa: se qualquer coisa mudar, ele muda. */
-function resumir({ semente, inimigos, projeteis, zonas, jogador }: Mundo, soma: number): number {
+function resumir({ semente, inimigos, projeteis, zonas, jogador }: Partida, soma: number): number {
   const valores = [
     semente,
     ...[jogador.x, jogador.z, jogador.vida, jogador.sopro, jogador.barreira],
@@ -44,7 +44,7 @@ function resumir({ semente, inimigos, projeteis, zonas, jogador }: Mundo, soma: 
 }
 
 test.each([1, 2, 3] as const)('com o conjunto %i, a partida de um jogador é a mesma de antes', (conjunto) => {
-  const mundo = criarMundo(undefined, 40 + conjunto);
+  const mundo = criarPartida(undefined, 40 + conjunto);
   comecarOndas(mundo);
   let soma = 0x811c9dc5;
   for (let passo = 1; passo <= 60 * 90; passo++) {

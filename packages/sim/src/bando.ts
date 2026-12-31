@@ -11,7 +11,7 @@ const FIRMEZA = 0.6;
  * Afasta quem está sobreposto. Em vez de comparar todos com todos, espalha os inimigos em casas e
  * compara só com as casas vizinhas: com 300, são poucos milhares de contas, e não 45 mil.
  */
-export function separarBando({ arena, inimigos, jogador }: Mundo): void {
+export function separarBando({ arena, inimigos, jogadores }: Mundo): void {
   const colunas = Math.ceil((arena.meiaLargura * 2) / LADO_DA_CASA) + 1;
   const linhas = Math.ceil((arena.meiaProfundidade * 2) / LADO_DA_CASA) + 1;
   const primeiro = new Int32Array(colunas * linhas).fill(-1);
@@ -59,11 +59,12 @@ export function separarBando({ arena, inimigos, jogador }: Mundo): void {
 
   for (const inimigo of inimigos) {
     // O jogador nunca fica preso: é sempre o inimigo que abre espaço
-    const dx = inimigo.x - jogador.x;
-    const dz = inimigo.z - jogador.z;
-    const distancia = Math.hypot(dx, dz);
-    const minima = inimigo.raio + jogador.raio;
-    if (jogador.vida > 0 && distancia > 0.001 && distancia < minima) {
+    for (const jogador of jogadores) {
+      const dx = inimigo.x - jogador.x;
+      const dz = inimigo.z - jogador.z;
+      const distancia = Math.hypot(dx, dz);
+      const minima = inimigo.raio + jogador.raio;
+      if (jogador.vida <= 0 || distancia <= 0.001 || distancia >= minima) continue;
       const falta = ((minima - distancia) / distancia) * FIRMEZA;
       inimigo.x += dx * falta;
       inimigo.z += dz * falta;

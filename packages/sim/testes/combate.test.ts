@@ -1,10 +1,10 @@
 import { describe, expect, test } from 'vitest';
-import { criarMundo, ESPADA_LONGA, FICHAS, surgir, VELOCIDADE_DO_JOGADOR, type Mundo } from '../src/index.ts';
-import { CAMPO_ABERTO, contar, passar } from './apoio.ts';
+import { ESPADA_LONGA, FICHAS, surgir, VELOCIDADE_DO_JOGADOR } from '../src/index.ts';
+import { CAMPO_ABERTO, contar, criarPartida, type Partida, passar } from './apoio.ts';
 
 /** Um rato que não reage, para medir só o golpe do jogador. */
-function comAlvo(x: number, z: number): Mundo {
-  const mundo = criarMundo(CAMPO_ABERTO);
+function comAlvo(x: number, z: number): Partida {
+  const mundo = criarPartida(CAMPO_ABERTO);
   mundo.jogador.chanceDeCritico = 0;
   const alvo = surgir(mundo, 'rato', x, z);
   alvo.vida = 1000;
@@ -39,19 +39,19 @@ describe('golpe da espada', () => {
   });
 
   test('segurar o botão repete o golpe no ritmo da arma', () => {
-    const mundo = criarMundo(CAMPO_ABERTO);
+    const mundo = criarPartida(CAMPO_ABERTO);
     const golpes = contar(passar(mundo, ESPADA_LONGA.duracao * 5 - 0.05, { atacar: true }), 'golpe');
     expect(golpes).toBe(5);
   });
 
   test('um clique dá um golpe só', () => {
-    const mundo = criarMundo(CAMPO_ABERTO);
+    const mundo = criarPartida(CAMPO_ABERTO);
     const eventos = [...passar(mundo, 0.05, { atacar: true }), ...passar(mundo, 2)];
     expect(contar(eventos, 'golpe')).toBe(1);
   });
 
   test('um clique no fim do golpe fica guardado para o próximo', () => {
-    const mundo = criarMundo(CAMPO_ABERTO);
+    const mundo = criarPartida(CAMPO_ABERTO);
     const eventos = [
       ...passar(mundo, 0.05, { atacar: true }),
       ...passar(mundo, ESPADA_LONGA.duracao - 0.15),
@@ -68,7 +68,7 @@ describe('golpe da espada', () => {
   });
 
   test('o jogador anda mais devagar enquanto golpeia', () => {
-    const mundo = criarMundo(CAMPO_ABERTO);
+    const mundo = criarPartida(CAMPO_ABERTO);
     passar(mundo, 0.25, { atacar: true, moverX: 1 });
     expect(mundo.jogador.velX).toBeLessThan(VELOCIDADE_DO_JOGADOR * 0.7);
     expect(mundo.jogador.velX).toBeGreaterThan(0);
