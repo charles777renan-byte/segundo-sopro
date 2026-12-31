@@ -1,0 +1,82 @@
+import { CORUJA, PLACA } from '@segundo-sopro/arte/interface';
+import { VIDA_DO_JOGADOR, type Arena, type Evento, type Mundo } from '@segundo-sopro/sim';
+import type { Arte } from '../arte/carregar.ts';
+import { criarAlvo } from './alvo.ts';
+import { criarBotoes } from './botoes.ts';
+import { criarDica } from './dica.ts';
+import { criarMapa } from './mapa.ts';
+import { forcaDoPerigo } from './medidor.ts';
+import { criarNumeros, criarMedida, marcar, recortar } from './pecas.ts';
+import { criarQuadroDoAlvo, criarQuadroDoJogador } from './quadros.ts';
+import { alvoAoLado, escolherZoom } from './zoom.ts';
+
+/** As corujas ficam um pouco por cima da placa. */
+const SOBRA_DAS_CORUJAS = (CORUJA.largura - 17) * 2;
+/** Largura, em pontos da página, das ferramentas de teste no canto. */
+const LARGURA_DAS_FERRAMENTAS = 240;
+
+export interface InterfaceDeLuta {
+  ouvir(evento: Evento): void;
+  atualizar(mundo: Mundo, segundos: number): void;
+  /** Chamar ao começar outra partida. */
+  limpar(): void;
+}
+
+/** Retrato, alvo, mapa e barra. Só lê o mundo; nunca decide regra. */
+export function criarInterfaceDeLuta(arte: Arte, arena: Arena): InterfaceDeLuta {
+  const achar = (id: string) => document.querySelector<HTMLElement>(`#${id}`)!;
+  const raiz = document.documentElement;
+  for (const folha of ['placa', 'corujas', 'molduras', 'quadros', 'aro'] as const) {
+    for (const [nome, imagem] of Object.entries(recortar(arte[folha]))) {
+      raiz.style.setProperty(`--${folha}-${nome}`, imagem);
+    }
+  }
+  const retratos = recortar(arte.retratos);
+  const escreverNumeros = criarNumeros(arte.algarismos, 'claro');
+  const jogador = criarQuadroDoJogador(retratos, escreverNumeros);
+  const doAlvo = criarQuadroDoAlvo(retratos, escreverNumeros);
+  const mapa = criarMapa(achar('mapa'), arte.chao, arena);
+  const botoes = criarBotoes(achar('habilidades'), arte);
+  const dica = criarDica(achar('dica'), botoes.explicados);
+  const alvo = criarAlvo();
+  const perigo = achar('perigo');
+  const acender = criarMedida(perigo, '--forca');
+
+  function ajustar(): void {
+    const largura = Math.round(innerWidth * devicePixelRatio);
+    const zoom = escolherZoom(largura, Math.round(innerHeight * devicePixelRatio));
+    const naPagina = (pixels: number) => `${pixels / devicePixelRatio}px`;
+    raiz.style.setProperty('--p', naPagina(zoom));
+    // Os segundos da recarga são maiores que os outros números, mas também em pixels inteiros
+    raiz.style.setProperty('--p-grande', naPagina(zoom + Math.max(1, Math.floor(zoom / 2))));
+    raiz.style.setProperty('--x-da-barra', naPagina(Math.round((largura - PLACA.largura * zoom) / 2)));
+    marcar(raiz, 'data-alvo-embaixo', !alvoAoLado(largura, zoom));
+    const livre = (largura - (PLACA.largura + SOBRA_DAS_CORUJAS) * zoom) / 2 / devicePixelRatio;
+    marcar(raiz, 'data-apertada', livre < LARGURA_DAS_FERRAMENTAS);
+    dica.medir();
+  }
+  addEventListener('resize', ajustar);
+  ajustar();
+
+  return {
+    ouvir({ tipo }) {
+      if (tipo === 'semSopro') jogador.faltouSopro();
+      // A explicação aberta seria a da roupa antiga
+      else if (tipo === 'troca') dica.esconder();
+    },
+    atualizar(mundo, segundos) {
+      jogador.atualizar(mundo.jogador, segundos);
+      doAlvo.atualizar(alvo.atualizar(mundo, segundos));
+      botoes.atualizar(mundo.jogador);
+      mapa.atualizar(mundo, segundos);
+      const forca = forcaDoPerigo(mundo.jogador.vida / VIDA_DO_JOGADOR);
+      marcar(perigo, 'hidden', forca === 0);
+      acender(Math.round(forca * 50) / 50);
+    },
+    limpar() {
+      alvo.limpar();
+      botoes.limpar();
+      dica.esconder();
+    },
+  };
+}

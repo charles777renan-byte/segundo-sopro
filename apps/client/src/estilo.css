@@ -1,10 +1,18 @@
 :root {
   color-scheme: dark;
   --fundo: #1d1f27;
-  --texto: #ece6d6;
-  --apagado: #a49f90;
-  --sopro: #7fe0d4;
-  font: 13px/1.5 ui-monospace, 'Cascadia Mono', Consolas, monospace;
+  --texto: #f2ead8;
+  --apagado: #b5ad9d;
+  --contorno: #120e16;
+  --ouro: #ffd75e;
+  --sopro: #2bbcb4;
+  --painel: rgb(16 14 24 / 0.93);
+  --bronze: #96602a;
+  /* Tamanho, em pontos da página, de um pixel da arte da interface. O jogo ajusta ao abrir. */
+  --p: 2px;
+  --p-grande: 3px;
+  --x-da-barra: 0px;
+  font: 15px/1.35 'Palatino Linotype', Palatino, 'Book Antiqua', Georgia, serif;
   color: var(--texto);
 }
 
@@ -25,72 +33,361 @@ body {
   cursor: crosshair;
 }
 
-/* O painel fica por cima do jogo, mas o mouse passa por ele: a mira nunca se perde. */
-#painel,
-#ajuda,
-#erro {
-  margin: 0;
-  background: rgb(20 21 27 / 0.72);
-}
+/* --- Interface de luta --------------------------------------------------- */
 
-#canto,
+/* Fica por cima do jogo, mas o mouse passa por ela: a mira e o clique nunca se perdem. */
+#luta,
+#perigo,
+#dica,
+#anuncio,
 #ajuda,
-#erro {
-  position: fixed;
-}
-
 #painel,
-#ajuda {
+#conjuntos {
   pointer-events: none;
 }
 
-#canto {
-  top: 12px;
-  left: 12px;
+#luta {
+  position: fixed;
+  inset: 0;
+  isolation: isolate;
 }
 
-#modos {
-  display: flex;
-  margin-top: 6px;
+#luta div,
+#luta canvas,
+#luta li {
+  position: absolute;
+  background-size: 100% 100%;
+  image-rendering: pixelated;
 }
 
-#modos button {
-  flex: 1;
-  font: inherit;
-  padding: 4px 9px;
-  cursor: pointer;
-  color: var(--apagado);
-  background: rgb(20 21 27 / 0.72);
-  border: 1px solid rgb(236 230 214 / 0.18);
-}
-
-#modos button + button {
-  border-left: 0;
-}
-
-#modos button:hover {
-  color: var(--texto);
-}
-
-#modos button[aria-pressed='true'] {
-  color: #14151b;
-  background: var(--sopro);
-}
-
-#modos button:focus-visible {
-  outline: 2px solid var(--texto);
-  outline-offset: 1px;
-}
-
+.nome,
 #onda {
-  position: fixed;
-  top: 12px;
-  left: 50%;
   margin: 0;
-  translate: -50% 0;
-  pointer-events: none;
-  text-shadow: 0 1px 2px #14151b, 0 0 6px #14151b;
+  color: var(--texto);
+  font-size: calc(9 * var(--p));
+  font-weight: 600;
+  line-height: 1;
+  text-align: center;
+  white-space: nowrap;
+  -webkit-text-stroke: calc(1.6 * var(--p)) var(--contorno);
+  paint-order: stroke fill;
 }
+
+.numeros {
+  width: calc(var(--largura, 0) * var(--p));
+  height: calc(9 * var(--p));
+}
+
+.quadro {
+  top: calc(8 * var(--p));
+  width: calc(174 * var(--p));
+  height: calc(58 * var(--p));
+}
+
+#voce {
+  --x: 52;
+  --y: 10;
+  left: calc(8 * var(--p));
+}
+
+#alvo {
+  --x: 0;
+  --y: 14;
+  left: calc(200 * var(--p));
+}
+
+[data-alvo-embaixo] #alvo {
+  top: calc(70 * var(--p));
+  left: calc(8 * var(--p));
+}
+
+.quadro .moldura {
+  z-index: 1;
+  top: calc(var(--y) * var(--p));
+  left: calc(var(--x) * var(--p));
+  width: calc(122 * var(--p));
+  height: calc(38 * var(--p));
+}
+
+#voce .moldura {
+  background-image: var(--quadros-voce);
+}
+
+#alvo .moldura {
+  background-image: var(--quadros-alvo);
+}
+
+.quadro .nome {
+  position: absolute;
+  z-index: 2;
+  top: calc((var(--y) + 4) * var(--p));
+  left: calc((var(--x) + 3) * var(--p));
+  width: calc(116 * var(--p));
+}
+
+#voce .nome,
+#mapa .nome {
+  color: var(--ouro);
+}
+
+.quadro .retrato {
+  z-index: 3;
+  width: calc(58 * var(--p));
+  height: calc(58 * var(--p));
+}
+
+#alvo .retrato {
+  right: 0;
+}
+
+/* As barras andam de pixel em pixel. O rastro claro mostra quanto se perdeu. */
+.medidor {
+  --cor: #4fb52b;
+  --luz: #9be24f;
+  --sombra: #2c7a1e;
+  --cheio: 0;
+  --rastro: 0;
+  --protegido: 0;
+  top: calc((var(--y) + 15) * var(--p));
+  left: calc((var(--x) + 3) * var(--p));
+  width: calc(116 * var(--p));
+  height: calc(11 * var(--p));
+  background: linear-gradient(#f6e2b8 0 0) no-repeat 0 / calc(var(--rastro) * var(--p)) 100% #17141f !important;
+}
+
+#vida[data-baixa],
+#vida-do-alvo {
+  --cor: #cf3560;
+  --luz: #ff7f98;
+  --sombra: #8f1c44;
+}
+
+#sopro {
+  --cor: #2bbcb4;
+  --luz: #7ef0d6;
+  --sombra: #157c88;
+  top: calc((var(--y) + 27) * var(--p));
+  height: calc(8 * var(--p));
+}
+
+.medidor::before,
+.medidor::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: calc(var(--cheio) * var(--p));
+  height: 100%;
+  background: linear-gradient(
+    var(--cor) calc(1 * var(--p)),
+    var(--luz) 0 calc(4 * var(--p)),
+    var(--cor) 0 72%,
+    var(--sombra) 0
+  );
+}
+
+/* Barreira de Sopro: uma faixa clara em cima da Vida */
+.medidor::after {
+  width: calc(var(--protegido) * var(--p));
+  height: calc(2 * var(--p));
+  background: #7ef0d6;
+}
+
+#luta .medidor .numeros {
+  z-index: 2;
+  top: 50%;
+  left: calc((116 - var(--largura, 0)) / 2 * var(--p));
+  margin-top: calc(-4.5 * var(--p));
+}
+
+#mapa {
+  top: calc(6 * var(--p));
+  right: calc(8 * var(--p));
+  width: calc(90 * var(--p));
+  height: calc(90 * var(--p));
+}
+
+#mapa canvas {
+  inset: calc(7 * var(--p));
+  width: calc(76 * var(--p));
+  height: calc(76 * var(--p));
+}
+
+#mapa .aro {
+  inset: 0;
+  background-image: var(--aro-aro);
+}
+
+#mapa .seta {
+  --giro: 0;
+  position: absolute;
+  inset: calc(39 * var(--p));
+  rotate: calc(var(--giro) * 1deg);
+  fill: var(--ouro);
+  stroke: var(--contorno);
+  stroke-width: 1.5;
+  paint-order: stroke;
+}
+
+#mapa p {
+  position: absolute;
+  top: calc(92 * var(--p));
+  right: 0;
+  width: 100%;
+  display: grid;
+  justify-content: center;
+}
+
+#mapa #onda {
+  top: calc(104 * var(--p));
+  font-size: calc(7.5 * var(--p));
+}
+
+#habilidades {
+  position: absolute;
+  bottom: calc(2 * var(--p));
+  left: var(--x-da-barra);
+  box-sizing: border-box;
+  width: calc(276 * var(--p));
+  height: calc(48 * var(--p));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  background: var(--placa-placa) 0 / 100% 100%;
+  image-rendering: pixelated;
+}
+
+/* Uma coruja de pedra em cada ponta */
+#habilidades::before,
+#habilidades::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  bottom: calc(-1 * var(--p));
+  width: calc(64 * var(--p));
+  height: calc(72 * var(--p));
+  background-size: 100% 100%;
+}
+
+#habilidades::before {
+  left: calc(-47 * var(--p));
+  background-image: var(--corujas-esquerda);
+}
+
+#habilidades::after {
+  right: calc(-47 * var(--p));
+  background-image: var(--corujas-direita);
+}
+
+#habilidades li {
+  top: calc(6 * var(--p));
+  left: calc((9 + 37 * var(--lugar)) * var(--p));
+  width: calc(36 * var(--p));
+  height: calc(36 * var(--p));
+}
+
+#habilidades li:nth-child(1) { --lugar: 0; }
+#habilidades li:nth-child(2) { --lugar: 1; }
+#habilidades li:nth-child(3) { --lugar: 2; }
+#habilidades li:nth-child(4) { --lugar: 3; }
+#habilidades li:nth-child(5) { --lugar: 4; }
+#habilidades li:nth-child(6) { --lugar: 5; }
+#habilidades li:nth-child(7) { --lugar: 6; }
+
+.icone,
+.sombra {
+  inset: calc(3 * var(--p));
+  width: calc(30 * var(--p));
+  height: calc(30 * var(--p));
+}
+
+[data-apagado] .icone {
+  filter: grayscale(1) brightness(0.5);
+}
+
+#habilidades .moldura {
+  inset: 0;
+  background-image: var(--molduras-ferro);
+}
+
+#habilidades [data-botao='suprema'] .moldura {
+  background-image: var(--molduras-bronze);
+}
+
+.brilho {
+  inset: calc(1 * var(--p));
+  opacity: 0;
+  background: rgb(255 215 94 / 0.55);
+  outline: calc(2 * var(--p)) solid #ffeca0;
+}
+
+.tecla {
+  top: calc(2 * var(--p));
+  right: calc(2 * var(--p));
+  width: calc(9 * var(--p));
+  height: calc(10 * var(--p));
+}
+
+#luta .segundos {
+  top: calc(18 * var(--p) - 4.5 * var(--p-grande));
+  left: calc(18 * var(--p) - var(--largura, 0) / 2 * var(--p-grande));
+  width: calc(var(--largura, 0) * var(--p-grande));
+  height: calc(9 * var(--p-grande));
+}
+
+.cargas {
+  right: calc(2 * var(--p));
+  bottom: calc(2 * var(--p));
+}
+
+/* Vinho, e não laranja: laranja é só para os avisos de perigo no chão */
+#perigo {
+  --forca: 0;
+  position: fixed;
+  inset: 0;
+  opacity: var(--forca);
+  background: radial-gradient(farthest-corner, transparent 45%, rgb(143 28 68 / 0.75));
+  animation: pulsar 1.2s ease-in-out infinite alternate;
+}
+
+@keyframes pulsar {
+  to {
+    opacity: calc(var(--forca) * 0.6);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #perigo {
+    animation: none;
+  }
+}
+
+#dica {
+  position: fixed;
+  padding: 7px 12px;
+  translate: -50% calc(-100% - 12px);
+  color: var(--ouro);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+#dica small {
+  display: block;
+  color: var(--texto);
+  font-size: 13px;
+  font-weight: 400;
+  white-space: pre-line;
+}
+
+#dica,
+#queda {
+  background: var(--painel);
+  border: 2px solid var(--bronze);
+  outline: 1px solid var(--contorno);
+  box-shadow: inset 0 0 0 1px var(--contorno);
+}
+
+/* --- Avisos --------------------------------------------------------------- */
 
 #anuncio {
   position: fixed;
@@ -99,19 +396,103 @@ body {
   margin: 0;
   translate: -50% 0;
   opacity: 0;
-  pointer-events: none;
   white-space: nowrap;
+  color: var(--ouro);
   font-size: clamp(32px, 6vw, 64px);
   font-weight: 600;
-  text-shadow: 0 3px #14151b, 0 0 18px rgb(20 21 27 / 0.8);
+  -webkit-text-stroke: 6px var(--contorno);
+  paint-order: stroke fill;
+}
+
+#queda {
+  padding: 28px 40px;
+  text-align: center;
+  color: var(--texto);
+}
+
+#queda::backdrop {
+  background: rgb(15 12 22 / 0.55);
+}
+
+#queda h1 {
+  margin: 0;
+  font-size: 30px;
+  font-weight: 600;
+  color: var(--ouro);
+}
+
+#queda p {
+  margin: 8px 0 20px;
+}
+
+#recomecar {
+  font: inherit;
+  font-weight: 600;
+  padding: 8px 18px;
+  cursor: pointer;
+  color: var(--ouro);
+  background: linear-gradient(#444250, #2a2833);
+  border: 1px solid #8f8b97;
+}
+
+#recomecar:hover {
+  background: linear-gradient(#5a5768, #393644);
+}
+
+#recomecar:focus-visible {
+  outline: 2px solid var(--texto);
+  outline-offset: 2px;
+}
+
+#recomecar kbd {
+  margin: 0 0 0 8px;
+}
+
+kbd {
+  font: inherit;
+  color: var(--texto);
+  padding: 0 5px;
+  margin-right: 3px;
+  border: 1px solid rgb(242 234 216 / 0.35);
+}
+
+/* --- Ferramentas da arena de teste ----------------------------------------- */
+
+#canto,
+#ajuda {
+  position: fixed;
+  bottom: 12px;
+  font-size: 13px;
+}
+
+#canto {
+  left: 12px;
+  width: 216px;
+}
+
+#ajuda {
+  right: 12px;
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 6px 12px;
+  color: var(--apagado);
+  background: rgb(16 14 24 / 0.72);
+}
+
+/* Sem espaço ao lado das corujas, elas sobem */
+[data-apertada] #canto,
+[data-apertada] #ajuda {
+  bottom: calc(76 * var(--p));
 }
 
 #painel {
   display: grid;
   grid-template-columns: auto auto;
   gap: 0 16px;
-  padding: 8px 12px;
-  border-left: 2px solid var(--sopro);
+  margin: 0;
+  padding: 6px 12px;
+  background: rgb(16 14 24 / 0.72);
 }
 
 #painel dt {
@@ -124,226 +505,65 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
-#ajuda {
-  top: 12px;
-  right: 12px;
-  display: grid;
-  gap: 4px;
-  padding: 6px 12px;
-  color: var(--apagado);
-}
-
-kbd {
-  font: inherit;
-  color: var(--texto);
-  padding: 0 5px;
-  margin-right: 3px;
-  border: 1px solid rgb(236 230 214 / 0.3);
-}
-
-/* Provisório: a aparência definitiva da interface vem antes da fase 3. */
-#mesa {
-  position: fixed;
-  bottom: 12px;
-  left: 50%;
-  width: min(546px, calc(100vw - 24px));
-  translate: -50% 0;
-  pointer-events: none;
-}
-
-#mesa ol {
-  margin: 0;
+#conjuntos {
+  display: flex;
+  gap: 2px;
+  margin: 4px 0;
   padding: 0;
   list-style: none;
-  display: flex;
-}
-
-#conjuntos {
-  gap: 4px;
 }
 
 #conjuntos li {
-  padding: 2px 10px 2px 6px;
+  flex: auto;
+  padding: 2px 5px;
+  font-size: 12px;
+  white-space: nowrap;
   color: var(--apagado);
-  background: rgb(20 21 27 / 0.72);
+  background: rgb(16 14 24 / 0.72);
 }
 
 #conjuntos li[data-vestido] {
-  color: #14151b;
-  background: var(--sopro);
+  color: var(--ouro);
 }
 
-#conjuntos li[data-vestido] kbd {
-  color: inherit;
-  border-color: rgb(20 21 27 / 0.5);
-}
-
-#barras {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
-  padding: 6px 4px;
-  background: rgb(20 21 27 / 0.85);
-}
-
-.medidor {
-  --quanto: 1;
-  position: relative;
-  height: 20px;
-  display: grid;
-  place-items: center;
-  overflow: hidden;
-  outline: 2px solid #6a4a4c;
-}
-
-#vida {
-  background: #2a1a20;
-}
-
-#sopro {
-  background: #17262c;
-  outline-color: #3a6068;
-}
-
-/* A parte clara encolhe devagar atrás da colorida e mostra quanto se perdeu */
-.medidor::before,
-.medidor::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  transform-origin: left;
-  scale: var(--quanto) 1;
-}
-
-.medidor::before {
-  background: #f0d9b0;
-  transition: scale 0.5s 0.2s ease-out;
-}
-
-#vida::after {
-  background: linear-gradient(#d95f50 50%, #b8403c 50%);
-}
-
-#sopro::after {
-  background: linear-gradient(#5cc4b8 50%, #3f9c98 50%);
-}
-
-.medidor span {
-  position: relative;
-  z-index: 1;
-  font-variant-numeric: tabular-nums;
-  text-shadow: 0 1px #14151b, 0 -1px #14151b, 1px 0 #14151b, -1px 0 #14151b;
-}
-
-#habilidades {
-  background: rgb(20 21 27 / 0.85);
-}
-
-#habilidades li {
-  --falta: 0;
-  position: relative;
-  flex: 1;
-  min-width: 0;
-  display: grid;
-  justify-items: center;
-  align-content: start;
-  padding: 2px 2px 6px;
-}
-
-.icone {
-  width: 60px;
-  height: 60px;
-  background: center / 60px no-repeat;
-  image-rendering: pixelated;
-}
-
-/* Um véu cobre o ícone e desce até a habilidade ficar pronta */
-.veu {
-  position: absolute;
-  top: 2px;
-  width: 60px;
-  height: 60px;
-  background: rgb(20 21 27 / 0.72);
-  transform-origin: bottom;
-  scale: 1 var(--falta);
-}
-
-.numero {
-  position: absolute;
-  top: 16px;
-  font-size: 22px;
-  font-weight: 600;
-  text-shadow: 0 2px #14151b, 0 -1px #14151b, 1px 0 #14151b, -1px 0 #14151b;
-}
-
-.cargas {
-  position: absolute;
-  top: 40px;
-  right: 8px;
-  font-weight: 600;
-  text-shadow: 0 1px #14151b, 0 -1px #14151b, 1px 0 #14151b, -1px 0 #14151b;
-}
-
-#habilidades li[data-sem] .icone {
-  filter: grayscale(1) brightness(0.55);
-}
-
-#habilidades kbd {
-  margin: 2px 0;
-  line-height: 1.3;
-}
-
-.nome {
-  font-size: 11px;
-  line-height: 1.25;
-  text-align: center;
-  color: var(--apagado);
-}
-
-#queda {
-  padding: 28px 40px;
-  text-align: center;
-  color: var(--texto);
-  background: rgb(20 21 27 / 0.92);
-  border: 2px solid var(--sopro);
-}
-
-#queda::backdrop {
-  background: rgb(15 18 26 / 0.55);
-}
-
-#queda h1 {
+#conjuntos kbd {
+  padding: 0 3px;
   margin: 0;
-  font-size: 28px;
-  font-weight: 600;
-  color: var(--sopro);
 }
 
-#queda p {
-  margin: 8px 0 20px;
+#modos {
+  display: flex;
 }
 
-#recomecar {
+#modos button {
+  flex: 1;
   font: inherit;
-  padding: 8px 16px;
+  padding: 4px 6px;
   cursor: pointer;
+  color: var(--apagado);
+  background: rgb(16 14 24 / 0.72);
+  border: 1px solid rgb(242 234 216 / 0.2);
+}
+
+#modos button + button {
+  border-left: 0;
+}
+
+#modos button:hover {
   color: var(--texto);
-  background: #24435e;
-  border: 1px solid var(--sopro);
 }
 
-#recomecar:hover {
-  background: #366382;
+#modos button[aria-pressed='true'] {
+  color: #24120c;
+  background: #cf9a45;
 }
 
-#recomecar:focus-visible {
+#modos button:focus-visible {
   outline: 2px solid var(--texto);
-  outline-offset: 2px;
+  outline-offset: 1px;
 }
 
-#recomecar kbd {
-  margin: 0 0 0 8px;
-}
+/* --- Carregando e erro ------------------------------------------------------ */
 
 #erro,
 #carregando {
@@ -351,13 +571,9 @@ kbd {
   inset: 0;
   display: grid;
   place-content: center;
+  margin: 0;
   padding: 24px;
   text-align: center;
-}
-
-/* Cobre a interface, que sem o jogo por trás não diz nada */
-#carregando {
-  margin: 0;
   font-size: 20px;
   background: var(--fundo);
 }

@@ -45,10 +45,11 @@ export function quadroDe(
   return linha * porDirecao + inicio! + (Math.floor(instante) % quantos!);
 }
 
-/** Um quadro com as cores prontas, para usar fora da placa de vídeo, como na barra de habilidades. */
+/** Um quadro com as cores prontas, para usar fora da placa de vídeo, como na interface. */
 export function pixelsDoQuadro(
   folha: Pick<FolhaComPaleta, 'largura' | 'larguraDoQuadro' | 'alturaDoQuadro' | 'colunas' | 'indices' | 'paletas'>,
   quadro: number,
+  paleta = 0,
 ): Uint8ClampedArray<ArrayBuffer> {
   const { largura, larguraDoQuadro: l, alturaDoQuadro: a, colunas, indices, paletas } = folha;
   const [x0, y0] = [(quadro % colunas) * l, Math.floor(quadro / colunas) * a];
@@ -56,7 +57,7 @@ export function pixelsDoQuadro(
   for (let i = 0; i < l * a; i++) {
     const numero = indices[(y0 + Math.floor(i / l)) * largura + x0 + (i % l)]!;
     if (numero === 0) continue;
-    const cor = paletas[0]![numero]!;
+    const cor = paletas[paleta]![numero]!;
     pixels.set([cor >> 16, (cor >> 8) & 255, cor & 255, 255], i * 4);
   }
   return pixels;

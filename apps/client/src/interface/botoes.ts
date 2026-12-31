@@ -1,0 +1,115 @@
+import { HABILIDADES, habilidadeDoBotao, type Equipamento, type Jogador, type TipoDeArma } from '@segundo-sopro/sim';
+import type { Arte } from '../arte/carregar.ts';
+import type { Explicado } from './dica.ts';
+import { criarNumeros, marcar, recortar } from './pecas.ts';
+import { criarVoltas, situacaoDoBotao, type BotaoDaBarra } from './situacao.ts';
+
+const GOLPES: Record<TipoDeArma, string> = { espada: 'Espadada', arco: 'Flechada', cajado: 'Brasa' };
+/** O desenho da tecla e o nome dela para leitores de tela. */
+const BOTOES: readonly [botao: BotaoDaBarra, tecla: string, nome: string][] = [
+  ['basico', 'esquerdo', 'Botão esquerdo'],
+  ['principal', 'direito', 'Botão direito'],
+  ['suprema', 'Q', 'Q'],
+  ['peito', 'E', 'E'],
+  ['elmo', 'R', 'R'],
+  ['botas', 'espaco', 'Espaço'],
+  ['pocao', 'F', 'F'],
+];
+const LADO_DO_ICONE = 30;
+/** Passos em que a sombra da recarga gira. Mais que isso não muda nenhum pixel. */
+const PASSOS_DA_SOMBRA = 180;
+const SOMBRA = [10, 8, 16, 175];
+const PONTEIRO = [246, 216, 138, 230];
+const DURACAO_DO_BRILHO = 600;
+
+const segundosEscritos = new Intl.NumberFormat('pt-BR');
+
+/** As sete ações, com a tecla de cada uma, a recarga e as cargas. Muda junto com a roupa. */
+export function criarBotoes(lista: HTMLElement, arte: Pick<Arte, 'icones' | 'teclas' | 'algarismos'>) {
+  const [icones, teclas] = [recortar(arte.icones), recortar(arte.teclas)];
+  const escreverCargas = criarNumeros(arte.algarismos, 'claro');
+  const escreverSegundos = criarNumeros(arte.algarismos, 'dourado');
+  const voltas = criarVoltas();
+  const semMovimento = matchMedia('(prefers-reduced-motion: reduce)');
+  let vestido: Equipamento | undefined;
+
+  const botoes = BOTOES.map(([botao, tecla, nomeDaTecla]) => {
+    const elemento = document.createElement('li');
+    elemento.dataset['botao'] = botao;
+    const criar = <Marca extends 'div' | 'canvas'>(marca: Marca, classe: string) => {
+      const parte = document.createElement(marca);
+      parte.className = classe;
+      elemento.append(parte);
+      return parte;
+    };
+    const icone = criar('div', 'icone');
+    const sombra = criar('canvas', 'sombra');
+    sombra.width = sombra.height = LADO_DO_ICONE;
+    const segundos = criar('canvas', 'numeros segundos');
+    criar('div', 'moldura');
+    const brilho = criar('div', 'brilho');
+    criar('div', 'tecla').style.backgroundImage = teclas[tecla]!;
+    const cargas = criar('canvas', 'numeros cargas');
+    lista.append(elemento);
+    const explicado: Explicado = { elemento, nome: '', detalhe: '' };
+    return { botao, elemento, icone, sombra, segundos, brilho, cargas, nomeDaTecla, explicado, passo: 0 };
+  });
+
+  function vestir(equipamento: Equipamento): void {
+    if (equipamento === vestido) return;
+    vestido = equipamento;
+    for (const { botao, elemento, icone, nomeDaTecla, explicado } of botoes) {
+      const { desenho, nome, detalhe } = descrever(botao, equipamento);
+      icone.style.backgroundImage = icones[desenho]!;
+      elemento.setAttribute('aria-label', `${nomeDaTecla}: ${nome}`);
+      Object.assign(explicado, { nome, detalhe });
+    }
+  }
+
+  return {
+    explicados: botoes.map((b) => b.explicado) as readonly Explicado[],
+    atualizar(jogador: Jogador) {
+      vestir(jogador.equipamento);
+      const voltaram = voltas.atualizar(jogador);
+      for (const b of botoes) {
+        const { falta, segundos, cargas, apagado } = situacaoDoBotao(jogador, b.botao);
+        marcar(b.elemento, 'data-apagado', apagado);
+        const passo = Math.ceil(falta * PASSOS_DA_SOMBRA);
+        if (passo !== b.passo) {
+          b.passo = passo;
+          pintarSombra(b.sombra, passo / PASSOS_DA_SOMBRA);
+        }
+        escreverSegundos(b.segundos, segundos > 0 ? String(segundos) : '');
+        escreverCargas(b.cargas, cargas === undefined ? '' : String(cargas));
+        if (voltaram.some((volta) => volta === b.botao) && !semMovimento.matches) {
+          b.brilho.animate([{ opacity: 1 }, { opacity: 0 }], { duration: DURACAO_DO_BRILHO, easing: 'ease-out' });
+        }
+      }
+    },
+    limpar: () => voltas.limpar(),
+  };
+}
+
+function descrever(botao: BotaoDaBarra, equipamento: Equipamento): { desenho: string; nome: string; detalhe: string } {
+  if (botao === 'basico') return { desenho: equipamento.arma, nome: GOLPES[equipamento.arma], detalhe: 'Sem custo' };
+  if (botao === 'pocao') return { desenho: 'pocao', nome: 'Poção', detalhe: 'Recupera Vida' };
+  const id = habilidadeDoBotao(equipamento, botao);
+  const { nome, custo, recarga } = HABILIDADES[id];
+  const preco = custo > 0 ? `${custo} de Sopro` : 'Sem custo';
+  return { desenho: id, nome, detalhe: `${preco}\n${segundosEscritos.format(recarga)} s de recarga` };
+}
+
+/** A sombra gira como o ponteiro de um relógio e descobre o ícone. */
+function pintarSombra(tela: HTMLCanvasElement, falta: number): void {
+  const lado = LADO_DO_ICONE;
+  const imagem = new ImageData(lado, lado);
+  const volta = Math.PI * 2;
+  const limite = (1 - falta) * volta;
+  for (let i = 0; falta > 0 && i < lado * lado; i++) {
+    const [u, v] = [(i % lado) + 0.5 - lado / 2, Math.floor(i / lado) + 0.5 - lado / 2];
+    const angulo = (Math.atan2(u, -v) + volta) % volta;
+    if (angulo < limite) continue;
+    imagem.data.set((angulo - limite) * Math.hypot(u, v) < 1 ? PONTEIRO : SOMBRA, i * 4);
+  }
+  tela.getContext('2d')!.putImageData(imagem, 0, 0);
+}

@@ -12,11 +12,12 @@ import { carregarArte, ErroDeArte } from './arte/carregar.ts';
 import { criarAuras } from './auras.ts';
 import { desenharAvisos } from './avisos.ts';
 import { criarCenario } from './cenario.ts';
+import { criarConjuntos } from './conjuntos.ts';
 import { criarControles } from './controles.ts';
 import { criarEfeitos } from './efeitos.ts';
-import { criarBarraDeHabilidades } from './habilidades.ts';
 import { criarHeroi } from './heroi.ts';
 import { criarInimigos } from './inimigos.ts';
+import { criarInterfaceDeLuta } from './interface/luta.ts';
 import { criarMarcas } from './marcas.ts';
 import { criarModos, type Modo } from './modos.ts';
 import { criarMostrador } from './mostrador.ts';
@@ -73,17 +74,15 @@ async function iniciar(): Promise<void> {
     inimigos.limpar();
     zonas.limpar();
     efeitos.limpar();
+    luta.limpar();
   };
   const mostrador = criarMostrador(recomecar);
   criarModos(document.querySelector<HTMLElement>('#modos')!, (escolhido) => {
     modo = escolhido;
     recomecar();
   });
-  const barra = criarBarraDeHabilidades(
-    document.querySelector<HTMLElement>('#habilidades')!,
-    document.querySelector<HTMLElement>('#conjuntos')!,
-    arte,
-  );
+  const luta = criarInterfaceDeLuta(arte, mundo.arena);
+  const mostrarConjunto = criarConjuntos(document.querySelector<HTMLElement>('#conjuntos')!);
   const cenario = criarCenario(mundo.arena, arte);
   tela.cena.add(cenario.grupo, marcas.grupo);
   tela.cena.add(...[heroi, inimigos, projeteis, zonas, auras, efeitos].map((parte) => parte.grupo));
@@ -98,6 +97,7 @@ async function iniciar(): Promise<void> {
         inimigos.ouvir(evento);
         efeitos.ouvir(evento, mundo.jogador);
         mostrador.ouvir(evento);
+        luta.ouvir(evento);
         sacudir(evento);
       }
     }
@@ -132,7 +132,8 @@ async function iniciar(): Promise<void> {
     cenario.atualizar(segundos);
     marcas.enviar();
     mostrador.atualizar(mundo);
-    barra.atualizar(mundo.jogador);
+    luta.atualizar(mundo, segundos);
+    mostrarConjunto(mundo.jogador.equipamento);
     tela.seguir(heroi.lugar.x, heroi.lugar.y, segundos);
     tela.desenhar();
 
@@ -147,6 +148,7 @@ async function iniciar(): Promise<void> {
       segundoSopro: {
         heroi,
         tela,
+        luta,
         get mundo() {
           return mundo;
         },
