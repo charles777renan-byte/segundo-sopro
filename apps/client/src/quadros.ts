@@ -1,4 +1,4 @@
-import type { Inimigo, Jogador } from '@segundo-sopro/sim';
+import type { Acao, Inimigo, Jogador, Linha, TipoDeArma } from '@segundo-sopro/sim';
 import type { Movimentos } from './arte/folha.ts';
 import guia from './arte/imagens/guia.json' with { type: 'json' };
 import { linhaDaDirecao } from './direcao.ts';
@@ -19,24 +19,86 @@ const DEPOIS_DO_ACERTO = [0.16, 0.42] as const;
 /** O corpo ainda segura o fim do golpe por um instante e só então guarda a espada. */
 const RECOLHER = { segura: 0.05, porQuadro: 0.07 };
 
-type Animacoes = keyof typeof guia.guardiao.animacoes;
+/** O rolamento dura 0,3 segundo e tem seis quadros. */
+const QUADRO_DO_ROLAMENTO = 0.05;
+/** Atacando e andando, a folha guarda três momentos das mãos para cada passo das pernas. */
+const MOMENTOS_ANDANDO = 3;
+
+/**
+ * Cada arma tem a folha do conjunto dela: é a arma que diz como o corpo se mexe. Uma mistura de peças
+ * aparece com a roupa da arma, até o personagem ser montado em camadas.
+ */
+export const ROUPA_DA_ARMA = {
+  espada: 'guardiao',
+  arco: 'cacador',
+  cajado: 'arcanista',
+} as const satisfies Record<TipoDeArma, Linha>;
+export type GuiasDoHeroi = Readonly<Record<Linha, Movimentos>>;
+
+/** Os nomes dos movimentos de um ataque na folha. */
+interface Ataque {
+  golpe: string;
+  recolher: string;
+  andando?: string;
+}
+const TIRO: Ataque = { golpe: 'tiro', recolher: 'recolherTiro', andando: 'tiroAndando' };
+const MAGIA: Ataque = { golpe: 'magia', recolher: 'recolherMagia', andando: 'magiaAndando' };
+
+function ataqueDe({ id, arma }: Acao, lado: number): Ataque {
+  switch (id) {
+    case 'corteQueAvanca':
+      return { golpe: 'corte', recolher: 'recolherCorte' };
+    case 'temporal':
+      return { golpe: 'temporal', recolher: 'recolherTemporal' };
+    case 'chamas':
+      return { golpe: 'chamas', recolher: 'recolherChamas' };
+    default:
+      if (arma === 'espada') return { golpe: `golpe${lado}`, recolher: `recolher${lado}` };
+      return arma === 'arco' ? TIRO : MAGIA;
+  }
+}
+
+/** Preparo em dois quadros, o golpe no passo em que as regras o dão, e mais dois até o fim. */
+function momentoDe({ etapa, etapas, tempo, duracao }: Acao): number {
+  const acerto = etapas[0] ?? 0;
+  if (etapa === 0) return tempo < acerto / 2 ? 0 : 1;
+  const depois = (tempo - acerto) / (duracao - acerto);
+  const [corta, passa] = DEPOIS_DO_ACERTO;
+  return depois < corta ? 2 : depois < passa ? 3 : 4;
+}
 
 /** Lembra da passada e do último golpe. Chamar uma vez por quadro desenhado. */
-export function animarGuardiao({ porDirecao, animacoes }: Movimentos): (jogador: Jogador, segundos: number) => number {
+export function animarHeroi(guias: GuiasDoHeroi): (jogador: Jogador, segundos: number) => number {
   let relogio = 0;
   let ciclo = 0;
   /** O golpe que acabou de terminar e há quanto tempo. */
-  let fim: { golpe: Animacoes; recolher: Animacoes; tempo: number } | undefined;
-
-  const em = (nome: Animacoes, i = 0): number => {
-    const [inicio, quantos] = animacoes[nome]!;
-    return inicio! + Math.min(quantos! - 1, Math.floor(i));
-  };
+  let fim: (Ataque & { tempo: number }) | undefined;
+  let rolando: { impulso: Jogador['impulso']; tempo: number } | undefined;
+  let quem: Jogador | undefined;
+  let vestida: TipoDeArma | undefined;
 
   return (jogador, segundos) => {
-    const { acao, impulso, velX, velZ, olharX, olharZ, ladoDoGolpe } = jogador;
+    const { acao, impulso, velX, velZ, olharX, olharZ, ladoDoGolpe, equipamento } = jogador;
+    const { porDirecao, animacoes } = guias[ROUPA_DA_ARMA[equipamento.arma]];
+    // Roupa nova ou partida nova: o golpe de antes não tem mais nada a ver
+    if (jogador !== quem || equipamento.arma !== vestida) fim = undefined;
+    quem = jogador;
+    vestida = equipamento.arma;
     relogio += segundos;
+
+    const em = (nome: string, i = 0): number => {
+      const [inicio, quantos] = animacoes[nome]!;
+      return inicio! + Math.min(quantos! - 1, Math.floor(i));
+    };
     const quadro = (x: number, z: number, coluna: number) => linhaDaDirecao(x, z, DIRECOES) * porDirecao + coluna;
+    /** Rumo das pernas em relação à mira e o momento da passada. */
+    const passo = (): number => {
+      ciclo = (ciclo + (Math.hypot(velX, velZ) * segundos) / PASSADA) % 1;
+      const daMira = linhaDaDirecao(olharX, olharZ, DIRECOES);
+      const rumo = (linhaDaDirecao(velX, velZ, DIRECOES) - daMira + DIRECOES) % DIRECOES;
+      return rumo * QUADROS_POR_PASSADA + Math.floor(ciclo * QUADROS_POR_PASSADA);
+    };
+    const andando = Math.hypot(velX, velZ) >= PARADO;
 
     if (acao?.id === 'danca') {
       fim = undefined;
@@ -44,28 +106,29 @@ export function animarGuardiao({ porDirecao, animacoes }: Movimentos): (jogador:
       return quadro(Math.sin(angulo), Math.cos(angulo), em('danca', Math.floor(acao.tempo / 0.1) % 2));
     }
     if (acao) {
-      const avanco = acao.id === 'corteQueAvanca';
-      const golpe = avanco ? 'corte' : (`golpe${ladoDoGolpe}` as const);
-      fim = { golpe, recolher: avanco ? 'recolherCorte' : `recolher${ladoDoGolpe}`, tempo: 0 };
-      const acerto = acao.etapas[0] ?? 0;
-      const depois = (acao.tempo - acerto) / (acao.duracao - acerto);
-      const [corta, passa] = DEPOIS_DO_ACERTO;
-      // O corte só aparece quando as regras já deram o dano
-      const i = acao.etapa === 0 ? (acao.tempo < acerto / 2 ? 0 : 1) : depois < corta ? 2 : depois < passa ? 3 : 4;
-      return quadro(acao.dirX, acao.dirZ, em(golpe, i));
+      const ataque = ataqueDe(acao, ladoDoGolpe);
+      const momento = momentoDe(acao);
+      fim = { ...ataque, tempo: 0 };
+      if (ataque.andando && andando) {
+        const maos = Math.min(MOMENTOS_ANDANDO - 1, momento);
+        return quadro(olharX, olharZ, em(ataque.andando, passo() * MOMENTOS_ANDANDO + maos));
+      }
+      // O corte segue a direção em que começou; flechas e fogo saem para onde a mira está
+      const [x, z] = acao.arma === 'espada' ? [acao.dirX, acao.dirZ] : [olharX, olharZ];
+      return quadro(x, z, em(ataque.golpe, momento));
     }
     if (impulso) {
       fim = undefined;
-      return quadro(impulso.velX, impulso.velZ, em('carga', Math.floor(relogio * 12) % 2));
+      if (impulso.id !== 'rolamento') return quadro(impulso.velX, impulso.velZ, em('carga', Math.floor(relogio * 12) % 2));
+      if (rolando?.impulso !== impulso) rolando = { impulso, tempo: 0 };
+      const i = Math.floor(rolando.tempo / QUADRO_DO_ROLAMENTO + 0.01);
+      rolando.tempo += segundos;
+      return quadro(impulso.velX, impulso.velZ, em('rolamento', i));
     }
 
-    const velocidade = Math.hypot(velX, velZ);
-    if (velocidade >= PARADO) {
+    if (andando) {
       fim = undefined;
-      ciclo = (ciclo + (velocidade * segundos) / PASSADA) % 1;
-      const daMira = linhaDaDirecao(olharX, olharZ, DIRECOES);
-      const rumo = (linhaDaDirecao(velX, velZ, DIRECOES) - daMira + DIRECOES) % DIRECOES;
-      return daMira * porDirecao + em('correr', rumo * QUADROS_POR_PASSADA + Math.floor(ciclo * QUADROS_POR_PASSADA));
+      return quadro(olharX, olharZ, em('correr', passo()));
     }
     ciclo = 0;
     if (fim) {

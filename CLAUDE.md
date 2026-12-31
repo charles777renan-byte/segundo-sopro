@@ -31,7 +31,7 @@ Passos:
 | `npm install` | Instala as dependências |
 | `npm run dev` | Abre o jogo em http://localhost:5173 |
 | `npm test` | Roda os testes uma vez |
-| `npm run arte` | Desenha de novo as imagens do estilo Anime. `npm run arte -- rato` faz só o rato |
+| `npm run arte` | Desenha de novo as imagens do estilo Anime. `npm run arte -- rato` faz só o rato. Tudo leva uns 5 minutos |
 | `npm run tipos` | Confere os tipos do TypeScript |
 | `npm run conferir` | Tipos, testes e versão final. Rode antes de cada commit |
 
@@ -47,13 +47,13 @@ Passos:
   - Sorteio só com `sortear(mundo)`, nunca `Math.random()`: a mesma semente repete a mesma partida.
 - `packages/arte`: gera as imagens do estilo Anime fora do jogo, a partir de modelos em código. O resultado vai para o Git.
   - `folhas.ts`: a lista de tudo o que é gerado. `modelo.ts` e `desenhar.ts`: formas e pixels.
-  - `heroi/`: esqueleto, poses, panos e roupa. `rato.ts`: o rato. `cenario/`: chão, muros, cercas e plantas.
+  - `heroi/`: `esqueleto.ts` e `poses.ts` valem para todos; `comEspada.ts`, `comArco.ts` e `comCajado.ts` são os movimentos de cada arma; `guardiao.ts`, `cacador.ts` e `arcanista.ts` são as peças de cada linha; `roupa.ts` junta tudo. `rato.ts`: o rato. `cenario/`: chão, muros, cercas e plantas.
   - O chão e as sombras são os da arena das regras. Se ela mudar, um teste falha e diz o que rodar.
 - `apps/client`: só desenha e lê os controles. Nunca decide regra.
   - `projecao.ts`: conversão entre o chão (metros) e a tela (pixels de arte).
   - `arte/imagens/`: as imagens geradas e o `guia.json`, que diz onde está cada quadro. Não edite à mão.
   - `quadros.ts`: escolhe o quadro do herói e do rato pelo que as regras dizem. O corte aparece no passo do dano.
-  - `arte/`: carrega as imagens novas. O resto é a arte provisória (Caçador, Arcanista, espantalho, arqueiro, ícones), que sai quando for refeita.
+  - `arte/`: carrega as imagens novas. O resto é a arte provisória (espantalho, arqueiro, flechas, fogo, ícones), que sai quando for refeita.
   - `sprites.ts`: desenha muitos sprites de uma vez, por instâncias. `marcas.ts`: avisos e áreas no chão.
   - `habilidades.ts`: a barra de baixo, provisória até o estilo da interface ser definido.
 

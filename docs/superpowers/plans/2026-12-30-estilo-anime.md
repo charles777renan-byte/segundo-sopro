@@ -111,11 +111,11 @@ Feita por um revisor que não viu o trabalho. Corrigido, com teste que falhou an
 
 Fica para depois, porque quase não se nota:
 
-- [ ] Trocar do Guardião para o Arcanista no mesmo instante do teleporte deixa o rastro do teleporte com a pose errada por 0,3 s
-- [ ] Voltar para o Guardião, ou recomeçar, logo depois de um golpe interrompido mostra o fim desse golpe por 0,18 s
-- [ ] Falta um "Carregando" enquanto as imagens chegam, e um limite de tempo se a rede travar
+- [x] Trocar do Guardião para o Arcanista no mesmo instante do teleporte deixa o rastro do teleporte com a pose errada por 0,3 s
+- [x] Voltar para o Guardião, ou recomeçar, logo depois de um golpe interrompido mostra o fim desse golpe por 0,18 s
+- [x] Falta um "Carregando" enquanto as imagens chegam, e um limite de tempo se a rede travar
 - [ ] `npm run arte -- chao` sozinho, depois de mudar a arena, deixa muros e cercas antigos sem o teste reclamar
-- [ ] `package.json` aceita Node 22.12, mas `npm run arte` só funciona direto a partir do 22.18
+- [x] `package.json` aceita Node 22.12, mas `npm run arte` só funciona direto a partir do 22.18
 - [ ] A âncora da estrela fica em meio pixel e pode entortar uma linha com zoom 1 ou 3 (suspeita, não vista)
 
 ## Decisões tomadas no caminho

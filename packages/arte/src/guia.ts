@@ -1,3 +1,6 @@
+/** Até as placas de vídeo simples de computador aceitam texturas deste tamanho. O jogo confere ao abrir. */
+export const MAIOR_LADO = 8192;
+
 /** O que o jogo precisa saber de cada imagem. É gravado em `guia.json`, ao lado delas. */
 export interface GuiaDaFolha {
   larguraDoQuadro: number;

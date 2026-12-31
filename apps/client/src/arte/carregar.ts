@@ -2,6 +2,9 @@ import { lerPng } from '@segundo-sopro/arte/png';
 import type { FolhaComPaleta, Movimentos } from './folha.ts';
 import guia from './imagens/guia.json' with { type: 'json' };
 
+/** Milissegundos por imagem. Depois disso, é melhor avisar do que esperar para sempre. */
+const LIMITE_DA_ESPERA = 60_000;
+
 type NomeDeImagem = keyof typeof guia;
 export type FolhaAnimada = FolhaComPaleta & Movimentos;
 export type Arte = Readonly<Record<NomeDeImagem, FolhaAnimada>>;
@@ -25,11 +28,12 @@ export async function carregarArte(): Promise<Arte> {
 export async function carregarImagem(
   nome: NomeDeImagem,
   endereco: string,
-  buscar: (endereco: string) => Promise<Response> = fetch,
+  buscar: (endereco: string, opcoes: RequestInit) => Promise<Response> = fetch,
+  limite = LIMITE_DA_ESPERA,
 ): Promise<FolhaAnimada> {
   const { outrasPaletas, ...daFolha } = guia[nome];
   try {
-    const resposta = await buscar(endereco);
+    const resposta = await buscar(endereco, { signal: AbortSignal.timeout(limite) });
     if (!resposta.ok) throw new Error(`O servidor respondeu ${resposta.status}`);
     const { largura, altura, indices, paleta } = await lerPng(new Uint8Array(await resposta.arrayBuffer()));
     if (largura !== daFolha.larguraDoQuadro * daFolha.colunas || altura !== daFolha.alturaDoQuadro * daFolha.linhas) {

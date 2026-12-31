@@ -26,8 +26,10 @@ import { criarTela } from './tela.ts';
 import { criarZonas } from './zonas.ts';
 
 const DANO_QUE_SACODE = 10;
+const carregando = document.querySelector<HTMLElement>('#carregando')!;
 
 iniciar().catch((erro: unknown) => {
+  carregando.remove();
   console.error(erro);
   const aviso = document.createElement('p');
   aviso.id = 'erro';
@@ -59,7 +61,7 @@ async function iniciar(): Promise<void> {
   const tela = criarTela(document.querySelector<HTMLCanvasElement>('#jogo')!);
   const controles = criarControles(tela);
   const painel = criarPainel(document.querySelector<HTMLElement>('#painel')!);
-  const heroi = criarHeroi(arte.guardiao);
+  const heroi = criarHeroi(arte);
   const inimigos = criarInimigos(arte.rato);
   const projeteis = criarProjeteis();
   const zonas = criarZonas();
@@ -136,6 +138,7 @@ async function iniciar(): Promise<void> {
     painel.registrar(duracao, performance.now() - inicio, mundo.inimigos.length);
   }
   requestAnimationFrame(quadro);
+  carregando.remove();
 
   // Só no modo de desenvolvimento: deixa os testes no navegador lerem o estado do jogo.
   if (import.meta.env.DEV) {

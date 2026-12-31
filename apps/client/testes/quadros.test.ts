@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
-import { avancar, criarMundo, DT, manterInimigos, type Comandos, type Mundo } from '@segundo-sopro/sim';
+import { avancar, CONJUNTOS, criarMundo, DT, manterInimigos, type Comandos, type Mundo } from '@segundo-sopro/sim';
 import guia from '../src/arte/imagens/guia.json' with { type: 'json' };
-import { animarGuardiao, colunaDoRato, quadroDoRatoCaido } from '../src/quadros.ts';
+import { animarHeroi, colunaDoRato, quadroDoRatoCaido, ROUPA_DA_ARMA } from '../src/quadros.ts';
 
 const { animacoes, porDirecao } = guia.guardiao;
 const coluna = (quadro: number) => quadro % porDirecao;
@@ -11,9 +11,10 @@ const dentro = (quadro: number, nome: keyof typeof animacoes) => {
   return coluna(quadro) >= inicio && coluna(quadro) < inicio + quantos;
 };
 
-function partida(): Mundo {
+function partida(conjunto: 0 | 1 | 2 = 0): Mundo {
   const mundo = criarMundo(undefined, 1);
   mundo.imortal = true;
+  mundo.jogador.equipamento = CONJUNTOS[conjunto];
   return mundo;
 }
 /** Parado e olhando para +z, a não ser pelo que o teste pedir. */
@@ -39,7 +40,7 @@ describe('quadros do Guardião', () => {
     ['corte que avança', { principal: true }, ['corte']],
   ] as const)('%s: o corte aparece no mesmo passo do dano, e não antes', (_nome, aperto, nomes) => {
     const mundo = partida();
-    const animar = animarGuardiao(guia.guardiao);
+    const animar = animarHeroi(guia);
     let acertos = 0;
     let acertou = false;
     for (let i = 0; i < 90; i++) {
@@ -60,7 +61,7 @@ describe('quadros do Guardião', () => {
 
   test('com o ataque segurado, nenhum outro movimento aparece entre dois golpes', () => {
     const mundo = partida();
-    const animar = animarGuardiao(guia.guardiao);
+    const animar = animarHeroi(guia);
     for (let i = 0; i < 120; i++) {
       avancar(mundo, comandos({ atacar: true, moverX: 1 }));
       const quadro = animar(mundo.jogador, DT);
@@ -71,7 +72,7 @@ describe('quadros do Guardião', () => {
   test('parado depois do golpe, recolhe a espada; andando, corre na hora', () => {
     for (const moverX of [0, 1]) {
       const mundo = partida();
-      const animar = animarGuardiao(guia.guardiao);
+      const animar = animarHeroi(guia);
       const vistos: string[] = [];
       for (let i = 0; i < 40; i++) {
         avancar(mundo, comandos({ atacar: i === 0, moverX }));
@@ -92,7 +93,7 @@ describe('quadros do Guardião', () => {
     ['para a direita', -1, 0, 6],
   ])('andando %s, usa o rumo certo do passo', (_nome, moverX, moverZ, rumo) => {
     const mundo = partida();
-    const animar = animarGuardiao(guia.guardiao);
+    const animar = animarHeroi(guia);
     let quadro = 0;
     for (let i = 0; i < 30; i++) {
       avancar(mundo, comandos({ moverX, moverZ }));
@@ -101,34 +102,125 @@ describe('quadros do Guardião', () => {
     expect(Math.floor((coluna(quadro) - em('correr')) / 8)).toBe(rumo);
     expect(Math.floor(quadro / porDirecao)).toBe(0);
   });
+});
 
-  test('com comandos sorteados e trocas de roupa, o quadro sempre existe', () => {
-    const mundo = partida();
-    manterInimigos(mundo, 60);
-    const animar = animarGuardiao(guia.guardiao);
-    const total = porDirecao * 8;
-    let semente = 7;
-    const sorte = () => (semente = (semente * 16807) % 2147483647) / 2147483647;
-    let atual = comandos({});
-    for (let i = 0; i < 2000; i++) {
-      if (i % 7 === 0) {
-        atual = comandos({
-          moverX: Math.round(sorte() * 2 - 1),
-          moverZ: Math.round(sorte() * 2 - 1),
-          miraX: sorte() * 20 - 10,
-          miraZ: sorte() * 20 - 10,
-          atacar: sorte() < 0.6,
-          principal: sorte() < 0.3,
-          suprema: sorte() < 0.2,
-          botas: sorte() < 0.3,
-          conjunto: sorte() < 0.1 ? ((1 + Math.floor(sorte() * 3)) as 1 | 2 | 3) : 0,
-        });
-      }
-      avancar(mundo, atual);
+/** Em que movimento está um quadro da folha de uma roupa, e qual quadro dele é. */
+function onde(roupa: 'cacador' | 'arcanista', quadro: number): [nome: string, i: number] {
+  const c = quadro % guia[roupa].porDirecao;
+  const achado = Object.entries(guia[roupa].animacoes).find(([, [inicio, n]]) => c >= inicio! && c < inicio! + n!)!;
+  return [achado[0], c - achado[1][0]!];
+}
+
+describe('quadros do Caçador e do Arcanista', () => {
+  test.each([
+    ['flechada', 1, 'cacador', { atacar: true }, 'tiro'],
+    ['Flecha dividida', 1, 'cacador', { principal: true }, 'tiro'],
+    ['Temporal', 1, 'cacador', { suprema: true }, 'temporal'],
+    ['brasa', 2, 'arcanista', { atacar: true }, 'magia'],
+    ['Esfera', 2, 'arcanista', { principal: true }, 'magia'],
+    ['Muralha de chamas', 2, 'arcanista', { suprema: true }, 'chamas'],
+  ] as const)('%s: o corpo solta no mesmo passo em que as regras soltam', (_nome, conjunto, roupa, aperto, movimento) => {
+    const mundo = partida(conjunto);
+    const animar = animarHeroi(guia);
+    let etapas = 0;
+    for (let i = 0; i < 90; i++) {
+      avancar(mundo, comandos(aperto));
       const quadro = animar(mundo.jogador, DT);
-      expect(Number.isInteger(quadro) && quadro >= 0 && quadro < total, `passo ${i}: ${quadro}`).toBe(true);
+      const { acao } = mundo.jogador;
+      if (!acao) continue;
+      const [nome, q] = onde(roupa, quadro);
+      expect(nome).toBe(movimento);
+      if (acao.etapa === 0) expect(q).toBeLessThan(2);
+      else expect(q).toBeGreaterThanOrEqual(2);
+      etapas += acao.etapa;
     }
+    expect(etapas).toBeGreaterThan(0);
   });
+
+  test.each([
+    [1, 'cacador', 'tiroAndando'],
+    [2, 'arcanista', 'magiaAndando'],
+  ] as const)('conjunto %i: atacando e andando, as pernas andam', (conjunto, roupa, movimento) => {
+    const mundo = partida(conjunto);
+    const animar = animarHeroi(guia);
+    const passos = new Set<number>();
+    const momentos = new Set<number>();
+    for (let i = 0; i < 90; i++) {
+      avancar(mundo, comandos({ atacar: true, moverX: 1 }));
+      const [nome, q] = onde(roupa, animar(mundo.jogador, DT));
+      if (i < 5) continue;
+      expect(nome).toBe(movimento);
+      // Andar para +x com a mira em +z é ir para a esquerda: rumo 2
+      expect(Math.floor(q / 24)).toBe(2);
+      passos.add(Math.floor(q / 3) % 8);
+      momentos.add(q % 3);
+    }
+    expect(passos.size).toBe(8);
+    expect(momentos.size).toBe(3);
+  });
+
+  test('o rolamento passa pelos seis quadros na ordem, para onde o corpo vai', () => {
+    const mundo = partida(1);
+    const animar = animarHeroi(guia);
+    const vistos: number[] = [];
+    for (let i = 0; i < 40; i++) {
+      avancar(mundo, comandos({ botas: i === 0, moverX: 1 }));
+      const quadro = animar(mundo.jogador, DT);
+      const [nome, q] = onde('cacador', quadro);
+      expect(nome === 'rolamento').toBe(mundo.jogador.impulso !== undefined);
+      if (nome !== 'rolamento') continue;
+      expect(Math.floor(quadro / guia.cacador.porDirecao)).toBe(2);
+      if (vistos.at(-1) !== q) vistos.push(q);
+    }
+    expect(vistos).toEqual([0, 1, 2, 3, 4, 5]);
+  });
+
+  test.each(['trocar de roupa', 'recomeçar a partida'])('%s no fim de um golpe não mostra o resto dele', (jeito) => {
+    const mundo = partida(0);
+    const animar = animarHeroi(guia);
+    avancar(mundo, comandos({ atacar: true }));
+    animar(mundo.jogador, DT);
+    let jogador = mundo.jogador;
+    if (jeito === 'trocar de roupa') {
+      jogador.acao = undefined;
+      jogador.equipamento = CONJUNTOS[2];
+      expect(onde('arcanista', animar(jogador, DT))[0]).toBe('parado');
+      jogador.equipamento = CONJUNTOS[0];
+    } else jogador = partida(0).jogador;
+    expect(dentro(animar(jogador, DT), 'parado')).toBe(true);
+  });
+});
+
+test('com comandos sorteados e trocas de roupa, o quadro sempre existe', () => {
+  const mundo = partida();
+  manterInimigos(mundo, 60);
+  const animar = animarHeroi(guia);
+  let semente = 7;
+  const sorte = () => (semente = (semente * 16807) % 2147483647) / 2147483647;
+  let atual = comandos({});
+  const armas = new Set<string>();
+  for (let i = 0; i < 4000; i++) {
+    if (i % 7 === 0) {
+      atual = comandos({
+        moverX: Math.round(sorte() * 2 - 1),
+        moverZ: Math.round(sorte() * 2 - 1),
+        miraX: sorte() * 20 - 10,
+        miraZ: sorte() * 20 - 10,
+        atacar: sorte() < 0.6,
+        principal: sorte() < 0.3,
+        suprema: sorte() < 0.2,
+        botas: sorte() < 0.3,
+        conjunto: sorte() < 0.1 ? ((1 + Math.floor(sorte() * 3)) as 1 | 2 | 3) : 0,
+      });
+    }
+    avancar(mundo, atual);
+    const quadro = animar(mundo.jogador, DT);
+    const { arma } = mundo.jogador.equipamento;
+    armas.add(arma);
+    const total = guia[ROUPA_DA_ARMA[arma]].porDirecao * 8;
+    expect(Number.isInteger(quadro) && quadro >= 0 && quadro < total, `passo ${i}: ${quadro}`).toBe(true);
+  }
+  expect(armas.size).toBe(3);
 });
 
 test('o rato sempre tem um quadro para o que está fazendo', () => {

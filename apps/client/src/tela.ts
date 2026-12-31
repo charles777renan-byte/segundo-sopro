@@ -1,4 +1,5 @@
 import { Color, OrthographicCamera, Scene, WebGLRenderer } from 'three';
+import { MAIOR_LADO } from '@segundo-sopro/arte/guia';
 import { escolherEscala } from './escala.ts';
 import { uEscala } from './sprites.ts';
 
@@ -20,6 +21,7 @@ export interface Tela {
 
 export function criarTela(elemento: HTMLCanvasElement): Tela {
   const renderizador = new WebGLRenderer({ canvas: elemento, antialias: false, powerPreference: 'high-performance' });
+  if (renderizador.capabilities.maxTextureSize < MAIOR_LADO) throw new Error('A placa de vídeo não aceita as imagens do jogo');
   const cena = new Scene();
   // Terra do trigal: é o que aparece entre as hastes depois que o chão desenhado acaba
   cena.background = new Color().setStyle('#7d5a32', '');

@@ -1,6 +1,7 @@
 import {
   apontar,
   base,
+  cruzar,
   dobrar,
   em,
   inclinar,
@@ -8,7 +9,6 @@ import {
   rumo,
   som,
   tombar,
-  vez,
   virar,
   type Base,
   type V3,
@@ -45,12 +45,16 @@ export interface Esqueleto extends Juntas {
   pescoco: V3;
   peE: Base;
   peD: Base;
-  /** O eixo y corre pela lâmina, do cabo para a ponta. */
+  /** Na mão direita. O eixo y corre do cabo para a ponta. */
   arma: Base;
+  /** Na mão esquerda. O eixo y vai para a ponta de cima, e z para onde a flecha sai. */
+  arco: Base;
 }
 
-export function montar(pose: Pose): Esqueleto {
-  const c = CORPO;
+const c = CORPO;
+
+/** Do quadril aos ombros. */
+export function tronco(pose: Pose): Record<'chao' | 'quadril' | 'lombar' | 'peito', Base> {
   // As pernas correm para o rumo do passo; o quadril acompanha quase tudo, e o peito volta para a mira
   const chao = virar(base(), pose.rumo);
   const quadril = tombar(
@@ -60,6 +64,11 @@ export function montar(pose: Pose): Esqueleto {
   const lombar = inclinar(quadril, pose.inclinacao * 0.45);
   const cintura = { ...lombar, o: em(lombar, [0, c.tronco * 0.5, 0]) };
   const peito = inclinar(virar(cintura, pose.giroDoPeito - pose.rumo * 0.6), pose.inclinacao * 0.55);
+  return { chao, quadril, lombar, peito };
+}
+
+export function montar(pose: Pose): Esqueleto {
+  const { chao, quadril, lombar, peito } = tronco(pose);
   const ombros = em(peito, [0, c.tronco * 0.5, 0]);
   const pescoco = em(peito, [0, c.tronco * 0.5 + c.pescoco, 0.01]);
   const olhar = pose.giroDoQuadril + pose.giroDoPeito + pose.giroDaCabeca;
@@ -88,8 +97,22 @@ export function montar(pose: Pose): Esqueleto {
     juntas[`mao${L}`] = braco.fim;
   }
   const arma = apontar(juntas.maoD, rumo(peito, pose.arma), rumo(peito, [1, 0, 0]));
-  return { quadril, lombar, peito, cabeca, pescoco, arma, ...juntas };
+  const [eixo, frente] = [rumo(peito, pose.arma), rumo(peito, pose.frente)];
+  const arco = apontar(juntas.maoE, eixo, cruzar(eixo, frente));
+  const corpo = { quadril, lombar, peito, cabeca, pescoco, arma, arco, ...juntas };
+  return pose.cambalhota ? rolar(corpo, pose.cambalhota) : corpo;
 }
 
-/** O ponto a uma certa distância ao longo da lâmina, a partir da mão. */
-export const naLamina = (arma: Base, quanto: number): V3 => som(arma.o, vez(arma.y, quanto));
+/** Gira o corpo inteiro para a frente e o encosta de novo no chão. */
+function rolar(corpo: Esqueleto, angulo: number): Esqueleto {
+  const giro = inclinar(base(), angulo);
+  const girar = (v: Base | V3): Base | V3 =>
+    'o' in v ? { o: rumo(giro, v.o), x: rumo(giro, v.x), y: rumo(giro, v.y), z: rumo(giro, v.z) } : rumo(giro, v);
+  const girado = Object.entries(corpo).map(([nome, v]) => [nome, girar(v)] as const);
+  const { cabeca, quadril, ombE, ombD, joeE, joeD, peE, peD } = Object.fromEntries(girado) as unknown as Esqueleto;
+  // Quanto cada parte ocupa em volta da junta dela
+  const pontas = [cabeca.o[1] - 0.2, quadril.o[1] - 0.13, ...[ombE, ombD, joeE, joeD, peE.o, peD.o].map((p) => p[1] - 0.08)];
+  const descer: V3 = [0, -Math.min(...pontas), -quadril.o[2]];
+  const noChao = girado.map(([nome, v]) => [nome, 'o' in v ? { ...v, o: som(v.o, descer) } : som(v, descer)]);
+  return Object.fromEntries(noChao) as unknown as Esqueleto;
+}

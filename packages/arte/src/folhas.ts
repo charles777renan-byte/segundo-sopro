@@ -1,4 +1,4 @@
-import { ARENA_DE_HALMERE } from '@segundo-sopro/sim';
+import { ARENA_DE_HALMERE, CONJUNTOS, type Equipamento } from '@segundo-sopro/sim';
 import { areaDoChao, desenharChao } from './cenario/chao.ts';
 import { AREA_DA_FATIA, desenharFatia, fatiasDe } from './cenario/fatias.ts';
 import {
@@ -10,8 +10,11 @@ import {
 } from './cenario/objetos.ts';
 import { AREA_DO_TRIGO, desenharTrigo, QUADROS_DO_VENTO, VARIACOES_DE_TRIGO } from './cenario/plantas.ts';
 import { desenhar, type Area } from './desenhar.ts';
-import { ANIMACOES, poseDo } from './heroi/poses.ts';
-import { heroiDoGuardiao } from './heroi/roupa.ts';
+import { COM_ARCO } from './heroi/comArco.ts';
+import { COM_CAJADO } from './heroi/comCajado.ts';
+import { COM_ESPADA } from './heroi/comEspada.ts';
+import type { Movimentos } from './heroi/poses.ts';
+import { vestir } from './heroi/roupa.ts';
 import { ANIMACOES_DO_RATO, rato, TROCAS_DE_PELO, type AnimacaoDoRato } from './rato.ts';
 
 export const DIRECOES = 8;
@@ -38,14 +41,19 @@ const RATO: Area = { largura: 120, altura: 96, ancoraX: 60, ancoraY: 60 };
 const MUROS = fatiasDe(ARENA_DE_HALMERE, 'parede');
 const CERCAS = fatiasDe(ARENA_DE_HALMERE, 'cerca');
 
-export const FOLHAS: Readonly<Record<string, Folha>> = {
-  guardiao: {
+function folhaDoHeroi(equipamento: Equipamento, movimentos: Movimentos): Folha {
+  return {
     area: HEROI,
-    animacoes: ANIMACOES,
+    animacoes: Object.fromEntries(Object.entries(movimentos).map(([nome, { quadros }]) => [nome, quadros])),
     direcoes: DIRECOES,
-    desenhar: (animacao, quadro, giro) =>
-      desenhar(heroiDoGuardiao(poseDo(animacao as keyof typeof ANIMACOES, quadro)), giro, HEROI).cores,
-  },
+    desenhar: (nome, quadro, giro) => desenhar(vestir(equipamento, movimentos[nome]!.pose(quadro)), giro, HEROI).cores,
+  };
+}
+
+export const FOLHAS: Readonly<Record<string, Folha>> = {
+  guardiao: folhaDoHeroi(CONJUNTOS[0], COM_ESPADA),
+  cacador: folhaDoHeroi(CONJUNTOS[1], COM_ARCO),
+  arcanista: folhaDoHeroi(CONJUNTOS[2], COM_CAJADO),
   rato: {
     area: RATO,
     animacoes: ANIMACOES_DO_RATO,

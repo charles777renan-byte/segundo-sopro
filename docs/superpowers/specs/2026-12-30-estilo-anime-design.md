@@ -1,6 +1,6 @@
 # Estilo Anime: o visual do jogo e a primeira amostra
 
-Situação: **aprovado pelo Charles em 30/12/2026.** Amostra pronta no ramo `estilo-anime`, esperando o Charles jogar.
+Situação: **documento e amostra aprovados pelo Charles em 30/12/2026.** O resto da arte está sendo refeito no ramo `estilo-anime`.
 
 ![Referência do estilo](2026-12-30-estilo-anime-referencia.png)
 
@@ -71,7 +71,7 @@ O estilo foi escolha do Charles. O caminho técnico é escolha minha.
 
 ## Como saber se deu certo
 
-- [ ] O Charles joga e aprova o herói, o rato e a arena
+- [x] O Charles joga e aprova o herói, o rato e a arena (30/12/2026)
 - [x] 60 quadros por segundo ou mais em 1080p, com 150 e com 300 inimigos (medido: 144, o limite da tela; pior quadro de 7,7 ms)
 - [x] O jogo abre com menos de 5 MB de imagens (1,3 MB)
 - [x] O corte aparece no mesmo passo do dano, conferido por teste
@@ -81,6 +81,13 @@ O estilo foi escolha do Charles. O caminho técnico é escolha minha.
 
 ## Depois da amostra
 
-Se aprovada: Caçador e Arcanista, espantalho, arqueiro, efeitos das habilidades e ícones. O `main` só recebe o estilo novo quando não sobrar arte antiga. O estudo em `apps/client/estudos` sai do projeto nessa hora.
+A ordem, um passo de cada vez:
+
+- [x] 1. Caçador e Arcanista: roupa, arma e movimentos, com passada de verdade ao atirar andando
+- [ ] 2. Espantalho e arqueiro
+- [ ] 3. Efeitos das habilidades, flechas e fogo
+- [ ] 4. Ícones
+
+O `main` só recebe o estilo novo quando não sobrar arte antiga. O estudo em `apps/client/estudos` sai do projeto nessa hora.
 
 **Fica para quando existir inventário:** montar o personagem em camadas, para misturar peças de conjuntos diferentes. O GDD aponta isso como o maior risco de arte. O gerador já nasce com as peças separadas, mas a amostra não prova essa parte.

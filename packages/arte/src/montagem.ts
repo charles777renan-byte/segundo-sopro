@@ -1,10 +1,7 @@
 import type { Area } from './desenhar.ts';
 import type { Folha } from './folhas.ts';
-import type { GuiaDaFolha } from './guia.ts';
+import { MAIOR_LADO, type GuiaDaFolha } from './guia.ts';
 import type { Imagem } from './png.ts';
-
-/** Placas de vídeo simples aceitam texturas deste tamanho. */
-const MAIOR_LADO = 4096;
 
 /** Junta os quadros em uma imagem, todos cortados no mesmo retângulo: o menor em que nenhum perde nada. */
 export function montarFolha(folha: Folha, desenhos: readonly Int32Array[]): { imagem: Imagem; guia: GuiaDaFolha } {

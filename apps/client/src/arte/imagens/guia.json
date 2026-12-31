@@ -1,4 +1,88 @@
 {
+ "arcanista": {
+  "larguraDoQuadro": 98,
+  "alturaDoQuadro": 79,
+  "colunas": 43,
+  "linhas": 52,
+  "ancoraX": 49,
+  "ancoraY": 69,
+  "porDirecao": 278,
+  "animacoes": {
+   "parado": [
+    0,
+    8
+   ],
+   "correr": [
+    8,
+    64
+   ],
+   "magia": [
+    72,
+    5
+   ],
+   "recolherMagia": [
+    77,
+    2
+   ],
+   "magiaAndando": [
+    79,
+    192
+   ],
+   "chamas": [
+    271,
+    5
+   ],
+   "recolherChamas": [
+    276,
+    2
+   ]
+  },
+  "outrasPaletas": []
+ },
+ "cacador": {
+  "larguraDoQuadro": 96,
+  "alturaDoQuadro": 90,
+  "colunas": 47,
+  "linhas": 49,
+  "ancoraX": 48,
+  "ancoraY": 71,
+  "porDirecao": 284,
+  "animacoes": {
+   "parado": [
+    0,
+    8
+   ],
+   "correr": [
+    8,
+    64
+   ],
+   "tiro": [
+    72,
+    5
+   ],
+   "recolherTiro": [
+    77,
+    2
+   ],
+   "tiroAndando": [
+    79,
+    192
+   ],
+   "temporal": [
+    271,
+    5
+   ],
+   "recolherTemporal": [
+    276,
+    2
+   ],
+   "rolamento": [
+    278,
+    6
+   ]
+  },
+  "outrasPaletas": []
+ },
  "cercas": {
   "larguraDoQuadro": 39,
   "alturaDoQuadro": 50,

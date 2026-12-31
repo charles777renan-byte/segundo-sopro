@@ -25,3 +25,10 @@ test.each([
   expect(erro).toBeInstanceOf(ErroDeArte);
   expect((erro as Error).message).toContain('rato');
 });
+
+test('se a rede trava no meio, desiste depois de um tempo e avisa', async () => {
+  const travada = (_endereco: string, { signal }: RequestInit) =>
+    new Promise<Response>((_, recusar) => signal!.addEventListener('abort', () => recusar(signal!.reason)));
+  const erro = await carregarImagem('rato', '/rato.png', travada, 20).catch((e: unknown) => e);
+  expect(erro).toBeInstanceOf(ErroDeArte);
+});
