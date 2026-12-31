@@ -4,6 +4,14 @@ O que foi decidido depois do GDD, da mais nova para a mais antiga. Se este arqui
 
 ## 30 de dezembro de 2026
 
+### Estilo Anime
+
+Escolha do Charles, entre três estilos com o mesmo herói e o mesmo rato. Ele gostou da base do combate, mas não dos personagens, dos sprites, do cenário e das animações da arte provisória.
+
+- Corpo ágil, olhos grandes, cabelo e panos ao vento, golpes exagerados, luz de fim de tarde.
+- Primeiro só uma amostra no jogo: um herói, um rato e a arena. O resto espera a aprovação dela.
+- O documento, ainda à espera de aprovação, está em `docs/superpowers/specs/2026-12-30-estilo-anime-design.md`. As três amostras abrem em `/estudos/estilos/index.html`, com `npm run dev`.
+
 ### Visual em pixel art 2D isométrica
 
 Pedido do Charles. Substitui o HD-2D (sprites 2D em cenário 3D com câmera de cima) descrito no GDD.
