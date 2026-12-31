@@ -18,10 +18,10 @@ A mesma arena, com um jogador, mas quem decide é um servidor. Ele roda no compu
 ## Como funciona
 
 1. **O navegador manda comandos,** 60 por segundo, cada um com um número. Nunca manda posição, dano ou vida.
-2. **O servidor roda `avancar`** 60 vezes por segundo, com um comando de cada jogador por passo.
-3. **O servidor manda fotos do mundo,** 30 por segundo. Cada foto diz o último comando que ele já usou.
+2. **O servidor dá um passo assim que tem o comando de todos,** e nunca mais rápido do que 60 por segundo. Sem esperar o próprio relógio, a resposta sai no mesmo instante, e quem joga sozinho não sente o servidor.
+3. **O servidor manda uma foto do mundo por passo.** Cada foto diz o último comando que ele já usou. No próprio computador isso não pesa. Para a internet, `passosPorFoto: 4` dá as 15 por segundo do GDD.
 4. **O navegador adianta só o próprio jogador.** Ele usa as mesmas regras, em um mundo sem inimigos. Quando chega uma foto, parte dela e repete os comandos que o servidor ainda não tinha visto.
-5. **O resto aparece um instante atrás** (uns 50 ms), deslizando entre duas fotos. É isso que deixa os inimigos lisos.
+5. **O resto aparece um passo atrás** (17 ms), deslizando de uma foto para a outra. Mostrar menos de uma foto por passo sem engasgar é trabalho da versão para a internet.
 
 ### Regras com mais de um jogador
 
@@ -35,8 +35,8 @@ A mesma arena, com um jogador, mas quem decide é um servidor. Ele roda no compu
 
 - `apps/server`, em Node, sem compilar. Escuta só em `127.0.0.1:2567`, e só aceita páginas deste computador.
 - Comando estranho é consertado ou jogado fora: número que não é número, direção grande demais, comandos demais.
-- Faltou comando? O jogador fica parado naquele passo. Sobrou? Os mais velhos se juntam. Ninguém anda mais rápido mandando mais comandos.
-- Se ninguém mandar nada por meio segundo, o mundo espera. É o que já acontecia ao trocar de aba.
+- Faltou comando de alguém? O mundo espera dois passos por ele e segue. Uma falta curta repete o movimento; depois de três, ele fica parado e ninguém mais o espera. Sobrou? Os mais velhos se juntam. Ninguém anda mais rápido mandando mais comandos.
+- Se ninguém mandar nada, o mundo espera. É o que já acontecia ao trocar de aba.
 - Recomeçar e os botões de 50, 150 e 300 viram pedidos ao servidor. Com mais gente na sala, só valem quando todos caíram.
 
 ### As fotos
@@ -51,10 +51,10 @@ São binárias, feitas à mão, em `packages/rede`. O Colyseus cuida das salas e
 
 ## Passos
 
-- [ ] 1. Regras com mais de um jogador
-- [ ] 2. `packages/rede`: comandos e fotos
-- [ ] 3. `apps/server`
-- [ ] 4. Navegador ligado ao servidor
+- [x] 1. Regras com mais de um jogador
+- [x] 2. `packages/rede`: comandos e fotos
+- [x] 3. `apps/server`
+- [x] 4. Navegador ligado ao servidor
 - [ ] 5. Provas: `npm run conferir`, segundo jogador simulado, desempenho e revisão por um agente que não escreveu o código
 
 ## Teste de saída da versão curta

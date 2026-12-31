@@ -5,9 +5,13 @@ MMO RPG isekai de navegador, em pixel art 2D isométrica. Responda sempre em por
 - `docs/GDD.md`: o design completo do jogo, exportado do Claude Docs. Não edite à mão.
 - `docs/DECISOES.md`: o que foi decidido depois do GDD. Se os dois discordarem, vale o `DECISOES.md`.
 
-## Fase atual: 1, horda no navegador
+## Fase atual: 2 curta, o jogo com servidor no próprio computador
 
-Uma arena jogável, para um jogador, sem servidor. **O jogo não é de ondas:** elas existem só nesta arena de teste. No jogo vale o GDD: regiões, acampamentos e fendas. **A fase passou no teste de saída em 30/12/2026.** Antes da rede vem a interface de luta: a Clássica (`docs/superpowers/specs/2026-12-31-interface-classica-design.md`) está pronta e no `main`: o Charles jogou e aprovou em 31/12/2026. **Não avance para a fase 2 (rede) sem a aprovação do Charles.**
+O Charles pediu esta versão curta em 31/12/2026: no começo só ele joga. Fica no ramo `rede` até ele jogar e gostar. O que entra, o que fica para depois e o teste de saída: `docs/superpowers/specs/2026-12-31-rede-curta-design.md`. **Não avance para a fase 3 sem a aprovação do Charles.**
+
+## Fase 1, horda no navegador: pronta
+
+Uma arena jogável, para um jogador. **O jogo não é de ondas:** elas existem só nesta arena de teste. No jogo vale o GDD: regiões, acampamentos e fendas. **A fase passou no teste de saída em 30/12/2026.** Depois dela veio a interface de luta: a Clássica (`docs/superpowers/specs/2026-12-31-interface-classica-design.md`) está pronta e no `main`: o Charles jogou e aprovou em 31/12/2026.
 
 Teste de saída:
 
@@ -29,7 +33,8 @@ Passos:
 | Comando | O que faz |
 | --- | --- |
 | `npm install` | Instala as dependências |
-| `npm run dev` | Abre o jogo em http://localhost:5173 |
+| `npm run dev` | Liga o servidor do jogo e a página, juntos: http://localhost:5173 |
+| `npm run carga` | Mede o servidor com dois jogadores simulados e 150 inimigos, em uns 40 segundos |
 | `npm test` | Roda os testes uma vez |
 | `npm run arte` | Desenha de novo as imagens do estilo Anime. `npm run arte -- rato` faz só o rato. Tudo leva uns 5 minutos |
 | `npm run tipos` | Confere os tipos do TypeScript |
@@ -37,7 +42,7 @@ Passos:
 
 ## Estrutura
 
-- `packages/sim`: as regras do jogo. Não importa nada de fora, nem Three.js nem o navegador, porque na fase 2 roda no servidor. Um teste garante isso. Passo fixo de 1/60 de segundo; `avancar(mundo, comandos)` é a única forma de o mundo mudar.
+- `packages/sim`: as regras do jogo. Não importa nada de fora, nem Three.js nem o navegador, porque roda no servidor e no navegador. Um teste garante isso. Passo fixo de 1/60 de segundo; `avancar(mundo, comandos)`, com os comandos de cada jogador pelo id, é a única forma de o mundo mudar.
   - `mapa.ts`: o mapa de direções que todos os inimigos consultam.
   - `inimigos.ts`: fichas e o que é comum a todos. `rato.ts`, `espantalho.ts` e `arqueiro.ts`: o comportamento de cada um.
   - `bando.ts`: afasta quem está sobreposto. `chegada.ts`: as ondas da arena de teste.
@@ -45,17 +50,20 @@ Passos:
   - `dano.ts`: quem fere quem, crítico e Queimando. `projeteis.ts`: flechas e fogo. `zonas.ts`: áreas que ficam no chão.
   - `mundo.eventos`: o que aconteceu no último passo. O cliente usa para efeitos; as regras não dependem disso.
   - Sorteio só com `sortear(mundo)`, nunca `Math.random()`: a mesma semente repete a mesma partida.
+- `packages/rede`: o que viaja entre o navegador e o servidor, em bytes. `comandos.ts` não confia em nada do que lê. `fotos.ts`: o mundo em um passo. Campo novo no jogador ou evento novo sem lugar aqui não compila.
+- `apps/server`: o servidor. Só atende este computador. `partida.ts`: quando o mundo anda e o que cada um recebe, sem saber do Colyseus. `sala.ts` e `servidor.ts`: a ligação. `jogar.ts`: o `npm run dev`.
 - `packages/arte`: gera as imagens do estilo Anime fora do jogo, a partir de modelos em código. O resultado vai para o Git.
   - `folhas.ts`: a lista de tudo o que é gerado. `modelo.ts` e `desenhar.ts`: formas e pixels.
   - `heroi/`: `esqueleto.ts` e `poses.ts` valem para todos; `comEspada.ts`, `comArco.ts` e `comCajado.ts` são os movimentos de cada arma; `guardiao.ts`, `cacador.ts` e `arcanista.ts` são as peças de cada linha; `roupa.ts` junta tudo. `rato.ts`, `espantalho.ts` e `desertor.ts`: os inimigos; o desertor usa o esqueleto do herói. `efeitos/`: flechas, fogo, escudos e Barreira. `icones.ts`: os da barra de habilidades. `interface/`: retratos, corujas, pedra, molduras e números. `cenario/`: chão, muros, cercas e plantas.
   - O chão e as sombras são os da arena das regras. Se ela mudar, um teste falha e diz o que rodar.
 - `apps/client`: só desenha e lê os controles. Nunca decide regra.
+  - `rede/`: `previsao.ts` adianta o próprio jogador com as mesmas regras; `vista.ts` é o mundo que o desenho e a interface leem, montado com as fotos; `partida.ts` junta os dois; `ligacao.ts` fala com o servidor.
   - `projecao.ts`: conversão entre o chão (metros) e a tela (pixels de arte).
   - `arte/imagens/`: as imagens geradas e o `guia.json`, que diz onde está cada quadro. Não edite à mão.
   - `quadros.ts`: escolhe o quadro do herói e dos inimigos pelo que as regras dizem. O corte aparece no passo do dano.
   - `arte/`: carrega as imagens. `efeitos.ts`, `barra.ts` e `sombra.ts` desenham na hora o rastro, a poeira, os números, as barrinhas e as sombras.
   - `sprites.ts`: desenha muitos sprites de uma vez, por instâncias. `marcas.ts`: avisos e áreas no chão.
-  - `interface/`: retrato, alvo, mapa e barra. Só lê o mundo. `zoom.ts`, `medidor.ts`, `alvo.ts` e `situacao.ts` são contas puras, com teste; o resto mexe na página, e só quando um valor muda. O mouse passa por tudo. As medidas das peças vêm de `packages/arte/src/interface/medidas.ts`.
+  - `interface/`: retrato, alvo, mapa e barra. Só lê a vista. `zoom.ts`, `medidor.ts`, `alvo.ts` e `situacao.ts` são contas puras, com teste; o resto mexe na página, e só quando um valor muda. O mouse passa por tudo. As medidas das peças vêm de `packages/arte/src/interface/medidas.ts`.
 
 ## Decisões fixas
 
