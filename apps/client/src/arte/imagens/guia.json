@@ -1,0 +1,54 @@
+{
+ "guardiao": {
+  "larguraDoQuadro": 116,
+  "alturaDoQuadro": 90,
+  "colunas": 25,
+  "linhas": 32,
+  "ancoraX": 58,
+  "ancoraY": 74,
+  "porDirecao": 97,
+  "animacoes": {
+   "parado": [
+    0,
+    8
+   ],
+   "correr": [
+    8,
+    64
+   ],
+   "golpe0": [
+    72,
+    5
+   ],
+   "recolher0": [
+    77,
+    2
+   ],
+   "golpe1": [
+    79,
+    5
+   ],
+   "recolher1": [
+    84,
+    2
+   ],
+   "corte": [
+    86,
+    5
+   ],
+   "recolherCorte": [
+    91,
+    2
+   ],
+   "danca": [
+    93,
+    2
+   ],
+   "carga": [
+    95,
+    2
+   ]
+  },
+  "outrasPaletas": []
+ }
+}
