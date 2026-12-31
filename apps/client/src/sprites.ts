@@ -113,6 +113,15 @@ interface Texturas {
   paleta?: Texture;
 }
 
+const enviadas = new WeakMap<Folha | FolhaComPaleta, Texturas>();
+
+/** Cada folha vai para a placa de vídeo uma vez só, mesmo que vários lotes a usem. */
+function texturasDe(folha: Folha | FolhaComPaleta): Texturas {
+  const prontas = enviadas.get(folha) ?? enviarTexturas(folha);
+  enviadas.set(folha, prontas);
+  return prontas;
+}
+
 function enviarTexturas(folha: Folha | FolhaComPaleta): Texturas {
   const prontas = ({ folha: f, paleta }: Texturas): Texturas => {
     f.needsUpdate = true;
@@ -145,7 +154,7 @@ export class LoteDeSprites {
   private quantos = 0;
 
   constructor(folha: Folha | FolhaComPaleta, capacidade: number, opcoes: Opcoes = {}) {
-    const { porCima, transparente = porCima !== undefined, texturas = enviarTexturas(folha), vulto } = opcoes;
+    const { porCima, transparente = porCima !== undefined, texturas = texturasDe(folha), vulto } = opcoes;
     this.folha = folha;
     this.texturas = texturas;
     const forma = new InstancedBufferGeometry();

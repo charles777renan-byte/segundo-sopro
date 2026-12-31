@@ -1,9 +1,10 @@
-import type { Server } from '@colyseus/core';
+import { matchMaker, type Server } from '@colyseus/core';
 import { Client, type Room } from '@colyseus/sdk';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
 import { ENDERECO, escreverComandos, lerFoto, MENSAGEM, SALA, type Foto } from '@segundo-sopro/rede';
 import { PARADO } from '../../../packages/sim/testes/apoio.ts';
-import { ehDaqui, ligar } from '../src/servidor.ts';
+import { ehDaqui } from '../src/origem.ts';
+import { ligar } from '../src/servidor.ts';
 
 const PORTA_DE_TESTE = 25670;
 let servidor: Server;
@@ -75,5 +76,7 @@ describe('servidor de verdade, com ligação de verdade', () => {
       body: '{}',
     });
     expect(resposta.headers.get('access-control-allow-origin')).not.toBe('https://exemplo.com');
+    expect(await resposta.text()).not.toContain('sessionId');
+    expect(await matchMaker.query({})).toHaveLength(0);
   });
 });

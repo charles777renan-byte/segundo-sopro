@@ -5,6 +5,10 @@ import { criarVista, mostrar, parar, type Vista } from './vista.ts';
 
 /** Fotos guardadas além disto são atraso demais: pula direto para perto da última. */
 const MUITO_ATRASO = 15;
+/** Uma aba escondida não desenha, mas continua recebendo. Um segundo guardado basta. */
+const MAXIMO_GUARDADO = 60;
+/** Com tantas fotos na fila, anda dobrado até alcançar. */
+const ATRASADO = 3;
 /** Se sobrou foto por tantos passos seguidos, dá para andar mais perto do servidor. */
 const PASSOS_ATE_ENCURTAR = 30;
 
@@ -39,13 +43,14 @@ export function criarPartidaRemota({
     let quantas = Math.min(1, fila.length);
     sobrando = fila.length > 1 ? sobrando + 1 : 0;
     if (fila.length > MUITO_ATRASO) quantas = fila.length - 1;
-    else if (sobrando >= PASSOS_ATE_ENCURTAR) quantas = 2;
+    else if (fila.length >= ATRASADO || sobrando >= PASSOS_ATE_ENCURTAR) quantas = 2;
     if (quantas > 1) sobrando = 0;
     if (quantas === 0) parar(naTela);
     const eventos: Evento[] = [];
     for (const foto of fila.splice(0, quantas)) {
       mostrar(naTela, foto);
       eventos.push(...foto.eventos.filter((evento) => !previsao.jaMostrado(evento, foto.ultimoComando)));
+      previsao.esquecer(foto.ultimoComando);
     }
     return eventos;
   }
@@ -70,6 +75,7 @@ export function criarPartidaRemota({
         aoTrocar();
       } else {
         fila.push(foto);
+        if (fila.length > MAXIMO_GUARDADO) fila.shift();
       }
       ultima = foto;
     },
@@ -86,7 +92,8 @@ export function criarPartidaRemota({
         mostrar.push(...eventos);
       }
       mostrar.push(...andar(vista));
-      vista.jogador = previsao.ver();
+      // O mesmo objeto do começo ao fim da partida: o desenho lembra de quem já viu
+      Object.assign(vista.jogador, previsao.ver());
       if (!adiantou) Object.assign(vista.jogador, { xAnterior: vista.jogador.x, zAnterior: vista.jogador.z });
       return mostrar;
     },

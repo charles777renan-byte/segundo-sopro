@@ -149,6 +149,45 @@ describe('com dois jogadores', () => {
     expect(partida.mundo.jogadores.map(({ id }) => id)).toEqual(ids);
   });
 
+  test('quem está há três segundos sem mandar nada não impede de recomeçar', () => {
+    const { partida, ids, mandar, esperar } = arrumar(2);
+    partida.recomecar(ids[0]!, 150);
+    for (let i = 0; i < 300; i++) {
+      mandar(0, {});
+      esperar(DT);
+    }
+    expect(partida.recomecar(ids[0]!, 50)).toBe(true);
+    expect(partida.mundo.jogadores).toHaveLength(2);
+  });
+
+  test('um jogador lento não desacelera o mundo de quem está em dia', () => {
+    for (const lento of [10, 15, 30, 45]) {
+      const { partida, mandar, esperar } = arrumar(2);
+      let resto = 0;
+      for (let i = 0; i < 1200; i++) {
+        mandar(0, {});
+        resto += lento / 60;
+        if (resto >= 1) {
+          resto--;
+          mandar(1, { moverX: 1 });
+        }
+        for (let parte = 0; parte < 4; parte++) esperar(DT / 4);
+      }
+      expect(partida.mundo.passo, `${lento} por segundo`).toBeGreaterThan(1140);
+    }
+  });
+
+  test('os números dos jogadores dão a volta sem repetir quem está na sala', () => {
+    const { partida, ids } = arrumar(1);
+    for (let i = 0; i < 600; i++) {
+      const id = partida.entrar(() => {});
+      expect(id).toBeGreaterThan(0);
+      expect(id).toBeLessThan(256);
+      expect(id).not.toBe(ids[0]);
+      partida.sair(id);
+    }
+  });
+
   test('cada um recebe a própria ficha, e quem sai some das fotos', () => {
     const { partida, ids, fotos, mandar, esperar } = arrumar(2);
     mandar(0, {});

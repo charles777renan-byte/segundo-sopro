@@ -1,5 +1,5 @@
 import { ARENA_DE_HALMERE, criarRelogio, type Evento } from '@segundo-sopro/sim';
-import type { Modo } from '@segundo-sopro/rede';
+import { ehModo, type Modo } from '@segundo-sopro/rede';
 import { carregarArte, ErroDeArte } from './arte/carregar.ts';
 import { criarAuras } from './auras.ts';
 import { desenharAvisos } from './avisos.ts';
@@ -41,6 +41,7 @@ async function iniciar(): Promise<void> {
   const arte = await carregarArte();
   const achar = (id: string) => document.querySelector<HTMLElement>(`#${id}`)!;
   const semServidor = achar('ligacao');
+  /** O modo da partida que está na tela. */
   let modo: Modo = 0;
   const relogio = criarRelogio();
   const tela = criarTela(document.querySelector<HTMLCanvasElement>('#jogo')!);
@@ -86,10 +87,7 @@ async function iniciar(): Promise<void> {
       carregando.remove();
     },
   });
-  criarModos(achar('modos'), (escolhido) => {
-    modo = escolhido;
-    ligacao.recomecar(modo);
-  });
+  const marcarModo = criarModos(achar('modos'), (escolhido) => ligacao.recomecar(escolhido));
 
   function simular(passos: number): void {
     if (passos === 0) return;
@@ -152,6 +150,8 @@ async function iniciar(): Promise<void> {
     mostrador.atualizar(vista);
     luta.atualizar(vista, segundos);
     mostrarConjunto(vista.jogador.equipamento);
+    if (ehModo(vista.chegada.quantos)) modo = vista.chegada.quantos;
+    marcarModo(modo);
     tela.seguir(heroi.lugar.x, heroi.lugar.y, segundos);
     tela.desenhar();
     carregando.remove();

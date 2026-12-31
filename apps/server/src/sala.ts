@@ -1,5 +1,6 @@
-import { CloseCode, Room, type Client } from '@colyseus/core';
+import { CloseCode, ErrorCode, Room, ServerError, type AuthContext, type Client } from '@colyseus/core';
 import { ehModo, lerComandos, MENSAGEM } from '@segundo-sopro/rede';
+import { ehDaqui } from './origem.ts';
 import { criarPartida } from './partida.ts';
 
 const MAXIMO_DE_JOGADORES = 4;
@@ -10,6 +11,15 @@ const INTERVALO_DE_CONFERIR = 8;
 
 /** Liga a partida ao Colyseus, que cuida de quem entra, de quem sai e das mensagens. */
 export class Arena extends Room {
+  /**
+   * Roda antes de a sala nascer. Esconder a resposta não bastava: o pedido de um site qualquer,
+   * aberto neste computador, já teria criado a sala.
+   */
+  static override async onAuth(_token: string, _opcoes: unknown, { headers }: AuthContext): Promise<true> {
+    if (!ehDaqui(headers.get('origin'))) throw new ServerError(ErrorCode.AUTH_FAILED, 'só páginas deste computador');
+    return true;
+  }
+
   override maxClients = MAXIMO_DE_JOGADORES;
   override maxMessagesPerSecond = MENSAGENS_POR_SEGUNDO;
   // As fotos são nossas: o sincronizador automático não tem o que mandar

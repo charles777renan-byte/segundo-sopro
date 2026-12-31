@@ -20,6 +20,13 @@ const FOLEGO = 6;
 const FOLGA_DO_RELOGIO = 1.02;
 /** Com mais gente, quanto esperar pelo comando de quem se atrasou, em segundos. */
 const ESPERA_PELOS_OUTROS = 2 * DT;
+/** Quanto cada um pode fazer os outros esperarem, somando tudo, e quanto disso volta por segundo. */
+const PACIENCIA = 0.1;
+const PACIENCIA_POR_SEGUNDO = 0.01;
+/** Depois de três segundos sem mandar nada, a pessoa não está ali: uma aba esquecida não prende os outros. */
+const FALTAS_ATE_AUSENTE = 180;
+/** O número do jogador viaja em um byte, e zero quer dizer "ninguém". */
+const MAIOR_ID = 255;
 /** Depois de faltar tantos passos seguidos, ninguém mais espera por ele. Ele volta quando mandar algo. */
 const FALTAS_ATE_NAO_ESPERAR = 3;
 /** Comandos guardados de um jogador. Os que passam disso se juntam, para ele não ficar jogando no passado. */
@@ -34,6 +41,8 @@ interface Lugar {
   usado: number;
   /** Passos seguidos sem comando. */
   faltas: number;
+  /** Quanto os outros ainda esperam por ele, em segundos. Quem é lento gasta tudo e não prende mais ninguém. */
+  paciencia: number;
   /** O último movimento, repetido em uma falta curta. */
   ultimo: Comandos | undefined;
 }
@@ -67,8 +76,9 @@ export function criarPartida({
   let desdeAFoto = 0;
   let credito = 0;
   let ultimaVez: number | undefined;
-  /** Desde quando alguém espera pelos outros. */
-  let esperandoDesde: number | undefined;
+  /** Por quem o mundo está esperando, e desde quando. */
+  let espera: { desde: number; por: Lugar[] } | undefined;
+  let ultimoId = 0;
 
   function novoMundo(): Mundo {
     const novo = criarMundo(undefined, semente());
@@ -76,6 +86,13 @@ export function criarPartida({
     else manterInimigos(novo, modo);
     novo.imortal = modo !== 0;
     return novo;
+  }
+
+  /** O próximo número livre. Dá a volta, para não repetir logo o de quem acabou de sair. */
+  function novoId(): number {
+    do ultimoId = (ultimoId % MAIOR_ID) + 1;
+    while (lugares.has(ultimoId));
+    return ultimoId;
   }
 
   function fotografarTodos(): void {
@@ -114,8 +131,8 @@ export function criarPartida({
     },
 
     entrar(enviar) {
-      const { id } = entrar(mundo);
-      lugares.set(id, { id, enviar, fila: [], recebido: 0, usado: 0, faltas: 0, ultimo: undefined });
+      const { id } = entrar(mundo, { id: novoId() });
+      lugares.set(id, { id, enviar, fila: [], recebido: 0, usado: 0, faltas: 0, paciencia: PACIENCIA, ultimo: undefined });
       fotografarTodos();
       return id;
     },
@@ -141,8 +158,9 @@ export function criarPartida({
     },
 
     recomecar(id, escolhido) {
-      const sozinho = lugares.size === 1;
-      if (!lugares.has(id) || (!sozinho && mundo.jogadores.some(({ vida }) => vida > 0))) return false;
+      const presentes = [...lugares.values()].filter((lugar) => lugar.id === id || lugar.faltas < FALTAS_ATE_AUSENTE);
+      const dePe = presentes.some((lugar) => mundo.jogadores.some((jogador) => jogador.id === lugar.id && jogador.vida > 0));
+      if (!lugares.has(id) || (presentes.length > 1 && dePe)) return false;
       modo = escolhido;
       numero++;
       const antigos: Jogador[] = mundo.jogadores;
@@ -160,19 +178,28 @@ export function criarPartida({
     },
 
     tentar(agora) {
-      credito = Math.min(FOLEGO, credito + ((agora - (ultimaVez ?? agora - DT)) / DT) * FOLGA_DO_RELOGIO);
+      const passou = agora - (ultimaVez ?? agora - DT);
+      credito = Math.min(FOLEGO, credito + (passou / DT) * FOLGA_DO_RELOGIO);
       ultimaVez = agora;
+      for (const lugar of lugares.values()) {
+        const gasto = espera?.por.includes(lugar) ? passou : 0;
+        const volta = passou * PACIENCIA_POR_SEGUNDO;
+        lugar.paciencia = Math.max(0, Math.min(PACIENCIA, lugar.paciencia - gasto + volta));
+      }
       while (credito >= 1) {
         const todos = [...lugares.values()];
         if (!todos.some(({ fila }) => fila.length > 0)) {
-          esperandoDesde = undefined;
+          espera = undefined;
           return;
         }
-        if (todos.some(({ fila, faltas }) => fila.length === 0 && faltas < FALTAS_ATE_NAO_ESPERAR)) {
-          esperandoDesde ??= agora;
-          if (agora - esperandoDesde < ESPERA_PELOS_OUTROS) return;
+        const por = todos.filter(
+          ({ fila, faltas, paciencia }) => fila.length === 0 && faltas < FALTAS_ATE_NAO_ESPERAR && paciencia > DT,
+        );
+        if (por.length > 0) {
+          espera = { desde: espera?.desde ?? agora, por };
+          if (agora - espera.desde < ESPERA_PELOS_OUTROS) return;
         }
-        esperandoDesde = undefined;
+        espera = undefined;
         credito--;
         dar1Passo();
       }

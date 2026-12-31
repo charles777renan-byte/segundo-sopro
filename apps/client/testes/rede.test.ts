@@ -1,9 +1,14 @@
+import type { InstancedBufferGeometry, Mesh } from 'three';
 import { describe, expect, test } from 'vitest';
 import { DT, type Comandos, type Evento } from '@segundo-sopro/sim';
 import { enderecar, fotografar, lerFoto, type ComandoNumerado, type Modo } from '@segundo-sopro/rede';
 import { PARADO } from '../../../packages/sim/testes/apoio.ts';
 import { criarPartida } from '../../server/src/partida.ts';
+import guia from '../src/arte/imagens/guia.json' with { type: 'json' };
+import { criarEfeitos } from '../src/efeitos.ts';
+import { animarHeroi } from '../src/quadros.ts';
 import { criarPartidaRemota } from '../src/rede/partida.ts';
+import { folhaVazia, SEM_MARCAS } from './falsos.ts';
 
 /** Um navegador ligado a um servidor de verdade, com o atraso em passos que o teste quiser, para cada lado. */
 function ligar({ atraso = 0, semente = 7 }: { atraso?: number; semente?: number } = {}) {
@@ -19,7 +24,9 @@ function ligar({ atraso = 0, semente = 7 }: { atraso?: number; semente?: number 
     });
   const remota = novo();
   let mudo = false;
-  const id = servidor.entrar((bytes) => mandar(() => mudo || remota.receber(lerFoto(bytes))));
+  let segurando = false;
+  const seguras: Uint8Array[] = [];
+  const id = servidor.entrar((bytes) => mandar(() => mudo || (segurando ? seguras.push(bytes) : remota.receber(lerFoto(bytes)))));
   const entregar = () => {
     while (correio[0] && correio[0].quando <= passo) correio.shift()!.entregar();
   };
@@ -40,6 +47,11 @@ function ligar({ atraso = 0, semente = 7 }: { atraso?: number; semente?: number 
     id,
     recomecar: (modo: Modo) => servidor.recomecar(id, modo),
     calar: (sim: boolean) => (mudo = sim),
+    /** Guarda as fotos e, ao soltar, entrega todas de uma vez. */
+    segurar: (sim: boolean) => {
+      segurando = sim;
+      if (!sim) for (const bytes of seguras.splice(0)) remota.receber(lerFoto(bytes));
+    },
     recomecos: () => recomecos,
   };
 }
@@ -209,6 +221,106 @@ describe('o resto do mundo', () => {
   });
 });
 
+describe('o desenho em cima da vista', () => {
+  /** Os quadros por que o herói passa depois de um aperto. */
+  function quadros(folha: 'guardiao' | 'cacador', conjunto: 1 | 2, aperto: Partial<Comandos>): string[] {
+    const jogo = ligar();
+    esperarFotos(jogo);
+    for (let i = 0; i < 40; i++) jogo.passar({ conjunto: i === 0 ? conjunto : 0 });
+    const animar = animarHeroi(guia);
+    const { animacoes, porDirecao } = guia[folha];
+    const vistos: string[] = [];
+    for (let i = 0; i < 60; i++) {
+      jogo.passar(i === 0 ? aperto : {});
+      const coluna = animar(jogo.remota.vista!.jogador, DT) % porDirecao;
+      const [nome, [inicio]] = Object.entries(animacoes).find(([, [i0, n]]) => coluna >= i0! && coluna < i0! + n!)!;
+      const quadro = `${nome}${coluna - inicio!}`;
+      if (vistos.at(-1) !== quadro) vistos.push(quadro);
+    }
+    return vistos;
+  }
+
+  test('o rolamento passa por todos os quadros', () => {
+    const vistos = quadros('cacador', 2, { botas: true });
+    expect(vistos.filter((nome) => nome.startsWith('rolamento'))).toHaveLength(6);
+  });
+
+  test('depois do golpe, a espada é recolhida', () => {
+    expect(quadros('guardiao', 1, { atacar: true }).join(' ')).toMatch(/recolher.0 recolher.1 parado/);
+  });
+
+  test('a espadada acende estrelas, mesmo com o acerto chegando depois do golpe', () => {
+    const jogo = ligar({ atraso: 1 });
+    esperarFotos(jogo);
+    jogo.recomecar(150);
+    const efeitos = criarEfeitos({ explosao: folhaVazia('explosao') });
+    const malha = efeitos.grupo.getObjectByName('estrelas') as Mesh<InstancedBufferGeometry>;
+    let estrelas = 0;
+    for (let i = 0; i < 700; i++) {
+      const eventos = jogo.passar({ atacar: true });
+      const { jogador } = jogo.remota.vista!;
+      for (const evento of eventos) efeitos.ouvir(evento, jogador);
+      efeitos.atualizar(jogador, DT, SEM_MARCAS);
+      estrelas = Math.max(estrelas, malha.geometry.instanceCount);
+    }
+    expect(estrelas).toBeGreaterThan(0);
+    expect(estrelas).toBeLessThanOrEqual(12);
+  });
+
+  test('os outros jogadores continuam sendo os mesmos de um passo para o outro', () => {
+    const jogo = ligar();
+    esperarFotos(jogo);
+    const outro = jogo.servidor.entrar(() => {});
+    for (let i = 0; i < 10; i++) jogo.passar();
+    const antes = jogo.remota.vista!.outros[0]!;
+    expect(antes.id).toBe(outro);
+    jogo.passar();
+    expect(jogo.remota.vista!.outros[0]).toBe(antes);
+  });
+});
+
+describe('atrasos', () => {
+  test('uma aba escondida não guarda fotos sem fim, nem despeja tudo ao voltar', () => {
+    const jogo = ligar();
+    esperarFotos(jogo);
+    const golpe: Evento = { tipo: 'impacto', raio: 1, x: 0, z: 0 };
+    const eu = nosso(jogo);
+    for (let i = 0; i < 3600; i++) {
+      jogo.servidor.mundo.passo++;
+      jogo.remota.receber(lerFoto(enderecar(fotografar(jogo.servidor.mundo, 0, [golpe]), eu, 0)));
+    }
+    const eventos = jogo.remota.passar(PARADO);
+    expect(eventos.length).toBeLessThanOrEqual(60);
+    expect(jogo.servidor.mundo.passo - jogo.remota.vista!.passo).toBeLessThanOrEqual(2);
+  });
+
+  test('depois de um engasgo, a vista volta para perto do servidor em um décimo de segundo', () => {
+    const jogo = ligar();
+    esperarFotos(jogo);
+    for (let i = 0; i < 30; i++) jogo.passar();
+    for (let i = 0; i < 5; i++) {
+      jogo.servidor.mundo.passo++;
+      jogo.remota.receber(ultimaFoto(jogo, 0));
+    }
+    for (let i = 0; i < 6; i++) jogo.passar();
+    expect(jogo.servidor.mundo.passo - jogo.remota.vista!.passo).toBeLessThanOrEqual(3);
+  });
+
+  test('um golpe adiantado não aparece de novo quando a foto dele demora a ser mostrada', () => {
+    const jogo = ligar();
+    esperarFotos(jogo);
+    let [aqui, la] = [0, 0];
+    for (let i = 0; i < 600; i++) {
+      // De tempo em tempo, as fotos chegam todas juntas
+      jogo.segurar(i % 100 < 18);
+      aqui += jogo.passar({ atacar: true }).filter((e) => e.tipo === 'golpe').length;
+      la += jogo.servidor.mundo.eventos.filter((e) => e.tipo === 'golpe').length;
+    }
+    expect(la).toBeGreaterThan(10);
+    expect(Math.abs(aqui - la)).toBeLessThanOrEqual(1);
+  });
+});
+
 describe('recomeçar', () => {
   test('avisa uma vez, limpa a partida anterior e os comandos continuam valendo', () => {
     const jogo = ligar({ atraso: 3 });
@@ -227,8 +339,8 @@ describe('recomeçar', () => {
 });
 
 /** A foto que o servidor mandaria agora. */
-function ultimaFoto(jogo: ReturnType<typeof ligar>) {
+function ultimaFoto(jogo: ReturnType<typeof ligar>, partida = 1) {
   const { mundo } = jogo.servidor;
   const eu = nosso(jogo);
-  return lerFoto(enderecar(fotografar(mundo, 1, []), eu, Number.MAX_SAFE_INTEGER % 2 ** 32));
+  return lerFoto(enderecar(fotografar(mundo, partida, []), eu, Number.MAX_SAFE_INTEGER % 2 ** 32));
 }

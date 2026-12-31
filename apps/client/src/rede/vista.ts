@@ -14,14 +14,14 @@ export interface Vista {
   projeteis: ProjetilNaFoto[];
   zonas: ZonaNaFoto[];
   abatidos: number;
-  chegada: Pick<Foto, 'modo' | 'onda' | 'faltaChegar'>;
+  chegada: Pick<Foto, 'modo' | 'quantos' | 'onda' | 'faltaChegar'>;
 }
 
 export function criarVista(arena: Arena, foto: Foto): Vista {
   const vista: Vista = {
     arena,
     passo: 0,
-    jogador: foto.eu,
+    jogador: { ...foto.eu },
     outros: [],
     inimigos: [],
     projeteis: [],
@@ -35,9 +35,13 @@ export function criarVista(arena: Arena, foto: Foto): Vista {
 
 /** Passa para a foto seguinte. Cada um continua sendo o mesmo objeto, e lembra de onde veio. */
 export function mostrar(vista: Vista, foto: Foto): void {
-  const { passo, abatidos, modo, onda, faltaChegar, jogadores, eu } = foto;
-  Object.assign(vista, { passo, abatidos, chegada: { modo, onda, faltaChegar } });
-  vista.outros = jogadores.filter(({ id }) => id !== eu.id);
+  const { passo, abatidos, modo, quantos, onda, faltaChegar, jogadores, eu } = foto;
+  Object.assign(vista, { passo, abatidos, chegada: { modo, quantos, onda, faltaChegar } });
+  const conhecidos = new Map(vista.outros.map((outro) => [outro.id, outro]));
+  // A foto já diz de onde cada jogador veio: quem se teleporta não desliza
+  vista.outros = jogadores
+    .filter(({ id }) => id !== eu.id)
+    .map((novo) => Object.assign(conhecidos.get(novo.id) ?? novo, novo));
   const antigos = vista.inimigos;
   vista.inimigos = continuar(antigos, foto.inimigos);
   const vivos = new Set(vista.inimigos);

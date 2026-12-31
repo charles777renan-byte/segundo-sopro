@@ -21,6 +21,8 @@ export interface Previsao {
   ver(): Jogador;
   /** Se este acontecimento já foi mostrado quando foi adiantado. */
   jaMostrado(evento: Evento, ultimoComando: number): boolean;
+  /** A tela já passou da foto com este comando: o que foi adiantado antes dela pode ser esquecido. */
+  esquecer(ultimoComando: number): void;
 }
 
 /**
@@ -54,7 +56,6 @@ export function criarPrevisao(arena: Arena, inicial: Jogador): Previsao {
     conferir(eu, ultimoComando) {
       const antes = mundo.jogadores[0]!;
       semResposta = semResposta.filter((comando) => comando.numero > ultimoComando);
-      mostrados = mostrados.filter((visto) => visto.numero >= ultimoComando - FOLGA_DO_EVENTO);
       mundo.jogadores = [eu];
       for (const { comandos } of semResposta) dar1Passo(comandos);
       const x = desvio.x + antes.x - eu.x;
@@ -91,6 +92,10 @@ export function criarPrevisao(arena: Arena, inicial: Jogador): Previsao {
       if (qual < 0) return false;
       mostrados.splice(qual, 1);
       return true;
+    },
+
+    esquecer(ultimoComando) {
+      mostrados = mostrados.filter((visto) => visto.numero >= ultimoComando - FOLGA_DO_EVENTO);
     },
   };
 }

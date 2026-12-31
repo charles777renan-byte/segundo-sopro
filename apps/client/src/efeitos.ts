@@ -42,6 +42,8 @@ const MAXIMO_DE_ESTRELAS = 12;
 const DURACAO_DO_CORTE = 0.19;
 /** O rastro já aparece aberto, porque o golpe acerta neste instante. */
 const COMECO_DO_CORTE = 0.03;
+/** O golpe aparece na hora, e o acerto vem do servidor um pouco depois. */
+const ESPERA_PELO_ACERTO = 0.08;
 const CORTE_GRANDE = { alcance: 2.7, abertura: (170 * Math.PI) / 180 };
 const DURACAO_DA_ESTRELA = 0.13;
 const DURACAO_DA_NUVEM = 0.45;
@@ -242,7 +244,7 @@ export function criarEfeitos(arte: Pick<Arte, 'explosao'>): Efeitos {
           }
           // Só nos golpes separados. A Dança e as áreas acertam sem parar, e a tela piscaria
           const golpe = jogador.acao?.id === 'basico' || jogador.acao?.id === 'corteQueAvanca';
-          const daEspada = golpe && cortes.some((c) => c.tempo === COMECO_DO_CORTE);
+          const daEspada = golpe && cortes.some((c) => c.tempo <= COMECO_DO_CORTE + ESPERA_PELO_ACERTO);
           if (daEspada && estrelas.length < MAXIMO_DE_ESTRELAS) {
             const tela = paraTela(evento.x, evento.z);
             estrelas.push({ x: tela.x, y: tela.y, critico, tempo: 0 });

@@ -1,18 +1,8 @@
 import { matchMaker, Server } from '@colyseus/core';
 import { WebSocketTransport } from '@colyseus/ws-transport';
 import { ENDERECO, PORTA, SALA } from '@segundo-sopro/rede';
+import { ehDaqui } from './origem.ts';
 import { Arena } from './sala.ts';
-
-/** Só páginas abertas deste computador. Sem isto, qualquer site poderia falar com o servidor. */
-export function ehDaqui(origem: string | null | undefined): boolean {
-  // Programas, como os testes, não dizem a origem; navegadores sempre dizem
-  if (!origem) return true;
-  try {
-    return ['localhost', '127.0.0.1', '[::1]'].includes(new URL(origem).hostname);
-  } catch {
-    return false;
-  }
-}
 
 export async function ligar(porta = PORTA): Promise<Server> {
   matchMaker.controller.getCorsHeaders = (headers: Headers) => {

@@ -73,7 +73,8 @@ export function animarHeroi(guias: GuiasDoHeroi): (jogador: Jogador, segundos: n
   let ciclo = 0;
   /** O golpe que acabou de terminar e há quanto tempo. */
   let fim: (Ataque & { tempo: number }) | undefined;
-  let rolando: { impulso: Jogador['impulso']; tempo: number } | undefined;
+  /** Quanto falta do rolamento, para reconhecer um novo, e há quanto tempo ele começou. */
+  let rolando: { resta: number; tempo: number } | undefined;
   let quem: Jogador | undefined;
   let vestida: TipoDeArma | undefined;
 
@@ -120,12 +121,14 @@ export function animarHeroi(guias: GuiasDoHeroi): (jogador: Jogador, segundos: n
     if (impulso) {
       fim = undefined;
       if (impulso.id !== 'rolamento') return quadro(impulso.velX, impulso.velZ, em('carga', Math.floor(relogio * 12) % 2));
-      if (rolando?.impulso !== impulso) rolando = { impulso, tempo: 0 };
+      if (!rolando || impulso.resta > rolando.resta) rolando = { resta: impulso.resta, tempo: 0 };
+      rolando.resta = impulso.resta;
       const i = Math.floor(rolando.tempo / QUADRO_DO_ROLAMENTO + 0.01);
       rolando.tempo += segundos;
       return quadro(impulso.velX, impulso.velZ, em('rolamento', i));
     }
 
+    rolando = undefined;
     if (andando) {
       fim = undefined;
       return quadro(olharX, olharZ, em('correr', passo()));

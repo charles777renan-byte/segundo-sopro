@@ -66,7 +66,10 @@ export function criarMostrador(aoRecomecar: () => void): Mostrador {
             : `Onda ${chegada.onda} · faltam ${inimigos.length + chegada.faltaChegar}`,
       );
       // Enquanto alguém do grupo está de pé, a partida continua
-      if (jogador.vida > 0 || outros.some(({ vida }) => vida > 0)) return;
+      if (jogador.vida > 0 || outros.some(({ vida }) => vida > 0)) {
+        if (espera !== undefined) limpar();
+        return;
+      }
       espera ??= setTimeout(() => queda.showModal(), ESPERA_DO_AVISO);
       const caidos = abatidos === 1 ? '1 inimigo abatido' : `${abatidos} inimigos abatidos`;
       escrever(achar('queda-resumo'), `Sua alma voltou ao Farol. Onda ${chegada.onda}, ${caidos}.`);

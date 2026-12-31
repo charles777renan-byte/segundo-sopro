@@ -198,6 +198,9 @@ export function avancarInimigos(mundo: Mundo): void {
     for (const campo of ['recarga', 'clarao', 'lento', 'provocado', 'marcado'] as const) {
       inimigo[campo] = Math.max(0, inimigo[campo] - DT);
     }
+    // Quem ele ia atacar saiu do jogo: larga o golpe, em vez de virá-lo contra outro sem ter vaga
+    const saiu = !mundo.jogadores.some(({ id }) => id === inimigo.alvo);
+    if (saiu && (inimigo.estado === 'preparando' || inimigo.estado === 'atacando')) mudarDeEstado(inimigo, 'perseguindo');
     const jogador = escolherAlvo(mundo, inimigo);
     inimigo.alvo = jogador?.id ?? 0;
     if (inimigo.atordoado > 0) {

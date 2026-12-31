@@ -70,8 +70,9 @@ describe('fotos', () => {
     mundo.imortal = true;
     manterInimigos(mundo, 80);
     passar(mundo, 8, { atacar: true });
-    const { inimigos, passo } = viajar(mundo);
+    const { inimigos, passo, quantos } = viajar(mundo);
     expect(passo).toBe(mundo.passo);
+    expect(quantos).toBe(80);
     expect(inimigos).toHaveLength(mundo.inimigos.length);
     inimigos.forEach((visto, i) => {
       const real = mundo.inimigos[i]!;

@@ -190,6 +190,22 @@ describe('mais de um jogador', () => {
     expect(vistos.size).toBeGreaterThan(20);
   });
 
+  test('quando alguém sai, os ataques que iam nele param, e o outro não é cercado além do limite', () => {
+    const { mundo, ana, beto } = dupla();
+    mundo.imortal = true;
+    Object.assign(ana, { x: -8, z: 0 });
+    Object.assign(beto, { x: 8, z: 0 });
+    for (let i = 0; i < 24; i++) surgir(mundo, 'rato', (i % 2 ? 8 : -8) + Math.sin(i) * 2, Math.cos(i) * 2);
+    const atacando = () => mundo.inimigos.filter(({ estado }) => estado === 'preparando' || estado === 'atacando');
+    for (let i = 0; i < 600 && atacando().filter(({ alvo }) => alvo === beto.id).length < 3; i++) passar(mundo, 1 / 60);
+    expect(atacando().filter(({ alvo }) => alvo === beto.id).length).toBeGreaterThanOrEqual(3);
+    sair(mundo, beto.id);
+    for (let i = 0; i < 60; i++) {
+      passar(mundo, 1 / 60);
+      expect(atacando().length).toBeLessThanOrEqual(4);
+    }
+  });
+
   test('um mundo sem ninguém não quebra', () => {
     const mundo = criarMundo(CAMPO_ABERTO);
     surgir(mundo, 'rato', 0, 0);

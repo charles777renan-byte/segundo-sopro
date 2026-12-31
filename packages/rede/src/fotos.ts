@@ -34,6 +34,8 @@ export interface Foto {
   passo: number;
   abatidos: number;
   modo: Chegada['modo'];
+  /** Nos modos de teste, quantos inimigos manter. Zero nas ondas. */
+  quantos: number;
   onda: number;
   /** Quem ainda vai chegar nesta onda. */
   faltaChegar: number;
@@ -67,6 +69,7 @@ export function fotografar(mundo: Mundo, partida: number, eventos: readonly Even
   e.u32(mundo.passo);
   e.u32(mundo.abatidos);
   e.byte(MODOS.indexOf(chegada.modo));
+  e.u16(chegada.quantos);
   e.u16(chegada.onda);
   e.u16(chegada.fila.length);
 
@@ -136,6 +139,7 @@ export function lerFoto(bytes: Uint8Array): Foto {
   const passo = l.u32();
   const abatidos = l.u32();
   const modo = MODOS[l.byte()]!;
+  const quantos = l.u16();
   const onda = l.u16();
   const faltaChegar = l.u16();
   const jogadores = repetir(l.byte(), () => lerJogador(l, () => l.f32()));
@@ -158,7 +162,10 @@ export function lerFoto(bytes: Uint8Array): Foto {
   const eventos = repetir(l.u16(), () => lerEvento(l));
   const ultimoComando = l.u32();
   const eu = lerJogador(l, () => l.f64());
-  return { partida, passo, abatidos, modo, onda, faltaChegar, jogadores, inimigos, projeteis, zonas, eventos, eu, ultimoComando };
+  return {
+    ...{ partida, passo, abatidos, modo, quantos, onda, faltaChegar },
+    ...{ jogadores, inimigos, projeteis, zonas, eventos, eu, ultimoComando },
+  };
 }
 
 function marcaOChao({ tipo, estado }: Pick<Inimigo, 'tipo' | 'estado'>): boolean {
