@@ -2,7 +2,7 @@ import type { InstancedBufferGeometry, Mesh } from 'three';
 import { expect, test } from 'vitest';
 import { avancar, criarMundo, DT, manterInimigos, type Comandos } from '@segundo-sopro/sim';
 import { criarEfeitos } from '../src/efeitos.ts';
-import type { Marcas } from '../src/marcas.ts';
+import { folhaVazia, SEM_MARCAS } from './falsos.ts';
 
 const PARADO: Comandos = {
   moverX: 0,
@@ -18,7 +18,6 @@ const PARADO: Comandos = {
   beber: false,
   conjunto: 0,
 };
-const SEM_MARCAS = { anel: () => {} } as unknown as Marcas;
 
 /** Quantas estrelas aparecem ao mesmo tempo, no pior quadro, com o bando em cima do jogador. */
 function maximoDeEstrelas(aperto: Partial<Comandos>): { estrelas: number; acertos: number } {
@@ -26,7 +25,7 @@ function maximoDeEstrelas(aperto: Partial<Comandos>): { estrelas: number; acerto
   mundo.imortal = true;
   manterInimigos(mundo, 150);
   for (let i = 0; i < 480; i++) avancar(mundo, PARADO);
-  const efeitos = criarEfeitos();
+  const efeitos = criarEfeitos({ explosao: folhaVazia('explosao') });
   const malha = efeitos.grupo.getObjectByName('estrelas') as Mesh<InstancedBufferGeometry>;
   let estrelas = 0;
   let acertos = 0;

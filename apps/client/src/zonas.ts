@@ -1,14 +1,14 @@
 import { Group } from 'three';
 import { MEIA_LARGURA_DAS_CHAMAS, RAIO_DO_TEMPORAL, type Mundo, type Zona } from '@segundo-sopro/sim';
-import { desenharFlechas, DIRECOES_DA_FLECHA, FLECHAS } from './arte/armas.ts';
+import type { Arte } from './arte/carregar.ts';
 import { cor } from './arte/cores.ts';
-import { desenharFogo, QUADROS_DO_FOGO } from './arte/fogo.ts';
+import { quadroDe } from './arte/folha.ts';
 import type { Efeitos } from './efeitos.ts';
 import type { Marcas } from './marcas.ts';
 import { paraTela, PIXELS_POR_METRO_DE_ALTURA } from './projecao.ts';
 import { LoteDeSprites } from './sprites.ts';
 
-const COR_DO_TEMPORAL = cor('#7fe0d4');
+const COR_DO_TEMPORAL = cor('#2bbcb4');
 const FLECHAS_POR_SEGUNDO = 70;
 const ALTURA_DA_NUVEM = 9;
 const DURACAO_DA_DESCIDA = 0.2;
@@ -20,6 +20,8 @@ interface FlechaCaindo {
   x: number;
   z: number;
   tempo: number;
+  /** Para que lado ela fica torta ao fincar. */
+  torta: number;
 }
 
 export interface DesenhoDasZonas {
@@ -29,9 +31,9 @@ export interface DesenhoDasZonas {
 }
 
 /** As áreas que as habilidades deixam no chão: temporal de flechas e muralha de chamas. */
-export function criarZonas(): DesenhoDasZonas {
-  const flechas = new LoteDeSprites(desenharFlechas(), 160);
-  const labaredas = new LoteDeSprites(desenharFogo(18, 32), 160);
+export function criarZonas(arte: Pick<Arte, 'chuva' | 'labaredas'>): DesenhoDasZonas {
+  const flechas = new LoteDeSprites(arte.chuva, 160);
+  const labaredas = new LoteDeSprites(arte.labaredas, 160);
   const grupo = new Group();
   grupo.add(flechas.malha, labaredas.malha);
   let caindo: FlechaCaindo[] = [];
@@ -39,13 +41,14 @@ export function criarZonas(): DesenhoDasZonas {
   let sobra = 0;
 
   function chover({ x, z, tempo, duracao }: Zona, segundos: number, marcas: Marcas): void {
-    marcas.circulo(x, z, RAIO_DO_TEMPORAL, 0, COR_DO_TEMPORAL, 0.15);
+    marcas.cerco(x, z, RAIO_DO_TEMPORAL, relogio, COR_DO_TEMPORAL, 0.3);
     // Para um pouco antes do fim: a última flecha chega ao chão junto com o último dano
     if (tempo > duracao - DURACAO_DA_DESCIDA) return;
     for (sobra += segundos * FLECHAS_POR_SEGUNDO; sobra >= 1; sobra--) {
       const angulo = Math.random() * Math.PI * 2;
       const distancia = Math.sqrt(Math.random()) * RAIO_DO_TEMPORAL;
-      caindo.push({ x: x + Math.sin(angulo) * distancia, z: z + Math.cos(angulo) * distancia, tempo: 0 });
+      const torta = Math.floor(Math.random() * 3);
+      caindo.push({ x: x + Math.sin(angulo) * distancia, z: z + Math.cos(angulo) * distancia, tempo: 0, torta });
     }
   }
 
@@ -62,7 +65,7 @@ export function criarZonas(): DesenhoDasZonas {
       const recuo = i % 2 ? 0.3 : -0.3;
       const [px, pz] = [x + dirZ * lado + dirX * recuo, z - dirX * lado + dirZ * recuo];
       const tela = paraTela(px, pz);
-      labaredas.por(tela.x, tela.y + 4, Math.floor(relogio * 14 + i * 2.3 + 60) % QUADROS_DO_FOGO, tela.y);
+      labaredas.por(tela.x, tela.y, quadroDe(arte.labaredas, 'alta', relogio * 15 + i * 2.6 + 60), tela.y);
       efeitos.faiscas(segundos * 7, px, pz, 1, 0.4);
     }
   }
@@ -80,9 +83,10 @@ export function criarZonas(): DesenhoDasZonas {
       }
       for (const flecha of caindo) {
         flecha.tempo += segundos;
-        const altura = ALTURA_DA_NUVEM * Math.max(0, 1 - flecha.tempo / DURACAO_DA_DESCIDA) + 0.4;
+        const altura = ALTURA_DA_NUVEM * Math.max(0, 1 - flecha.tempo / DURACAO_DA_DESCIDA);
         const { x, y } = paraTela(flecha.x, flecha.z);
-        flechas.por(x, y - altura * PIXELS_POR_METRO_DE_ALTURA, FLECHAS.caindo * DIRECOES_DA_FLECHA, y);
+        const quadro = altura > 0 ? quadroDe(arte.chuva, 'caindo') : quadroDe(arte.chuva, 'fincada', flecha.torta);
+        flechas.por(x, y - altura * PIXELS_POR_METRO_DE_ALTURA, quadro, y);
       }
       caindo = caindo.filter((f) => f.tempo < DURACAO_DA_DESCIDA + DURACAO_FINCADA);
       flechas.enviar();

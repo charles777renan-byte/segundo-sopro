@@ -17,11 +17,12 @@ const CAPACIDADE = 200;
 const CIRCULO = 0;
 const LINHA = 1;
 const ANEL = 2;
+const CERCO = 3;
 const MEIA_LARGURA_DA_LINHA = 0.3;
 
 const VERTICES = /* glsl */ `
   attribute vec4 aArea;   // centro (pixels de arte) e metade do tamanho
-  attribute vec4 aForma;  // tipo, raio ou comprimento, meia largura, progresso ou força de 0 a 1
+  attribute vec4 aForma;  // tipo, raio ou comprimento, meia largura, progresso ou força de 0 a 1, ou o relógio
   attribute vec2 aDirecao;
   attribute vec4 aCor;    // e, no fim, quanto a marca aparece por cima do bando
   uniform float uEscala;
@@ -51,6 +52,16 @@ const PIXELS = /* glsl */ `
     // Arredonda para o pixel de arte antes de voltar ao chão: a marca sai em pixels, como o resto
     vec2 pixel = (floor(vPixel) + 0.5) / vec2(${PIXELS_POR_METRO_X}.0, ${PIXELS_POR_METRO_Y}.0);
     vec2 chao = vec2(pixel.y + pixel.x, pixel.y - pixel.x) / 2.0;
+    if (vForma.x > 2.5) {
+      // Área do jogador: riscos que giram e quase nenhum fundo, para não se confundir com um aviso
+      float falta = vForma.y - length(chao);
+      if (falta < 0.0) discard;
+      float volta = atan(chao.y, chao.x) / 6.2831853;
+      bool fora = falta < 0.1 && fract((volta + vForma.w * 0.03) * 14.0) < 0.68;
+      bool dentro = falta > 0.24 && falta < 0.31 && fract((volta - vForma.w * 0.05) * 9.0) < 0.4;
+      gl_FragColor = vec4(vCor.rgb, (fora ? 0.95 : dentro ? 0.8 : 0.13) * forca);
+      return;
+    }
     if (vForma.x > 1.5) {
       if (abs(length(chao) - vForma.y) > vForma.z) discard;
       gl_FragColor = vec4(vCor.rgb, vForma.w * forca);
@@ -81,6 +92,8 @@ export interface Marcas {
   circulo(x: number, z: number, raio: number, progresso: number, cor: Cor, porCima: number): void;
   /** Faixa que sai de um ponto e enche ao longo da direção. */
   linha(x: number, z: number, dirX: number, dirZ: number, comprimento: number, progresso: number, cor: Cor, porCima: number): void;
+  /** Área de uma habilidade do jogador, com a borda em riscos que giram com o relógio. */
+  cerco(x: number, z: number, raio: number, relogio: number, cor: Cor, porCima: number): void;
   anel(x: number, z: number, raio: number, meiaLargura: number, forca: number, cor: Cor): void;
   enviar(): void;
 }
@@ -148,6 +161,10 @@ export function criarMarcas(): Marcas {
     anel(x, z, raio, meiaLargura, forca, cor) {
       const i = por(x, z, raio + meiaLargura, cor, forca * 0.35);
       if (i !== undefined) formas.setXYZW(i, ANEL, raio, meiaLargura, forca);
+    },
+    cerco(x, z, raio, relogio, cor, porCima) {
+      const i = por(x, z, raio, cor, porCima);
+      if (i !== undefined) formas.setXYZW(i, CERCO, raio, 0, relogio);
     },
     enviar() {
       forma.instanceCount = quantas;

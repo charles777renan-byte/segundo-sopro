@@ -10,6 +10,8 @@ export interface GuiaDaFolha {
   linhas: number;
   ancoraX: number;
   ancoraY: number;
+  /** Oito nos personagens, mais no que voa ou gira. */
+  direcoes: number;
   /** Quantos quadros há em cada direção, somando os movimentos. */
   porDirecao: number;
   /** Primeiro quadro de cada movimento dentro da direção, e quantos são. */

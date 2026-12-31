@@ -1,20 +1,11 @@
 import type { Mesh } from 'three';
 import { expect, test } from 'vitest';
 import { avancar, CONJUNTOS, criarMundo, DT, type Comandos } from '@segundo-sopro/sim';
-import type { FolhaAnimada } from '../src/arte/carregar.ts';
 import guia from '../src/arte/imagens/guia.json' with { type: 'json' };
 import { criarHeroi } from '../src/heroi.ts';
+import { folhaVazia } from './falsos.ts';
 
-/** O guia é o de verdade; os pixels não importam aqui. */
-const folha = (nome: 'guardiao' | 'cacador' | 'arcanista'): FolhaAnimada => ({
-  ...guia[nome],
-  largura: 1,
-  altura: 1,
-  escala: 1,
-  indices: new Uint8Array(1),
-  paletas: [[0]],
-});
-const arte = { guardiao: folha('guardiao'), cacador: folha('cacador'), arcanista: folha('arcanista') };
+const arte = { guardiao: folhaVazia('guardiao'), cacador: folhaVazia('cacador'), arcanista: folhaVazia('arcanista') };
 const comandos: Comandos = {
   moverX: 0,
   moverZ: 0,

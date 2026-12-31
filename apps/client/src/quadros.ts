@@ -1,5 +1,5 @@
 import type { Acao, Inimigo, Jogador, Linha, TipoDeArma } from '@segundo-sopro/sim';
-import type { Movimentos } from './arte/folha.ts';
+import { quadroDe, type Movimentos } from './arte/folha.ts';
 import guia from './arte/imagens/guia.json' with { type: 'json' };
 import { linhaDaDirecao } from './direcao.ts';
 
@@ -145,10 +145,8 @@ export function animarHeroi(guias: GuiasDoHeroi): (jogador: Jogador, segundos: n
 
 const daFolha =
   (folha: 'rato' | 'espantalho' | 'desertor') =>
-  (nome: string, i = 0): number => {
-    const [inicio, quantos] = (guia[folha].animacoes as Movimentos['animacoes'])[nome]!;
-    return inicio! + (Math.floor(i) % quantos!);
-  };
+  (nome: string, i = 0): number =>
+    quadroDe(guia[folha], nome, i);
 
 const doRato = daFolha('rato');
 

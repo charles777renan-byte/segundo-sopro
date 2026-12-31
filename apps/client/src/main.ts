@@ -63,11 +63,11 @@ async function iniciar(): Promise<void> {
   const painel = criarPainel(document.querySelector<HTMLElement>('#painel')!);
   const heroi = criarHeroi(arte);
   const inimigos = criarInimigos(arte);
-  const projeteis = criarProjeteis();
-  const zonas = criarZonas();
-  const auras = criarAuras();
+  const projeteis = criarProjeteis(arte);
+  const zonas = criarZonas(arte);
+  const auras = criarAuras(arte);
   const marcas = criarMarcas();
-  const efeitos = criarEfeitos();
+  const efeitos = criarEfeitos(arte);
   const recomecar = () => {
     mundo = novaPartida(modo, mundo.jogador.equipamento);
     inimigos.limpar();

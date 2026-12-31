@@ -3,12 +3,10 @@ import type { Folha } from './folha.ts';
 
 export type { Folha };
 
-// Arte provisória, feita para ladrilhos de 32 por 16 pixels. O jogo agora usa 48 por 24: ela é
-// ampliada uma vez e meia, até cada peça ganhar a versão nova em `packages/arte`.
+// Arte provisória, em ladrilhos de 32 por 16 pixels. Só os ícones ainda a usam, até ganharem a versão nova.
 const PIXELS_POR_METRO_X = 16;
 const PIXELS_POR_METRO_Y = 8;
 const PIXELS_POR_METRO_DE_ALTURA = 20;
-export const AMPLIACAO = 1.5;
 
 // "Assa" sprites de pixel art a partir de formas simples em metros. Para cada pixel, um raio
 // paralelo à câmera isométrica procura a forma mais próxima, e a luz escolhe um de três tons.
@@ -55,7 +53,7 @@ export function criarFolha(
   linhas: number,
   ancoraX: number,
   ancoraY: number,
-  escala = AMPLIACAO,
+  escala = 1,
 ): Folha {
   const largura = larguraDoQuadro * colunas;
   const altura = alturaDoQuadro * linhas;

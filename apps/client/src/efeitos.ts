@@ -6,11 +6,13 @@ import {
   type Jogador,
   type TipoDeInimigo,
 } from '@segundo-sopro/sim';
-import { AMPLIACAO } from './arte/assador.ts';
+import type { Arte } from './arte/carregar.ts';
 import { cor, type Cor } from './arte/cores.ts';
 import {
   COLUNAS_DOS_NUMEROS,
+  COR_DA_PROVOCACAO,
   CORES_DE_PARTICULA,
+  CORES_DO_FOGO,
   desenharAlgarismos,
   desenharCortes,
   desenharEstrelas,
@@ -25,6 +27,7 @@ import {
   QUADROS_DO_CORTE,
   VARIACOES_DA_POEIRA,
 } from './arte/efeitos.ts';
+import { quadroDe } from './arte/folha.ts';
 import { linhaDaDirecao } from './direcao.ts';
 import type { Marcas } from './marcas.ts';
 import { criarPassos } from './passos.ts';
@@ -45,6 +48,7 @@ const DURACAO_DA_NUVEM = 0.45;
 /** Quem cai voa um instante antes de bater no chão. */
 const TEMPO_ATE_O_CHAO = 0.22;
 const DURACAO_DO_NUMERO = 0.65;
+const DURACAO_DA_EXPLOSAO = 0.42;
 const GRAVIDADE = 14;
 
 const COR = Object.fromEntries(CORES_DE_PARTICULA.map((tom, i) => [tom, i])) as Record<
@@ -58,19 +62,19 @@ const CORES_DO_ABATE: Record<TipoDeInimigo, readonly number[]> = {
   arqueiro: [COR['#b45c4e'], COR['#fff6d8'], COR['#8a6a45']],
 };
 
-const FOGO = [COR['#fff0a8'], COR['#ffb03a'], COR['#ffb03a'], COR['#f2682c']];
+const FOGO = CORES_DO_FOGO.map((tom) => COR[tom]);
 const SOPRO = [COR['#7fe0d4'], COR['#d9f8f1']];
 const POEIRA = [COR['#e0b455'], COR['#8a6a45']];
 
 /** Onda de choque que se abre no chão quando a habilidade começa. */
 const ONDAS: Partial<Record<IdDeHabilidade, { cor: Cor; raio: number; duracao: number }>> = {
   muralha: { cor: cor('#b4c2cf'), raio: 1.8, duracao: 0.3 },
-  provocar: { cor: cor('#ff6a45'), raio: 11, duracao: 0.45 },
+  provocar: { cor: cor(COR_DA_PROVOCACAO), raio: 11, duracao: 0.45 },
   instinto: { cor: cor('#ffc23d'), raio: 1.8, duracao: 0.3 },
   barreira: { cor: cor('#7fe0d4'), raio: 1.8, duracao: 0.3 },
   recuperar: { cor: cor('#7fe0d4'), raio: 2.6, duracao: 0.4 },
 };
-const COR_DA_EXPLOSAO = cor('#ffb03a');
+const COR_DA_EXPLOSAO = cor('#ffc84a');
 
 interface Onda {
   x: number;
@@ -119,6 +123,12 @@ interface Estrela {
   tempo: number;
 }
 
+interface Explosao {
+  x: number;
+  y: number;
+  tempo: number;
+}
+
 interface Nuvem {
   x: number;
   z: number;
@@ -139,15 +149,18 @@ export interface Efeitos {
 }
 
 /** Só aparência: nada daqui muda o jogo, então pode usar sorteio comum. */
-export function criarEfeitos(): Efeitos {
+export function criarEfeitos(arte: Pick<Arte, 'explosao'>): Efeitos {
   const cortesPequenos = new LoteDeSprites(desenharCortes(ESPADA_LONGA.alcance, ESPADA_LONGA.abertura), 8, { porCima: 1 });
   const cortesGrandes = new LoteDeSprites(desenharCortes(CORTE_GRANDE.alcance, CORTE_GRANDE.abertura), 8, { porCima: 1 });
   const loteDeParticulas = new LoteDeSprites(desenharParticulas(), MAXIMO_DE_PARTICULAS, { porCima: 4 });
   const loteDeAlgarismos = new LoteDeSprites(desenharAlgarismos(), MAXIMO_DE_ALGARISMOS, { porCima: 6 });
   const loteDeEstrelas = new LoteDeSprites(desenharEstrelas(), MAXIMO_DE_ESTRELAS, { porCima: 3 });
   loteDeEstrelas.malha.name = 'estrelas';
+  const loteDeExplosoes = new LoteDeSprites(arte.explosao, 8);
+  loteDeExplosoes.malha.name = 'explosoes';
   const loteDeNuvens = new LoteDeSprites(desenharPoeira(), MAXIMO_DE_NUVENS, { porCima: 2 });
-  const lotes = [cortesPequenos, cortesGrandes, loteDeNuvens, loteDeEstrelas, loteDeParticulas, loteDeAlgarismos];
+  const daEspada = [cortesPequenos, cortesGrandes, loteDeEstrelas];
+  const lotes = [...daEspada, loteDeExplosoes, loteDeNuvens, loteDeParticulas, loteDeAlgarismos];
   const grupo = new Group();
   grupo.add(...lotes.map((lote) => lote.malha));
   const contarPassos = criarPassos();
@@ -158,6 +171,7 @@ export function criarEfeitos(): Efeitos {
   let ondas: Onda[] = [];
   let estrelas: Estrela[] = [];
   let nuvens: Nuvem[] = [];
+  let explosoes: Explosao[] = [];
 
   function espirrar(
     quantas: number,
@@ -253,6 +267,7 @@ export function criarEfeitos(): Efeitos {
         case 'explosao': {
           const { x, z, raio } = evento;
           espirrar(45, evento, FOGO, { forca: 9, subida: 5 });
+          explosoes.push({ ...paraTela(x, z), tempo: 0 });
           return void ondas.push({ x, z, raio, duracao: 0.25, tempo: 0, cor: COR_DA_EXPLOSAO });
         }
         case 'estilhaco': {
@@ -303,6 +318,7 @@ export function criarEfeitos(): Efeitos {
       ondas = [];
       estrelas = [];
       nuvens = [];
+      explosoes = [];
     },
     faiscas(quantas, x, z, altura, espalha) {
       const inteiras = Math.floor(quantas) + (Math.random() < quantas % 1 ? 1 : 0);
@@ -356,6 +372,16 @@ export function criarEfeitos(): Efeitos {
       estrelas = estrelas.filter((e) => e.tempo < DURACAO_DA_ESTRELA);
       loteDeEstrelas.enviar();
 
+      loteDeExplosoes.limpar();
+      for (const explosao of explosoes) {
+        const quantos = arte.explosao.animacoes.explosao![1]!;
+        const instante = (explosao.tempo / DURACAO_DA_EXPLOSAO) * quantos;
+        loteDeExplosoes.por(explosao.x, explosao.y, quadroDe(arte.explosao, 'explosao', instante), explosao.y + 20);
+        explosao.tempo += segundos;
+      }
+      explosoes = explosoes.filter((e) => e.tempo < DURACAO_DA_EXPLOSAO);
+      loteDeExplosoes.enviar();
+
       loteDeNuvens.limpar();
       for (const nuvem of nuvens) {
         const esperando = nuvem.tempo < 0;
@@ -395,7 +421,7 @@ export function criarEfeitos(): Efeitos {
         n.tempo += segundos;
         // Sobe rápido, para e some
         const subida = 21 * (1 - Math.exp(-7 * n.tempo));
-        const passo = (LARGURA_DO_ALGARISMO - 1) * AMPLIACAO;
+        const passo = LARGURA_DO_ALGARISMO - 1;
         const comeco = n.x - (n.texto.length * passo) / 2;
         n.texto.forEach((algarismo, i) => {
           const quadro = n.linha * COLUNAS_DOS_NUMEROS + algarismo;

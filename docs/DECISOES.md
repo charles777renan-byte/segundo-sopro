@@ -25,6 +25,16 @@ Escolha do Charles, entre três estilos com o mesmo herói e o mesmo rato. Ele g
 - **Uma mistura de peças aparece com a roupa da arma.** Hoje só existem os três conjuntos completos. Misturar de verdade pede o personagem em camadas, junto com o inventário.
 - As imagens dos heróis passam de 4096 pixels de lado, e o limite agora é 8192. Se a placa de vídeo não aceitar, o jogo avisa ao abrir.
 
+### Efeitos no estilo Anime
+
+- **O fogo do jogador é todo âmbar,** da brasa à Muralha de chamas. Antes ele dividia a cor com os avisos de perigo.
+- **A flecha do inimigo tem a cor do perigo;** as do jogador têm a do Sopro.
+- **Provocar** passa a rosa, na onda e na exclamação, porque o tom antigo parecia aviso.
+- **A explosão** tem o tamanho real do golpe. O herói e os avisos no chão aparecem através dela.
+- **A Barreira de Sopro** pinta só a casca, para o herói continuar à vista.
+- **Área de habilidade do jogador** tem borda em riscos que giram e quase nenhum fundo; aviso de inimigo tem fundo que enche.
+- Medido em 30 de dezembro de 2026, no computador do Charles: 144 quadros por segundo com 300 inimigos em 1920×1080, com o Arcanista e com o Caçador; pior quadro de 7,3 ms.
+
 ### Espantalho e arqueiro no estilo Anime
 
 - **Espantalho oco:** poste que pula, peito aberto com uma luz amarela e garras de galho. Os braços ficam em cruz, sobem durante o aviso e batem no chão no passo do dano.

@@ -155,9 +155,12 @@ export const CORES_DE_PARTICULA = [
   '#9be58a',
   '#ffc23d',
   '#fff0a8',
-  '#ffb03a',
-  '#f2682c',
+  '#ffc84a',
+  '#f09a26',
+  '#c26a16',
 ] as const;
+/** Âmbar, como as chamas do jogador. */
+export const CORES_DO_FOGO = ['#fff0a8', '#ffc84a', '#f09a26', '#c26a16'] as const;
 
 /** Um quadradinho de 2 pixels por cor. */
 export function desenharParticulas(): Folha {
@@ -168,26 +171,34 @@ export function desenharParticulas(): Folha {
   return folha;
 }
 
-const LARGURA_DO_DESENHO = 4;
-const ALTURA_DO_DESENHO = 6;
+const LARGURA_DO_DESENHO = 6;
+const ALTURA_DO_DESENHO = 8;
 /** Com um pixel de contorno de cada lado. */
 export const LARGURA_DO_ALGARISMO = LARGURA_DO_DESENHO + 2;
 const ALGARISMOS = [
-  '0110 1001 1001 1001 1001 0110',
-  '0010 0110 0010 0010 0010 0111',
-  '1110 0001 0010 0100 1000 1111',
-  '1110 0001 0110 0001 0001 1110',
-  '1001 1001 1111 0001 0001 0001',
-  '1111 1000 1110 0001 0001 1110',
-  '0110 1000 1110 1001 1001 0110',
-  '1111 0001 0010 0010 0100 0100',
-  '0110 1001 0110 1001 1001 0110',
-  '0110 1001 1001 0111 0001 0110',
-  '0110 0110 0110 0110 0000 0110',
+  '011110 110011 110011 110011 110011 110011 110011 011110',
+  '001100 011100 111100 001100 001100 001100 001100 111111',
+  '011110 110011 000011 000110 001100 011000 110000 111111',
+  '011110 110011 000011 001110 000011 000011 110011 011110',
+  '000110 001110 011110 110110 110110 111111 000110 000110',
+  '111111 110000 110000 111110 000011 000011 110011 011110',
+  '011110 110011 110000 111110 110011 110011 110011 011110',
+  '111111 000011 000110 000110 001100 001100 011000 011000',
+  '011110 110011 110011 011110 110011 110011 110011 011110',
+  '011110 110011 110011 110011 011111 000011 110011 011110',
+  '001100 001100 001100 001100 001100 000000 001100 001100',
 ].map((desenho) => desenho.split(' '));
 
 export const LINHAS_DOS_NUMEROS = { dano: 0, ferido: 1, cura: 2, critico: 3, fogo: 4, sopro: 5 } as const;
-const CORES_DOS_NUMEROS = ['#fff1c4', '#ff8a78', '#9be58a', '#ffc23d', '#ff9a4d', '#7fe0d4'];
+/** A de cima clareia, a de baixo dá peso. */
+const CORES_DOS_NUMEROS = [
+  ['#fffdf2', '#f6d9a0'],
+  ['#ffb3a6', '#f0616a'],
+  ['#d6ffb8', '#7ccf6a'],
+  ['#fff0a0', '#ffb524'],
+  ['#ffdf8a', '#f09a26'],
+  ['#d9fff6', '#46cfc2'],
+] as const;
 export const COLUNAS_DOS_NUMEROS = ALGARISMOS.length;
 /** Depois dos dez algarismos vem a exclamação do crítico. */
 export const EXCLAMACAO = 10;
@@ -195,7 +206,7 @@ export const EXCLAMACAO = 10;
 /** Uma linha por cor: cada tipo de número tem a sua. */
 export function desenharAlgarismos(): Folha {
   const altura = ALTURA_DO_DESENHO + 2;
-  const folha = criarFolha(LARGURA_DO_ALGARISMO, altura, ALGARISMOS.length, CORES_DOS_NUMEROS.length, 0, altura);
+  const folha = criarFolha(LARGURA_DO_ALGARISMO, altura, ALGARISMOS.length, CORES_DOS_NUMEROS.length, 0, altura, 1);
   CORES_DOS_NUMEROS.forEach((tom, linha) => {
     ALGARISMOS.forEach((desenho, i) => carimbar(folha, i * LARGURA_DO_ALGARISMO, linha * altura, desenho, tom));
   });
@@ -203,25 +214,38 @@ export function desenharAlgarismos(): Folha {
 }
 
 export const ESTADOS = { marcado: 0, provocado: 1 } as const;
+/** Nem ouro, que é marca e crítico, nem a cor do perigo. */
+export const COR_DA_PROVOCACAO = '#f58ac0';
+
+/** Mira em volta de quem está marcado. */
+const MARCADO = Array.from({ length: 13 }, (_, y) =>
+  Array.from({ length: 13 }, (_, x) => {
+    const [a, b] = [Math.abs(x - 6), Math.abs(y - 6)];
+    const longe = Math.hypot(a, b);
+    const traco = Math.min(a, b) < 0.5 && longe > 2.5;
+    return traco || (longe > 3.8 && longe < 5.4) || longe < 0.5 ? '1' : '0';
+  }).join(''),
+);
+const PROVOCADO = ['01111', '01111', '01111', '01111', '01110', '01110', '01100', '01100', '00000', '11100', '11100', '11100'];
 
 /** Sinais que aparecem em cima da cabeça dos inimigos. */
 export function desenharEstados(): Folha {
-  const folha = criarFolha(11, 11, 2, 1, 5, 11);
-  const marcado = ['001111100', '010010010', '100010001', '100000001', '111000111', '100000001', '100010001', '010010010', '001111100'];
-  const provocado = ['000111000', '000111000', '000111000', '000111000', '000010000', '000010000', '000000000', '000111000', '000111000'];
-  carimbar(folha, 0, 0, marcado, '#ffc23d');
-  carimbar(folha, 11, 0, provocado, '#ff6a45');
+  const lado = 15;
+  const folha = criarFolha(lado, lado, 2, 1, 7, lado, 1);
+  carimbar(folha, 0, 0, MARCADO, ['#fff0a0', '#ffc23d']);
+  carimbar(folha, lado + 4, 1, PROVOCADO, ['#ffc4e0', COR_DA_PROVOCACAO]);
   return folha;
 }
 
-/** Desenha um mapa de zeros e uns com um pixel de contorno em volta. */
-function carimbar(folha: Folha, x0: number, y0: number, desenho: readonly string[], tom: string): void {
-  const [cheio, contorno] = [cor(tom), cor('#1d1520')];
+/** Desenha um mapa de zeros e uns, em dois tons, com um pixel de contorno em volta. */
+function carimbar(folha: Folha, x0: number, y0: number, desenho: readonly string[], tons: readonly [string, string]): void {
+  const [claro, escuro, contorno] = [cor(tons[0]), cor(tons[1]), cor('#1d1520')];
+  const metade = desenho.length / 2;
   const aceso = (x: number, y: number) => desenho[y]?.[x] === '1';
   for (let y = 0; y < desenho.length + 2; y++) {
     for (let x = 0; x < desenho[0]!.length + 2; x++) {
       const perto = [0, 1, 2].some((a) => [0, 1, 2].some((b) => aceso(x - a, y - b)));
-      if (perto) pintar(folha, x0 + x, y0 + y, aceso(x - 1, y - 1) ? cheio : contorno);
+      if (perto) pintar(folha, x0 + x, y0 + y, !aceso(x - 1, y - 1) ? contorno : y <= metade ? claro : escuro);
     }
   }
 }

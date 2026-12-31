@@ -6,6 +6,7 @@
   "linhas": 52,
   "ancoraX": 49,
   "ancoraY": 69,
+  "direcoes": 8,
   "porDirecao": 278,
   "animacoes": {
    "parado": [
@@ -39,6 +40,44 @@
   },
   "outrasPaletas": []
  },
+ "barreira": {
+  "larguraDoQuadro": 64,
+  "alturaDoQuadro": 74,
+  "colunas": 4,
+  "linhas": 3,
+  "ancoraX": 32,
+  "ancoraY": 69,
+  "direcoes": 1,
+  "porDirecao": 12,
+  "animacoes": {
+   "barreira": [
+    0,
+    12
+   ]
+  },
+  "outrasPaletas": []
+ },
+ "bolasDeFogo": {
+  "larguraDoQuadro": 106,
+  "alturaDoQuadro": 84,
+  "colunas": 13,
+  "linhas": 15,
+  "ancoraX": 53,
+  "ancoraY": 42,
+  "direcoes": 16,
+  "porDirecao": 12,
+  "animacoes": {
+   "brasa": [
+    0,
+    6
+   ],
+   "esfera": [
+    6,
+    6
+   ]
+  },
+  "outrasPaletas": []
+ },
  "cacador": {
   "larguraDoQuadro": 96,
   "alturaDoQuadro": 90,
@@ -46,6 +85,7 @@
   "linhas": 49,
   "ancoraX": 48,
   "ancoraY": 71,
+  "direcoes": 8,
   "porDirecao": 284,
   "animacoes": {
    "parado": [
@@ -90,6 +130,7 @@
   "linhas": 4,
   "ancoraX": 21,
   "ancoraY": 41,
+  "direcoes": 1,
   "porDirecao": 18,
   "animacoes": {
    "fatias": [
@@ -106,11 +147,33 @@
   "linhas": 1,
   "ancoraX": 1542,
   "ancoraY": 966,
+  "direcoes": 1,
   "porDirecao": 1,
   "animacoes": {
    "chao": [
     0,
     1
+   ]
+  },
+  "outrasPaletas": []
+ },
+ "chuva": {
+  "larguraDoQuadro": 17,
+  "alturaDoQuadro": 58,
+  "colunas": 4,
+  "linhas": 1,
+  "ancoraX": 9,
+  "ancoraY": 55,
+  "direcoes": 1,
+  "porDirecao": 4,
+  "animacoes": {
+   "caindo": [
+    0,
+    1
+   ],
+   "fincada": [
+    1,
+    3
    ]
   },
   "outrasPaletas": []
@@ -122,6 +185,7 @@
   "linhas": 12,
   "ancoraX": 43,
   "ancoraY": 69,
+  "direcoes": 8,
   "porDirecao": 21,
   "animacoes": {
    "parado": [
@@ -275,6 +339,7 @@
   "linhas": 2,
   "ancoraX": 51,
   "ancoraY": 111,
+  "direcoes": 1,
   "porDirecao": 4,
   "animacoes": {
    "arvores": [
@@ -288,6 +353,23 @@
   },
   "outrasPaletas": []
  },
+ "escudos": {
+  "larguraDoQuadro": 18,
+  "alturaDoQuadro": 24,
+  "colunas": 5,
+  "linhas": 4,
+  "ancoraX": 9,
+  "ancoraY": 30,
+  "direcoes": 16,
+  "porDirecao": 1,
+  "animacoes": {
+   "escudo": [
+    0,
+    1
+   ]
+  },
+  "outrasPaletas": []
+ },
  "espantalho": {
   "larguraDoQuadro": 160,
   "alturaDoQuadro": 124,
@@ -295,6 +377,7 @@
   "linhas": 16,
   "ancoraX": 80,
   "ancoraY": 88,
+  "direcoes": 8,
   "porDirecao": 23,
   "animacoes": {
    "parado": [
@@ -415,6 +498,23 @@
    ]
   ]
  },
+ "explosao": {
+  "larguraDoQuadro": 152,
+  "alturaDoQuadro": 112,
+  "colunas": 3,
+  "linhas": 3,
+  "ancoraX": 77,
+  "ancoraY": 73,
+  "direcoes": 1,
+  "porDirecao": 8,
+  "animacoes": {
+   "explosao": [
+    0,
+    8
+   ]
+  },
+  "outrasPaletas": []
+ },
  "feno": {
   "larguraDoQuadro": 110,
   "alturaDoQuadro": 81,
@@ -422,11 +522,37 @@
   "linhas": 2,
   "ancoraX": 55,
   "ancoraY": 54,
+  "direcoes": 1,
   "porDirecao": 4,
   "animacoes": {
    "fardos": [
     0,
     4
+   ]
+  },
+  "outrasPaletas": []
+ },
+ "flechas": {
+  "larguraDoQuadro": 94,
+  "alturaDoQuadro": 50,
+  "colunas": 8,
+  "linhas": 12,
+  "ancoraX": 47,
+  "ancoraY": 25,
+  "direcoes": 32,
+  "porDirecao": 3,
+  "animacoes": {
+   "inimiga": [
+    0,
+    1
+   ],
+   "jogador": [
+    1,
+    1
+   ],
+   "dividida": [
+    2,
+    1
    ]
   },
   "outrasPaletas": []
@@ -438,6 +564,7 @@
   "linhas": 32,
   "ancoraX": 58,
   "ancoraY": 74,
+  "direcoes": 8,
   "porDirecao": 97,
   "animacoes": {
    "parado": [
@@ -483,6 +610,27 @@
   },
   "outrasPaletas": []
  },
+ "labaredas": {
+  "larguraDoQuadro": 29,
+  "alturaDoQuadro": 59,
+  "colunas": 6,
+  "linhas": 3,
+  "ancoraX": 15,
+  "ancoraY": 53,
+  "direcoes": 1,
+  "porDirecao": 16,
+  "animacoes": {
+   "alta": [
+    0,
+    8
+   ],
+   "baixa": [
+    8,
+    8
+   ]
+  },
+  "outrasPaletas": []
+ },
  "muros": {
   "larguraDoQuadro": 55,
   "alturaDoQuadro": 68,
@@ -490,6 +638,7 @@
   "linhas": 5,
   "ancoraX": 28,
   "ancoraY": 53,
+  "direcoes": 1,
   "porDirecao": 26,
   "animacoes": {
    "fatias": [
@@ -506,6 +655,7 @@
   "linhas": 16,
   "ancoraX": 42,
   "ancoraY": 41,
+  "direcoes": 8,
   "porDirecao": 19,
   "animacoes": {
    "parado": [
@@ -583,6 +733,7 @@
   "linhas": 4,
   "ancoraX": 26,
   "ancoraY": 41,
+  "direcoes": 1,
   "porDirecao": 20,
   "animacoes": {
    "moitas": [

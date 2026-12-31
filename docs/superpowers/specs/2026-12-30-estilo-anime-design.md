@@ -27,7 +27,7 @@ O Charles jogou a fase 1 e disse: "a base da gameplay ficou daora, mas os person
 Cores com significado, que o cenário e as roupas não usam:
 
 - **Azul-esverdeado (`#2bbcb4`)** é o Sopro: cachecol, rastro da espada e magia do jogador.
-- **Laranja-avermelhado (`#ff5a36`)** é perigo: só os avisos no chão. Por isso o forro do casaco, vermelho no estudo, passa a vinho.
+- **Laranja-avermelhado (`#ff5a36`)** é perigo: os avisos no chão e as flechas do inimigo. Por isso o forro do casaco, vermelho no estudo, passa a vinho.
 
 Os personagens são originais. Nenhuma obra serve de molde.
 
@@ -85,7 +85,7 @@ A ordem, um passo de cada vez:
 
 - [x] 1. Caçador e Arcanista: roupa, arma e movimentos, com passada de verdade ao atirar andando
 - [x] 2. Espantalho e arqueiro, com três cores de roupa cada
-- [ ] 3. Efeitos das habilidades, flechas e fogo
+- [x] 3. Efeitos das habilidades, flechas e fogo, mais os números de dano, os sinais e as barrinhas de vida
 - [ ] 4. Ícones
 
 O `main` só recebe o estilo novo quando não sobrar arte antiga. O estudo em `apps/client/estudos` sai do projeto nessa hora.

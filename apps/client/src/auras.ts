@@ -1,8 +1,8 @@
 import { Group } from 'three';
 import type { Jogador } from '@segundo-sopro/sim';
-import { desenharBolha, desenharEscudos, DIRECOES_DO_ESCUDO, QUADROS_DA_BOLHA } from './arte/auras.ts';
+import type { Arte } from './arte/carregar.ts';
 import { cor } from './arte/cores.ts';
-import { linhaDaDirecao } from './direcao.ts';
+import { quadroDe } from './arte/folha.ts';
 import type { Marcas } from './marcas.ts';
 import { paraTela } from './projecao.ts';
 import { LoteDeSprites } from './sprites.ts';
@@ -20,9 +20,9 @@ export interface Auras {
 }
 
 /** O que envolve o jogador enquanto uma proteção ou um reforço dura. */
-export function criarAuras(): Auras {
-  const escudos = new LoteDeSprites(desenharEscudos(), ESCUDOS);
-  const bolha = new LoteDeSprites(desenharBolha(), 1, { transparente: true });
+export function criarAuras(arte: Pick<Arte, 'escudos' | 'barreira'>): Auras {
+  const escudos = new LoteDeSprites(arte.escudos, ESCUDOS);
+  const bolha = new LoteDeSprites(arte.barreira, 1);
   const grupo = new Group();
   // A silhueta mostra os escudos mesmo no meio do bando
   grupo.add(escudos.malha, escudos.criarSilhueta('#b4c2cf'), bolha.malha);
@@ -40,11 +40,14 @@ export function criarAuras(): Auras {
           const angulo = relogio * VOLTAS_POR_SEGUNDO * Math.PI * 2 + (i * Math.PI * 2) / ESCUDOS;
           const [dx, dz] = [Math.sin(angulo), Math.cos(angulo)];
           const desvio = paraTela(dx * DISTANCIA_DOS_ESCUDOS, dz * DISTANCIA_DOS_ESCUDOS);
-          escudos.por(lugar.x + desvio.x, lugar.y + desvio.y - 9, linhaDaDirecao(dx, dz, DIRECOES_DO_ESCUDO), lugar.y + desvio.y);
+          // Cada um sobe e desce no seu tempo, como se boiasse
+          const boia = Math.round(Math.sin(relogio * 4 + i * 1.6) * 1.5);
+          const y = lugar.y + desvio.y;
+          escudos.por(lugar.x + desvio.x, y + boia, quadroDe(arte.escudos, 'escudo', 0, { x: dx, z: dz }), y);
         }
       }
       if (vida > 0 && barreira > 0 && visivel(tempoDaBarreira)) {
-        bolha.por(lugar.x, lugar.y, Math.floor(relogio * 10) % QUADROS_DA_BOLHA, lugar.y + 1);
+        bolha.por(lugar.x, lugar.y, quadroDe(arte.barreira, 'barreira', relogio * 12), lugar.y + 1);
       }
       if (vida > 0 && visivel(instinto)) {
         const pulso = 0.5 + 0.5 * Math.sin(relogio * 9);

@@ -47,13 +47,13 @@ Passos:
   - Sorteio só com `sortear(mundo)`, nunca `Math.random()`: a mesma semente repete a mesma partida.
 - `packages/arte`: gera as imagens do estilo Anime fora do jogo, a partir de modelos em código. O resultado vai para o Git.
   - `folhas.ts`: a lista de tudo o que é gerado. `modelo.ts` e `desenhar.ts`: formas e pixels.
-  - `heroi/`: `esqueleto.ts` e `poses.ts` valem para todos; `comEspada.ts`, `comArco.ts` e `comCajado.ts` são os movimentos de cada arma; `guardiao.ts`, `cacador.ts` e `arcanista.ts` são as peças de cada linha; `roupa.ts` junta tudo. `rato.ts`, `espantalho.ts` e `desertor.ts`: os inimigos; o desertor usa o esqueleto do herói. `cenario/`: chão, muros, cercas e plantas.
+  - `heroi/`: `esqueleto.ts` e `poses.ts` valem para todos; `comEspada.ts`, `comArco.ts` e `comCajado.ts` são os movimentos de cada arma; `guardiao.ts`, `cacador.ts` e `arcanista.ts` são as peças de cada linha; `roupa.ts` junta tudo. `rato.ts`, `espantalho.ts` e `desertor.ts`: os inimigos; o desertor usa o esqueleto do herói. `efeitos/`: flechas, fogo, escudos e Barreira. `cenario/`: chão, muros, cercas e plantas.
   - O chão e as sombras são os da arena das regras. Se ela mudar, um teste falha e diz o que rodar.
 - `apps/client`: só desenha e lê os controles. Nunca decide regra.
   - `projecao.ts`: conversão entre o chão (metros) e a tela (pixels de arte).
   - `arte/imagens/`: as imagens geradas e o `guia.json`, que diz onde está cada quadro. Não edite à mão.
   - `quadros.ts`: escolhe o quadro do herói e dos inimigos pelo que as regras dizem. O corte aparece no passo do dano.
-  - `arte/`: carrega as imagens novas. O resto é a arte provisória (flechas, fogo, auras, ícones), que sai quando for refeita.
+  - `arte/`: carrega as imagens novas. `efeitos.ts` e `barra.ts` desenham na hora o rastro, a poeira, os números e as barrinhas. A arte provisória que resta são os ícones, com `armas.ts` e `assador.ts`.
   - `sprites.ts`: desenha muitos sprites de uma vez, por instâncias. `marcas.ts`: avisos e áreas no chão.
   - `habilidades.ts`: a barra de baixo, provisória até o estilo da interface ser definido.
 
@@ -62,7 +62,7 @@ Passos:
 - Navegador no computador, com teclado e mouse. Celular é decisão futura.
 - TypeScript em tudo; Three.js no cliente (`WebGLRenderer`); Node.js com Colyseus no servidor; PostgreSQL e Redis quando houver servidor.
 - Visual em pixel art 2D isométrica, no estilo Anime (`docs/superpowers/specs/2026-12-30-estilo-anime-design.md`): 1 metro = 24×12 pixels no chão e 29 de altura, com zoom inteiro.
-- Azul-esverdeado `#2bbcb4` é o Sopro e o jogador; `#ff5a36` é perigo. Cenário e roupas não usam essas cores.
+- Azul-esverdeado `#2bbcb4` é o Sopro e o jogador; `#ff5a36` é perigo, e nada do jogador usa. Cenário e roupas não usam essas cores.
 - "Você é o que veste": sem classe e sem nível de personagem. As habilidades vêm da arma, do peito, do elmo e das botas.
 - Combate de ação com hordas. O servidor decide dano, morte e saque a partir da fase 2.
 - Monstros dropam relíquias quebradas, e artesãos as restauram.

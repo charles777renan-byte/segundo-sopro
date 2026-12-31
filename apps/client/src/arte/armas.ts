@@ -1,7 +1,7 @@
-import { assar, criarFolha, type Folha, type Peca, type Ponto } from './assador.ts';
-import { cor, tons, type Tons } from './cores.ts';
+import type { Peca, Ponto } from './assador.ts';
+import { tons, type Tons } from './cores.ts';
 
-// Armas montadas com formas simples. Ainda servem para as flechas e para os ícones.
+// Armas montadas com formas simples. Ainda servem para os ícones.
 
 export const ACO = tons('#6f7f92', '#b4c2cf', '#f2f7f8');
 export const LATAO = tons('#7a5226', '#b98438', '#e7bd5e');
@@ -9,11 +9,6 @@ export const MADEIRA = tons('#5b3520', '#96602f', '#c98f48');
 export const BRASA = tons('#d9482b', '#ff8f35', '#ffe08a');
 export const SOPRO = tons('#3f9c98', '#74d6c8', '#c9f7ec');
 const CORDA = tons('#cfc4ab', '#efe6cf', '#fffbe8');
-const PENA_INIMIGA = tons('#a03038', '#d9584e', '#ff8a72');
-const CONTORNO = cor('#1d1520');
-
-export const DIRECOES_DA_FLECHA = 32;
-export const FLECHAS = { inimiga: 0, jogador: 1, dividida: 2, caindo: 3 } as const;
 
 /** Aponta para +z, com a mão na origem. */
 export function pecasDaEspada([x, y, z]: Ponto): Peca[] {
@@ -57,18 +52,4 @@ export function pecasDoCajado([x, y, z]: Ponto): Peca[] {
     { forma: 'caixa', centro: [x + 0.12, y + 0.76, z], meia: [0.035, 0.13, 0.04], tons: LATAO },
     { forma: 'esfera', centro: [x, y + 0.8, z], meia: [0.11, 0.13, 0.11], tons: BRASA },
   ];
-}
-
-/** Nas linhas, o tipo da flecha; nas colunas, 32 direções. A que cai do céu tem um quadro só. */
-export function desenharFlechas(): Folha {
-  const folha = criarFolha(36, 28, DIRECOES_DA_FLECHA, 4, 18, 14);
-  for (let direcao = 0; direcao < DIRECOES_DA_FLECHA; direcao++) {
-    const opcoes = { giro: (direcao * Math.PI * 2) / DIRECOES_DA_FLECHA, contorno: CONTORNO };
-    assar(folha, direcao, FLECHAS.inimiga, pecasDaFlecha([0, 0, 0], PENA_INIMIGA), opcoes);
-    assar(folha, direcao, FLECHAS.jogador, pecasDaFlecha([0, 0, 0], SOPRO, 1.2), opcoes);
-    assar(folha, direcao, FLECHAS.dividida, pecasDaFlecha([0, 0, 0], SOPRO, 2), opcoes);
-  }
-  const paraBaixo = pecasDaFlecha([0, 0, 0], SOPRO, 1.2).map((p) => ({ ...p, balanco: -1.4, pivo: [0, 0, 0] as Ponto }));
-  assar(folha, 0, FLECHAS.caindo, paraBaixo, { contorno: CONTORNO });
-  return folha;
 }

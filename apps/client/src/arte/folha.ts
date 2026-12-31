@@ -1,3 +1,5 @@
+import { linhaDaDirecao } from '../direcao.ts';
+
 /** Uma imagem com muitos quadros do mesmo tamanho, lado a lado. */
 interface Grade {
   largura: number;
@@ -27,7 +29,20 @@ export interface FolhaComPaleta extends Grade {
 
 /** Onde estão os movimentos dentro de uma direção. */
 export interface Movimentos {
+  direcoes: number;
   porDirecao: number;
   /** Primeiro quadro de cada movimento, e quantos são. */
   animacoes: Readonly<Record<string, readonly number[]>>;
+}
+
+/** Número do quadro na folha. O instante dá a volta, então serve para o que se repete. */
+export function quadroDe(
+  { direcoes, porDirecao, animacoes }: Movimentos,
+  nome: string,
+  instante = 0,
+  olhar?: { x: number; z: number },
+): number {
+  const [inicio, quantos] = animacoes[nome]!;
+  const linha = olhar ? linhaDaDirecao(olhar.x, olhar.z, direcoes) : 0;
+  return linha * porDirecao + inicio! + (Math.floor(instante) % quantos!);
 }

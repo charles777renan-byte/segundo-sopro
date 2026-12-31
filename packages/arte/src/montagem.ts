@@ -53,6 +53,7 @@ export function montarFolha(folha: Folha, desenhos: readonly Int32Array[]): { im
       linhas,
       ancoraX: area.ancoraX - corte.x0,
       ancoraY: area.ancoraY - corte.y0,
+      direcoes: folha.direcoes,
       porDirecao,
       animacoes,
       outrasPaletas: (folha.variacoes ?? []).map((troca) => paleta.map((cor) => troca.get(cor) ?? cor)),

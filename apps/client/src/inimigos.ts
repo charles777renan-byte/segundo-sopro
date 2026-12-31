@@ -4,7 +4,7 @@ import { desenharBarras, QUADROS_DA_BARRA } from './arte/barra.ts';
 import type { Arte, FolhaAnimada } from './arte/carregar.ts';
 import { cor } from './arte/cores.ts';
 import { desenharEstados, ESTADOS } from './arte/efeitos.ts';
-import { desenharFogo, QUADROS_DO_FOGO } from './arte/fogo.ts';
+import { quadroDe } from './arte/folha.ts';
 import { desenharSombra } from './arte/sombra.ts';
 import { linhaDaDirecao } from './direcao.ts';
 import type { Marcas } from './marcas.ts';
@@ -55,7 +55,7 @@ export interface DesenhoDosInimigos {
   atualizar(mundo: Mundo, fracao: number, segundos: number, marcas: Marcas): void;
 }
 
-export function criarInimigos(arte: Pick<Arte, 'rato' | 'espantalho' | 'desertor'>): DesenhoDosInimigos {
+export function criarInimigos(arte: Pick<Arte, 'rato' | 'espantalho' | 'desertor' | 'labaredas'>): DesenhoDosInimigos {
   const aparencia = (
     folha: FolhaAnimada,
     raioDaSombra: number,
@@ -80,7 +80,7 @@ export function criarInimigos(arte: Pick<Arte, 'rato' | 'espantalho' | 'desertor
       coluna: colunaDoDesertor,
     }),
   };
-  const chamas = new LoteDeSprites(desenharFogo(12, 18), CAPACIDADE);
+  const chamas = new LoteDeSprites(arte.labaredas, CAPACIDADE);
   const estados = new LoteDeSprites(desenharEstados(), CAPACIDADE, { porCima: 5 });
   const barras = new LoteDeSprites(desenharBarras(), CAPACIDADE, { porCima: 5 });
   const lotes = [...Object.values(aparencias).flatMap((a) => [a.lote, a.sombra]), chamas, estados, barras];
@@ -141,7 +141,7 @@ export function criarInimigos(arte: Pick<Arte, 'rato' | 'espantalho' | 'desertor
         const clarao = inimigo.clarao > 0 ? FORCA_DO_CLARAO : 0;
         const tela = por(aparencia, { x, z, linha, variante }, aparencia.coluna(inimigo, relogio), clarao);
         if (inimigo.queimando > 0) {
-          chamas.por(tela.x, tela.y + 1, Math.floor(relogio * 14 + inimigo.id) % QUADROS_DO_FOGO, tela.y + 0.5);
+          chamas.por(tela.x, tela.y + 1, quadroDe(arte.labaredas, 'baixa', relogio * 15 + inimigo.id), tela.y + 0.5);
         }
         const topo = tela.y - aparencia.altura * PIXELS_POR_METRO_DE_ALTURA;
         if (inimigo.marcado > 0) {

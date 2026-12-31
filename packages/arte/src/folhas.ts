@@ -17,6 +17,36 @@ import type { Movimentos } from './heroi/poses.ts';
 import { vestir } from './heroi/roupa.ts';
 import { DESERTOR, desertor, TROCAS_DE_FARDA } from './desertor.ts';
 import { ANIMACOES_DO_ESPANTALHO, espantalho, TROCAS_DE_CASACO, type AnimacaoDoEspantalho } from './espantalho.ts';
+import {
+  AREA_DA_BARREIRA,
+  AREA_DO_ESCUDO,
+  desenharBarreira,
+  DIRECOES_DO_ESCUDO,
+  escudo,
+  QUADROS_DA_BARREIRA,
+} from './efeitos/auras.ts';
+import {
+  AREA_DA_CHUVA,
+  AREA_DA_FLECHA,
+  desenharChuva,
+  desenharFlecha,
+  DIRECOES_DA_FLECHA,
+  type FLECHAS,
+} from './efeitos/flechas.ts';
+import {
+  AREA_DA_BOLA,
+  AREA_DA_EXPLOSAO,
+  AREA_DA_LABAREDA,
+  desenharBola,
+  desenharExplosao,
+  desenharLabareda,
+  DIRECOES_DA_BOLA,
+  QUADROS_DA_BOLA,
+  QUADROS_DA_EXPLOSAO,
+  QUADROS_DA_LABAREDA,
+  type TipoDeBola,
+  type TipoDeLabareda,
+} from './efeitos/fogo.ts';
 import { ANIMACOES_DO_RATO, rato, TROCAS_DE_PELO, type AnimacaoDoRato } from './rato.ts';
 
 export const DIRECOES = 8;
@@ -83,6 +113,48 @@ export const FOLHAS: Readonly<Record<string, Folha>> = {
     desenhar: (nome, quadro, giro) =>
       desenhar(desertor(DESERTOR[nome as keyof typeof DESERTOR].pose(quadro)), giro, HEROI).cores,
     variacoes: TROCAS_DE_FARDA,
+  },
+  flechas: {
+    area: AREA_DA_FLECHA,
+    animacoes: { inimiga: 1, jogador: 1, dividida: 1 },
+    direcoes: DIRECOES_DA_FLECHA,
+    desenhar: (nome, _, giro) => desenharFlecha(nome as keyof typeof FLECHAS, giro),
+  },
+  chuva: {
+    area: AREA_DA_CHUVA,
+    animacoes: { caindo: 1, fincada: 3 },
+    direcoes: 1,
+    desenhar: (nome, i) => desenharChuva(nome === 'fincada' ? i : undefined),
+  },
+  labaredas: {
+    area: AREA_DA_LABAREDA,
+    animacoes: { alta: QUADROS_DA_LABAREDA, baixa: QUADROS_DA_LABAREDA },
+    direcoes: 1,
+    desenhar: (nome, i) => desenharLabareda(nome as TipoDeLabareda, i),
+  },
+  bolasDeFogo: {
+    area: AREA_DA_BOLA,
+    animacoes: { brasa: QUADROS_DA_BOLA, esfera: QUADROS_DA_BOLA },
+    direcoes: DIRECOES_DA_BOLA,
+    desenhar: (nome, i, giro) => desenharBola(nome as TipoDeBola, i, giro),
+  },
+  explosao: {
+    area: AREA_DA_EXPLOSAO,
+    animacoes: { explosao: QUADROS_DA_EXPLOSAO },
+    direcoes: 1,
+    desenhar: (_, i) => desenharExplosao(i),
+  },
+  escudos: {
+    area: AREA_DO_ESCUDO,
+    animacoes: { escudo: 1 },
+    direcoes: DIRECOES_DO_ESCUDO,
+    desenhar: (_nome, _i, giro) => desenhar(escudo(), giro, AREA_DO_ESCUDO).cores,
+  },
+  barreira: {
+    area: AREA_DA_BARREIRA,
+    animacoes: { barreira: QUADROS_DA_BARREIRA },
+    direcoes: 1,
+    desenhar: (_, i) => desenharBarreira(i),
   },
   chao: {
     area: areaDoChao(ARENA_DE_HALMERE),
