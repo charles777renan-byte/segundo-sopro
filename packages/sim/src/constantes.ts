@@ -11,6 +11,11 @@ export const ACELERACAO_DO_JOGADOR = 70;
 export const RAIO_DO_JOGADOR = 0.45;
 export const VIDA_DO_JOGADOR = 100;
 
-/** Espera entre a chegada de dois inimigos, para eles não surgirem todos no mesmo passo. */
-export const ESPERA_ENTRE_CHEGADAS = 1.2;
+export const POCOES_NO_COMECO = 3;
+export const MAXIMO_DE_POCOES = 3;
+export const CURA_DA_POCAO = 45;
+export const RECARGA_DA_POCAO = 0.8;
+
+/** Inimigos vivos ao mesmo tempo em uma onda. Os que passam disso esperam no trigal. */
+export const LIMITE_DE_ATIVOS = 150;
 export const DISTANCIA_MINIMA_DA_CHEGADA = 12;

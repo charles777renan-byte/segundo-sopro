@@ -60,8 +60,9 @@ const PIXELS_DA_SILHUETA = /* glsl */ `
   uniform vec3 uCor;
   varying vec2 vUv;
   void main() {
-    if (texture2D(uFolha, vUv).a < 0.1) discard;
-    gl_FragColor = vec4(uCor, 0.55);
+    vec4 cor = texture2D(uFolha, vUv);
+    if (cor.a < 0.1) discard;
+    gl_FragColor = vec4(mix(cor.rgb, uCor, 0.3), 0.82);
   }
 `;
 
@@ -130,7 +131,7 @@ export class LoteDeSprites {
     this.claroes.needsUpdate = true;
   }
 
-  /** Vulto que aparece só onde o sprite está coberto por algo, para ninguém sumir atrás de um muro. */
+  /** Mostra o sprite, tingido, onde algo o cobre: ninguém some atrás de um muro ou no meio do bando. */
   criarSilhueta(cor: string): Mesh {
     const { uniforms } = this.malha.material;
     const material = new ShaderMaterial({

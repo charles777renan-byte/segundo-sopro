@@ -1,5 +1,5 @@
 import { Group } from 'three';
-import { ESPADA_LONGA, type Evento } from '@segundo-sopro/sim';
+import { ESPADA_LONGA, type Evento, type TipoDeInimigo } from '@segundo-sopro/sim';
 import {
   CORES_DE_PARTICULA,
   desenharAlgarismos,
@@ -23,6 +23,12 @@ const COR = Object.fromEntries(CORES_DE_PARTICULA.map((tom, i) => [tom, i])) as 
   (typeof CORES_DE_PARTICULA)[number],
   number
 >;
+
+const CORES_DO_ABATE: Record<TipoDeInimigo, readonly number[]> = {
+  rato: [COR['#8f8294'], COR['#c4777a'], COR['#fff6d8']],
+  espantalho: [COR['#e0b455'], COR['#e0b455'], COR['#8a6a45']],
+  arqueiro: [COR['#b45c4e'], COR['#fff6d8'], COR['#8a6a45']],
+};
 
 interface Particula {
   x: number;
@@ -124,8 +130,15 @@ export function criarEfeitos(): Efeitos {
         }
         case 'abate': {
           const { dirX, dirZ } = evento;
-          return espirrar(16, evento, [COR['#8f8294'], COR['#c4777a'], COR['#fff6d8']], { dirX, dirZ, forca: 5, subida: 5 });
+          return espirrar(16, evento, CORES_DO_ABATE[evento.inimigo], { dirX, dirZ, forca: 5, subida: 5 });
         }
+        case 'impacto':
+          return espirrar(30, evento, [COR['#e0b455'], COR['#8a6a45']], { forca: 9, subida: 4, altura: 0.1 });
+        case 'estilhaco':
+          return espirrar(4, evento, [COR['#fff6d8'], COR['#8a6a45']], { forca: 3, altura: 0.8 });
+        case 'cura':
+          espirrar(24, evento, [COR['#9be58a'], COR['#fff6d8']], { forca: 1.6, altura: 0.6, gravidade: -2, duracao: 0.8 });
+          return numerar(evento.x, evento.z, evento.quanto, 2, 2);
         case 'ferido':
           espirrar(10, evento, [COR['#c8473f'], COR['#fff6d8']], { altura: 0.9 });
           return numerar(evento.x, evento.z, evento.dano, 1, 2);

@@ -5,6 +5,7 @@ import type { Arena } from './arena.ts';
 // jogador muda de ladrilho; cada inimigo apenas consulta, sem procurar caminho nenhum.
 
 const DIRETO = -1;
+const A_CALCULAR = -2;
 /** Folga para cada lado ao decidir se dá para ir em linha reta, para ninguém raspar nas quinas. */
 const FOLGA = 0.38;
 const PASSO_DA_VISAO = 0.4;
@@ -27,7 +28,10 @@ export interface MapaDeDirecoes {
   origemZ: number;
   bloqueado: Uint8Array;
   custo: Float32Array;
-  /** Índice do próximo ladrilho, ou -1 quando dá para ir direto ao jogador. */
+  /**
+   * Índice do próximo ladrilho, ou -1 quando dá para ir direto ao jogador. Cada ladrilho só é
+   * calculado quando o primeiro inimigo pisa nele (-2 até lá), e os seguintes aproveitam.
+   */
   proximo: Int32Array;
   /** Ladrilho onde o jogador estava na última vez que o mapa foi refeito. */
   alvo: number;
@@ -61,13 +65,15 @@ export function atualizarMapa(mapa: MapaDeDirecoes, x: number, z: number): void 
   if (alvo === mapa.alvo) return;
   mapa.alvo = alvo;
   calcularCustos(mapa);
+  mapa.proximo.fill(A_CALCULAR);
+}
 
-  const alvoX = centroX(mapa, alvo);
-  const alvoZ = centroZ(mapa, alvo);
-  for (let i = 0; i < mapa.proximo.length; i++) {
-    const direto = mapa.bloqueado[i] || caminhoLivre(mapa, centroX(mapa, i), centroZ(mapa, i), alvoX, alvoZ);
-    mapa.proximo[i] = direto ? DIRETO : melhorVizinho(mapa, i);
-  }
+function calcularProximo(mapa: MapaDeDirecoes, i: number): number {
+  const { alvo } = mapa;
+  const direto =
+    mapa.bloqueado[i] ||
+    caminhoLivre(mapa, centroX(mapa, i), centroZ(mapa, i), centroX(mapa, alvo), centroZ(mapa, alvo));
+  return direto ? DIRETO : melhorVizinho(mapa, i);
 }
 
 /** Para onde ir a partir de (x, z): o próprio alvo, se o caminho está livre, ou o próximo ladrilho. */
@@ -78,7 +84,9 @@ export function proximoPonto(
   alvoX: number,
   alvoZ: number,
 ): { x: number; z: number; direto: boolean } {
-  const proximo = mapa.proximo[ladrilhoEm(mapa, x, z)]!;
+  const ladrilho = ladrilhoEm(mapa, x, z);
+  if (mapa.proximo[ladrilho] === A_CALCULAR) mapa.proximo[ladrilho] = calcularProximo(mapa, ladrilho);
+  const proximo = mapa.proximo[ladrilho]!;
   if (proximo === DIRETO) return { x: alvoX, z: alvoZ, direto: true };
   return { x: centroX(mapa, proximo), z: centroZ(mapa, proximo), direto: false };
 }

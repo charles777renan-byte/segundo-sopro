@@ -23,10 +23,14 @@ export function criarControles(tela: Tela): Controles {
   const apertadas = new Set<string>();
   let segurando = false;
   let clicou = false;
+  let bebeu = false;
   const mouse = { x: innerWidth / 2, y: innerHeight };
 
   addEventListener('keydown', (e) => {
-    if (e.ctrlKey || e.metaKey || e.altKey || !(e.code in DIRECOES)) return;
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    // Só no aperto, não na repetição: segurar F não gasta todas as poções
+    if (e.code === 'KeyF' && !e.repeat) bebeu = true;
+    if (!(e.code in DIRECOES)) return;
     e.preventDefault();
     apertadas.add(e.code);
   });
@@ -64,8 +68,9 @@ export function criarControles(tela: Tela): Controles {
       const alvo = tela.sobOMouse(mouse.x, mouse.y);
       const mira = paraChao(alvo.x, alvo.y + ALTURA_DA_MIRA);
       const atacar = segurando || clicou;
-      clicou = false;
-      return { moverX: mover.x, moverZ: mover.z, miraX: mira.x, miraZ: mira.z, atacar };
+      const beber = bebeu;
+      clicou = bebeu = false;
+      return { moverX: mover.x, moverZ: mover.z, miraX: mira.x, miraZ: mira.z, atacar, beber };
     },
   };
 }

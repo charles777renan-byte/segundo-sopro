@@ -1,37 +1,67 @@
-import { resolverParedes, type Corpo } from './colisao.ts';
-import { ferirJogador } from './combate.ts';
+import { agirComoArqueiro } from './arqueiro.ts';
+import type { Corpo } from './colisao.ts';
 import { DT } from './constantes.ts';
+import { agirComoEspantalho } from './espantalho.ts';
+import { frear, mudarDeEstado } from './locomocao.ts';
 import { proximoPonto } from './mapa.ts';
 import type { Mundo } from './mundo.ts';
+import { agirComoRato } from './rato.ts';
 
-export type TipoDeInimigo = 'rato';
+export type TipoDeInimigo = 'rato' | 'espantalho' | 'arqueiro';
 
 export interface FichaDeInimigo {
   vida: number;
   raio: number;
   velocidade: number;
+  /** Divide os empurrões e decide quem abre caminho no meio do bando. */
+  peso: number;
   dano: number;
   /** Distância em que ele para e se prepara para atacar. */
   alcance: number;
   /** Tempo do aviso antes do ataque. */
   preparo: number;
-  duracaoDoBote: number;
-  velocidadeDoBote: number;
   /** Tempo parado depois do ataque: é a chance de o jogador revidar. */
   recuperacao: number;
+  /** Quantos deste tipo podem atacar ao mesmo tempo. Os outros cercam e esperam a vez. */
+  simultaneos: number;
 }
 
 export const FICHAS: Record<TipoDeInimigo, FichaDeInimigo> = {
+  // Enxame: muitos, pouca vida
   rato: {
     vida: 22,
     raio: 0.38,
     velocidade: 5,
-    dano: 8,
+    peso: 1,
+    dano: 6,
     alcance: 1.8,
     preparo: 0.35,
-    duracaoDoBote: 0.22,
-    velocidadeDoBote: 9,
     recuperacao: 0.7,
+    simultaneos: 4,
+  },
+  // Bruto: lento e forte
+  espantalho: {
+    vida: 120,
+    raio: 0.62,
+    velocidade: 2.1,
+    peso: 6,
+    dano: 26,
+    alcance: 2.3,
+    preparo: 0.95,
+    recuperacao: 1.1,
+    simultaneos: 3,
+  },
+  // Atirador: ataca de longe e recua
+  arqueiro: {
+    vida: 30,
+    raio: 0.42,
+    velocidade: 3.6,
+    peso: 1.3,
+    dano: 11,
+    alcance: 10.5,
+    preparo: 0.8,
+    recuperacao: 0.4,
+    simultaneos: 4,
   },
 };
 
@@ -52,13 +82,30 @@ export interface Inimigo extends Corpo {
   tempo: number;
   /** Segundos que faltam para se recompor de um golpe recebido. */
   atordoado: number;
+  /** Segundos que faltam para poder atacar de novo. */
+  recarga: number;
+  /** Segundos em que ele ainda aparece branco por ter levado um golpe. */
+  clarao: number;
+  /** Ponto do chão marcado pelo ataque em preparo. */
+  alvoX: number;
+  alvoZ: number;
 }
 
-/** Quanto maior, mais rápido ele muda de direção. */
-const AGILIDADE = 9;
-/** Quanto do empurrão se perde por segundo. */
-const ATRITO = 9;
-const FOLGA_DA_MORDIDA = 0.12;
+/** O que um inimigo sabe do jogador neste passo. */
+export interface Visao {
+  distancia: number;
+  /** Sem muro no caminho. */
+  direto: boolean;
+  /** Para onde andar para chegar ao jogador. */
+  x: number;
+  z: number;
+}
+
+const AGIR: Record<TipoDeInimigo, (inimigo: Inimigo, mundo: Mundo, visao: Visao) => void> = {
+  rato: agirComoRato,
+  espantalho: agirComoEspantalho,
+  arqueiro: agirComoArqueiro,
+};
 
 export function surgir(mundo: Mundo, tipo: TipoDeInimigo, x: number, z: number): Inimigo {
   const { vida, raio } = FICHAS[tipo];
@@ -78,89 +125,48 @@ export function surgir(mundo: Mundo, tipo: TipoDeInimigo, x: number, z: number):
     estado: 'perseguindo',
     tempo: 0,
     atordoado: 0,
+    recarga: 0,
+    clarao: 0,
+    alvoX: 0,
+    alvoZ: 0,
   };
   mundo.inimigos.push(inimigo);
   return inimigo;
 }
 
-export function avancarInimigo(inimigo: Inimigo, mundo: Mundo): void {
-  inimigo.xAnterior = inimigo.x;
-  inimigo.zAnterior = inimigo.z;
-  inimigo.tempo += DT;
-  if (inimigo.atordoado > 0) {
-    inimigo.atordoado -= DT;
-    frear(inimigo);
-  } else {
-    agir(inimigo, mundo);
+export function avancarInimigos(mundo: Mundo): void {
+  const { atacando, inimigos, jogador, mapa } = mundo;
+  atacando.rato = atacando.espantalho = atacando.arqueiro = 0;
+  for (const { tipo, estado } of inimigos) {
+    if (estado === 'preparando' || estado === 'atacando') atacando[tipo]++;
   }
-  inimigo.x += inimigo.velX * DT;
-  inimigo.z += inimigo.velZ * DT;
-  resolverParedes(inimigo, mundo.arena);
-}
 
-function agir(inimigo: Inimigo, mundo: Mundo): void {
-  const ficha = FICHAS[inimigo.tipo];
-  const { jogador } = mundo;
-  const dx = jogador.x - inimigo.x;
-  const dz = jogador.z - inimigo.z;
-  const distancia = Math.hypot(dx, dz);
-
-  switch (inimigo.estado) {
-    case 'perseguindo': {
-      if (jogador.vida <= 0) return frear(inimigo);
-      const destino = proximoPonto(mundo.mapa, inimigo.x, inimigo.z, jogador.x, jogador.z);
-      if (destino.direto && distancia < ficha.alcance) return mudarDeEstado(inimigo, 'preparando');
-      return irPara(inimigo, destino.x, destino.z, ficha.velocidade);
+  for (const inimigo of inimigos) {
+    inimigo.xAnterior = inimigo.x;
+    inimigo.zAnterior = inimigo.z;
+    inimigo.tempo += DT;
+    inimigo.recarga = Math.max(0, inimigo.recarga - DT);
+    inimigo.clarao = Math.max(0, inimigo.clarao - DT);
+    if (inimigo.atordoado > 0) {
+      inimigo.atordoado -= DT;
+      frear(inimigo);
+    } else if (jogador.vida <= 0 && inimigo.estado === 'perseguindo') {
+      frear(inimigo);
+    } else {
+      const { x, z, direto } = proximoPonto(mapa, inimigo.x, inimigo.z, jogador.x, jogador.z);
+      const distancia = Math.hypot(jogador.x - inimigo.x, jogador.z - inimigo.z);
+      AGIR[inimigo.tipo](inimigo, mundo, { distancia, direto, x, z });
     }
-
-    case 'preparando':
-      frear(inimigo);
-      if (distancia > 0) olharPara(inimigo, dx / distancia, dz / distancia);
-      if (inimigo.tempo < ficha.preparo) return;
-      // A direção trava aqui: quem saiu da frente durante o aviso escapa
-      inimigo.velX = inimigo.olharX * ficha.velocidadeDoBote;
-      inimigo.velZ = inimigo.olharZ * ficha.velocidadeDoBote;
-      return mudarDeEstado(inimigo, 'atacando');
-
-    case 'atacando':
-      if (distancia < inimigo.raio + jogador.raio + FOLGA_DA_MORDIDA) {
-        ferirJogador(mundo, ficha.dano);
-        inimigo.velX = inimigo.velZ = 0;
-        return mudarDeEstado(inimigo, 'recuperando');
-      }
-      if (inimigo.tempo >= ficha.duracaoDoBote) mudarDeEstado(inimigo, 'recuperando');
-      return;
-
-    case 'recuperando':
-      frear(inimigo);
-      if (inimigo.tempo >= ficha.recuperacao) mudarDeEstado(inimigo, 'perseguindo');
-      return;
+    inimigo.x += inimigo.velX * DT;
+    inimigo.z += inimigo.velZ * DT;
   }
 }
 
-export function mudarDeEstado(inimigo: Inimigo, estado: EstadoDeInimigo): void {
-  inimigo.estado = estado;
-  inimigo.tempo = 0;
-}
-
-function irPara(inimigo: Inimigo, x: number, z: number, velocidade: number): void {
-  const dx = x - inimigo.x;
-  const dz = z - inimigo.z;
-  const distancia = Math.hypot(dx, dz) || 1;
-  const quanto = Math.min(1, AGILIDADE * DT);
-  inimigo.velX += ((dx / distancia) * velocidade - inimigo.velX) * quanto;
-  inimigo.velZ += ((dz / distancia) * velocidade - inimigo.velZ) * quanto;
-  const rapidez = Math.hypot(inimigo.velX, inimigo.velZ);
-  if (rapidez > 0.1) olharPara(inimigo, inimigo.velX / rapidez, inimigo.velZ / rapidez);
-}
-
-function frear(inimigo: Inimigo): void {
-  const resto = Math.max(0, 1 - ATRITO * DT);
-  inimigo.velX *= resto;
-  inimigo.velZ *= resto;
-}
-
-function olharPara(inimigo: Inimigo, x: number, z: number): void {
-  inimigo.olharX = x;
-  inimigo.olharZ = z;
+/** Começa o ataque se ele estiver pronto e ainda houver vaga para o tipo dele. */
+export function tentarAtacar(inimigo: Inimigo, mundo: Mundo): boolean {
+  const { tipo } = inimigo;
+  if (inimigo.recarga > 0 || mundo.atacando[tipo] >= FICHAS[tipo].simultaneos) return false;
+  mundo.atacando[tipo]++;
+  mudarDeEstado(inimigo, 'preparando');
+  return true;
 }

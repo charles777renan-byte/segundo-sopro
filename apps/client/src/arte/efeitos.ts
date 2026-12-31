@@ -48,7 +48,18 @@ export function desenharCortes(alcance: number, abertura: number): Folha {
   return folha;
 }
 
-export const CORES_DE_PARTICULA = ['#fff6d8', '#c4777a', '#8f8294', '#7fe0d4', '#d9f8f1', '#c8473f'] as const;
+export const CORES_DE_PARTICULA = [
+  '#fff6d8',
+  '#c4777a',
+  '#8f8294',
+  '#7fe0d4',
+  '#d9f8f1',
+  '#c8473f',
+  '#e0b455',
+  '#8a6a45',
+  '#b45c4e',
+  '#9be58a',
+] as const;
 
 /** Um quadradinho de 2 pixels por cor. */
 export function desenharParticulas(): Folha {
@@ -76,12 +87,12 @@ const ALGARISMOS = [
   '0110 1001 1001 0111 0001 0110',
 ].map((desenho) => desenho.split(' '));
 
-/** Números de dano: primeira linha para o inimigo ferido, segunda para o jogador. */
+/** Números: uma linha para o dano no inimigo, uma para o dano no jogador e uma para a cura. */
 export function desenharAlgarismos(): Folha {
   const altura = ALTURA_DO_DESENHO + 2;
-  const folha = criarFolha(LARGURA_DO_ALGARISMO, altura, ALGARISMOS.length, 2, 0, altura);
+  const folha = criarFolha(LARGURA_DO_ALGARISMO, altura, ALGARISMOS.length, 3, 0, altura);
   const contorno = cor('#1d1520');
-  ['#fff1c4', '#ff8a78'].map(cor).forEach((tom, linha) => {
+  ['#fff1c4', '#ff8a78', '#9be58a'].map(cor).forEach((tom, linha) => {
     ALGARISMOS.forEach((desenho, algarismo) => {
       const aceso = (x: number, y: number) => desenho[y]?.[x] === '1';
       for (let y = 0; y < altura; y++) {

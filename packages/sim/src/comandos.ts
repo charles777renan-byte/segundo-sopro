@@ -8,4 +8,6 @@ export interface Comandos {
   miraZ: number;
   /** Botão do ataque básico apertado. Segurar repete o golpe. */
   atacar: boolean;
+  /** Beber uma poção agora. */
+  beber: boolean;
 }

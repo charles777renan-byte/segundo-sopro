@@ -1,21 +1,25 @@
 import { ARENA_DE_HALMERE, type Arena } from './arena.ts';
-import { avancarChegada } from './chegada.ts';
-import { avancarGolpe } from './combate.ts';
+import { separarBando } from './bando.ts';
+import { avancarChegada, criarChegada, type Chegada } from './chegada.ts';
+import { avancarGolpe, avancarPocao } from './combate.ts';
 import type { Comandos } from './comandos.ts';
-import { ESPERA_ENTRE_CHEGADAS } from './constantes.ts';
 import type { Evento } from './eventos.ts';
-import { avancarInimigo, type Inimigo } from './inimigos.ts';
+import { avancarInimigos, type Inimigo, type TipoDeInimigo } from './inimigos.ts';
 import { avancarJogador, criarJogador, type Jogador } from './jogador.ts';
 import { atualizarMapa, criarMapa, type MapaDeDirecoes } from './mapa.ts';
+import { avancarProjeteis, type Projetil } from './projeteis.ts';
 
 export interface Mundo {
   passo: number;
   arena: Arena;
   jogador: Jogador;
+  /** Para testar desempenho: os golpes contam, mas a vida não cai. */
+  imortal: boolean;
   inimigos: Inimigo[];
-  /** Quantos inimigos a arena tenta manter vivos ao mesmo tempo. */
-  inimigosDesejados: number;
-  esperaDaChegada: number;
+  /** Quantos de cada tipo estão atacando agora. */
+  atacando: Record<TipoDeInimigo, number>;
+  projeteis: Projetil[];
+  chegada: Chegada;
   abatidos: number;
   proximoId: number;
   mapa: MapaDeDirecoes;
@@ -30,9 +34,11 @@ export function criarMundo(arena: Arena = ARENA_DE_HALMERE, semente = 1): Mundo 
     passo: 0,
     arena,
     jogador: criarJogador(),
+    imortal: false,
     inimigos: [],
-    inimigosDesejados: 0,
-    esperaDaChegada: ESPERA_ENTRE_CHEGADAS,
+    atacando: { rato: 0, espantalho: 0, arqueiro: 0 },
+    projeteis: [],
+    chegada: criarChegada(),
     abatidos: 0,
     proximoId: 1,
     mapa: criarMapa(arena),
@@ -48,9 +54,16 @@ export function avancar(mundo: Mundo, comandos: Comandos): void {
   mundo.eventos = [];
 
   avancarJogador(jogador, comandos, mundo.arena);
-  if (jogador.vida > 0) avancarGolpe(mundo, comandos);
+  if (jogador.vida > 0) {
+    avancarPocao(mundo, comandos);
+    avancarGolpe(mundo, comandos);
+  }
 
-  if (mundo.inimigos.length > 0) atualizarMapa(mundo.mapa, jogador.x, jogador.z);
-  for (const inimigo of mundo.inimigos) avancarInimigo(inimigo, mundo);
+  if (mundo.inimigos.length > 0) {
+    atualizarMapa(mundo.mapa, jogador.x, jogador.z);
+    avancarInimigos(mundo);
+    separarBando(mundo);
+  }
+  avancarProjeteis(mundo);
   avancarChegada(mundo);
 }

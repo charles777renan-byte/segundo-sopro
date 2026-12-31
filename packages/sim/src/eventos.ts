@@ -18,4 +18,11 @@ export type Evento =
       olharZ: number;
     }
   | { tipo: 'ferido'; x: number; z: number; dano: number }
-  | { tipo: 'queda'; x: number; z: number };
+  | { tipo: 'queda'; x: number; z: number }
+  | { tipo: 'cura'; x: number; z: number; quanto: number }
+  /** O golpe do espantalho bateu no chão. */
+  | { tipo: 'impacto'; x: number; z: number; raio: number }
+  | { tipo: 'disparo'; x: number; z: number; dirX: number; dirZ: number }
+  /** Um projétil bateu em alguma coisa. */
+  | { tipo: 'estilhaco'; x: number; z: number }
+  | { tipo: 'onda'; numero: number; quantos: number };

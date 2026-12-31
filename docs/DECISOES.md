@@ -22,6 +22,19 @@ A tecnologia não mudou. O Three.js agora mostra apenas imagens 2D, desenhadas e
 
 O arquivo `apps/client/src/arte/assador.ts` transforma formas simples em pixel art, com três tons e contorno, em oito direções. É a ideia do GDD de gerar sprites por script, mas sem depender do Blender nesta fase. Esta arte é provisória.
 
+### A horda
+
+- **Vez de atacar.** Só 4 ratos, 3 espantalhos e 4 arqueiros atacam ao mesmo tempo; os outros cercam e esperam. Sem isso, 100 ratos matariam o jogador em um segundo.
+- **Espantalho oco (bruto).** Marca um círculo no chão por 0,95 segundo e bate. A espada não o interrompe. Anda duas vezes mais rápido atrás de quem lhe dá as costas, uma versão jogável do que o GDD descreve.
+- **Desertor arqueiro (atirador).** Mantém distância, marca uma linha no chão e atira. A mira trava 0,3 segundo antes do disparo. Muro e feno param a flecha; cerca não.
+- **Ondas.** A primeira tem 15 ratos; espantalhos entram na segunda e arqueiros na terceira. A onda 9 chega a 155 inimigos, com no máximo 150 vivos por vez. Vencer uma onda devolve uma poção.
+- **Botões 50, 150 e 300.** Servem para medir desempenho, então neles o jogador não morre.
+- **O jogador nunca fica preso.** São os inimigos que abrem espaço, e o herói aparece através do bando.
+
+### Desempenho medido
+
+Em 30 de dezembro de 2026, no computador do Charles (RTX 3050 de notebook), a 1920×1080, lutando e andando: 144 quadros por segundo, o limite da tela, com 150 e com 300 inimigos. O pior quadro levou 7,3 ms. As regras custam 0,1 ms por passo com 150 inimigos e 0,2 ms com 300. Falta medir em um notebook sem placa de vídeo dedicada.
+
 ### Primeiro inimigo: rato de celeiro
 
 - Corre a 5 metros por segundo, contra 7 do jogador: dá para fugir, mas não para ignorar.

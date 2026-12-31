@@ -9,10 +9,20 @@
   </head>
   <body>
     <canvas id="jogo"></canvas>
-    <dl id="painel" aria-label="Desempenho"></dl>
+    <div id="canto">
+      <dl id="painel" aria-label="Desempenho"></dl>
+      <div id="modos" role="group" aria-label="Inimigos">
+        <button type="button" value="0" aria-pressed="true">Ondas</button>
+        <button type="button" value="50" aria-pressed="false">50</button>
+        <button type="button" value="150" aria-pressed="false">150</button>
+        <button type="button" value="300" aria-pressed="false">300</button>
+      </div>
+    </div>
     <div id="vida" role="meter" aria-label="Vida" aria-valuemin="0" aria-valuemax="100">
       <span id="vida-numero"></span>
     </div>
+    <p id="situacao"><span><kbd>F</kbd> Poção <b id="pocoes"></b></span><span id="onda"></span></p>
+    <p id="anuncio" role="status"></p>
     <p id="ajuda">
       <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> andar</span>
       <span><kbd>Mouse</kbd> mirar</span>

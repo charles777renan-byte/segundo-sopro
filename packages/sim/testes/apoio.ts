@@ -3,7 +3,7 @@ import { avancar, PASSOS_POR_SEGUNDO, type Arena, type Comandos, type Evento, ty
 export const CAMPO_ABERTO: Arena = { meiaLargura: 20, meiaProfundidade: 20, obstaculos: [] };
 
 /** Parado e olhando para +z. */
-export const PARADO: Comandos = { moverX: 0, moverZ: 0, miraX: 0, miraZ: 1000, atacar: false };
+export const PARADO: Comandos = { moverX: 0, moverZ: 0, miraX: 0, miraZ: 1000, atacar: false, beber: false };
 
 /** Repete os mesmos comandos por um tempo e devolve tudo o que aconteceu. */
 export function passar(mundo: Mundo, segundos: number, comandos: Partial<Comandos> = {}): Evento[] {

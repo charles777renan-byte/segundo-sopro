@@ -29,9 +29,14 @@ body {
 #painel,
 #ajuda,
 #erro {
-  position: fixed;
   margin: 0;
   background: rgb(20 21 27 / 0.72);
+}
+
+#canto,
+#ajuda,
+#erro {
+  position: fixed;
 }
 
 #painel,
@@ -39,9 +44,74 @@ body {
   pointer-events: none;
 }
 
-#painel {
+#canto {
   top: 12px;
   left: 12px;
+}
+
+#modos {
+  display: flex;
+  margin-top: 6px;
+}
+
+#modos button {
+  flex: 1;
+  font: inherit;
+  padding: 4px 9px;
+  cursor: pointer;
+  color: var(--apagado);
+  background: rgb(20 21 27 / 0.72);
+  border: 1px solid rgb(236 230 214 / 0.18);
+}
+
+#modos button + button {
+  border-left: 0;
+}
+
+#modos button:hover {
+  color: var(--texto);
+}
+
+#modos button[aria-pressed='true'] {
+  color: #14151b;
+  background: var(--sopro);
+}
+
+#modos button:focus-visible {
+  outline: 2px solid var(--texto);
+  outline-offset: 1px;
+}
+
+#situacao {
+  position: fixed;
+  top: 42px;
+  left: 50%;
+  width: min(300px, 40vw);
+  margin: 0;
+  translate: -50% 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 12px;
+  pointer-events: none;
+  text-shadow: 0 1px 2px #14151b, 0 0 6px #14151b;
+}
+
+#anuncio {
+  position: fixed;
+  top: 20vh;
+  left: 50%;
+  margin: 0;
+  translate: -50% 0;
+  opacity: 0;
+  pointer-events: none;
+  white-space: nowrap;
+  font-size: clamp(32px, 6vw, 64px);
+  font-weight: 600;
+  text-shadow: 0 3px #14151b, 0 0 18px rgb(20 21 27 / 0.8);
+}
+
+#painel {
   display: grid;
   grid-template-columns: auto auto;
   gap: 0 16px;

@@ -1,12 +1,17 @@
 import { ESPADA_LONGA, type Arma } from './armas.ts';
 import type { Comandos } from './comandos.ts';
-import { DT } from './constantes.ts';
-import { mudarDeEstado, type Inimigo } from './inimigos.ts';
+import { CURA_DA_POCAO, DT, RECARGA_DA_POCAO, VIDA_DO_JOGADOR } from './constantes.ts';
+import { FICHAS, type Inimigo } from './inimigos.ts';
+import { mudarDeEstado } from './locomocao.ts';
 import type { Mundo } from './mundo.ts';
 
 /** Um clique dado um pouco antes de o golpe acabar vale para o golpe seguinte. */
 const MEMORIA_DO_CLIQUE = 0.15;
 const TEMPO_ATORDOADO = 0.2;
+/** Deste peso para cima, um golpe comum não interrompe o inimigo. */
+const PESO_FIRME = 3;
+/** Tempo em que o inimigo aparece branco depois de um golpe. */
+const DURACAO_DO_CLARAO = 0.1;
 /** Colado no jogador, o ângulo não quer dizer nada: o golpe acerta. */
 const DISTANCIA_COLADA = 0.5;
 
@@ -59,8 +64,11 @@ function ferirInimigo(mundo: Mundo, inimigo: Inimigo, arma: Arma, dirX: number, 
     mundo.eventos.push({ tipo: 'abate', inimigo: tipo, x, z, dirX, dirZ, olharX, olharZ });
     return;
   }
-  inimigo.velX = dirX * arma.empurrao;
-  inimigo.velZ = dirZ * arma.empurrao;
+  const { peso } = FICHAS[tipo];
+  inimigo.clarao = DURACAO_DO_CLARAO;
+  if (peso >= PESO_FIRME) return;
+  inimigo.velX = (dirX * arma.empurrao) / peso;
+  inimigo.velZ = (dirZ * arma.empurrao) / peso;
   inimigo.atordoado = Math.max(inimigo.atordoado, TEMPO_ATORDOADO);
   mudarDeEstado(inimigo, 'perseguindo');
 }
@@ -68,11 +76,22 @@ function ferirInimigo(mundo: Mundo, inimigo: Inimigo, arma: Arma, dirX: number, 
 export function ferirJogador(mundo: Mundo, dano: number): void {
   const { jogador } = mundo;
   if (jogador.vida <= 0) return;
-  jogador.vida = Math.max(0, jogador.vida - dano);
+  if (!mundo.imortal) jogador.vida = Math.max(0, jogador.vida - dano);
   const { x, z } = jogador;
   mundo.eventos.push({ tipo: 'ferido', x, z, dano });
   if (jogador.vida > 0) return;
   jogador.golpe = undefined;
   jogador.velX = jogador.velZ = 0;
   mundo.eventos.push({ tipo: 'queda', x, z });
+}
+
+export function avancarPocao({ jogador, eventos }: Mundo, comandos: Comandos): void {
+  jogador.recargaDaPocao = Math.max(0, jogador.recargaDaPocao - DT);
+  const falta = VIDA_DO_JOGADOR - jogador.vida;
+  if (!comandos.beber || falta <= 0 || jogador.pocoes <= 0 || jogador.recargaDaPocao > 0) return;
+  const quanto = Math.min(CURA_DA_POCAO, falta);
+  jogador.pocoes--;
+  jogador.vida += quanto;
+  jogador.recargaDaPocao = RECARGA_DA_POCAO;
+  eventos.push({ tipo: 'cura', x: jogador.x, z: jogador.z, quanto });
 }

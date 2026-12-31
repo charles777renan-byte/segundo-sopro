@@ -1,9 +1,13 @@
 export * from './arena.ts';
+export { TRAVA_DA_MIRA, VELOCIDADE_DA_FLECHA } from './arqueiro.ts';
 export * from './armas.ts';
+export { comecarOndas, comporOnda, manterInimigos } from './chegada.ts';
 export * from './comandos.ts';
 export * from './constantes.ts';
+export { RAIO_DO_IMPACTO } from './espantalho.ts';
 export type { Evento } from './eventos.ts';
 export { FICHAS, surgir, type EstadoDeInimigo, type Inimigo, type TipoDeInimigo } from './inimigos.ts';
 export type { Jogador } from './jogador.ts';
 export * from './mundo.ts';
+export type { Projetil } from './projeteis.ts';
 export * from './relogio.ts';

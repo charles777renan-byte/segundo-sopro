@@ -1,7 +1,14 @@
 import type { Arena } from './arena.ts';
 import { resolverParedes, type Corpo } from './colisao.ts';
 import type { Comandos } from './comandos.ts';
-import { ACELERACAO_DO_JOGADOR, DT, RAIO_DO_JOGADOR, VELOCIDADE_DO_JOGADOR, VIDA_DO_JOGADOR } from './constantes.ts';
+import {
+  ACELERACAO_DO_JOGADOR,
+  DT,
+  POCOES_NO_COMECO,
+  RAIO_DO_JOGADOR,
+  VELOCIDADE_DO_JOGADOR,
+  VIDA_DO_JOGADOR,
+} from './constantes.ts';
 
 export interface Jogador extends Corpo {
   xAnterior: number;
@@ -19,6 +26,9 @@ export interface Jogador extends Corpo {
   ladoDoGolpe: 0 | 1;
   /** Segundos em que o último clique ainda vale. */
   pedidoDeGolpe: number;
+  pocoes: number;
+  /** Segundos até poder beber de novo. */
+  recargaDaPocao: number;
 }
 
 /** Golpear prende um pouco os pés no chão: atacar e fugir ao mesmo tempo tem custo. */
@@ -39,6 +49,8 @@ export function criarJogador(): Jogador {
     golpe: undefined,
     ladoDoGolpe: 1,
     pedidoDeGolpe: 0,
+    pocoes: POCOES_NO_COMECO,
+    recargaDaPocao: 0,
   };
 }
 
