@@ -144,7 +144,7 @@ export function trocarRoupa(jogador: Jogador, { equipamento, atributos }: Vestid
   const [vida, sopro] = [vidaMaxima(jogador), soproMaximo(jogador)];
   jogador.equipamento = { ...equipamento };
   jogador.atributos = { ...atributos };
-  // Sem mudança não há conta: a divisão deixaria restos
+  // Sem mudança não há conta: a divisão deixa restos
   if (vidaMaxima(jogador) !== vida) jogador.vida *= vidaMaxima(jogador) / vida;
   if (soproMaximo(jogador) !== sopro) jogador.sopro *= soproMaximo(jogador) / sopro;
 }

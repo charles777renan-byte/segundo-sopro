@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
 import type { Server } from '@colyseus/core';
 import { Client, type Room } from '@colyseus/sdk';
 import type { Conta, Pedido, Resposta } from '@segundo-sopro/itens';
@@ -90,3 +91,18 @@ test(`${PEDIDOS} pedidos com a ligação caindo no meio: nenhum se perde nem se 
   expect(quedas).toBeGreaterThan(5);
   await ligacao.sala.leave();
 });
+
+test('se o arquivo do progresso não deixar gravar, o pedido volta recusado, e depois funciona', async () => {
+  const { sala, visto, respostas, pedir } = await entrar('mil');
+  await expect.poll(() => visto.conta?.nome).toBe('mil');
+  const outro = new DatabaseSync(arquivo);
+  outro.exec('BEGIN IMMEDIATE');
+  const chave = randomUUID();
+  pedir(chave, { tipo: 'escolher', consumivel: 'paoDeSal' });
+  await expect.poll(() => respostas.get(chave), { timeout: 6000 }).toMatchObject({ ok: false });
+  outro.exec('ROLLBACK');
+  outro.close();
+  pedir(chave, { tipo: 'escolher', consumivel: 'paoDeSal' });
+  await expect.poll(() => respostas.get(chave)).toEqual({ ok: true });
+  await sala.leave();
+}, 10_000);

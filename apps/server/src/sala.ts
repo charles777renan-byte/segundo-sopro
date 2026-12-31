@@ -1,5 +1,5 @@
 import { CloseCode, ErrorCode, Room, ServerError, type AuthContext, type Client } from '@colyseus/core';
-import { lerPedido } from '@segundo-sopro/itens';
+import { lerPedido, type Pedido, type Resposta } from '@segundo-sopro/itens';
 import { CONTA_PRINCIPAL, ehChave, ehModo, ehNomeDeConta, FECHOU_POR_OUTRA_ABA, lerComandos, MENSAGEM } from '@segundo-sopro/rede';
 import { criarAventuras } from './aventuras.ts';
 import type { Contas } from './conta/contas.ts';
@@ -11,6 +11,8 @@ const MAXIMO_DE_JOGADORES = 4;
 const MENSAGENS_POR_SEGUNDO = 200;
 /** Os comandos já fazem o mundo andar. Isto só olha quem está esperando pelos outros. */
 const INTERVALO_DE_CONFERIR = 8;
+/** Segundos sem nenhum passo até o mundo contar como parado. */
+const PARADO_DEPOIS_DE = 0.1;
 
 let contas: Contas;
 /** Quem está com cada conta aberta, em qualquer sala. */
@@ -40,7 +42,14 @@ export class Arena extends Room {
 
   #ids = new Map<string, number>();
   #aventuras = criarAventuras(contas);
-  #partida = criarPartida({ aoPassar: this.#aventuras.passou, aoRecomecar: this.#aventuras.recomecou });
+  #partida = criarPartida({
+    aoPassar: (mundo) => {
+      this.#ultimoPasso = performance.now() / 1000;
+      this.#aventuras.passou(mundo);
+    },
+    aoRecomecar: this.#aventuras.recomecou,
+  });
+  #ultimoPasso = 0;
 
   override onCreate(): void {
     this.onMessageBytes(MENSAGEM.comandos, (client: Client, bytes: unknown) => {
@@ -58,10 +67,24 @@ export class Arena extends Room {
       if (id === undefined || !Array.isArray(mensagem)) return;
       const [chave, pedido] = [mensagem[0] as unknown, lerPedido(mensagem[1])];
       if (!ehChave(chave)) return;
-      const resposta = pedido ? this.#aventuras.pedir(id, chave, pedido) : { ok: false, porque: 'O servidor não entendeu o pedido.' };
-      client.send(MENSAGEM.resposta, [chave, resposta]);
+      client.send(MENSAGEM.resposta, [chave, this.#atender(id, chave, pedido)]);
     });
-    this.setTimestep(() => this.#partida.tentar(performance.now() / 1000), INTERVALO_DE_CONFERIR);
+    this.setTimestep(() => {
+      const agora = performance.now() / 1000;
+      this.#partida.tentar(agora);
+      if (agora - this.#ultimoPasso > PARADO_DEPOIS_DE) this.#aventuras.descansar();
+    }, INTERVALO_DE_CONFERIR);
+  }
+
+  /** Sempre responde: sem resposta, a janela do jogador ficaria esperando. Repetir com a mesma chave é seguro. */
+  #atender(id: number, chave: string, pedido: Pedido | undefined): Resposta {
+    if (!pedido) return { ok: false, porque: 'O servidor não entendeu o pedido.' };
+    try {
+      return this.#aventuras.pedir(id, chave, pedido);
+    } catch (erro) {
+      console.error('O pedido não foi salvo:', erro);
+      return { ok: false, porque: 'Não deu para salvar. Tente de novo.' };
+    }
   }
 
   override onJoin(client: Client, opcoes: unknown): void {

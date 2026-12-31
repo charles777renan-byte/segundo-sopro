@@ -35,6 +35,8 @@ export function consumivelDaVez({ consumivel, guardados }: Jogador): IdDeConsumi
 /** Usa o que foi escolhido na bolsa. Responde se gastou: com a vida cheia, a poção continua guardada. */
 export function consumir(mundo: Mundo, jogador: Jogador, id: IdDeConsumivel): boolean {
   let { x, z } = jogador;
+  const aindaDura = { oleoDeBrasa: jogador.oleo, ensopadoDeHalmere: jogador.ensopado, paoDeSal: jogador.pao }[id as string] ?? 0;
+  if (aindaDura > 0) return false;
   switch (id) {
     case 'pocaoVermelha':
       if (!curar(mundo, jogador, CURA)) return false;
@@ -71,7 +73,8 @@ export function consumir(mundo: Mundo, jogador: Jogador, id: IdDeConsumivel): bo
 /** Responde se havia o que curar. */
 export function curar({ eventos }: Mundo, jogador: Jogador, cura: number): boolean {
   const falta = vidaMaxima(jogador) - jogador.vida;
-  if (falta <= 0) return false;
+  // Trocar de roupa e voltar deixa a vida um fio abaixo do máximo: isso não é estar ferido
+  if (falta < 0.01) return false;
   const quanto = Math.min(cura * jogador.atributos.curaRecebida, falta);
   jogador.vida += quanto;
   eventos.push({ tipo: 'cura', jogador: jogador.id, x: jogador.x, z: jogador.z, quanto });

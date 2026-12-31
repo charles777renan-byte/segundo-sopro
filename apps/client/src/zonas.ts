@@ -29,7 +29,7 @@ interface FlechaCaindo {
 export interface DesenhoDasZonas {
   grupo: Group;
   limpar(): void;
-  atualizar(vista: Pick<Vista, 'zonas'>, fracao: number, segundos: number, marcas: Marcas, efeitos: Efeitos): void;
+  atualizar(vista: Pick<Vista, 'zonas' | 'jogador' | 'outros'>, fracao: number, segundos: number, marcas: Marcas, efeitos: Efeitos): void;
 }
 
 /** As áreas que as habilidades deixam no chão: temporal de flechas e muralha de chamas. */
@@ -42,24 +42,24 @@ export function criarZonas(arte: Pick<Arte, 'chuva' | 'labaredas'>): DesenhoDasZ
   let relogio = 0;
   let sobra = 0;
 
-  function chover({ x, z, tempo, duracao }: ZonaNaFoto, segundos: number, marcas: Marcas): void {
-    marcas.cerco(x, z, RAIO_DO_TEMPORAL, relogio, COR_DO_TEMPORAL, 0.3);
+  function chover({ x, z, tempo, duracao }: ZonaNaFoto, area: number, segundos: number, marcas: Marcas): void {
+    marcas.cerco(x, z, RAIO_DO_TEMPORAL * area, relogio, COR_DO_TEMPORAL, 0.3);
     // Para um pouco antes do fim: a última flecha chega ao chão junto com o último dano
     if (tempo > duracao - DURACAO_DA_DESCIDA) return;
     for (sobra += segundos * FLECHAS_POR_SEGUNDO; sobra >= 1; sobra--) {
       const angulo = Math.random() * Math.PI * 2;
-      const distancia = Math.sqrt(Math.random()) * RAIO_DO_TEMPORAL;
+      const distancia = Math.sqrt(Math.random()) * RAIO_DO_TEMPORAL * area;
       const torta = Math.floor(Math.random() * 3);
       caindo.push({ x: x + Math.sin(angulo) * distancia, z: z + Math.cos(angulo) * distancia, tempo: 0, torta });
     }
   }
 
-  function queimar(zona: ZonaNaFoto, fracao: number, segundos: number, efeitos: Efeitos): void {
+  function queimar(zona: ZonaNaFoto, area: number, fracao: number, segundos: number, efeitos: Efeitos): void {
     const { dirX, dirZ, tempo, duracao } = zona;
     const x = zona.xAnterior + (zona.x - zona.xAnterior) * fracao;
     const z = zona.zAnterior + (zona.z - zona.zAnterior) * fracao;
     // Abre do meio para as pontas e fecha do mesmo jeito
-    const aberta = MEIA_LARGURA_DAS_CHAMAS * Math.min(1, tempo / 0.2, (duracao - tempo) / 0.3);
+    const aberta = MEIA_LARGURA_DAS_CHAMAS * area * Math.min(1, tempo / 0.2, (duracao - tempo) / 0.3);
     const metade = Math.floor(aberta / ESPACO_ENTRE_LABAREDAS);
     for (let i = -metade; i <= metade; i++) {
       const lado = i * ESPACO_ENTRE_LABAREDAS;
@@ -80,8 +80,10 @@ export function criarZonas(arte: Pick<Arte, 'chuva' | 'labaredas'>): DesenhoDasZ
       flechas.limpar();
       labaredas.limpar();
       for (const zona of vista.zonas) {
-        if (zona.tipo === 'temporal') chover(zona, segundos, marcas);
-        else queimar(zona, fracao, segundos, efeitos);
+        // A roupa de quem lançou pode aumentar a área: o desenho mostra a de verdade
+        const area = [vista.jogador, ...vista.outros].find(({ id }) => id === zona.dono)?.atributos.area ?? 1;
+        if (zona.tipo === 'temporal') chover(zona, area, segundos, marcas);
+        else queimar(zona, area, fracao, segundos, efeitos);
       }
       for (const flecha of caindo) {
         flecha.tempo += segundos;

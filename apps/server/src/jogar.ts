@@ -5,7 +5,9 @@ import { ligar, PROGRESSO } from './servidor.ts';
 
 // O servidor e a página em um processo só: fechar um fecha o outro, e nenhum fica esquecido ligado
 try {
-  await ligar(PORTA, process.env['PROGRESSO'] ?? PROGRESSO);
+  const servidor = await ligar(PORTA, process.env['PROGRESSO'] ?? PROGRESSO);
+  // Fechar a janela do terminal no X também guarda o que faltava, como o Ctrl+C
+  process.once('SIGHUP', () => void servidor.gracefullyShutdown(true));
   const pagina = await createServer({ root: fileURLToPath(new URL('../../client', import.meta.url)) });
   await pagina.listen();
   pagina.printUrls();

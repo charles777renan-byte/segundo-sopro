@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, test } from 'vitest';
+import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { itemNovo, LUGARES_NA_BOLSA, naBolsa, type Achado, type Conta, type Resposta } from '@segundo-sopro/itens';
 import { DT, surgir, type Comandos, type TipoDeInimigo } from '@segundo-sopro/sim';
 import { PARADO } from '../../../packages/sim/testes/apoio.ts';
@@ -58,6 +58,41 @@ describe('o que a luta rende', () => {
     expect(contas.ver(conta).maestrias).toMatchObject({ espadaLonga: 11, guardiao: 11 });
     expect(vistos.conta.prata).toBe(contas.ver(conta).prata);
   });
+  test('com o mundo parado, o que faltava gravar chega à tela', () => {
+    jogo.derrubar();
+    expect(vistos.conta.prata).toBe(0);
+    jogo.aventuras.descansar();
+    expect(vistos.conta.prata).toBeGreaterThan(0);
+    expect(vistos.conta.prata).toBe(contas.ver(conta).prata);
+  });
+  test('se não der para gravar, o ganho espera e é gravado depois', () => {
+    jogo.derrubar();
+    const { receber } = contas;
+    contas.receber = () => {
+      throw new Error('disco cheio');
+    };
+    const erro = vi.spyOn(console, 'error').mockImplementation(() => {});
+    jogo.aventuras.descansar();
+    expect(erro).toHaveBeenCalled();
+    erro.mockRestore();
+    contas.receber = receber;
+    jogo.aventuras.descansar();
+    expect(vistos.conta.prata).toBeGreaterThan(0);
+  });
+  test('com dois jogadores, rende só para quem derrubou, e o outro não vê a relíquia', () => {
+    const bia = contas.entrar('bia');
+    const dela: Achado[][] = [];
+    const id = jogo.partida.entrar(() => {}, jogo.aventuras.preparar(bia));
+    jogo.aventuras.entrar(jogo.partida.mundo, id, bia, { aoMudar: () => {}, aoAchar: (a) => dela.push([...a]), aoAvisar: () => {} });
+    sorte = 0;
+    jogo.passar(0.1, { conjunto: 2 });
+    jogo.derrubar('rato', 0, 4);
+    jogo.passar(1.5);
+    expect(vistos.achados).toHaveLength(1);
+    expect(dela.flat()).toEqual([]);
+    expect(contas.ver(conta).prata).toBeGreaterThan(0);
+    expect(contas.ver(bia).prata).toBe(0);
+  });
   test('sair logo depois não perde nada', () => {
     jogo.derrubar();
     jogo.aventuras.sair(jogo.id);
@@ -95,8 +130,25 @@ describe('relíquias no chão', () => {
     jogo.aventuras.sair(jogo.id);
     expect(naBolsa(contas.ver(conta))).toHaveLength(1);
   });
-  test('com a bolsa cheia ela fica no chão, e o aviso não se repete a cada passo', () => {
+  const encher = () => {
     for (let i = 0; i < LUGARES_NA_BOLSA; i++) contas.pegar(conta, `cheia-${i}`, itemNovo('arco1', 'comum'));
+  };
+  test('com a bolsa cheia, recomeçar guarda mesmo assim, acima do limite', () => {
+    encher();
+    jogo.partida.recomecar(jogo.id, 0);
+    expect(naBolsa(contas.ver(conta))).toHaveLength(LUGARES_NA_BOLSA + 1);
+  });
+  test('com a bolsa cheia, sair também, e acima do limite ainda dá para trocar de roupa', () => {
+    encher();
+    jogo.aventuras.sair(jogo.id);
+    const bolsa = naBolsa(contas.ver(conta));
+    expect(bolsa).toHaveLength(LUGARES_NA_BOLSA + 1);
+    const arco = bolsa.find(({ quebrada }) => !quebrada)!;
+    expect(contas.pedir(conta, 'troca-de-arco', { tipo: 'vestir', conjunto: 2, item: arco.id })).toEqual({ ok: true });
+    expect(contas.pegar(conta, 'mais-uma', itemNovo('arco1', 'comum'))).toMatchObject({ ok: false });
+  });
+  test('com a bolsa cheia ela fica no chão, e o aviso não se repete a cada passo', () => {
+    encher();
     jogo.passar(1.5, { moverZ: 1, miraZ: 1000 });
     expect(vistos.achados).toHaveLength(1);
     expect(vistos.avisos.length).toBeGreaterThan(0);

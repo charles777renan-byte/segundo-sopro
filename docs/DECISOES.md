@@ -20,6 +20,9 @@ Ele liberou porque agora não consegue jogar e testar: "Pode seguir com o que fa
 - **A oficina abre pela tecla O em qualquer lugar,** porque ainda não há aldeia com a Gorete para visitar.
 - **Arte provisória:** os ícones da bolsa são simples, e o corpo do personagem segue a arma, mesmo com peças misturadas. Os desenhos de verdade esperam a escolha da amostra.
 - **Quem mistura linhas de armadura aparece como Andarilho** no retrato.
+- **Recomeçar ou sair com a bolsa cheia não perde a relíquia do chão:** ela entra acima dos 40 lugares. Enquanto passar do limite, dá para trocar peças, mas não para guardar outras.
+- **Óleo, ensopado e pão não são gastos enquanto o anterior faz efeito.**
+- **Deixado como está:** o Temporal e as Chamas usam a arma vestida em cada pulso, e não a de quando foram lançados. Trocar de conjunto no meio muda um pouco o dano.
 
 ### Fase 2 em versão curta
 

@@ -74,7 +74,13 @@ export function criarAventuras(contas: Contas, sorte: () => number = Math.random
     if (prata === 0 && Object.keys(pontos).length === 0 && semRara === undefined) return false;
     const lucro: Lucro = { prata, pilhas, pontos };
     if (semRara !== undefined) lucro.semRara = semRara;
-    contas.receber(aventura.numero, novaChave(), lucro);
+    try {
+      contas.receber(aventura.numero, novaChave(), lucro);
+    } catch (erro) {
+      // Nada foi gravado: o ganho continua aqui, e a próxima gravação tenta de novo
+      console.error('O ganho da luta ainda não foi salvo:', erro);
+      return false;
+    }
     aventura.lucro = semLucro();
     return true;
   }
@@ -107,11 +113,11 @@ export function criarAventuras(contas: Contas, sorte: () => number = Math.random
   }
 
   /** Tenta guardar os achados escolhidos. O que não coube continua no chão. */
-  function pegar(aventura: Aventura, quais: readonly Aventura['achados'][number][]): void {
+  function pegar(aventura: Aventura, quais: readonly Aventura['achados'][number][], mesmoCheia = false): void {
     if (quais.length === 0) return;
     const pegos = new Set<number>();
     for (const achado of quais) {
-      const resposta = contas.pegar(aventura.numero, `achado:${partida}:${achado.id}`, achado.item);
+      const resposta = contas.pegar(aventura.numero, `achado:${partida}:${achado.id}`, achado.item, { mesmoCheia });
       if (resposta.ok) pegos.add(achado.id);
       else {
         achado.tentarEm = mundo.passo + PASSOS_ATE_TENTAR;
@@ -140,7 +146,8 @@ export function criarAventuras(contas: Contas, sorte: () => number = Math.random
       const aventura = todas.get(id);
       if (!aventura) return;
       gravar(aventura);
-      pegar(aventura, aventura.achados);
+      // O chão vai sumir: guarda mesmo acima do limite, para não perder nada
+      pegar(aventura, aventura.achados, true);
       todas.delete(id);
     },
 
@@ -175,14 +182,17 @@ export function criarAventuras(contas: Contas, sorte: () => number = Math.random
       }
     },
 
+    /** Chamar quando o mundo estiver parado, como na bolsa aberta: a tela não pode mostrar menos do que a pessoa tem. */
+    descansar(): void {
+      for (const aventura of todas.values()) if (gravar(aventura)) atualizar(aventura);
+    },
+
     /** Outro mundo começou. O que tinha ficado no chão do antigo vai para a bolsa. */
     recomecou(novo: Mundo): void {
       mundo = novo;
       for (const aventura of todas.values()) {
         gravar(aventura);
-        pegar(aventura, aventura.achados);
-        aventura.achados = [];
-        mostrarAchados(aventura);
+        pegar(aventura, aventura.achados, true);
         atualizar(aventura, true);
       }
       partida = randomUUID();

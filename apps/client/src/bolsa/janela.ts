@@ -30,10 +30,12 @@ export function criarJanela(elemento: HTMLElement, remota: ContaRemota, arte: Pi
   let selecionado: number | undefined;
   let encomenda: Encomenda = { grau: 1, base: 'espadaLonga1' };
   let ocupado = false;
+  let desmanchando: number | undefined;
 
   async function pedir(pedido: Pedido): Promise<void> {
     if (ocupado) return;
     ocupado = true;
+    desmanchando = undefined;
     recado.textContent = '';
     desenhar();
     const resposta = await remota.pedir(pedido);
@@ -51,7 +53,7 @@ export function criarJanela(elemento: HTMLElement, remota: ContaRemota, arte: Pi
     const rolagem = corpo.scrollTop;
     if (!conta.itens.some(({ id }) => id === selecionado)) selecionado = undefined;
     const contexto: Contexto = {
-      conta, icones, retratos, conjunto, selecionado, ocupado,
+      conta, icones, retratos, conjunto, selecionado, ocupado, desmanchando,
       pedir: (pedido) => void pedir(pedido),
       irPara: abrir,
       verConjunto(n) {
@@ -60,6 +62,11 @@ export function criarJanela(elemento: HTMLElement, remota: ContaRemota, arte: Pi
       },
       selecionar(item) {
         selecionado = item;
+        desmanchando = undefined;
+        desenhar();
+      },
+      confirmarDesmanche(item) {
+        selecionado = desmanchando = item;
         desenhar();
       },
     };
@@ -85,6 +92,7 @@ export function criarJanela(elemento: HTMLElement, remota: ContaRemota, arte: Pi
     if (elemento.hidden) conjunto = emUso;
     else if (aba !== qual) corpo.scrollTop = 0;
     aba = qual;
+    desmanchando = undefined;
     recado.textContent = '';
     elemento.hidden = false;
     desenhar();

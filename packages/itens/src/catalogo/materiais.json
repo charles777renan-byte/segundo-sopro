@@ -18,9 +18,9 @@
   "consumiveis": [
     {"id": "pocaoVermelha", "efeito": "Recupera 60 de Vida na hora", "preco": 18},
     {"id": "pocaoDeSopro", "efeito": "Recupera 60 de Sopro na hora", "preco": 18},
-    {"id": "oleoDeBrasa", "efeito": "O ataque básico deixa o inimigo queimando", "preco": 30},
+    {"id": "oleoDeBrasa", "efeito": "Por 5 minutos, os golpes da espada e do arco deixam queimando", "preco": 30},
     {"id": "bombaDeResina", "efeito": "Prende por 3 segundos quem estiver perto da mira", "preco": 22},
-    {"id": "ensopadoDeHalmere", "efeito": "Vida máxima 15% maior", "preco": 35},
-    {"id": "paoDeSal", "efeito": "As habilidades gastam 20% menos Sopro", "preco": 35}
+    {"id": "ensopadoDeHalmere", "efeito": "Vida máxima 15% maior por 30 minutos", "preco": 35},
+    {"id": "paoDeSal", "efeito": "Por 30 minutos, as habilidades gastam 20% menos Sopro", "preco": 35}
   ]
 }

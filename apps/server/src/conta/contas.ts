@@ -57,7 +57,8 @@ export interface Contas {
   ver(conta: number): Conta;
   sorteDeReliquia(conta: number): { semRara: number; primeira: boolean };
   receber(conta: number, chave: string, lucro: Lucro): void;
-  pegar(conta: number, chave: string, item: ItemNovo): Resposta;
+  /** Com a bolsa cheia recusa, a não ser que o item fosse se perder. */
+  pegar(conta: number, chave: string, item: ItemNovo, opcoes?: { mesmoCheia?: boolean }): Resposta;
   /** Morrer gasta a durabilidade do conjunto que estava vestido. */
   cair(conta: number, chave: string, conjunto: NumeroDoConjunto): void;
   consumir(conta: number, chave: string, consumivel: IdDeConsumivel): void;
@@ -178,8 +179,12 @@ export function abrirContas(caminho: string, sorte: () => number = Math.random):
     anotar(conta, motivo, 'item', -1);
   }
 
-  function exigirLugarNaBolsa(conta: number): void {
-    if (naBolsa(ver(conta)).length > LUGARES_NA_BOLSA) recusar('A bolsa está cheia.');
+  const quantosNaBolsa = (conta: number) => naBolsa(ver(conta)).length;
+
+  /** Quem já passou do limite ainda pode trocar uma peça por outra: só não pode aumentar. */
+  function exigirLugarNaBolsa(conta: number, antes: number): void {
+    const agora = quantosNaBolsa(conta);
+    if (agora > LUGARES_NA_BOLSA && agora > antes) recusar('A bolsa está cheia.');
   }
 
   function itemDe(conta: number, id: number): Item {
@@ -194,6 +199,7 @@ export function abrirContas(caminho: string, sorte: () => number = Math.random):
   }
 
   function atender(conta: number, chave: string, pedido: Pedido): number | void {
+    const antes = quantosNaBolsa(conta);
     switch (pedido.tipo) {
       case 'vestir': {
         const item = itemDe(conta, pedido.item);
@@ -207,14 +213,14 @@ export function abrirContas(caminho: string, sorte: () => number = Math.random):
           'INSERT INTO vestidos (conta, conjunto, lugar, item) VALUES (?, ?, ?, ?) ON CONFLICT DO UPDATE SET item = excluded.item',
           conta, pedido.conjunto, BASES[item.base]!.lugar, item.id,
         );
-        return exigirLugarNaBolsa(conta);
+        return exigirLugarNaBolsa(conta, antes);
       }
       case 'tirar': {
         const { conjunto, lugar } = pedido;
         if ((LUGARES_FIXOS as readonly Lugar[]).includes(lugar)) recusar('Dessa peça vêm habilidades: vista outra no lugar.');
         const tirados = sql('DELETE FROM vestidos WHERE conta = ? AND conjunto = ? AND lugar = ? RETURNING item', conta, conjunto, lugar);
         if (tirados.length === 0) recusar('Não há nada nesse lugar.');
-        return exigirLugarNaBolsa(conta);
+        return exigirLugarNaBolsa(conta, antes);
       }
       case 'restaurar': {
         const item = itemDe(conta, pedido.item);
@@ -252,7 +258,7 @@ export function abrirContas(caminho: string, sorte: () => number = Math.random):
         const qualidade = qualidadeDaOficina(nivelDe(ver(conta).maestrias[OFICINA]));
         const novo = criarItem(conta, 'criar', `${conta}:${chave}`, { ...itemNovo(base, raridade, atributos), qualidade });
         ensinar(conta, OFICINA, PONTOS_DA_OFICINA.criar[raridade]);
-        exigirLugarNaBolsa(conta);
+        exigirLugarNaBolsa(conta, antes);
         return novo;
       }
       case 'comprar': {
@@ -321,11 +327,12 @@ export function abrirContas(caminho: string, sorte: () => number = Math.random):
       });
     },
 
-    pegar(conta, chave, item) {
+    pegar(conta, chave, item, { mesmoCheia = false } = {}) {
       return executar(conta, chave, () => {
+        const antes = quantosNaBolsa(conta);
         const id = criarItem(conta, 'achar', `${conta}:${chave}`, item);
         sql('UPDATE contas SET reliquias = reliquias + 1 WHERE id = ?', conta);
-        exigirLugarNaBolsa(conta);
+        if (!mesmoCheia) exigirLugarNaBolsa(conta, antes);
         return id;
       });
     },

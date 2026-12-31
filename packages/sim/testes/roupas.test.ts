@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import {
-  atributosBase, CONJUNTOS, CONSUMIVEIS, custoDe, entrar, criarMundo, HABILIDADES, surgir, vestir, vidaMaxima,
+  atributosBase, CONJUNTOS, conjuntosIniciais, CONSUMIVEIS, custoDe, entrar, criarMundo, HABILIDADES, surgir, vestir, vidaMaxima,
   type Atributos, type Conjuntos, type Inimigo,
 } from '../src/index.ts';
 import { CAMPO_ABERTO, contar, criarPartida, passar, type Partida } from './apoio.ts';
@@ -125,6 +125,24 @@ describe('consumíveis na tecla F', () => {
     mundo.jogador.recargaDaPocao = 0;
     passar(mundo, 0.02, { beber: true });
     expect(mundo.jogador.pocoes).toBe(2);
+  });
+  test('com a vida cheia nenhuma poção é gasta, nem depois de trocar de conjunto e voltar', () => {
+    for (let vida = 101; vida <= 160; vida++) {
+      const mundo = com({ vidaMaxima: vida });
+      mundo.roupas[mundo.jogador.id] = [conjuntos({ vidaMaxima: vida })[0], conjuntosIniciais()[1], conjuntosIniciais()[2]];
+      passar(mundo, 0.6, { conjunto: 2 });
+      passar(mundo, 0.6, { conjunto: 1 });
+      Object.assign(mundo.jogador, { consumivel: 'pocaoVermelha', guardados: 1 });
+      expect(contar(passar(mundo, 0.1, { beber: true }), 'consumo'), `vida ${vida}`).toBe(0);
+    }
+  });
+  test.each(['oleoDeBrasa', 'ensopadoDeHalmere', 'paoDeSal'] as const)('%s não é gasto enquanto o anterior ainda faz efeito', (id) => {
+    const mundo = com1(id);
+    mundo.jogador.guardados = 2;
+    passar(mundo, 0.1, { beber: true });
+    mundo.jogador.recargaDaPocao = 0;
+    passar(mundo, 0.1, { beber: true });
+    expect(mundo.jogador.guardados).toBe(1);
   });
   test('a poção de Sopro não é gasta com o Sopro cheio', () => {
     const mundo = com1('pocaoDeSopro');

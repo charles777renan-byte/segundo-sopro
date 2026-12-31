@@ -46,7 +46,7 @@ Caçar, achar uma relíquia quebrada, restaurar na oficina, vestir e voltar mais
 ### Achar
 
 - Inimigo que cai dá prata e material, na hora. Relíquia cai no chão, brilha com a cor da raridade e é pega ao passar perto. Só o dono vê a dele.
-- Bolsa cheia (40 lugares): a relíquia fica no chão.
+- Bolsa cheia (40 lugares): a relíquia fica no chão. Se a partida recomeçar ou a pessoa sair, ela vai para a bolsa mesmo assim.
 - Nos botões 50, 150 e 300 ninguém morre, então não há saque nem Maestria.
 
 ### Oficina da Gorete
@@ -81,3 +81,5 @@ Só o Charles joga, neste computador. Abrir o jogo usa a conta `principal`. Abri
 - O servidor morto no meio de operações, muitas vezes: nenhum item duplicado, nenhuma prata sem dono.
 - Mil pedidos repetidos com queda de ligação.
 - Revisão por um agente que não escreveu o código.
+
+**Resultado, em 31/12/2026:** tudo acima passou. O robô no navegador, contra o servidor de verdade, achou, restaurou e vestiu a primeira peça em 53 segundos. Com 150 inimigos, em 1920×1080 e sem limite de quadros, 99% dos quadros em até 1,2 ms, e o pior em 16 ms. A revisão não achou duplicação; achou uma relíquia que se perdia com a bolsa cheia, prata que não aparecia com o jogo pausado e uma janela que travava se o arquivo não gravasse. Os três foram corrigidos, com teste. **Falta o Charles jogar.**

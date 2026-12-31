@@ -20,6 +20,9 @@ export interface Contexto {
   irPara(aba: 'personagem' | 'restaurar'): void;
   verConjunto(conjunto: NumeroDoConjunto): void;
   selecionar(item: number | undefined): void;
+  /** A peça que a pessoa já pediu uma vez para desmanchar. */
+  desmanchando: number | undefined;
+  confirmarDesmanche(item: number): void;
 }
 
 const LUGARES_NA_ORDEM: readonly Lugar[] = ['elmo', 'capa', 'peito', 'amuleto', 'anel', 'botas', 'arma'];
@@ -142,7 +145,9 @@ function desenharCartao(c: Contexto, item: Item): HTMLElement[] {
         : !vestidoAqui && botao(`Vestir no conjunto ${conjunto}`, { tipo: 'vestir', conjunto, item: item.id }, !podeVestir(item, conta.maestrias)),
       vestidoAqui && !(LUGARES_FIXOS as readonly Lugar[]).includes(lugar) && botao('Tirar', { tipo: 'tirar', conjunto, lugar }),
       conserto > 0 && botao(`Consertar por ${conserto} de prata`, { tipo: 'consertar', item: item.id }, conta.prata < conserto),
-      !emUso && botao(`Desmanchar: rende ${devolve}`, { tipo: 'desmanchar', item: item.id }),
+      !emUso && (item.raridade === 'comum' || c.desmanchando === item.id
+        ? botao(item.raridade === 'comum' ? `Desmanchar: rende ${devolve}` : 'Desmanchar mesmo? Não tem volta', { tipo: 'desmanchar', item: item.id })
+        : no('button', { classe: 'acao', chave: 'acao-desmanchar', desligado: ocupado, aoClicar: () => c.confirmarDesmanche(item.id) }, `Desmanchar: rende ${devolve}`)),
     ),
   ];
 }
