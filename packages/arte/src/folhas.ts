@@ -48,6 +48,17 @@ import {
   type TipoDeLabareda,
 } from './efeitos/fogo.ts';
 import { AREA_DO_ICONE, desenharIcone, ICONES, type Icone } from './icones.ts';
+import { desenharCoruja, type Ponta } from './interface/coruja.ts';
+import {
+  desenharAlgarismo,
+  desenharTecla,
+  NOMES_DAS_TECLAS,
+  NOMES_DOS_ALGARISMOS,
+  NUMEROS_DOURADOS,
+} from './interface/letras.ts';
+import { ALGARISMO, ARO, BOTAO, CORUJA, PLACA, QUADRO, RETRATO, TECLA } from './interface/medidas.ts';
+import { desenharAro, desenharMoldura, desenharPlaca, desenharQuadro, type Metal } from './interface/pedra.ts';
+import { desenharRetrato, RETRATADOS } from './interface/retratos.ts';
 import { ANIMACOES_DO_RATO, rato, TROCAS_DE_PELO, type AnimacaoDoRato } from './rato.ts';
 
 export const DIRECOES = 8;
@@ -87,6 +98,22 @@ function folhaDoHeroi(equipamento: Equipamento, movimentos: Movimentos): Folha {
     desenhar: (nome, quadro, giro) => desenhar(vestir(equipamento, movimentos[nome]!.pose(quadro)), giro, HEROI).cores,
   };
 }
+
+/** Peças da interface: um quadro para cada nome, no tamanho exato. */
+function pecas<Nome extends string>(
+  { largura, altura }: { largura: number; altura: number },
+  nomes: readonly Nome[],
+  desenharPeca: (nome: Nome) => Int32Array,
+): Folha {
+  return {
+    area: { largura, altura, ancoraX: 0, ancoraY: 0 },
+    animacoes: Object.fromEntries(nomes.map((nome) => [nome, 1])),
+    direcoes: 1,
+    inteira: true,
+    desenhar: (nome) => desenharPeca(nome as Nome),
+  };
+}
+const quadrada = (lado: number) => ({ largura: lado, altura: lado });
 
 export const FOLHAS: Readonly<Record<string, Folha>> = {
   guardiao: folhaDoHeroi(CONJUNTOS[0], COM_ESPADA),
@@ -164,6 +191,14 @@ export const FOLHAS: Readonly<Record<string, Folha>> = {
     inteira: true,
     desenhar: (nome) => desenharIcone(nome as Icone),
   },
+  retratos: pecas(quadrada(RETRATO), RETRATADOS, desenharRetrato),
+  corujas: pecas<Ponta>(CORUJA, ['esquerda', 'direita'], desenharCoruja),
+  placa: pecas(PLACA, ['placa'], desenharPlaca),
+  molduras: pecas<Metal>(quadrada(BOTAO), ['ferro', 'bronze'], desenharMoldura),
+  quadros: pecas(QUADRO, ['voce', 'alvo'], desenharQuadro),
+  aro: pecas(quadrada(ARO), ['aro'], desenharAro),
+  algarismos: { ...pecas(ALGARISMO, NOMES_DOS_ALGARISMOS, desenharAlgarismo), variacoes: [NUMEROS_DOURADOS] },
+  teclas: pecas(TECLA, NOMES_DAS_TECLAS, desenharTecla),
   chao: {
     area: areaDoChao(ARENA_DE_HALMERE),
     animacoes: { chao: 1 },

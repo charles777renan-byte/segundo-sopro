@@ -6,6 +6,7 @@
   "exports": {
     "./fatias": "./src/cenario/fatias.ts",
     "./guia": "./src/guia.ts",
+    "./interface": "./src/interface/medidas.ts",
     "./png": "./src/png.ts"
   },
   "dependencies": {
