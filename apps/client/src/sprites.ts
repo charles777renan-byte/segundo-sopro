@@ -20,6 +20,7 @@ export const CAMADA_DO_CHAO = -8000;
 export const CAMADA_DAS_MARCAS = -7000;
 export const CAMADA_DAS_SOMBRAS = -6000;
 export const CAMADA_DOS_NUMEROS = 6000;
+const ORDEM_DA_SILHUETA = 10;
 
 /** Quantos pixels da tela valem um pixel de arte. Um valor só, dividido por todos os materiais. */
 export const uEscala: IUniform<number> = { value: 3 };
@@ -100,6 +101,8 @@ const PIXELS_DA_SILHUETA = /* glsl */ `
 
 interface Opcoes {
   transparente?: boolean;
+  /** Desenha depois da silhueta de quem está escondido, para ela não tampar. O maior fica por cima. */
+  porCima?: number;
   /** Aproveita as imagens de outro lote, em vez de enviar outra cópia para a placa de vídeo. */
   texturas?: Texturas;
   vulto?: string;
@@ -142,7 +145,7 @@ export class LoteDeSprites {
   private quantos = 0;
 
   constructor(folha: Folha | FolhaComPaleta, capacidade: number, opcoes: Opcoes = {}) {
-    const { transparente = false, texturas = enviarTexturas(folha), vulto } = opcoes;
+    const { porCima, transparente = porCima !== undefined, texturas = enviarTexturas(folha), vulto } = opcoes;
     this.folha = folha;
     this.texturas = texturas;
     const forma = new InstancedBufferGeometry();
@@ -177,6 +180,7 @@ export class LoteDeSprites {
       },
     });
     this.malha = new Mesh(forma, material);
+    if (porCima !== undefined) this.malha.renderOrder = ORDEM_DA_SILHUETA + porCima;
     this.malha.frustumCulled = false;
   }
 
@@ -225,7 +229,7 @@ export class LoteDeSprites {
     });
     const silhueta = new Mesh(this.malha.geometry, material);
     silhueta.frustumCulled = false;
-    silhueta.renderOrder = 10;
+    silhueta.renderOrder = ORDEM_DA_SILHUETA;
     return silhueta;
   }
 }

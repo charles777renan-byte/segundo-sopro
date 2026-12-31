@@ -20,7 +20,7 @@ export function criarProjeteis(): DesenhoDosProjeteis {
   const flechas = new LoteDeSprites(desenharFlechas(), CAPACIDADE);
   const brasas = new LoteDeSprites(desenharBrasa(12), CAPACIDADE);
   const esferas = new LoteDeSprites(desenharBrasa(26), 16);
-  const sombras = new LoteDeSprites(desenharSombra(5), CAPACIDADE, { transparente: true });
+  const sombras = new LoteDeSprites(desenharSombra(8), CAPACIDADE, { transparente: true });
   const lotes = [flechas, brasas, esferas, sombras];
   const grupo = new Group();
   grupo.add(...lotes.map((l) => l.malha));

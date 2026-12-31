@@ -13,24 +13,36 @@ import {
   CORES_DE_PARTICULA,
   desenharAlgarismos,
   desenharCortes,
+  desenharEstrelas,
   desenharParticulas,
+  desenharPoeira,
   DIRECOES_DO_CORTE,
   EXCLAMACAO,
   LARGURA_DO_ALGARISMO,
   LINHAS_DOS_NUMEROS,
+  QUADROS_DA_ESTRELA,
+  QUADROS_DA_POEIRA,
   QUADROS_DO_CORTE,
+  VARIACOES_DA_POEIRA,
 } from './arte/efeitos.ts';
 import { linhaDaDirecao } from './direcao.ts';
 import type { Marcas } from './marcas.ts';
+import { criarPassos } from './passos.ts';
 import { paraTela, PIXELS_POR_METRO_DE_ALTURA } from './projecao.ts';
 import { CAMADA_DOS_NUMEROS, LoteDeSprites } from './sprites.ts';
 
 const MAXIMO_DE_PARTICULAS = 2500;
 const MAXIMO_DE_ALGARISMOS = 900;
-const DURACAO_DO_CORTE = 0.17;
+const MAXIMO_DE_NUVENS = 400;
+const MAXIMO_DE_ESTRELAS = 60;
+const DURACAO_DO_CORTE = 0.19;
 /** O rastro já aparece aberto, porque o golpe acerta neste instante. */
 const COMECO_DO_CORTE = 0.03;
 const CORTE_GRANDE = { alcance: 2.7, abertura: (170 * Math.PI) / 180 };
+const DURACAO_DA_ESTRELA = 0.13;
+const DURACAO_DA_NUVEM = 0.45;
+/** Quem cai voa um instante antes de bater no chão. */
+const TEMPO_ATE_O_CHAO = 0.22;
 const DURACAO_DO_NUMERO = 0.65;
 const GRAVIDADE = 14;
 
@@ -99,28 +111,51 @@ interface Corte {
   tempo: number;
 }
 
+interface Estrela {
+  x: number;
+  y: number;
+  critico: boolean;
+  tempo: number;
+}
+
+interface Nuvem {
+  x: number;
+  z: number;
+  velX: number;
+  velZ: number;
+  variacao: number;
+  /** Negativo é espera. */
+  tempo: number;
+}
+
 export interface Efeitos {
   grupo: Group;
   ouvir(evento: Evento, jogador: Jogador): void;
   limpar(): void;
   /** Solta fagulhas em volta de um ponto. Uma quantidade quebrada vira chance. */
   faiscas(quantas: number, x: number, z: number, altura: number, espalha: number): void;
-  atualizar(segundos: number, marcas: Marcas): void;
+  atualizar(jogador: Jogador, segundos: number, marcas: Marcas): void;
 }
 
 /** Só aparência: nada daqui muda o jogo, então pode usar sorteio comum. */
 export function criarEfeitos(): Efeitos {
-  const cortesPequenos = new LoteDeSprites(desenharCortes(ESPADA_LONGA.alcance, ESPADA_LONGA.abertura), 8);
-  const cortesGrandes = new LoteDeSprites(desenharCortes(CORTE_GRANDE.alcance, CORTE_GRANDE.abertura), 8);
-  const loteDeParticulas = new LoteDeSprites(desenharParticulas(), MAXIMO_DE_PARTICULAS);
-  const loteDeAlgarismos = new LoteDeSprites(desenharAlgarismos(), MAXIMO_DE_ALGARISMOS);
+  const cortesPequenos = new LoteDeSprites(desenharCortes(ESPADA_LONGA.alcance, ESPADA_LONGA.abertura), 8, { porCima: 1 });
+  const cortesGrandes = new LoteDeSprites(desenharCortes(CORTE_GRANDE.alcance, CORTE_GRANDE.abertura), 8, { porCima: 1 });
+  const loteDeParticulas = new LoteDeSprites(desenharParticulas(), MAXIMO_DE_PARTICULAS, { porCima: 4 });
+  const loteDeAlgarismos = new LoteDeSprites(desenharAlgarismos(), MAXIMO_DE_ALGARISMOS, { porCima: 6 });
+  const loteDeEstrelas = new LoteDeSprites(desenharEstrelas(), MAXIMO_DE_ESTRELAS, { porCima: 3 });
+  const loteDeNuvens = new LoteDeSprites(desenharPoeira(), MAXIMO_DE_NUVENS, { porCima: 2 });
+  const lotes = [cortesPequenos, cortesGrandes, loteDeNuvens, loteDeEstrelas, loteDeParticulas, loteDeAlgarismos];
   const grupo = new Group();
-  grupo.add(cortesPequenos.malha, cortesGrandes.malha, loteDeParticulas.malha, loteDeAlgarismos.malha);
+  grupo.add(...lotes.map((lote) => lote.malha));
+  const contarPassos = criarPassos();
 
   let cortes: Corte[] = [];
   let particulas: Particula[] = [];
   let numeros: Numero[] = [];
   let ondas: Onda[] = [];
+  let estrelas: Estrela[] = [];
+  let nuvens: Nuvem[] = [];
 
   function espirrar(
     quantas: number,
@@ -146,6 +181,12 @@ export function criarEfeitos(): Efeitos {
     }
   }
 
+  function empoeirar(x: number, z: number, velX = 0, velZ = 0, espera = 0): void {
+    if (nuvens.length >= MAXIMO_DE_NUVENS) return;
+    const variacao = Math.floor(Math.random() * VARIACOES_DA_POEIRA);
+    nuvens.push({ x, z, velX, velZ, variacao, tempo: -espera });
+  }
+
   function numerar(
     { x, z }: { x: number; z: number },
     quanto: number,
@@ -169,7 +210,9 @@ export function criarEfeitos(): Efeitos {
     ouvir(evento, jogador) {
       switch (evento.tipo) {
         case 'golpe': {
-          const { x, z, dirX, dirZ, lado, alcance } = evento;
+          const { x, z, dirX, dirZ, alcance } = evento;
+          // Só a espadada comum vai e volta; as habilidades cortam sempre para o mesmo lado
+          const lado = jogador.acao?.id === 'basico' ? evento.lado : 0;
           const linha = linhaDaDirecao(dirX, dirZ, DIRECOES_DO_CORTE);
           const grande = alcance > ESPADA_LONGA.alcance;
           cortes.push({ x, z, linha, grande, lado, paraBaixo: dirX + dirZ >= 0, tempo: COMECO_DO_CORTE });
@@ -181,15 +224,27 @@ export function criarEfeitos(): Efeitos {
             espirrar(2, evento, FOGO, { forca: 1, gravidade: 0 });
             return numerar(evento, dano, 'fogo', 1);
           }
+          // Rastro recém-nascido: o acerto é da espada, e não de uma área que fere várias vezes
+          if (cortes.some((c) => c.tempo === COMECO_DO_CORTE) && estrelas.length < MAXIMO_DE_ESTRELAS) {
+            const tela = paraTela(evento.x, evento.z);
+            estrelas.push({ x: tela.x, y: tela.y, critico, tempo: 0 });
+          }
           const quantas = critico ? 16 : 7;
           espirrar(quantas, evento, [COR['#fff6d8'], COR['#fff6d8'], COR['#c4777a']], { dirX, dirZ, forca: 7 });
           return numerar(evento, dano, critico ? 'critico' : 'dano', critico ? 1.5 : 1);
         }
         case 'abate': {
-          const { dirX, dirZ } = evento;
+          const { x, z, dirX, dirZ } = evento;
+          for (const s of [-1, 1]) {
+            empoeirar(x + dirX * 0.6, z + dirZ * 0.6, dirX - dirZ * s, dirZ + dirX * s, TEMPO_ATE_O_CHAO);
+          }
           return espirrar(16, evento, CORES_DO_ABATE[evento.inimigo], { dirX, dirZ, forca: 5, subida: 5 });
         }
         case 'impacto':
+          for (let i = 0; i < 12; i++) {
+            const [a, b] = [Math.sin((i * Math.PI) / 6), Math.cos((i * Math.PI) / 6)];
+            empoeirar(evento.x + a * 0.6, evento.z + b * 0.6, a * 5, b * 5);
+          }
           return espirrar(30, evento, POEIRA, { forca: 9, subida: 4, altura: 0.1 });
         case 'explosao': {
           const { x, z, raio } = evento;
@@ -242,6 +297,8 @@ export function criarEfeitos(): Efeitos {
       particulas = [];
       numeros = [];
       ondas = [];
+      estrelas = [];
+      nuvens = [];
     },
     faiscas(quantas, x, z, altura, espalha) {
       const inteiras = Math.floor(quantas) + (Math.random() < quantas % 1 ? 1 : 0);
@@ -250,7 +307,16 @@ export function criarEfeitos(): Efeitos {
         espirrar(1, lugar, [FOGO[Math.floor(Math.random() * FOGO.length)]!], { forca: 0.6, subida: 1.2, altura, gravidade: -1 });
       }
     },
-    atualizar(segundos, marcas) {
+    atualizar(jogador, segundos, marcas) {
+      const { x: noX, z: noZ, velX, velZ, impulso } = jogador;
+      const { passos, arrasto } = contarPassos(jogador, segundos);
+      // A poeira do passo fica para trás de quem corre
+      for (let i = 0; i < passos; i++) empoeirar(noX - velX * 0.03, noZ - velZ * 0.03, -velX * 0.08, -velZ * 0.08);
+      for (let i = 0; i < arrasto && impulso; i++) {
+        const lado = Math.random() < 0.5 ? -0.12 : 0.12;
+        empoeirar(noX, noZ, -impulso.velZ * lado, impulso.velX * lado);
+      }
+
       for (const onda of ondas) {
         onda.tempo += segundos;
         const quanto = Math.min(1, onda.tempo / onda.duracao);
@@ -274,6 +340,32 @@ export function criarEfeitos(): Efeitos {
       cortes = cortes.filter((c) => c.tempo < DURACAO_DO_CORTE);
       cortesPequenos.enviar();
       cortesGrandes.enviar();
+
+      loteDeEstrelas.limpar();
+      for (const estrela of estrelas) {
+        const quadro = Math.floor((estrela.tempo / DURACAO_DA_ESTRELA) * QUADROS_DA_ESTRELA);
+        const linha = estrela.critico ? QUADROS_DA_ESTRELA : 0;
+        const y = estrela.y - 0.55 * PIXELS_POR_METRO_DE_ALTURA;
+        loteDeEstrelas.por(estrela.x, y, linha + quadro, estrela.y + 12);
+        estrela.tempo += segundos;
+      }
+      estrelas = estrelas.filter((e) => e.tempo < DURACAO_DA_ESTRELA);
+      loteDeEstrelas.enviar();
+
+      loteDeNuvens.limpar();
+      for (const nuvem of nuvens) {
+        const esperando = nuvem.tempo < 0;
+        nuvem.tempo += segundos;
+        if (esperando) continue;
+        const quadro = Math.floor((nuvem.tempo / DURACAO_DA_NUVEM) * QUADROS_DA_POEIRA);
+        if (quadro >= QUADROS_DA_POEIRA) continue;
+        nuvem.x += nuvem.velX * segundos;
+        nuvem.z += nuvem.velZ * segundos;
+        const { x, y } = paraTela(nuvem.x, nuvem.z);
+        loteDeNuvens.por(x, y, nuvem.variacao * QUADROS_DA_POEIRA + quadro, y - 2);
+      }
+      nuvens = nuvens.filter((n) => n.tempo < DURACAO_DA_NUVEM);
+      loteDeNuvens.enviar();
 
       loteDeParticulas.limpar();
       for (const p of particulas) {

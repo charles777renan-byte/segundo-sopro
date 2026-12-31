@@ -7,10 +7,11 @@ import { linhaDaDirecao } from './direcao.ts';
 
 export const DIRECOES = 8;
 /** Metros percorridos em um ciclo completo de passada: o pé de apoio não escorrega. */
-const PASSADA = 2.3;
+export const PASSADA = 2.3;
 const QUADROS_POR_PASSADA = 8;
 const DURACAO_DO_RESPIRO = 1.2;
-const PARADO = 0.5;
+/** Metros por segundo. Mais devagar que isto, conta como parado. */
+export const PARADO = 0.5;
 /** Na Dança, o corpo gira junto com os golpes: três voltas em sete golpes de 0,2 segundo. */
 export const GIRO_DA_DANCA = (Math.PI * 6) / 1.4;
 /** Frações do tempo entre o acerto e o fim: corte, lâmina passando e corpo parado no fim. */

@@ -71,7 +71,7 @@ export function criarInimigos(rato: FolhaAnimada): DesenhoDosInimigos {
     rato: {
       altura: 1.1,
       lote: new LoteDeSprites(rato, CAPACIDADE),
-      sombra: criarSombra(10),
+      sombra: criarSombra(16),
       direcoes: DIRECOES,
       colunas: rato.porDirecao,
       variantes: rato.paletas.length,
@@ -81,7 +81,7 @@ export function criarInimigos(rato: FolhaAnimada): DesenhoDosInimigos {
     espantalho: {
       altura: 2.6,
       lote: new LoteDeSprites(desenharEspantalho(), CAPACIDADE),
-      sombra: criarSombra(16),
+      sombra: criarSombra(24),
       direcoes: DIRECOES_DO_ESPANTALHO,
       colunas: COLUNAS_DO_ESPANTALHO,
       variantes: 1,
@@ -95,7 +95,7 @@ export function criarInimigos(rato: FolhaAnimada): DesenhoDosInimigos {
     arqueiro: {
       altura: 1.95,
       lote: new LoteDeSprites(desenharArqueiro(), CAPACIDADE),
-      sombra: criarSombra(11),
+      sombra: criarSombra(16),
       direcoes: DIRECOES_DO_ARQUEIRO,
       colunas: COLUNAS_DO_ARQUEIRO,
       variantes: 1,
@@ -108,8 +108,8 @@ export function criarInimigos(rato: FolhaAnimada): DesenhoDosInimigos {
     },
   };
   const chamas = new LoteDeSprites(desenharFogo(12, 18), CAPACIDADE);
-  const estados = new LoteDeSprites(desenharEstados(), CAPACIDADE);
-  const barras = new LoteDeSprites(desenharBarras(), CAPACIDADE);
+  const estados = new LoteDeSprites(desenharEstados(), CAPACIDADE, { porCima: 5 });
+  const barras = new LoteDeSprites(desenharBarras(), CAPACIDADE, { porCima: 5 });
   const lotes = [...Object.values(aparencias).flatMap((a) => [a.lote, a.sombra]), chamas, estados, barras];
   const grupo = new Group();
   grupo.add(...lotes.map((l) => l.malha));

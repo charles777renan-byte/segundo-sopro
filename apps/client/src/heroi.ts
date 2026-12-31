@@ -50,7 +50,7 @@ interface Vulto {
 }
 
 export function criarHeroi(guardiao: FolhaAnimada): Heroi {
-  const sombra = new LoteDeSprites(desenharSombra(11), 1, { transparente: true });
+  const sombra = new LoteDeSprites(desenharSombra(16), 1, { transparente: true });
   const mira = criarMira();
   const grupo = new Group();
   grupo.add(sombra.malha, mira.malha);

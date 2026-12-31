@@ -125,7 +125,7 @@ async function iniciar(): Promise<void> {
     projeteis.atualizar(mundo, fracao, segundos, efeitos);
     zonas.atualizar(mundo, fracao, segundos, marcas, efeitos);
     auras.atualizar(mundo.jogador, heroi.lugar, segundos, marcas);
-    efeitos.atualizar(segundos, marcas);
+    efeitos.atualizar(mundo.jogador, segundos, marcas);
     cenario.atualizar(segundos);
     marcas.enviar();
     mostrador.atualizar(mundo);
