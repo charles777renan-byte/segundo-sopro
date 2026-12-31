@@ -1,6 +1,6 @@
 # Estilo Anime: o visual do jogo e a primeira amostra
 
-Situação: **aprovado pelo Charles em 30/12/2026.** Em construção no ramo `estilo-anime`.
+Situação: **aprovado pelo Charles em 30/12/2026.** Amostra pronta no ramo `estilo-anime`, esperando o Charles jogar.
 
 ![Referência do estilo](2026-12-30-estilo-anime-referencia.png)
 
@@ -61,8 +61,8 @@ O estilo foi escolha do Charles. O caminho técnico é escolha minha.
 ## Como fica por dentro
 
 - **Escala.** 1 metro passa de 16×8 para 24×12 pixels, com 29 de altura, e o zoom em 1080p vai de 3 para 2. Como 16×3 = 24×2, a área visível na tela do Charles não muda, e a arte ganha 50% mais pixels em cada lado. O zoom continua inteiro, agora com mínimo 1. Em telas de 768 de altura a câmera fica mais longe do que hoje; em 1440, um pouco mais perto.
-- **Gerador.** Pacote novo `packages/arte`, em TypeScript, com o que o estudo ensinou: formas arredondadas, juntas e panos. Cada peça de roupa é uma função separada. Grava em `apps/client/public/arte/`, e as imagens vão para o Git: jogar não exige gerar. Refaz só o que mudou.
-- **Quadros.** Herói: cerca de 76 por direção, em 8 direções, perto de 610. Rato: cerca de 19 por direção, perto de 150.
+- **Gerador.** Pacote novo `packages/arte`, em TypeScript, com o que o estudo ensinou: formas arredondadas, juntas e panos. Cada peça de roupa é uma função separada. Grava em `apps/client/src/arte/imagens/`, e as imagens vão para o Git: jogar não exige gerar. `npm run arte -- rato` refaz só o rato.
+- **Quadros.** Herói: 97 por direção, em 8 direções, 776 ao todo. São mais do que os 76 previstos porque a corrida tem quadros próprios para os oito rumos em relação à mira. Rato: 19 por direção, 152 ao todo.
 - **Paleta.** O estudo usou 57 cores no herói. Cada imagem guarda o número da cor, e a cor vem de uma tabela. Isso usa um quarto da memória (perto de 7 MB por roupa, em vez de 26) e serve para os pelos do rato agora e para os seis Graus depois.
 - **Tempo do golpe.** O dano da espada sai em 0,1 s, dentro de um ataque de 0,35 s. O preparo cabe em 0,1 s, e o quadro do corte aparece no mesmo instante do dano. O quadro de recolher a espada só aparece se o jogador não fizer mais nada, então nunca atrasa um comando.
 - **Rastro.** Desenhado à parte, com o alcance e a abertura reais do golpe (2,1 m e 130°): o que se vê é o que acerta.
@@ -72,12 +72,12 @@ O estilo foi escolha do Charles. O caminho técnico é escolha minha.
 ## Como saber se deu certo
 
 - [ ] O Charles joga e aprova o herói, o rato e a arena
-- [ ] 60 quadros por segundo ou mais em 1080p, com 150 e com 300 ratos (hoje: 144)
-- [ ] O jogo abre com menos de 5 MB de imagens
-- [ ] O corte aparece no mesmo passo do dano, conferido por teste
+- [x] 60 quadros por segundo ou mais em 1080p, com 150 e com 300 inimigos (medido: 144, o limite da tela; pior quadro de 7,7 ms)
+- [x] O jogo abre com menos de 5 MB de imagens (1,3 MB)
+- [x] O corte aparece no mesmo passo do dano, conferido por teste
 - [ ] O herói e os avisos no chão são achados na hora, no meio de 150 inimigos
-- [ ] Os testes atuais passam e `packages/sim` não tem nenhuma mudança
-- [ ] Conferido também em uma janela de 1366×768
+- [x] Os testes atuais passam e `packages/sim` não tem nenhuma mudança
+- [x] Conferido também em uma janela de 1366×768
 
 ## Depois da amostra
 

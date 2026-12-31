@@ -40,8 +40,8 @@
 - `desenhar.ts`: `desenhar(modelo, giro, area: { largura, altura, ancoraX, ancoraY }): Desenho`, com `Desenho = { cores: Int32Array /* -1 vazio */, fundo: Float32Array }`
 - `png.ts`: `escreverPng({ largura, altura, indices, paleta }): Uint8Array` e `lerPng(bytes): Promise<Imagem>`; o índice 0 é o vazio
 
-- [ ] Testes: esfera de 1 m tem 34 ± 1 pixels de largura; girar 45° leva uma peça de +z para o meio da tela; `dobrar` mantém o tamanho dos ossos e respeita o polo; o PNG gravado e lido volta igual; PNG cortado e PNG sem paleta dão erro
-- [ ] Ver falhar, escrever, ver passar, commit
+- [x] Testes: esfera de 1 m tem 34 ± 1 pixels de largura; girar 45° leva uma peça de +z para o meio da tela; `dobrar` mantém o tamanho dos ossos e respeita o polo; o PNG gravado e lido volta igual; PNG cortado e PNG sem paleta dão erro
+- [x] Ver falhar, escrever, ver passar, commit
 
 ### Tarefa 2: o herói
 
@@ -54,8 +54,8 @@
 - Dois golpes que varrem de lado a lado: `golpe0` da direita para a esquerda e `golpe1` de volta, porque é isso que as regras acertam. Substitui o golpe de cima para baixo do estudo
 - Correr para trás tem quadros próprios, com o pano soprado para o lado certo. O documento falava em inverter o passo
 
-- [ ] Testes: em toda pose, os dois pés ficam no chão ou acima dele e os ossos mantêm o tamanho; correndo, o pé de apoio anda para trás em relação ao rumo; no quadro 2 de cada golpe a espada aponta para a frente (até 65° de diferença)
-- [ ] Olhar as oito direções, a corrida e os golpes ampliados e corrigir antes de seguir; commit
+- [x] Testes: em toda pose, os dois pés ficam no chão ou acima dele e os ossos mantêm o tamanho; correndo, o pé de apoio anda para trás em relação ao rumo; no quadro 2 de cada golpe a espada aponta para a frente (até 65° de diferença)
+- [x] Olhar as oito direções, a corrida e os golpes ampliados e corrigir antes de seguir; commit
 
 ### Tarefa 3: o rato
 
@@ -63,8 +63,8 @@
 
 **Entrega:** por direção, `parado` 4, `correr` 8, `preparar` 2, `bote` 2, `caido` 3; três paletas de pelo na mesma folha (`variacoes: 3`).
 
-- [ ] Teste: as três paletas têm o mesmo tamanho e só mudam as cores do pelo
-- [ ] Olhar ampliado, corrigir, commit
+- [x] Teste: as três paletas têm o mesmo tamanho e só mudam as cores do pelo
+- [x] Olhar ampliado, corrigir, commit
 
 ### Tarefa 4: no jogo
 
@@ -76,8 +76,8 @@
 - `Folha` ganha `escala` (1,5 na arte antiga) e a forma com paleta; `LoteDeSprites.por(..., variante = 0)`
 - `quadroDoGuardiao(jogador, estado): number` e `quadroDoRato(rato, relogio): number`, sem Three.js
 
-- [ ] Testes: `escolherEscala` de 1080, 1440, 768 e 400 dá 2, 3, 1 e 1; no passo em que as regras emitem `golpe`, o quadro é o terceiro do golpe, e antes dele não; os oito rumos do passo caem na coluna certa; 2.000 passos com comandos sorteados e trocas de roupa nunca dão um quadro fora da folha; imagem ausente vira `ErroDeArte`
-- [ ] Jogar no navegador, conferir controles e arte antiga do mesmo tamanho; commit
+- [x] Testes: `escolherEscala` de 1080, 1440, 768 e 400 dá 2, 3, 1 e 1; no passo em que as regras emitem `golpe`, o quadro é o terceiro do golpe, e antes dele não; os oito rumos do passo caem na coluna certa; 2.000 passos com comandos sorteados e trocas de roupa nunca dão um quadro fora da folha; imagem ausente vira `ErroDeArte`
+- [x] Jogar no navegador, conferir controles e arte antiga do mesmo tamanho; commit
 
 ### Tarefa 5: a arena
 
@@ -85,8 +85,8 @@
 
 **Entrega:** chão inteiro em uma imagem; muros e cercas desenhados inteiros e fatiados de metro em metro, para a frente e o fundo continuarem certos; feno; trigo com 4 quadros de vento; árvore e poste do lado de fora. O guia guarda os obstáculos usados.
 
-- [ ] Teste: os obstáculos do guia são iguais aos de `ARENA_DE_HALMERE`; se não, a mensagem manda rodar `npm run arte`
-- [ ] Olhar no jogo: andar atrás e na frente de cada muro, cerca e feno; commit
+- [x] Teste: os obstáculos do guia são iguais aos de `ARENA_DE_HALMERE`; se não, a mensagem manda rodar `npm run arte`
+- [x] Olhar no jogo: andar atrás e na frente de cada muro, cerca e feno; commit
 
 ### Tarefa 6: rastro, poeira e faíscas
 
@@ -94,10 +94,10 @@
 
 **Entrega:** rastro em meia-lua com o alcance e a abertura das regras; estrela curta em cada acerto direto; poeira nos passos, na Carga e nas quedas. Nada disso no dano repetido em área.
 
-- [ ] Teste: nenhum pixel do rastro passa do alcance do golpe
-- [ ] Olhar no jogo, commit
+- [x] Teste: nenhum pixel do rastro passa do alcance do golpe
+- [x] Olhar no jogo, commit
 
 ### Tarefa 7: medir e entregar
 
-- [ ] `npm run conferir`; quadros por segundo com 150 e 300 em 1920×1080 e em 1366×768; tamanho das imagens; sem erros
-- [ ] Atualizar `CLAUDE.md`, `docs/DECISOES.md` e o documento; `graphify update .`; commit
+- [x] `npm run conferir`; quadros por segundo com 150 e 300 em 1920×1080 e em 1366×768; tamanho das imagens; sem erros
+- [x] Atualizar `CLAUDE.md`, `docs/DECISOES.md` e o documento; `graphify update .`; commit

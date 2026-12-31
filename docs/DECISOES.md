@@ -10,13 +10,17 @@ Escolha do Charles, entre três estilos com o mesmo herói e o mesmo rato. Ele g
 
 - Corpo ágil, olhos grandes, cabelo e panos ao vento, golpes exagerados, luz de fim de tarde.
 - Primeiro só uma amostra no jogo: um herói, um rato e a arena. O resto espera a aprovação dela.
-- O documento, ainda à espera de aprovação, está em `docs/superpowers/specs/2026-12-30-estilo-anime-design.md`. As três amostras abrem em `/estudos/estilos/index.html`, com `npm run dev`.
+- O documento, aprovado, está em `docs/superpowers/specs/2026-12-30-estilo-anime-design.md`. As três amostras do estudo abrem em `/estudos/estilos/index.html`, com `npm run dev`.
+- A amostra está no ramo `estilo-anime`. O `main` guarda o jogo com a arte antiga até não sobrar nada dela.
+- Nenhuma regra mudou: vida, dano, velocidade e tempos são os mesmos.
+- O segundo golpe volta na horizontal, em vez de descer de cima, porque as regras acertam quem está em volta, e não só quem está na frente.
+- Medido em 30 de dezembro de 2026, no computador do Charles, com o Guardião usando as habilidades: 144 quadros por segundo, o limite da tela, com 150 e com 300 inimigos, em 1920×1080 e em 1366×768. O pior quadro levou 7,7 ms. As imagens somam 1,3 MB.
 
 ### Visual em pixel art 2D isométrica
 
 Pedido do Charles. Substitui o HD-2D (sprites 2D em cenário 3D com câmera de cima) descrito no GDD.
 
-- Cada metro quadrado do chão vira um losango de 32 por 16 pixels, e um metro de altura sobe 20 pixels.
+- Cada metro quadrado do chão vira um losango de 48 por 24 pixels, e um metro de altura sobe 29 pixels. Antes do estilo Anime eram 32, 16 e 20; em 1080p a área visível é a mesma.
 - W, A, S e D seguem a tela: W anda para cima na tela, na diagonal do mapa. A velocidade é igual em todas as direções do chão, então andar para cima parece mais lento que andar para o lado, como em todo jogo isométrico.
 - A mira passa na altura do peito, para o personagem olhar exatamente para o cursor.
 - O zoom é sempre um número inteiro, para os pixels nunca ficarem tortos.
@@ -28,7 +32,7 @@ A tecnologia não mudou. O Three.js agora mostra apenas imagens 2D, desenhadas e
 
 ### Sprites gerados por código
 
-O arquivo `apps/client/src/arte/assador.ts` transforma formas simples em pixel art, com três tons e contorno, em oito direções. É a ideia do GDD de gerar sprites por script, mas sem depender do Blender nesta fase. Esta arte é provisória.
+O arquivo `apps/client/src/arte/assador.ts` transforma formas simples em pixel art, com três tons e contorno, em oito direções. É a ideia do GDD de gerar sprites por script, mas sem depender do Blender nesta fase. Esta arte é provisória. No estilo Anime, a mesma ideia virou o pacote `packages/arte`, que desenha tudo antes de o jogo abrir.
 
 ### O jogo não é de ondas
 
