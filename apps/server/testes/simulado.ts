@@ -46,7 +46,7 @@ export async function entrarSimulado({ porta = PORTA, conjunto = 1 as Comandos['
   };
 }
 
-function decidir({ eu, inimigos }: Foto, numero: number, conjunto: Comandos['conjunto']): Comandos {
+export function decidir({ eu, inimigos }: Foto, numero: number, conjunto: Comandos['conjunto']): Comandos {
   let [perto, alvo] = [Infinity, { x: 0, z: 0 }];
   for (const { x, z } of inimigos) {
     const distancia = Math.hypot(x - eu.x, z - eu.z);

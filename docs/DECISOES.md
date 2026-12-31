@@ -9,7 +9,7 @@ O que foi decidido depois do GDD, da mais nova para a mais antiga. Se este arqui
 Ele liberou porque agora não consegue jogar e testar: "Pode seguir com o que falta". Documento: `docs/superpowers/specs/2026-12-31-itens-design.md`. Os números vêm da proposta de conteúdo dele; os detalhes abaixo foram decididos na construção e ele pode mudar.
 
 - **As teclas 1, 2 e 3 viram três conjuntos guardados.** A conta nova ganha as doze peças comuns de Grau I, que valem exatamente os números de antes.
-- **O último inimigo de cada onda faz o papel do inimigo de elite,** que ainda não existe: metade das vezes traz relíquia. A primeira da conta é garantida.
+- **O último inimigo de cada onda faz o papel do inimigo de elite,** que ainda não existe: 35% das vezes traz relíquia. A primeira da conta é garantida.
 - **A Gorete vende o material de peça,** enquanto não há coleta. O que só cairia de inimigos que ainda não existem vem do último de cada onda.
 - **Resistência vale contra todo dano.** Nenhum inimigo usa correntes ainda. Dano de corrente é só de Brasa, a única que existe.
 - **Atributo que não faria nada não é sorteado:** dano contra elites, coleta e peso esperam essas partes.

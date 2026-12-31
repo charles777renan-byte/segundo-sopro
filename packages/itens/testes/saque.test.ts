@@ -25,9 +25,9 @@ describe('saque', () => {
     expect(achadas.length / 20000).toBeCloseTo(0.006, 2);
     expect(achadas.every(({ raridade }) => raridade === 'incomum')).toBe(true);
   });
-  test('o último da onda traz relíquia metade das vezes, e parte é Rara', () => {
+  test('o último da onda traz relíquia uma vez em três, e parte é Rara', () => {
     const achadas = muitos({ ultimo: true }).flatMap(({ reliquia }) => reliquia ?? []);
-    expect(achadas.length / 20000).toBeCloseTo(0.5, 1);
+    expect(achadas.length / 20000).toBeCloseTo(0.35, 1);
     expect(achadas.filter(({ raridade }) => raridade === 'rara').length / achadas.length).toBeCloseTo(0.4, 1);
   });
   test('a primeira da conta é garantida, simples de restaurar', () => {

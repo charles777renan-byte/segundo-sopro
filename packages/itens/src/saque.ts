@@ -27,16 +27,16 @@ interface Bolso {
   materiais: readonly (readonly [grau1: string, grau2: string, chance: number, quantos: Faixa])[];
 }
 const BOLSOS: Record<TipoDeInimigo, Bolso> = {
-  rato: { prata: [1, 2], reliquia: 0.006, pontos: 1, materiais: [['presaPequena', 'presaPequena', 0.2, [1, 1]]] },
+  rato: { prata: [1, 1], reliquia: 0.006, pontos: 1, materiais: [['presaPequena', 'presaPequena', 0.2, [1, 1]]] },
   espantalho: {
-    prata: [8, 14],
+    prata: [5, 9],
     reliquia: 0.035,
     pontos: 6,
     materiais: [['palhaNegra', 'palhaNegra', 0.8, [1, 2]], ['pinho', 'carvalho', 0.5, [1, 2]]],
   },
-  arqueiro: { prata: [5, 9], reliquia: 0.02, pontos: 3, materiais: [['peleCrua', 'couroCurtido', 0.6, [1, 2]]] },
+  arqueiro: { prata: [3, 6], reliquia: 0.02, pontos: 3, materiais: [['peleCrua', 'couroCurtido', 0.6, [1, 2]]] },
 };
-const DO_ULTIMO = { prata: 15, prataPorOnda: 5, reliquia: 0.5, rara: 0.4, pontos: 10, consolo: 25 };
+const DO_ULTIMO = { prata: 10, prataPorOnda: 3, reliquia: 0.35, rara: 0.4, pontos: 10, consolo: 25 };
 /** Só o último traz, enquanto quem os carrega não existe. */
 const RAROS = ['contaDeOracao', 'insigniaPartida', 'lagrimaSolida'];
 const ONDA_COM_GRAU_2 = 3;
