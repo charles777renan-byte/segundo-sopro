@@ -11,6 +11,7 @@ import {
   ShaderMaterial,
   Texture,
   Vector2,
+  Vector3,
   type IUniform,
 } from 'three';
 import type { Folha, FolhaComPaleta } from './arte/folha.ts';
@@ -25,6 +26,9 @@ const ORDEM_DA_SILHUETA = 10;
 /** Quantos pixels da tela valem um pixel de arte. Um valor só, dividido por todos os materiais. */
 export const uEscala: IUniform<number> = { value: 3 };
 
+/** Onde está quem joga: x e y do meio do corpo e a profundidade dele, em pixels de arte. */
+export const uFuro: IUniform<Vector3> = { value: new Vector3(0, 0, 1e6) };
+
 const VERTICES = /* glsl */ `
   attribute vec3 aLugar;
   attribute float aQuadro;
@@ -37,6 +41,10 @@ const VERTICES = /* glsl */ `
   varying vec2 vUv;
   varying float vClarao;
   varying float vVariante;
+  #ifdef ABRE
+    varying vec3 vPonto;
+    varying float vAltura;
+  #endif
 
   void main() {
     vClarao = aClarao;
@@ -44,6 +52,10 @@ const VERTICES = /* glsl */ `
     // Prende o sprite aos pixels da tela, para a arte nunca sair torta ou borrada
     vec2 lugar = floor(aLugar.xy * uEscala + 0.5) / uEscala;
     vec2 ponto = lugar - uAncora + position.xy * uTamanho;
+    #ifdef ABRE
+      vPonto = vec3(ponto, aLugar.z);
+      vAltura = lugar.y - ponto.y;
+    #endif
     vec2 celula = vec2(mod(aQuadro, uGrade.x), floor(aQuadro / uGrade.x));
     vUv = (celula + position.xy) / uGrade;
     gl_Position = projectionMatrix * viewMatrix * vec4(ponto.x, -ponto.y, aLugar.z, 1.0);
@@ -71,9 +83,29 @@ const COR_DO_PIXEL = /* glsl */ `
 const PIXELS = /* glsl */ `
   ${COR_DO_PIXEL}
   varying float vClarao;
+  #ifdef ABRE
+    uniform vec3 uFuro;
+    varying vec3 vPonto;
+    varying float vAltura;
+    /**
+     * Perto de quem joga, o que está na frente abre uma janela: poucos pixels no meio, mais na beirada.
+     * O que é baixo não esconde ninguém, e fica inteiro.
+     */
+    bool aberto() {
+      if (vPonto.z < uFuro.z + 3.0 || vAltura < 44.0) return false;
+      float longe = length((vPonto.xy - uFuro.xy) * vec2(1.0, 1.15));
+      if (longe > 84.0) return false;
+      vec2 casa = mod(floor(vPonto.xy), 2.0);
+      float ordem = casa.x + casa.y * 2.0;
+      return longe < 66.0 ? ordem > 0.5 : longe < 75.0 ? ordem > 1.5 : ordem > 2.5;
+    }
+  #endif
   void main() {
     vec4 cor = corDoPixel();
     if (cor.a < 0.1) discard;
+    #ifdef ABRE
+      if (aberto()) discard;
+    #endif
     gl_FragColor = vec4(mix(cor.rgb, vec3(1.0), vClarao), cor.a);
   }
 `;
@@ -106,6 +138,8 @@ interface Opcoes {
   /** Aproveita as imagens de outro lote, em vez de enviar outra cópia para a placa de vídeo. */
   texturas?: Texturas;
   vulto?: string;
+  /** Árvores e prédios: o que está na frente de quem joga abre uma janela em volta dele. */
+  abre?: boolean;
 }
 
 export interface Texturas {
@@ -154,7 +188,7 @@ export class LoteDeSprites {
   private quantos = 0;
 
   constructor(folha: Folha | FolhaComPaleta, capacidade: number, opcoes: Opcoes = {}) {
-    const { porCima, transparente = porCima !== undefined, texturas = texturasDe(folha), vulto } = opcoes;
+    const { porCima, transparente = porCima !== undefined, texturas = texturasDe(folha), vulto, abre } = opcoes;
     this.folha = folha;
     this.texturas = texturas;
     const forma = new InstancedBufferGeometry();
@@ -175,7 +209,7 @@ export class LoteDeSprites {
       fragmentShader: vulto ? PIXELS_DO_VULTO : PIXELS,
       transparent: transparente,
       depthWrite: !transparente,
-      defines: texturas.paleta ? { COM_PALETA: '' } : {},
+      defines: { ...(texturas.paleta && { COM_PALETA: '' }), ...(abre && { ABRE: '' }) },
       uniforms: {
         uFolha: { value: texturas.folha },
         uPaleta: { value: texturas.paleta ?? null },
@@ -184,6 +218,7 @@ export class LoteDeSprites {
         uAncora: { value: new Vector2(folha.ancoraX, folha.ancoraY) },
         uGrade: { value: new Vector2(folha.colunas, folha.linhas) },
         uEscala,
+        uFuro,
         uCor: { value: new Color().setStyle(vulto ?? '#ffffff', '') },
       },
     });

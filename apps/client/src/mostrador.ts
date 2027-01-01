@@ -72,7 +72,7 @@ export function criarMostrador(aoRecomecar: () => void): Mostrador {
         return;
       }
       espera ??= setTimeout(() => queda.showModal(), ESPERA_DO_AVISO);
-      if (farol !== undefined) return escrever(achar('queda-resumo'), `Sua alma foi chamada por ${farol}. O que você veste se gastou um pouco.`);
+      if (farol !== undefined) return escrever(achar('queda-resumo'), `O ${farol} chamou a sua alma de volta. O que você veste se gastou um pouco.`);
       const caidos = abatidos === 1 ? '1 inimigo abatido' : `${abatidos} inimigos abatidos`;
       escrever(achar('queda-resumo'), `Sua alma voltou ao Farol. Onda ${chegada.onda}, ${caidos}.`);
     },

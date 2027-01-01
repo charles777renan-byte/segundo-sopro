@@ -11,7 +11,8 @@ export interface Legenda {
   mostrar(novidade: Novidade): void;
   /** Um nome de lugar no alto da tela. */
   anunciar(titulo: string, detalhe?: string): void;
-  limpar(): void;
+  /** Esquece as faixas do lugar de onde se saiu. As vozes continuam: elas vêm junto. */
+  limparFaixas(): void;
 }
 
 /** O que acontece sem parar o jogo: as vozes, embaixo, e as faixas do diário, no alto. */
@@ -55,13 +56,11 @@ export function criarLegenda(vozes: HTMLElement, faixa: HTMLElement): Legenda {
       else if (missao) enfileirar(missao, 'Concluída', ganhou);
     },
     anunciar: (titulo, detalhe) => enfileirar(titulo, detalhe),
-    limpar() {
-      clearTimeout(falando);
+    limparFaixas() {
       clearTimeout(mostrando);
-      falando = mostrando = undefined;
-      falas = [];
+      mostrando = undefined;
       faixas = [];
-      vozes.hidden = faixa.hidden = true;
+      faixa.hidden = true;
     },
   };
 }

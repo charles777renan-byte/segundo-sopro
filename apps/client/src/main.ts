@@ -33,6 +33,7 @@ import { criarProjeteis } from './projeteis.ts';
 import { criarLigacao } from './rede/ligacao.ts';
 import { criarPartidaRemota, type PartidaRemota } from './rede/partida.ts';
 import type { Vista } from './rede/vista.ts';
+import { uFuro } from './sprites.ts';
 import { criarTela } from './tela.ts';
 import { criarZonas } from './zonas.ts';
 
@@ -115,6 +116,7 @@ async function iniciar(): Promise<void> {
   tela.cena.add(...[heroi, outros, inimigos, projeteis, zonas, auras, efeitos, achados, mundo].map((parte) => parte.grupo));
 
   let cena: Cena | undefined;
+  let lugarAtual: MapaPronto | undefined;
   /** Para onde se vai: vale a partir da primeira foto de lá. */
   let chegando: { partida: number; mapa: MapaPronto | undefined } | undefined;
 
@@ -125,6 +127,7 @@ async function iniciar(): Promise<void> {
   /** Troca o cenário inteiro, e leva a câmera junto, sem deslizar pelo mapa. */
   function entrarEm(mapa: MapaPronto | undefined): void {
     cena?.descartar();
+    lugarAtual = mapa;
     cena = mapa ? montarMapa(mapa) : montarArena();
     luta.usarMapa(mapa ? pintarMapa(mapa, terrenos, REDUCAO) : pintarArena(arte.chao, ARENA_DE_HALMERE));
     mundo.entrarEm(mapa);
@@ -349,6 +352,7 @@ async function iniciar(): Promise<void> {
     marcas.enviar();
     tela.seguir(heroi.lugar.x, heroi.lugar.y, segundos);
     // Depois da câmera: só aparece o que está perto dela
+    uFuro.value.set(heroi.lugar.x, heroi.lugar.y - 34, heroi.lugar.y);
     cena.atualizar(segundos);
     if (!naArena) mundo.atualizar(vista, segundos);
     mostrador.atualizar(vista, farolDaVolta());
@@ -376,6 +380,9 @@ async function iniciar(): Promise<void> {
         ligacao,
         conta,
         pedidos,
+        get lugar() {
+          return lugarAtual;
+        },
         get situacao() {
           return mundo.situacao;
         },

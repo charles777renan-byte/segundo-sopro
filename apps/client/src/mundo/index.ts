@@ -168,6 +168,12 @@ export function criarMundo(arte: Arte, tela: Tela, { interagir, avisar, abrirSer
     });
   }
 
+  function fecharTudo(): void {
+    dialogo.fechar();
+    quadro.fechar();
+    mapaGrande.fechar();
+  }
+
   /** O nome e o que se diz do lugar embaixo do mapa redondo. */
   function dizerLugar({ jogador, salas }: Vista): void {
     if (!mapa) return;
@@ -198,6 +204,7 @@ export function criarMundo(arte: Arte, tela: Tela, { interagir, avisar, abrirSer
       dialogo.fechar();
       quadro.fechar();
       mapaGrande.fechar();
+      legenda.limparFaixas();
       if (novo) legenda.anunciar(novo.nome, novo.id === 'fenda' ? `Nível ${'I'.repeat(novo.nivel)}` : novo.seguro ? 'Cidade' : `Nível ${novo.nivel}`);
     },
     receberSituacao(nova) {
@@ -224,6 +231,7 @@ export function criarMundo(arte: Arte, tela: Tela, { interagir, avisar, abrirSer
     atualizar(nova, segundos) {
       vista = nova;
       const { jogador, inimigos, outros, salas } = nova;
+      if (jogador.vida <= 0 && (dialogo.aberto || quadro.aberto || mapaGrande.aberto)) fecharTudo();
       dizerLugar(nova);
       nomes.comecar();
       moradores.atualizar(mapa, situacao?.jornada, jogador, segundos, nomes);
@@ -270,11 +278,7 @@ export function criarMundo(arte: Arte, tela: Tela, { interagir, avisar, abrirSer
       const gorete = perto('gorete');
       return { oficina: gorete, loja: gorete || perto('zita') };
     },
-    fecharTudo() {
-      dialogo.fechar();
-      quadro.fechar();
-      mapaGrande.fechar();
-    },
+    fecharTudo,
   };
 }
 

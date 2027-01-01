@@ -4,7 +4,9 @@ import { pintarMapa, type MapaPintado } from '../interface/mapa.ts';
 import { ehMapa, MAPAS, nomeDoDestino } from '../mapas.ts';
 import { paraTela } from '../projecao.ts';
 
+/** Pixels do jogo por pixel do mapa. A fenda é pequena, e cabe maior. */
 const REDUCAO = 9;
+const REDUCAO_DA_FENDA = 5;
 
 export interface SobreOMapa {
   /** O mapa em que a pessoa está, e onde. Nas fendas, só o lugar onde ela está. */
@@ -37,16 +39,23 @@ export function criarMapaGrande(elemento: HTMLElement, cores: readonly number[])
     if (e.code === 'Escape' && !elemento.hidden) fechar();
   });
 
+  function abaDaFenda(nome: string): HTMLElement {
+    const aba = no('button', { desligado: true }, nome);
+    aba.setAttribute('aria-pressed', 'true');
+    return aba;
+  }
+
   function desenhar(): void {
     if (!sobre) return;
     const mapa = ehMapa(olhando) ? MAPAS[olhando] : sobre.mapa;
     const daFenda = mapa.id === 'fenda';
-    const pintado = (!daFenda && pintados.get(mapa.id)) || pintarMapa(mapa, cores, REDUCAO);
+    const reducao = daFenda ? REDUCAO_DA_FENDA : REDUCAO;
+    const pintado = (!daFenda && pintados.get(mapa.id)) || pintarMapa(mapa, cores, reducao);
     if (!daFenda) pintados.set(mapa.id, pintado);
     const { desenho, centroX, centroY } = pintado;
     const onde = (x: number, z: number): string => {
       const ponto = paraTela(x, z);
-      return `left: ${((ponto.x / REDUCAO + centroX) / desenho.width) * 100}%; top: ${((ponto.y / REDUCAO + centroY) / desenho.height) * 100}%`;
+      return `left: ${((ponto.x / reducao + centroX) / desenho.width) * 100}%; top: ${((ponto.y / reducao + centroY) / desenho.height) * 100}%`;
     };
     const marca = (classe: string, x: number, z: number, texto = '') => {
       const elementoDaMarca = no('span', { classe: `marca ${classe}` }, no('i'), texto);
@@ -74,12 +83,12 @@ export function criarMapaGrande(elemento: HTMLElement, cores: readonly number[])
             aba.setAttribute('aria-pressed', String(mapa.id === id));
             return aba;
           }),
-          daFenda && no('button', { aoClicar: () => undefined }, mapa.nome),
+          daFenda && abaDaFenda(mapa.nome),
         ),
         no('button', { classe: 'fechar', aoClicar: fechar }, 'Fechar ', no('kbd', {}, 'M')),
       ),
       papel,
-      no('p', { classe: 'dito' }, mapa.seguro ? 'Cidade. Ninguém luta aqui.' : `Nível ${mapa.nivel}.`, ' O losango dourado é para onde o diário manda.'),
+      no('p', { classe: 'dito' }, mapa.seguro ? 'Cidade. Ninguém luta aqui.' : `Nível ${mapa.nivel}.`, !daFenda && ' O losango dourado é para onde o diário manda.'),
     );
   }
 
