@@ -6,8 +6,8 @@ import { avancar, criarPartida, PARADO, type Partida } from './apoio.ts';
 // semente tem de repetir a mesma partida. Se uma regra mudar de propósito, grave de novo.
 const GRAVADAS: Record<1 | 2 | 3, string> = {
   1: '925016670 onda 3 abatidos 62 vida 59',
-  2: '1032562833 onda 2 abatidos 16 vida 0',
-  3: '1526998465 onda 3 abatidos 72 vida 0',
+  2: '2278645112 onda 2 abatidos 15 vida 0',
+  3: '3179123014 onda 3 abatidos 40 vida 58',
 };
 
 /** Um piloto que não olha para o mundo: só o passo decide o que ele aperta. */

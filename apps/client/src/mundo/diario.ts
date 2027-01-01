@@ -1,5 +1,6 @@
 import { emAndamento, MISSOES, type Andamento, type Missao, type Passo } from '@segundo-sopro/historia';
 import { MATERIAIS } from '@segundo-sopro/itens';
+import { CONSUMIVEIS, type IdDeConsumivel } from '@segundo-sopro/sim';
 import type { Situacao } from '@segundo-sopro/rede';
 import { no } from '../bolsa/pecas.ts';
 import { MAPAS } from '../mapas.ts';
@@ -27,10 +28,12 @@ export function desenharLista(lista: HTMLElement, { jornada }: Situacao): void {
   );
 }
 
+const nomeDaPilha = (id: string) => MATERIAIS[id]?.nome ?? CONSUMIVEIS[id as IdDeConsumivel]?.nome ?? id;
+
 export function escreverPremioDe({ premio }: Missao): string {
   const partes = [
     premio.prata && `${premio.prata} de prata`,
-    ...Object.entries(premio.pilhas ?? {}).map(([id, quantos]) => `${quantos} ${MATERIAIS[id]?.nome ?? id}`),
+    ...Object.entries(premio.pilhas ?? {}).map(([id, quantos]) => `${quantos} ${nomeDaPilha(id)}`),
     premio.reliquia && 'uma relíquia',
     premio.titulo && `o título "${premio.titulo}"`,
   ].filter((parte): parte is string => !!parte);

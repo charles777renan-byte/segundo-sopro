@@ -54,7 +54,7 @@ describe('o que a tela diz', () => {
   });
   test('comparar com arma de outra família avisa que o golpe é outro', () => {
     const [conta, item] = com(contaNova(), { base: 'arco1' });
-    expect(comparar(conta, 1, item)).toEqual([{ nome: 'Golpe básico', de: '15', para: '13', melhor: false }]);
+    expect(comparar(conta, 1, item)).toEqual([{ nome: 'Golpe básico', de: '15', para: '10', melhor: false }]);
   });
   test('a ficha sempre mostra golpe, vida, Sopro e crítico, e o resto só quando existe', () => {
     expect(fichaDoConjunto(contaNova(), 1).map(({ nome }) => nome)).toEqual(['Golpe básico', 'Vida', 'Sopro', 'Chance de crítico', 'Dano crítico']);

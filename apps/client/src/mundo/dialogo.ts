@@ -13,7 +13,7 @@ export interface Dialogo {
 }
 
 /** A conversa embaixo da tela: uma fala por vez, com o retrato de quem fala. */
-export function criarDialogo(caixa: HTMLElement, retratos: Desenhos): Dialogo {
+export function criarDialogo(caixa: HTMLElement, retratos: Desenhos, rostoDeQuemJoga: () => string | undefined): Dialogo {
   let falas: { quem: string; texto: string }[] = [];
   let opcoes: readonly Opcao[] = [];
   let qual = 0;
@@ -27,8 +27,9 @@ export function criarDialogo(caixa: HTMLElement, retratos: Desenhos): Dialogo {
     const quem = fala?.quem ?? '';
     const morador = MORADORES.find(({ id }) => id === quem);
     const retrato = no('span', { classe: 'retrato' });
-    retrato.style.backgroundImage = retratos[quem] ?? '';
-    retrato.hidden = !retratos[quem];
+    const imagem = quem === 'voce' ? rostoDeQuemJoga() : retratos[quem];
+    retrato.style.backgroundImage = imagem ?? '';
+    retrato.hidden = !imagem;
     const escolhas = ultima && opcoes.length > 0;
     caixa.replaceChildren(
       retrato,

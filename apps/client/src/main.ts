@@ -102,6 +102,7 @@ async function iniciar(): Promise<void> {
   const mundo = criarMundo(arte, tela, {
     interagir: pedidos.pedir,
     avisar,
+    rosto: meuRosto,
     abrirServico: (servico) => janela.abrir(servico === 'loja' ? 'loja' : 'restaurar'),
     outraJanela: () => janela.aberta || criacao.aberta,
     fecharOutraJanela: janela.fechar,
@@ -233,10 +234,14 @@ async function iniciar(): Promise<void> {
   const rostoDe = (visual: Visual | undefined): string | undefined =>
     visual && `url(${retratista.desenhar(visual.aparencia, visual.pecas).toDataURL()})`;
 
+  function meuRosto(): string | undefined {
+    const meu = visuais.get(partida.vista?.jogador.id ?? 0);
+    return rostoDe(meu?.tres[meu.conjunto - 1]);
+  }
+
   /** O nome e o rosto no quadro de cima, com o que se veste agora. */
   function identificar(): void {
-    const meu = visuais.get(partida.vista?.jogador.id ?? 0);
-    luta.identificar(mundo.situacao?.personagem?.nome, rostoDe(meu?.tres[meu.conjunto - 1]));
+    luta.identificar(mundo.situacao?.personagem?.nome, meuRosto());
   }
 
   /** Os três visuais de cada pessoa. Os mesmos objetos enquanto nada mudar: o desenho compara por eles. */

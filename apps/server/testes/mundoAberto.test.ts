@@ -110,7 +110,9 @@ describe('portais', () => {
       expect(ana.onde()).toBe(ali);
       const volta = MAPAS[ali].portais.find((p) => p.para === aqui)!;
       expect(Math.hypot(ana.corpo().x - volta.chegadaX, ana.corpo().z - volta.chegadaZ)).toBeLessThan(0.5);
-      expect(ana.corpo().vida).toBe(61);
+      // Na cidade ela já começa a voltar
+      expect(ana.corpo().vida).toBeGreaterThanOrEqual(61);
+      expect(ana.corpo().vida).toBeLessThan(75);
       ana.sossegar();
     }
     expect(ana.visto.mapas).toEqual([de, para, de]);
@@ -465,4 +467,21 @@ test('o banco da versão 1 ganha as tabelas novas, guarda os itens e deixa uma c
     rmSync(pasta, { recursive: true, force: true });
     abrir();
   }
+});
+
+test('na cidade a vida volta aos poucos; nos campos, não', () => {
+  abrir();
+  const mundo = criarSala();
+  const ana = chegar(mundo, 'Ana');
+  const bia = chegar(mundo, 'Bia', 'trigais');
+  bia.sossegar();
+  ana.corpo().vida = 20;
+  bia.corpo().vida = 20;
+  ana.passar(5);
+  bia.passar(5);
+  expect(ana.corpo().vida).toBeGreaterThan(40);
+  expect(ana.corpo().vida).toBeLessThan(60);
+  expect(bia.corpo().vida).toBe(20);
+  ana.passar(20);
+  expect(ana.corpo().vida).toBe(vidaMaxima(ana.corpo()));
 });

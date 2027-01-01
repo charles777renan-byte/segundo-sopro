@@ -12,7 +12,7 @@ export type NivelDaFenda = 1 | 2 | 3;
 export const NIVEIS_DA_FENDA: Record<NivelDaFenda, { vida: number; dano: number; elites: number; salas: number; gente: number }> = {
   1: { vida: 0.9, dano: 0.85, elites: 1, salas: 3, gente: 0.6 },
   2: { vida: 1.3, dano: 1.1, elites: 2, salas: 4, gente: 0.8 },
-  3: { vida: 1.9, dano: 1.35, elites: 3, salas: 5, gente: 1 },
+  3: { vida: 1.6, dano: 1.2, elites: 3, salas: 5, gente: 1 },
 };
 
 type Forma = 'retangular' | 'corredor' | 'redonda' | 'cruz' | 'partida' | 'quadrada' | 'irregular' | 'andares';

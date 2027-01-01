@@ -54,17 +54,19 @@ export interface AjudaDoMundo {
   interagir(interacao: Interacao): Promise<RespostaDaInteracao>;
   avisar(texto: string): void;
   abrirServico(servico: Exclude<Servico, 'farol' | 'contratos'>): void;
+  /** O retrato de quem joga, para quando a fala é sua. */
+  rosto(): string | undefined;
   /** Outra janela está aberta: a tecla G é dela. */
   outraJanela(): boolean;
   fecharOutraJanela(): void;
 }
 
 /** Tudo o que se faz fora da luta: conversas, diário, coleta, mapa e os nomes das pessoas. */
-export function criarMundo(arte: Arte, tela: Tela, { interagir, avisar, abrirServico, outraJanela, fecharOutraJanela }: AjudaDoMundo): Mundo {
+export function criarMundo(arte: Arte, tela: Tela, { interagir, avisar, abrirServico, outraJanela, fecharOutraJanela, rosto }: AjudaDoMundo): Mundo {
   const achar = (id: string) => document.querySelector<HTMLElement>(`#${id}`)!;
   const nomes = criarNomes(achar('nomes'), tela);
   const moradores = criarMoradores(arte);
-  const dialogo = criarDialogo(achar('dialogo'), recortar(arte.retratosDeMoradores));
+  const dialogo = criarDialogo(achar('dialogo'), recortar(arte.retratosDeMoradores), rosto);
   const legenda = criarLegenda(achar('vozes'), achar('faixa'));
   const quadro = criarQuadro(achar('quadro'));
   const mapaGrande = criarMapaGrande(achar('mapa-grande'), coresDosTerrenos(arte.terrenos));
@@ -94,15 +96,20 @@ export function criarMundo(arte: Arte, tela: Tela, { interagir, avisar, abrirSer
     }
   }
 
+  /** Nos textos, {nome} é como quem joga se chama. */
+  const comNome = (falas: readonly string[]) => falas.map((fala) => fala.replaceAll('{nome}', situacao?.personagem?.nome ?? ''));
+
   async function conversar(com: string): Promise<void> {
     const resposta = await pedir({ tipo: 'falar', com });
     if (!resposta?.ok || !resposta.conversa) return;
     const { conversa } = resposta;
-    const opcao = await dialogo.conversar(conversa);
+    const opcao = await dialogo.conversar({ ...conversa, falas: comNome(conversa.falas) });
     if (conversa.missao) {
       const ouviu = await pedir({ tipo: 'ouvi', com, ...(opcao !== undefined && { opcao }) });
-      if (ouviu?.ok && ouviu.falas?.length) await dialogo.conversar({ com, falas: ouviu.falas, opcoes: [] });
-      // Com assunto de história, o serviço fica para a próxima conversa
+      if (ouviu?.ok && ouviu.falas?.length) await dialogo.conversar({ com, falas: comNome(ouviu.falas), opcoes: [] });
+      // Com assunto de história, o serviço fica para a próxima conversa, a não ser que a história peça a oficina
+      const pedeOficina = situacao && emAndamento(situacao.jornada).some(({ missao, passo }) => missao.id === conversa.missao && passo.tipo === 'restaurar');
+      if (pedeOficina && conversa.servico === 'oficina') abrirServico('oficina');
       return;
     }
     if (conversa.servico === 'contratos') abrirQuadro('contratos');
@@ -215,7 +222,7 @@ export function criarMundo(arte: Arte, tela: Tela, { interagir, avisar, abrirSer
     receberColetas: (vazias) => void (coletasVazias = new Set(vazias)),
     receberGente: (nova) => void (gente = nova),
     saber(novidade) {
-      legenda.mostrar(novidade);
+      legenda.mostrar({ ...novidade, ...(novidade.falas && { falas: comNome(novidade.falas) }) });
       // O que se colheu cabe no canto: uma faixa a cada pedra cansaria
       if (!novidade.missao && novidade.premio) for (const ganho of novidade.premio) avisar(ganho);
     },

@@ -42,7 +42,7 @@ describe('atributos das peças', () => {
     passar(mundo, 0.1, { conjunto: 3 });
     const inimigo = alvo(mundo, 0, 3);
     passar(mundo, 0.45, { atacar: true });
-    expect(1000 - inimigo.vida).toBe(16);
+    expect(1000 - inimigo.vida).toBe(22);
   });
   test('a resistência tira parte do dano', () => {
     const mordida = (resistencia: number) => {

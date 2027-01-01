@@ -11,7 +11,7 @@ import {
   type ComandoNumerado, type Interacao, type MapaDoServidor, type Modo, type Novidade, type Pessoa, type RespostaDaInteracao, type Situacao,
 } from '@segundo-sopro/rede';
 import {
-  apressarVolta, cabe, CONSUMIVEIS, criarMundo, escolherNaSala, fendaVencida, PASSOS_POR_SEGUNDO, reviver, soproMaximo, surgir, vestir, vidaMaxima,
+  apressarVolta, cabe, CONSUMIVEIS, criarMundo, DT, escolherNaSala, fendaVencida, PASSOS_POR_SEGUNDO, reviver, soproMaximo, surgir, vestir, vidaMaxima,
   type Evento, type Jogador, type Mundo, type TipoDeInimigo,
 } from '@segundo-sopro/sim';
 import { criarAventuras, type Aventuras } from './aventuras.ts';
@@ -69,6 +69,8 @@ interface Viajante {
 const ALCANCE = { conversa: 3.8, uso: 3.2, coleta: 2.4, farol: 6.5, visita: 12, fenda: 5, lugar: 5.5 };
 /** Mais largo que o da mão: quem abriu a janela pode dar um passo para o lado. */
 const ALCANCE_DA_OFICINA = 9;
+/** Parte da vida que volta por segundo onde ninguém luta. */
+const VIDA_NA_CIDADE = 0.05;
 const PORTAL = { aoLongo: 2.6, atraves: 1.3 };
 const PASSOS_DA_COLETA = PASSOS_POR_SEGUNDO;
 const PASSO_MAXIMO_COLHENDO = 0.5;
@@ -368,6 +370,7 @@ export function criarMundoAberto(
       if (v.estado.jornada !== antes) v.tela.aviso('O tempo acabou. As velas se apagaram.');
     }
     if (eu.vida <= 0) return;
+    if (mapa.seguro) eu.vida = Math.min(vidaMaxima(eu), eu.vida + vidaMaxima(eu) * VIDA_NA_CIDADE * DT);
     const deslocou = Math.hypot(eu.x - eu.xAnterior, eu.z - eu.zAnterior);
     if (deslocou < 1) v.andou += deslocou;
 

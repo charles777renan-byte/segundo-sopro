@@ -25,7 +25,7 @@ export const ESPADA_LONGA = {
 } satisfies Arma & Record<string, number>;
 
 export const ARCO = {
-  dano: 13,
+  dano: 10,
   duracao: 0.42,
   instante: 0.2,
   passo: 0.6,
@@ -36,7 +36,7 @@ export const ARCO = {
 } satisfies Arma & Record<string, number>;
 
 export const CAJADO_DE_BRASA = {
-  dano: 8,
+  dano: 11,
   duracao: 0.4,
   instante: 0.14,
   passo: 0.6,

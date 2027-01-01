@@ -132,7 +132,10 @@ export function desenharLoja(c: Contexto): HTMLElement[] {
       quantos === 1 ? `1 por ${preco}` : `${quantos} por ${preco * quantos}`,
     );
   return [
-    gorete(c, 'Prata na mesa primeiro. Conversa depois.'),
+    no(
+      'header', { classe: 'gorete' },
+      no('div', {}, no('h2', {}, 'Zita Miúda, dona da venda'), no('p', { classe: 'fala' }, 'Leva dois. Um para agora e um para quando der errado.')),
+    ),
     no(
       'div', { classe: 'vitrines' },
       no(
