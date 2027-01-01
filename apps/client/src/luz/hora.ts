@@ -48,14 +48,14 @@ const HORAS: readonly (readonly [hora: number, tom: Readonly<TomDaCena>])[] = [
   [0, NOITE],
   [4.6, NOITE],
   // O céu rosa antes do sol, e a primeira luz
-  [5.9, { claro: [0.9, 0.74, 0.92], escuro: [0.56, 0.48, 0.8], aceso: 0.75, sol: 0.45 }],
-  [6.7, { claro: [1.08, 0.9, 0.82], escuro: [0.8, 0.72, 0.94], aceso: 0.25, sol: 0.75 }],
+  [5.9, { claro: [0.88, 0.75, 0.99], escuro: [0.55, 0.5, 0.86], aceso: 0.7, sol: 0.45 }],
+  [6.7, { claro: [1.06, 0.92, 0.95], escuro: [0.8, 0.75, 1.02], aceso: 0.2, sol: 0.75 }],
   [7.8, { claro: [1.04, 0.99, 0.93], escuro: [0.94, 0.93, 1], aceso: 0, sol: 1 }],
   [8.6, TOM_DE_DIA],
   [15.8, TOM_DE_DIA],
   // A tarde dourada: luz de mel e sombra violeta
   [17.4, { claro: [1.14, 0.95, 0.7], escuro: [0.9, 0.74, 0.86], aceso: 0.2, sol: 1 }],
-  [18.5, { claro: [1.1, 0.76, 0.62], escuro: [0.75, 0.6, 0.82], aceso: 0.7, sol: 0.8 }],
+  [18.5, { claro: [1.16, 0.8, 0.6], escuro: [0.75, 0.6, 0.82], aceso: 0.7, sol: 0.8 }],
   [19.3, { claro: [0.8, 0.64, 0.86], escuro: [0.48, 0.42, 0.78], aceso: 1, sol: 0.5 }],
   [20.3, NOITE],
   [24, NOITE],
