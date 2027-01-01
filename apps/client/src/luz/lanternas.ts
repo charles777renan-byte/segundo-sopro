@@ -53,9 +53,9 @@ export function lanternasDoMapa({ tipos, objetos }: Pick<MapaPronto, 'tipos' | '
 }
 
 /** Um lote para o jogo inteiro: nenhum mapa tem mais lanternas do que isto. */
-const MAXIMO = 64;
+export const MAXIMO_DE_LANTERNAS = 64;
 export function criarLanternas(): { lote: LoteDeSprites; pendurar(lanternas: readonly Fonte[]): void } {
-  const lote = new LoteDeSprites(desenharLanterna(), MAXIMO, { luz: 'cenario' });
+  const lote = new LoteDeSprites(desenharLanterna(), MAXIMO_DE_LANTERNAS, { luz: 'cenario' });
   return {
     lote,
     pendurar(lanternas) {

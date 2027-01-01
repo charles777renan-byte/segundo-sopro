@@ -162,7 +162,7 @@ export function criarMapaDeLuz(uNuvens: IUniform<number>, uVento: IUniform<numbe
         vec2 chao = vec2(p.y + p.x, p.y - p.x) * 0.5;
         vec2 onde = chao / 320.0 + vec2(-uVento, uVento * 0.22);
         float nuvem = texture2D(uRuidoDaLuz, onde).r * 0.8 + texture2D(uRuidoDaLuz, onde * 3.1).b * 0.2;
-        float corte = 0.63 - uNuvens * 0.13;
+        float corte = 0.67 - uNuvens * 0.12;
         gl_FragColor = vec4(0.0, 0.0, 0.0, 1.0 - smoothstep(corte, corte + 0.022, nuvem) * min(1.0, uNuvens * 3.0));
       }
     `,

@@ -15,15 +15,19 @@ describe('o clima', () => {
   it('muda devagar', () => {
     for (const lugar of LUGARES) {
       let antes = climaEm(lugar, INICIO);
+      let [salto, menor, maior] = [0, 1, 0];
       for (let s = 1; s < 3600 * 3; s++) {
         const agora = climaEm(lugar, INICIO + s * 1000);
         for (const parte of ['nuvens', 'cinza', 'chuva', 'nevoa', 'vento'] as const) {
-          expect(Math.abs(agora[parte] - antes[parte])).toBeLessThan(0.04);
-          expect(agora[parte]).toBeGreaterThanOrEqual(0);
-          expect(agora[parte]).toBeLessThanOrEqual(1);
+          salto = Math.max(salto, Math.abs(agora[parte] - antes[parte]));
+          menor = Math.min(menor, agora[parte]);
+          maior = Math.max(maior, agora[parte]);
         }
         antes = agora;
       }
+      expect(salto).toBeLessThan(0.04);
+      expect(menor).toBeGreaterThanOrEqual(0);
+      expect(maior).toBeLessThanOrEqual(1);
     }
   });
 

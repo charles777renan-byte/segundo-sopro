@@ -111,7 +111,7 @@ export const RECEBE_LUZ = /* glsl */ `
     float aberto = floor(mapa.a * 2.0 + 0.5 + ordem * 0.9) / 2.0;
 
     float claridade = smoothstep(0.12, 0.72, dot(cor, vec3(0.3, 0.55, 0.15)));
-    vec3 tom = mix(uTomEscuro, uTomClaro, claridade) * mix(vec3(0.76, 0.79, 0.9), vec3(1.0), aberto);
+    vec3 tom = mix(uTomEscuro, uTomClaro, claridade) * mix(vec3(0.82, 0.85, 0.93), vec3(1.0), aberto);
     tom += (vec3(1.0) - min(tom, 1.0)) * realce;
     // A lamparina completa o que falta. Muitas juntas ficam mais douradas, e nunca estouram no branco
     // À noite, perto da chama o azul some: luz de fogo por cima de azul daria cinza
