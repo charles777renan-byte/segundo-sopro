@@ -44,6 +44,7 @@ Passos:
 | `npm run dev` | Liga o servidor do jogo e a página, juntos: http://localhost:5173 |
 | http://localhost:5173/?conta=ana | Joga com outra conta, para testar. Sem isso, é a `principal` |
 | http://localhost:5173/?mapa=arena | A arena de testes, com as ondas e os botões de 50, 150 e 300 |
+| http://localhost:5173/?hora=22&clima=chuva | Uma hora parada (0 a 24) e um clima: `limpo`, `nublado`, `chuva` ou `nevoa` |
 | http://localhost:5173/?fps | O jogo com o medidor de quadros |
 | `npm run mapas` | Gera e confere os mapas. Rode depois de mudar uma receita |
 | `npm run boneco` | Desenha de novo as camadas do personagem, em uns 11 minutos. `npm run boneco -- retrato` faz só os rostos |
@@ -84,6 +85,8 @@ Passos:
   - `rede/`: `previsao.ts` adianta o próprio jogador com as mesmas regras; `vista.ts` é o mundo que o desenho e a interface leem, montado com as fotos; `partida.ts` junta os dois; `ligacao.ts` fala com o servidor.
   - `bolsa/`: a janela de personagem, bolsa e oficina. `conta.ts` guarda o que o servidor contou e repete pedidos sem resposta; `textos.ts` são contas puras, com teste; `janela.ts` abre, fecha e desenha. Ela só pede: quem decide é o servidor. Sozinho na partida, a janela aberta pausa o jogo. `achados.ts`: as relíquias no chão.
   - `mundo/`: o que se faz fora da luta. `alvos.ts` decide o que a tecla G faz e para onde o diário aponta; `dialogo.ts`, `diario.ts`, `mapaGrande.ts` e `criacao.ts` são as janelas.
+  - `luz/`: a hora do dia, as luzes e o clima. `hora.ts` e `clima.ts` são contas puras; `fontes.ts` acha os lampiões de cada mapa; `sombreado.ts` é o pedaço de sombreador que tudo usa para receber luz. Cada lote de sprites diz como recebe (`luz`); o que fica por cima de tudo usa `propria`.
+  - `passadas.ts`: quanto cada inimigo já andou e para onde está virado, só para o desenho.
   - `boneco/`: junta as camadas do que cada um veste, fora da página, em um Web Worker.
   - `projecao.ts`: conversão entre o chão (metros) e a tela (pixels de arte).
   - `arte/imagens/`: as imagens geradas e o `guia.json`, que diz onde está cada quadro. Não edite à mão.

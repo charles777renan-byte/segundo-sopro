@@ -4,6 +4,28 @@ O que foi decidido depois do GDD, da mais nova para a mais antiga. Se este arqui
 
 ## 1º de janeiro de 2027
 
+### O jogo continua sem engine, com luz, clima e movimento novos
+
+O Charles perguntou o que uma engine própria para jogos traria. A resposta foi ficar como está: o que ele quer (visual) dá para fazer aqui, e o jogo continua abrindo por um link. Ele pediu: "quero luz e clima melhores, e também quero que arrume as animações de movimento dos personagens". Fica no ramo `luz-e-movimento` até ele ver e aprovar.
+
+**Luz e clima** (`apps/client/src/luz`)
+
+- **Um dia do jogo dura 30 minutos**, pelo relógio do computador. Só o desenho sabe a hora: nenhuma regra muda.
+- **A tarde que ele aprovou é o dia claro.** Manhã, fim de tarde e noite são tons em volta dela.
+- **O clima também sai do relógio,** com costumes de cada mapa. A Fenda tem o próprio, sem hora. A arena de testes fica como era.
+- **Aviso de perigo nunca perde cor.** Ganhou um fio escuro por dentro da borda, porque o fim de tarde nos Trigais chegava perto do laranja do perigo.
+- **Na névoa, bicho, planta de coleta e pedra aparecem mais que o chão.**
+- **Sem clarões de trovão,** por causa de quem é sensível a luz piscando. Com "menos movimento" ligado no sistema, há menos chuva e as chamas não tremem.
+- **Pequenas lanternas** nas bancas, poços e placas, só desenho: sem elas a feira sumia à noite.
+
+**Movimento**
+
+- **Corrida com 12 quadros e 3,2 metros por passada** (eram 8 e 2,3), com salto, arranque e freada. A espada vai firme, atrás do corpo.
+- **Golpe de espada andando tem desenho próprio:** antes as pernas paravam e o corpo deslizava.
+- **O corpo vira passando pelas direções vizinhas,** 35 milésimos de segundo em cada. Ataque e impulso viram na hora.
+- **A passada dos inimigos segue a distância,** e não o relógio: o pé não escorrega.
+- **Peso:** um Arcanista completo passa a baixar perto de 1,9 MB (eram 1,3), e até uns 2,3 MB com cabelo longo e cauda.
+
 ### Fase 4A: Halmere, antes de o Charles jogar as fases 2 e 3
 
 Ele liberou: "Fase 4 e peças: sim". Jogou no mesmo dia, gostou e autorizou juntar ao `main`, com as fases 2 e 3 incluídas. Ficam de fora: a árvore de builds, mercado, grupo e chat. O conteúdo vem de `docs/conteudo`; o que está abaixo foi decidido na construção, e ele pode mudar.
