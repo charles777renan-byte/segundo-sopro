@@ -78,7 +78,7 @@ const SOLTAS = {
     uniform float uVento;
     uniform float uForca;
     void main() {
-      float anda = uRelogioDaLuz * (16.0 + 26.0 * aSorte.w) + uVento * 5200.0;
+      float anda = uRelogioDaLuz * (16.0 + 26.0 * aSorte.w) + uVento * 7600.0;
       vec2 pe = noLadrilho(aSorte.xy * uLadrilho + vec2(anda, anda * 0.16 + sin(uRelogioDaLuz * 0.7 + aSorte.z * 40.0) * 9.0));
       float desce = fract(aSorte.z * 7.0 + uRelogioDaLuz * (0.055 + 0.05 * aSorte.w));
       float altura = (1.0 - desce) * (40.0 + 75.0 * aSorte.z) + sin(uRelogioDaLuz * 2.1 + aSorte.w * 30.0) * 4.0;

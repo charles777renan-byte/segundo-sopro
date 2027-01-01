@@ -8,8 +8,8 @@ import { acaso } from '../arte/cores.ts';
 
 /** Pixels de arte de cada lado de uma casa do mapa de luz. Ele é pequeno e macio; os degraus nascem aqui. */
 export const CASA_DO_MAPA = 4;
-/** O mapa guarda até esta força. Duas luzes juntas passam do branco. */
-export const MAIOR_LUZ = 2;
+/** O mapa guarda até esta força: várias velas juntas somam, e sem folga o vermelho pararia antes do verde. */
+export const MAIOR_LUZ = 4;
 
 const ARREDORES = 128;
 /** Três ruídos macios que se repetem sem emenda: nuvens, névoa e poças. */
@@ -52,6 +52,8 @@ export const LUZ = {
   uLuzEm: { value: new Vector4(0, 0, 1, 1) } as IUniform<Vector4>,
   uTomClaro: { value: new Vector3(1, 1, 1) } as IUniform<Vector3>,
   uTomEscuro: { value: new Vector3(1, 1, 1) } as IUniform<Vector3>,
+  /** De 0 a 1: quanto a lua esfria as cores. Onde o lampião chega, elas voltam. */
+  uLua: { value: 0 } as IUniform<number>,
   /** Quanto o que tem luz própria fica fora da escuridão. */
   uAceso: { value: 0 } as IUniform<number>,
   /** A cor da névoa e a força dela. */
@@ -77,13 +79,14 @@ export const RECEBE_LUZ = /* glsl */ `
   uniform vec3 uTomEscuro;
   uniform float uLuzLigada;
   uniform float uAceso;
+  uniform float uLua;
   uniform vec4 uNevoa;
   uniform float uRelogioDaLuz;
   ${PONTILHADO}
 
   /** Quanto de névoa há em um ponto do chão. Duas camadas compridas que andam em passos diferentes. */
   float nevoaEm(vec2 pe) {
-    vec2 onde = vec2(pe.x * 0.0017, pe.y * 0.0052);
+    vec2 onde = vec2(pe.x * 0.0015, pe.y * 0.0056);
     float baixa = texture2D(uRuidoDaLuz, onde + vec2(uRelogioDaLuz * 0.0042, 0.0)).g;
     float fina = texture2D(uRuidoDaLuz, onde * 2.3 + vec2(-uRelogioDaLuz * 0.0067, uRelogioDaLuz * 0.0011)).g;
     return baixa * 0.62 + fina * 0.38;
@@ -111,19 +114,26 @@ export const RECEBE_LUZ = /* glsl */ `
     vec3 tom = mix(uTomEscuro, uTomClaro, claridade) * mix(vec3(0.76, 0.79, 0.9), vec3(1.0), aberto);
     tom += (vec3(1.0) - min(tom, 1.0)) * realce;
     // A lamparina completa o que falta. Muitas juntas ficam mais douradas, e nunca estouram no branco
-    vec3 soma = tom + lampada * (1.0 - 0.45 * tom);
+    // À noite, perto da chama o azul some: luz de fogo por cima de azul daria cinza
+    vec3 soma = tom * (1.0 - 0.5 * uAceso * min(1.0, forca * sobe)) + lampada * (1.0 - 0.4 * tom);
     float pico = max(soma.r, max(soma.g, soma.b));
     float dobra = pico > 0.75 ? 0.75 + (pico - 0.75) / (1.0 + (pico - 0.75) * 2.1) : pico;
-    soma *= max(max(tom.r, max(tom.g, tom.b)), dobra) / pico;
-    vec3 pronta = cor * soma;
+    soma *= max(min(pico, max(tom.r, max(tom.g, tom.b))), dobra) / pico;
+    // Sem lampião, o olho vê a noite em prata e azul: o amarelo da copa não pode virar cáqui
+    float cinza = dot(cor, vec3(0.3, 0.55, 0.15));
+    vec3 fria = mix(cor, cinza * vec3(0.78, 0.98, 1.22), uLua * 0.42 / (1.0 + forca * 3.0));
+    vec3 pronta = fria * soma;
     pronta = mix(pronta, cor * vec3(1.06, 1.03, 1.0), emite * uAceso);
 
     if (uNevoa.a > 0.004) {
       float densa = smoothstep(0.34, 0.74, nevoaEm(pe) + uNevoa.a * 0.16);
-      float teto = 26.0 + 42.0 * densa;
+      // Rente ao chão. Quem se mexe aparece mais do que ela: um rato não pode sumir aí dentro
+      float teto = 20.0 + 38.0 * densa;
       float quanto = uNevoa.a * (0.16 + 0.84 * densa) * (1.0 - smoothstep(teto * 0.25, teto, altura));
-      quanto = clamp(floor(quanto * 8.0 + 0.5 + ordem * 0.7) / 8.0, 0.0, 1.0) * 0.72;
-      vec3 bruma = uNevoa.rgb * uTomClaro * mix(0.86, 1.0, aberto) + lampada * vec3(0.5, 0.44, 0.38);
+      quanto = clamp(floor(quanto * 6.0 + 0.5 + ordem * 0.6) / 6.0, 0.0, 1.0) * (0.7 - realce * 1.7);
+      // À noite ela é funda, e perto de um lampião vira mel: branca, ela brilharia mais que a própria chama
+      float perto = uAceso * min(1.0, forca * sobe);
+      vec3 bruma = uNevoa.rgb * mix(uTomClaro, uTomEscuro, 0.5 * uAceso) * mix(0.86, 1.0, aberto) * (1.0 - 0.62 * perto) + lampada * vec3(0.52, 0.46, 0.4);
       pronta = mix(pronta, bruma, quanto * (1.0 - emite * 0.6));
     }
     return pronta;

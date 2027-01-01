@@ -8,6 +8,8 @@ export interface Peca {
   y: number;
   quadro: number;
   camada: number;
+  /** Das paredes: quanto o pé desce na tela a cada pixel para a direita. */
+  inclina?: number;
 }
 
 /** O pedaço da cena que a câmera mostra, em pixels de arte. */

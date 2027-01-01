@@ -32,7 +32,7 @@ export const uEscala: IUniform<number> = { value: 3 };
 export const uFuro: IUniform<Vector3> = { value: new Vector3(0, 0, 1e6) };
 
 const VERTICES = /* glsl */ `
-  attribute vec3 aLugar;
+  attribute vec4 aLugar; // x, y, profundidade e quanto o pé da parede desce a cada pixel para a direita
   attribute float aQuadro;
   attribute float aClarao;
   attribute float aVariante;
@@ -64,7 +64,8 @@ const VERTICES = /* glsl */ `
     #endif
     #ifdef NO_MUNDO
       // A profundidade de um sprite em pé é o y do pé dele: é de lá que vem a luz
-      vPe = vec3(ponto, aLugar.z);
+      float doMeio = ponto.x - lugar.x + uAncora.x - uTamanho.x * 0.5;
+      vPe = vec3(ponto, aLugar.z + doMeio * aLugar.w);
       vCasa = position.xy * uTamanho;
     #endif
     vec2 celula = vec2(mod(aQuadro, uGrade.x), floor(aQuadro / uGrade.x));
@@ -263,7 +264,7 @@ export class LoteDeSprites {
     const forma = new InstancedBufferGeometry();
     forma.setAttribute('position', new BufferAttribute(new Float32Array([0, 0, 0, 1, 0, 0, 1, 1, 0, 0, 1, 0]), 3));
     forma.setIndex([0, 2, 1, 0, 3, 2]);
-    this.lugares = new InstancedBufferAttribute(new Float32Array(capacidade * 3), 3).setUsage(DynamicDrawUsage);
+    this.lugares = new InstancedBufferAttribute(new Float32Array(capacidade * 4), 4).setUsage(DynamicDrawUsage);
     this.quadros = new InstancedBufferAttribute(new Float32Array(capacidade), 1).setUsage(DynamicDrawUsage);
     this.claroes = new InstancedBufferAttribute(new Float32Array(capacidade), 1).setUsage(DynamicDrawUsage);
     this.variantes = new InstancedBufferAttribute(new Float32Array(capacidade), 1).setUsage(DynamicDrawUsage);
@@ -306,10 +307,11 @@ export class LoteDeSprites {
    * x e y são o ponto do chão, em pixels de arte. Sem camada, vale a posição na tela.
    * O clarão, de 0 a 1, deixa o sprite branco: é o sinal de que ele levou um golpe.
    * A variante escolhe a paleta, nas folhas que têm mais de uma.
+   * A inclinação é de paredes: meio para as que andam no eixo x, menos meio para as do z. Só a luz usa.
    */
-  por(x: number, y: number, quadro: number, camada = y, clarao = 0, variante = 0): void {
+  por(x: number, y: number, quadro: number, camada = y, clarao = 0, variante = 0, inclina = 0): void {
     if (this.quantos >= this.quadros.count) return;
-    this.lugares.setXYZ(this.quantos, x, y, camada);
+    this.lugares.setXYZW(this.quantos, x, y, camada, inclina);
     this.quadros.setX(this.quantos, quadro);
     this.claroes.setX(this.quantos, clarao);
     this.variantes.setX(this.quantos, variante);

@@ -15,7 +15,7 @@ export interface Clima {
 export const CLIMAS = {
   limpo: { nuvens: 0.75, cinza: 0, chuva: 0, nevoa: 0, vento: 0.35 },
   nublado: { nuvens: 0.5, cinza: 0.75, chuva: 0, nevoa: 0, vento: 0.7 },
-  chuva: { nuvens: 0, cinza: 1, chuva: 1, nevoa: 0.12, vento: 0.9 },
+  chuva: { nuvens: 0, cinza: 1, chuva: 1, nevoa: 0, vento: 0.9 },
   nevoa: { nuvens: 0, cinza: 0.35, chuva: 0, nevoa: 1, vento: 0.12 },
 } as const satisfies Record<string, Clima>;
 export type NomeDoClima = keyof typeof CLIMAS;

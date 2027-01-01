@@ -3,6 +3,7 @@ import { COLUNA, PREDIOS } from '@segundo-sopro/arte/predios';
 import { decodificar, OBJETOS, TERRENOS, type MapaPronto } from '@segundo-sopro/mapas';
 import type { SalaNaFoto } from '@segundo-sopro/rede';
 import type { Arte } from '../arte/carregar.ts';
+import { paredeDe } from '../luz/fontes.ts';
 import { paraTela, PIXELS_POR_METRO_X, PIXELS_POR_METRO_Y } from '../projecao.ts';
 import { LoteDeSprites } from '../sprites.ts';
 import { QUADROS_DO_VENTO } from '../trigal.ts';
@@ -76,7 +77,7 @@ export function criarLugar(mapa: MapaPronto, arte: Arte): Lugar {
       const { primeira } = PREDIOS[predio];
       for (let c = 0; c < quadros; c++) {
         const px = primeira + c * COLUNA;
-        guardar(x, z, { lote, x: tela.x + px, y: tela.y, quadro: inicio + c, camada: tela.y + frenteDaBase(predio, px + COLUNA / 2) });
+        guardar(x, z, { lote, x: tela.x + px, y: tela.y, quadro: inicio + c, camada: tela.y + frenteDaBase(predio, px + COLUNA / 2), inclina: paredeDe(predio, px + COLUNA / 2).paraZ ? 0.5 : -0.5 });
       }
       return;
     }
@@ -90,7 +91,7 @@ export function criarLugar(mapa: MapaPronto, arte: Arte): Lugar {
       mexem.push({ lote: lotes.get(nome)!, ...tela, quadro: inicio, camada: tela.y, quadros, atraso: i * 3 });
       return;
     }
-    const peca: Peca = { lote: loteDe(folha), ...tela, quadro: inicio + quadro, camada: tela.y };
+    const peca: Peca = { lote: loteDe(folha), ...tela, quadro: inicio + quadro, camada: tela.y, inclina: inclinacaoDe(tipo) };
     const qualObstaculo = tipo.startsWith('porta') || tipo === 'pilar' ? obstaculos.findIndex(([, a, b]) => Math.abs(a - x) < 0.1 && Math.abs(b - z) < 0.1) : -1;
     if (tipo.startsWith('porta') && qualObstaculo >= 0) {
       mudam.push(({ abertos }) => (abertos.includes(qualObstaculo) ? undefined : peca));
@@ -131,7 +132,7 @@ export function criarLugar(mapa: MapaPronto, arte: Arte): Lugar {
     if (chave === desenhado) return;
     desenhado = chave;
     for (const [nome, lote] of lotes) if (!nome.endsWith('mexe')) lote.limpar();
-    const por = ({ lote, x, y, quadro: q, camada }: Peca) => lote.por(x, y, q, camada);
+    const por = ({ lote, x, y, quadro: q, camada, inclina }: Peca) => lote.por(x, y, q, camada, 0, 0, inclina);
     for (const { coluna, linha } of visiveis) parados.get(`${coluna} ${linha}`)?.forEach(por);
     for (const mudar of mudam) {
       const peca = mudar(estado);
@@ -182,6 +183,9 @@ export function criarLugar(mapa: MapaPronto, arte: Arte): Lugar {
     },
   };
 }
+
+/** Muros, cercas e paredes correm ao longo de um eixo do mapa, e o nome diz qual. */
+const inclinacaoDe = (tipo: string): number => (/^(muralha|cerca|muro|parede|porta)X$/.test(tipo) ? 0.5 : /^(muralha|cerca|muro|parede|porta)Z$/.test(tipo) ? -0.5 : 0);
 
 /** Pixels, abaixo do centro, da beirada da frente da base na altura desta coluna. É o que decide quem cobre quem. */
 export function frenteDaBase(predio: keyof typeof PREDIOS, px: number): number {

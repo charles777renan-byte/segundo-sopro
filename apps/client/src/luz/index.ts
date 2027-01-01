@@ -124,11 +124,12 @@ export function criarLuz(tela: Tela, arte: Arte, pedidoDoEndereco: { hora?: numb
       const calmo = semMovimento.matches;
       uTremor.value = calmo ? 0 : 1;
       uNuvens.value = clima.nuvens * (1 - 0.55 * aceso);
-      uVento.value += segundos * (0.35 + clima.vento) * 0.011;
+      uVento.value += segundos * (0.35 + clima.vento) * 0.0075;
       LUZ.uRelogioDaLuz.value += segundos;
       LUZ.uTomClaro.value.fromArray(claro);
       LUZ.uTomEscuro.value.fromArray(escuro);
       LUZ.uAceso.value = aceso;
+      LUZ.uLua.value = naFenda ? 0 : Math.min(1, Math.max(0, (0.95 - claro[0]) * 2.2)) * aceso;
       LUZ.uSol.value = sol;
       LUZ.uMolhado.value = clima.chuva;
       LUZ.uCeu.value.set(0.66 * claro[0], 0.76 * claro[1], 0.95 * claro[2]);

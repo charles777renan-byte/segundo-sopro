@@ -78,7 +78,7 @@ const PIXELS = /* glsl */ `
     if (d > 1.0) discard;
     float queda = (1.0 - d) * (1.0 - d);
     // A luz de uma parede não atravessa para dentro da casa
-    float frente = smoothstep(-0.75, -0.3, dot(vMetros, vPara));
+    float frente = smoothstep(-1.35, -1.0, dot(vMetros, vPara));
     gl_FragColor = vec4(vCor * queda * frente, 0.0);
   }
 `;
@@ -160,9 +160,9 @@ export function criarMapaDeLuz(uNuvens: IUniform<number>, uVento: IUniform<numbe
         // No chão as nuvens são largas: uma leva uns vinte segundos para passar por quem joga
         vec2 p = vPixel / vec2(${PIXELS_POR_METRO_X}.0, ${PIXELS_POR_METRO_Y}.0);
         vec2 chao = vec2(p.y + p.x, p.y - p.x) * 0.5;
-        vec2 onde = chao / 210.0 + vec2(-uVento, uVento * 0.22);
-        float nuvem = texture2D(uRuidoDaLuz, onde).r * 0.72 + texture2D(uRuidoDaLuz, onde * 3.1).b * 0.28;
-        float corte = 0.66 - uNuvens * 0.14;
+        vec2 onde = chao / 320.0 + vec2(-uVento, uVento * 0.22);
+        float nuvem = texture2D(uRuidoDaLuz, onde).r * 0.8 + texture2D(uRuidoDaLuz, onde * 3.1).b * 0.2;
+        float corte = 0.63 - uNuvens * 0.13;
         gl_FragColor = vec4(0.0, 0.0, 0.0, 1.0 - smoothstep(corte, corte + 0.022, nuvem) * min(1.0, uNuvens * 3.0));
       }
     `,
