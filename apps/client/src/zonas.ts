@@ -34,8 +34,8 @@ export interface DesenhoDasZonas {
 
 /** As áreas que as habilidades deixam no chão: temporal de flechas e muralha de chamas. */
 export function criarZonas(arte: Pick<Arte, 'chuva' | 'labaredas'>): DesenhoDasZonas {
-  const flechas = new LoteDeSprites(arte.chuva, 160);
-  const labaredas = new LoteDeSprites(arte.labaredas, 160);
+  const flechas = new LoteDeSprites(arte.chuva, 160, { luz: 'propria' });
+  const labaredas = new LoteDeSprites(arte.labaredas, 160, { luz: 'propria' });
   const grupo = new Group();
   grupo.add(flechas.malha, labaredas.malha);
   let caindo: FlechaCaindo[] = [];

@@ -50,7 +50,7 @@ export function criarLugar(mapa: MapaPronto, arte: Arte): Lugar {
   if (coletas.length) contagem.set('coletas', coletas.length);
   const lotes = new Map<string, LoteDeSprites>();
   const loteDe = (nome: string): LoteDeSprites => {
-    const pronto = lotes.get(nome) ?? new LoteDeSprites(folhaDe(nome), Math.min(MAXIMO_POR_FOLHA, contagem.get(nome) ?? 1), { abre: true });
+    const pronto = lotes.get(nome) ?? new LoteDeSprites(folhaDe(nome), Math.min(MAXIMO_POR_FOLHA, contagem.get(nome) ?? 1), { abre: true, luz: 'cenario' });
     if (!lotes.has(nome)) grupo.add(pronto.malha);
     lotes.set(nome, pronto);
     return pronto;
@@ -83,7 +83,7 @@ export function criarLugar(mapa: MapaPronto, arte: Arte): Lugar {
     if (mexe) {
       const nome = `${folha} que mexe`;
       if (!lotes.has(nome)) {
-        const lote = new LoteDeSprites(folhaDe(folha), objetos.length < 200 ? objetos.length : 200, { abre: true });
+        const lote = new LoteDeSprites(folhaDe(folha), objetos.length < 200 ? objetos.length : 200, { abre: true, luz: 'cenario' });
         lotes.set(nome, lote);
         grupo.add(lote.malha);
       }
@@ -118,7 +118,7 @@ export function criarLugar(mapa: MapaPronto, arte: Arte): Lugar {
   };
   const variacoes = arte.trigo.animacoes['moitas']![1]! / QUADROS_DO_VENTO;
   const plantados = new Map<string, Moita[]>();
-  const trigo = temTrigo ? new LoteDeSprites(arte.trigo, MAXIMO_POR_FOLHA) : undefined;
+  const trigo = temTrigo ? new LoteDeSprites(arte.trigo, MAXIMO_POR_FOLHA, { luz: 'cenario' }) : undefined;
   if (trigo) grupo.add(trigo.malha);
 
   let relogio = 0;

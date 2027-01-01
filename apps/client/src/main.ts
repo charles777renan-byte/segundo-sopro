@@ -20,6 +20,7 @@ import { criarInimigos } from './inimigos.ts';
 import { criarInterfaceDeLuta } from './interface/luta.ts';
 import { coresDosTerrenos, pintarArena, pintarMapa, REDUCAO } from './interface/mapa.ts';
 import { criarLugar } from './lugar/index.ts';
+import { climaPedido, criarLuz } from './luz/index.ts';
 import { MAPAS, ehMapa, mapaDe } from './mapas.ts';
 import { criarMarcas } from './marcas.ts';
 import { criarModos } from './modos.ts';
@@ -113,7 +114,8 @@ async function iniciar(): Promise<void> {
   const achados = criarAchados(arte);
   const mostrador = criarMostrador(() => (naArena ? ligacao.recomecar(modo) : void pedidos.pedir({ tipo: 'levantar' })));
   const terrenos = coresDosTerrenos(arte.terrenos);
-  tela.cena.add(marcas.grupo);
+  const luz = criarLuz(tela, arte, climaPedido(endereco));
+  tela.cena.add(marcas.grupo, luz.grupo);
   tela.cena.add(...[heroi, outros, inimigos, projeteis, zonas, auras, efeitos, achados, mundo].map((parte) => parte.grupo));
 
   let cena: Cena | undefined;
@@ -122,7 +124,7 @@ async function iniciar(): Promise<void> {
   let chegando: { partida: number; mapa: MapaPronto | undefined } | undefined;
 
   function limpar(): void {
-    for (const parte of [inimigos, zonas, efeitos, luta, mostrador]) parte.limpar();
+    for (const parte of [inimigos, zonas, efeitos, luz, luta, mostrador]) parte.limpar();
   }
 
   /** Troca o cenário inteiro, e leva a câmera junto, sem deslizar pelo mapa. */
@@ -132,6 +134,7 @@ async function iniciar(): Promise<void> {
     cena = mapa ? montarMapa(mapa) : montarArena();
     luta.usarMapa(mapa ? pintarMapa(mapa, terrenos, REDUCAO) : pintarArena(arte.chao, ARENA_DE_HALMERE));
     mundo.entrarEm(mapa);
+    luz.entrarEm(mapa);
     janela.fechar();
     const { vista } = partida;
     if (!vista) return;
@@ -304,6 +307,7 @@ async function iniciar(): Promise<void> {
     // Quem já saiu não tem mais desenho
     if (!dono) return;
     efeitos.ouvir(evento, dono);
+    luz.ouvir(evento, dono);
     if (!nosso) return outros.ouvir(evento, dono);
     heroi.ouvir(evento, dono);
     mostrador.ouvir(evento);
@@ -361,6 +365,7 @@ async function iniciar(): Promise<void> {
     // Depois da câmera: só aparece o que está perto dela
     uFuro.value.set(heroi.lugar.x, heroi.lugar.y - 34, heroi.lugar.y);
     cena.atualizar(segundos);
+    luz.atualizar(vista, segundos);
     if (!naArena) mundo.atualizar(vista, segundos);
     mostrador.atualizar(vista, farolDaVolta());
     luta.atualizar(vista, segundos, mundo.marcos(vista));
@@ -383,6 +388,7 @@ async function iniciar(): Promise<void> {
       segundoSopro: {
         heroi,
         tela,
+        luz,
         luta,
         ligacao,
         conta,

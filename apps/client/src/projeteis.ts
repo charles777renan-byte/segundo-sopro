@@ -30,10 +30,10 @@ export interface DesenhoDosProjeteis {
 }
 
 export function criarProjeteis(arte: Pick<Arte, 'flechas' | 'bolasDeFogo' | 'lagrima'>): DesenhoDosProjeteis {
-  const flechas = new LoteDeSprites(arte.flechas, CAPACIDADE);
-  const bolas = new LoteDeSprites(arte.bolasDeFogo, CAPACIDADE);
+  const flechas = new LoteDeSprites(arte.flechas, CAPACIDADE, { luz: 'propria' });
+  const bolas = new LoteDeSprites(arte.bolasDeFogo, CAPACIDADE, { luz: 'propria' });
   const sombras = new LoteDeSprites(desenharSombra(8), CAPACIDADE, { transparente: true });
-  const lagrimas = new LoteDeSprites(arte.lagrima, CAPACIDADE);
+  const lagrimas = new LoteDeSprites(arte.lagrima, CAPACIDADE, { luz: 'propria' });
   const lotes = [flechas, bolas, lagrimas, sombras];
   const grupo = new Group();
   grupo.add(...lotes.map((l) => l.malha));

@@ -23,6 +23,8 @@ export interface Tela {
   /** O contrário: onde fica na página um ponto da cena. */
   naPagina(x: number, y: number): { x: number; y: number };
   desenhar(): void;
+  /** O que se prepara na placa de vídeo antes de cada quadro, como o mapa de luz. */
+  antesDeDesenhar(passo: (renderizador: WebGLRenderer) => void): void;
 }
 
 export function criarTela(elemento: HTMLCanvasElement): Tela {
@@ -35,6 +37,7 @@ export function criarTela(elemento: HTMLCanvasElement): Tela {
   const camera = new OrthographicCamera(0, 1, 0, -1, 0, 20000);
   camera.position.z = 10000;
 
+  let preparar: ((renderizador: WebGLRenderer) => void) | undefined;
   let focoX = 0;
   let focoY = 0;
   let tremor = 0;
@@ -87,6 +90,10 @@ export function criarTela(elemento: HTMLCanvasElement): Tela {
       };
     },
     naPagina: (x, y) => ({ x: ((x - camera.position.x) / largura) * innerWidth, y: ((y + camera.position.y) / altura) * innerHeight }),
-    desenhar: () => renderizador.render(cena, camera),
+    desenhar() {
+      preparar?.(renderizador);
+      renderizador.render(cena, camera);
+    },
+    antesDeDesenhar: (passo) => void (preparar = passo),
   };
 }

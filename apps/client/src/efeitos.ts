@@ -167,9 +167,9 @@ export function criarEfeitos(arte: Pick<Arte, 'explosao'>): Efeitos {
   const loteDeAlgarismos = new LoteDeSprites(desenharAlgarismos(), MAXIMO_DE_ALGARISMOS, { porCima: 6 });
   const loteDeEstrelas = new LoteDeSprites(desenharEstrelas(), MAXIMO_DE_ESTRELAS, { porCima: 3 });
   loteDeEstrelas.malha.name = 'estrelas';
-  const loteDeExplosoes = new LoteDeSprites(arte.explosao, 8);
+  const loteDeExplosoes = new LoteDeSprites(arte.explosao, 8, { luz: 'propria' });
   loteDeExplosoes.malha.name = 'explosoes';
-  const loteDeNuvens = new LoteDeSprites(desenharPoeira(), MAXIMO_DE_NUVENS, { porCima: 2 });
+  const loteDeNuvens = new LoteDeSprites(desenharPoeira(), MAXIMO_DE_NUVENS, { porCima: 2, luz: 'personagem' });
   const daEspada = [cortesPequenos, cortesGrandes, loteDeEstrelas];
   const lotes = [...daEspada, loteDeExplosoes, loteDeNuvens, loteDeParticulas, loteDeAlgarismos];
   const grupo = new Group();

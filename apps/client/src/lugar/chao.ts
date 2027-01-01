@@ -2,6 +2,7 @@ import { BufferAttribute, BufferGeometry, DataTexture, LinearFilter, Mesh, Neare
 import { TERRENOS, type Terreno } from '@segundo-sopro/mapas';
 import type { FolhaAnimada } from '../arte/carregar.ts';
 import { acaso } from '../arte/cores.ts';
+import { LUZ, RECEBE_LUZ } from '../luz/sombreado.ts';
 import { PIXELS_POR_METRO_X, PIXELS_POR_METRO_Y } from '../projecao.ts';
 import { CAMADA_DO_CHAO, texturasDe } from '../sprites.ts';
 
@@ -11,6 +12,8 @@ const ALTURA: Record<Terreno, number> = {
 };
 /** Obra de gente tem borda quase reta; chão de verdade, não. */
 const RETOS: ReadonlySet<Terreno> = new Set(['vazio', 'tabua', 'salao', 'salaoFundo', 'pedra']);
+/** Onde a chuva para em poças. */
+const POCAS: Readonly<Partial<Record<Terreno, number>>> = { calcada: 1, praca: 1, terra: 1, lama: 1, pedra: 0.8, palha: 0.4, grama: 0.35, mata: 0.5 };
 const LADO_DO_RUIDO = 128;
 
 const VERTICES = /* glsl */ `
@@ -36,7 +39,12 @@ const PIXELS = /* glsl */ `
   uniform float uColunas;
   uniform float uAltura[${TERRENOS.length}];
   uniform float uReto[${TERRENOS.length}];
+  uniform float uPoca[${TERRENOS.length}];
+  uniform float uSol;
+  uniform float uMolhado;
+  uniform vec3 uCeu;
   varying vec2 vPixel;
+  ${RECEBE_LUZ}
 
   vec2 noChao(vec2 pixel) {
     vec2 p = pixel / vec2(${PIXELS_POR_METRO_X}.0, ${PIXELS_POR_METRO_Y}.0);
@@ -79,8 +87,27 @@ const PIXELS = /* glsl */ `
     else if (abaixo < altura) cor *= 0.88;
 
     vec2 naSombra = (chao - uSombraEm.xy) / uSombraEm.zw;
-    if (texture2D(uSombra, naSombra).r > 0.5) cor = cor * vec3(0.66, 0.64, 0.76);
-    gl_FragColor = vec4(cor, 1.0);
+    if (texture2D(uSombra, naSombra).r > 0.5) cor = cor * mix(vec3(1.0), vec3(0.66, 0.64, 0.76), uSol);
+
+    float agua = 0.0;
+    float beira = 0.0;
+    if (uMolhado > 0.01) {
+      float fundo = texture2D(uRuidoDaLuz, chao / 17.0).b * 0.7 + texture2D(uRuidoDaLuz, chao / 5.3).r * 0.3;
+      float cheia = fundo - (0.72 - 0.14 * uMolhado * uPoca[int(terreno)]);
+      agua = uPoca[int(terreno)] > 0.0 && cheia > 0.0 ? uMolhado : 0.0;
+      beira = agua > 0.0 && cheia < 0.012 ? 1.0 : 0.0;
+      cor *= mix(vec3(1.0), vec3(0.8, 0.82, 0.88), uMolhado);
+    }
+    vec3 lampada;
+    vec3 pronta = iluminar(cor, 0.0, pixel, 0.0, pixel, 0.0, lampada);
+    if (uMolhado > 0.01) {
+      // A pedra molhada brilha nas quinas claras, e a poça devolve o céu e o lampião
+      float quina = smoothstep(0.42, 0.62, dot(cor, vec3(0.3, 0.55, 0.15)));
+      pronta += (lampada * 0.2 + uCeu * 0.05) * quina * uMolhado;
+      vec3 espelho = uCeu * 0.8 + lampada * 0.5;
+      pronta = mix(pronta, mix(pronta * 0.8, espelho, beira > 0.5 ? 0.7 : 0.42), agua);
+    }
+    gl_FragColor = vec4(pronta, 1.0);
   }
 `;
 
@@ -133,6 +160,8 @@ export function criarChao(
       uQuadro: { value: new Vector2(folha.larguraDoQuadro, folha.alturaDoQuadro) },
       uColunas: { value: folha.colunas },
       uAltura: { value: TERRENOS.map((t) => ALTURA[t]) },
+      uPoca: { value: TERRENOS.map((t) => POCAS[t] ?? 0) },
+      ...LUZ,
       uReto: { value: TERRENOS.map((t) => (RETOS.has(t) ? 1 : 0)) },
     },
   });
