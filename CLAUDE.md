@@ -5,17 +5,17 @@ MMO RPG isekai de navegador, em pixel art 2D isométrica. Responda sempre em por
 - `docs/GDD.md`: o design completo do jogo, exportado do Claude Docs. Não edite à mão.
 - `docs/DECISOES.md`: o que foi decidido depois do GDD. Se os dois discordarem, vale o `DECISOES.md`.
 
-## Fase atual: 4A, Halmere
+## Fase 4A, Halmere: pronta e no `main`
 
-O Charles liberou em 31/12/2026, antes de jogar as fases 2 e 3. Fica no ramo `halmere`, tirado de `itens`. Cidade, três mapas de caça, Fenda de Caça, criação de personagem, Ato 1, coleta e contratos. O que foi decidido: `docs/DECISOES.md`, em 1º de janeiro de 2027. Sem árvore de builds (ramo `builds`, design por aprovar), mercado, grupo e chat. **Não avance para a fase 5 sem a aprovação do Charles.** O `main` só muda depois de ele jogar e gostar.
+O Charles jogou, gostou e autorizou juntar ao `main` em 1º/1/2027, com as fases 2 e 3 incluídas. Cidade, três mapas de caça, Fenda de Caça, criação de personagem, Ato 1, coleta e contratos. O que foi decidido: `docs/DECISOES.md`, em 1º de janeiro de 2027. Sem árvore de builds (ramo `builds`, design por aprovar), mercado, grupo e chat. **Não avance para a fase 5 sem a aprovação do Charles.** Trabalho novo vai em um ramo próprio; o `main` só muda depois de ele jogar e gostar.
 
-## Fase 3, itens: pronta, espera o Charles jogar
+## Fase 3, itens: pronta e no `main`
 
-Ele liberou em 31/12/2026, antes de jogar a fase 2. Fica no ramo `itens`, tirado de `rede`. O design, as regras e as provas: `docs/superpowers/specs/2026-12-31-itens-design.md`.
+Ele liberou em 31/12/2026, antes de jogar a fase 2. O design, as regras e as provas: `docs/superpowers/specs/2026-12-31-itens-design.md`.
 
-## Fase 2 curta, o jogo com servidor no próprio computador: pronta, espera o Charles jogar
+## Fase 2 curta, o jogo com servidor no próprio computador: pronta e no `main`
 
-Ele pediu esta versão curta em 31/12/2026: no começo só ele joga. Fica no ramo `rede` até ele jogar e gostar. O que entra, o que fica para depois e o teste de saída: `docs/superpowers/specs/2026-12-31-rede-curta-design.md`.
+Ele pediu esta versão curta em 31/12/2026: no começo só ele joga. O que entra, o que fica para depois e o teste de saída: `docs/superpowers/specs/2026-12-31-rede-curta-design.md`.
 
 ## Fase 1, horda no navegador: pronta
 

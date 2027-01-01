@@ -6,7 +6,7 @@ O que foi decidido depois do GDD, da mais nova para a mais antiga. Se este arqui
 
 ### Fase 4A: Halmere, antes de o Charles jogar as fases 2 e 3
 
-Ele liberou: "Fase 4 e peças: sim". Fica no ramo `halmere`, tirado de `itens`. Ficam de fora: a árvore de builds, mercado, grupo e chat. O conteúdo vem de `docs/conteudo`; o que está abaixo foi decidido na construção, e ele pode mudar.
+Ele liberou: "Fase 4 e peças: sim". Jogou no mesmo dia, gostou e autorizou juntar ao `main`, com as fases 2 e 3 incluídas. Ficam de fora: a árvore de builds, mercado, grupo e chat. O conteúdo vem de `docs/conteudo`; o que está abaixo foi decidido na construção, e ele pode mudar.
 
 **Mundo**
 
