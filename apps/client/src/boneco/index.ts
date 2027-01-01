@@ -22,7 +22,7 @@ export interface Bonecos {
 
 export type Juntador = (pedido: PedidoDeJuncao) => Promise<FolhaJunta>;
 
-/** Bytes de folhas montadas que ficam guardadas: perto de dez personagens. */
+/** Bytes de folhas montadas que ficam guardadas: umas oito folhas. */
 const MAXIMO_GUARDADO = 200_000_000;
 /** Os três conjuntos de quem joga, e o que ele está experimentando. */
 const MINIMO_GUARDADO = 4;

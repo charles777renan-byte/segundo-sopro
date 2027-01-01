@@ -131,6 +131,7 @@ export function criarHeroi(folhas: Readonly<Record<Linha, FolhaAnimada>>, { comM
       grupo.visible = jogador.vida > 0;
       if (!grupo.visible) {
         vultos = [];
+        animar(jogador, segundos);
         return;
       }
       clarao = Math.max(0, clarao - segundos);

@@ -112,6 +112,8 @@ function criarMarcha() {
     },
     esquecer(): void {
       marcha.saindo = marcha.parando = undefined;
+      // A velocidade de um impulso não é a da corrida: voltar dela para a corrida não é frear
+      pico = 0;
     },
   };
   return marcha;
@@ -137,6 +139,11 @@ export function animarHeroi(guias: GuiasDoHeroi): (jogador: Jogador, segundos: n
   return (jogador, segundos) => {
     const { acao, impulso, velX, velZ, olharX, olharZ, ladoDoGolpe, equipamento } = jogador;
     const { porDirecao, animacoes } = guias[ROUPA_DA_ARMA[equipamento.arma]];
+    if (jogador.vida <= 0) {
+      // Quem se levanta é como se chegasse agora
+      quem = undefined;
+      return 0;
+    }
     // Roupa nova ou partida nova: o golpe de antes não tem mais nada a ver
     if (jogador !== quem || equipamento.arma !== vestida) fim = undefined;
     if (jogador !== quem) [virada, marcha] = [{ linha: undefined, espera: 0 }, criarMarcha()];
@@ -183,7 +190,7 @@ export function animarHeroi(guias: GuiasDoHeroi): (jogador: Jogador, segundos: n
       if (acao.arma === 'espada') {
         // Cada espadada é um passo: as pernas seguem o golpe, e a corrida continua de onde ele parar
         deCostas = DE_COSTAS.includes(rumo);
-        ciclo = PASSO_DO_GOLPE[momento]! + (ladoDoGolpe ? 0.5 : 0);
+        ciclo = (PASSO_DO_GOLPE[momento]! + (ladoDoGolpe ? 0.5 : 0)) % 1;
         return naHora(x, z, em(ataque.andando, rumo * MOMENTOS_DO_GOLPE + momento));
       }
       const quantos = animacoes[ataque.andando]![1]! / DIRECOES / MOMENTOS_ANDANDO;

@@ -2,6 +2,7 @@ import { describe, expect, test } from 'vitest';
 import { CONJUNTOS, DT, manterInimigos, type Comandos } from '@segundo-sopro/sim';
 import { avancar, criarPartida, type Partida } from '../../../packages/sim/testes/apoio.ts';
 import guia from '../src/arte/imagens/guia.json' with { type: 'json' };
+import { linhaDaDirecao } from '../src/direcao.ts';
 import {
   animarHeroi,
   colunaDoDesertor,
@@ -144,6 +145,50 @@ describe('o corpo em movimento', () => {
     expect(vistos[40]!.nome).toBe('freada');
     expect(vistos[44]!.nome).not.toBe('freada');
     expect(vistos.at(-1)!.nome).toBe('correr');
+  });
+
+  test.each([['carga', 0], ['rolamento', 1]] as const)('depois da %s, quem segue andando segue correndo', (_nome, conjunto) => {
+    const mundo = partida(conjunto);
+    const animar = animarHeroi(guia);
+    const { animacoes: dele, porDirecao: colunas } = guia[ROUPA_DA_ARMA[CONJUNTOS[conjunto].arma]];
+    const nomes: string[] = [];
+    for (let i = 0; i < 90; i++) {
+      avancar(mundo, comandos({ moverZ: 1, botas: i === 40 }));
+      const c = animar(mundo.jogador, DT) % colunas;
+      const nome = Object.entries(dele).find(([, [inicio, quantos]]) => c >= inicio! && c < inicio! + quantos!)![0];
+      if (nome !== nomes.at(-1)) nomes.push(nome);
+    }
+    expect(nomes).toEqual(['arranque', 'correr', _nome, 'correr']);
+  });
+
+  test('depois de um golpe andando, as pernas nunca vão para o rumo errado', () => {
+    const mundo = partida();
+    const animar = animarHeroi(guia);
+    let vistos = 0;
+    // Corre para os oito lados, golpeia para todos eles e gira a mira enquanto isso
+    for (let i = 0; i < 6000; i++) {
+      const [rumo, mira] = [(Math.floor(i / 97) * Math.PI) / 4, i * 0.11];
+      avancar(mundo, comandos({ moverX: Math.sin(rumo), moverZ: Math.cos(rumo), atacar: i % 53 < 31, miraX: mundo.jogador.x + Math.sin(mira) * 9, miraZ: mundo.jogador.z + Math.cos(mira) * 9 }));
+      const quadro = animar(mundo.jogador, DT);
+      if (mundo.jogador.acao || !dentro(quadro, 'correr')) continue;
+      vistos++;
+      const pernas = Math.floor((coluna(quadro) - animacoes.correr[0]!) / (animacoes.correr[1]! / 8));
+      expect((Math.floor(quadro / porDirecao) + pernas) % 8).toBe(linhaDaDirecao(mundo.jogador.velX, mundo.jogador.velZ, 8));
+    }
+    expect(vistos).toBeGreaterThan(500);
+  });
+
+  test('quem caiu correndo se levanta parado, e não freando', () => {
+    const mundo = partida();
+    const animar = animarHeroi(guia);
+    for (let i = 0; i < 40; i++) {
+      avancar(mundo, comandos({ moverZ: 1 }));
+      animar(mundo.jogador, DT);
+    }
+    mundo.jogador.vida = 0;
+    animar(mundo.jogador, DT);
+    Object.assign(mundo.jogador, { vida: 100, velX: 0, velZ: 0 });
+    expect(dentro(animar(mundo.jogador, DT), 'parado')).toBe(true);
   });
 
   test('um passinho de nada não vira uma freada', () => {
