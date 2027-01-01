@@ -6,7 +6,7 @@ O que foi decidido depois do GDD, da mais nova para a mais antiga. Se este arqui
 
 ### O jogo continua sem engine, com luz, clima e movimento novos
 
-O Charles perguntou o que uma engine própria para jogos traria. A resposta foi ficar como está: o que ele quer (visual) dá para fazer aqui, e o jogo continua abrindo por um link. Ele pediu: "quero luz e clima melhores, e também quero que arrume as animações de movimento dos personagens". Fica no ramo `luz-e-movimento` até ele ver e aprovar.
+O Charles perguntou o que uma engine própria para jogos traria. A resposta foi ficar como está: o que ele quer (visual) dá para fazer aqui, e o jogo continua abrindo por um link. Ele pediu: "quero luz e clima melhores, e também quero que arrume as animações de movimento dos personagens". Ele jogou, gostou e autorizou juntar ao `main` no mesmo dia.
 
 **Luz e clima** (`apps/client/src/luz`)
 
