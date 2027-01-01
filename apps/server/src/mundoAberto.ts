@@ -63,7 +63,7 @@ interface Viajante {
   prazos: Map<string, number>;
   /** Quem saiu do mato por causa de uma missão, para não se somar a quem vier na próxima tentativa. */
   emboscados: Map<string, { lugar: Lugar; ids: number[] }>;
-  /** O que o banco recusou, na ordem em que aconteceu. Repete até dar certo. */
+  /** O que o banco recusou. Repete até dar certo. */
   porGuardar: (() => void)[];
   /** Metros andados que o diário ainda não contou. */
   andou: number;
@@ -111,21 +111,18 @@ export function criarMundoAberto(
 
   // --- Quando o banco falha -----------------------------------------------------------------------------
 
-  /** Faz o que está na fila, em ordem, e para no primeiro que falhar. */
-  function esvaziar(fila: (() => void)[]): void {
-    while (fila.length > 0) {
-      try {
-        fila[0]!();
-      } catch (erro) {
-        return console.error('Ainda não foi salvo, e vai ser tentado de novo:', erro);
-      }
-      fila.shift();
+  /** Faz agora. Se o banco recusar, fica na fila e é tentado de novo, sem segurar os outros. */
+  function garantir(fila: (() => void)[], fazer: () => void): void {
+    try {
+      fazer();
+    } catch (erro) {
+      console.error('Ainda não foi salvo, e vai ser tentado de novo:', erro);
+      fila.push(fazer);
     }
   }
 
-  function garantir(fila: (() => void)[], fazer: () => void): void {
-    fila.push(fazer);
-    if (fila.length === 1) esvaziar(fila);
+  function esvaziar(fila: (() => void)[]): void {
+    for (const fazer of fila.splice(0)) garantir(fila, fazer);
   }
 
   function tentarGuardar(agora: number): void {
