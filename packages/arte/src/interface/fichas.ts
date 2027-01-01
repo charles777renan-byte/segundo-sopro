@@ -44,11 +44,19 @@ export function desenharFicha({ modelo, centro, giro, metal, fundo, ampliacao = 
   const [escuro, claro] = fundo.map(hex) as [number, number];
   return enxugar(desenhar(ampliar(modelo(), centro, ampliacao), giro, area).cores).map((cor, i) => {
     const [x, y] = [i % RETRATO, Math.floor(i / RETRATO)];
-    const [u, v] = [x + 0.5 - meio, y + 0.5 - meio];
-    if (Math.hypot(u, v) > MIOLO_DO_RETRATO) return aro(u, v, tons);
-    const atras = v + ruido(x / 7, y / 7, 4) * 14 < 4 ? claro : escuro;
+    const atras = molduraEm(x, y, tons, escuro, claro);
+    if (!noMiolo(x, y)) return atras;
     return cor >= 0 ? misturar(cor, atras, transparente) : atras;
   });
+}
+
+export const noMiolo = (x: number, y: number): boolean => Math.hypot(x + 0.5 - RETRATO / 2, y + 0.5 - RETRATO / 2) <= MIOLO_DO_RETRATO;
+
+/** O aro e, dentro dele, o fundo de duas cores. Menos um é vazio. */
+export function molduraEm(x: number, y: number, tons: readonly number[], escuro: number, claro: number): number {
+  const [u, v] = [x + 0.5 - RETRATO / 2, y + 0.5 - RETRATO / 2];
+  if (!noMiolo(x, y)) return aro(u, v, tons);
+  return v + ruido(x / 7, y / 7, 4) * 14 < 4 ? claro : escuro;
 }
 
 function misturar(a: number, b: number, quanto: number): number {
@@ -87,7 +95,7 @@ function aro(u: number, v: number, tons: readonly number[]): number {
 }
 
 /** Aumenta o modelo em volta de um ponto: o rosto ganha pixels novos, em vez de esticar os do jogo. */
-function ampliar(modelo: Modelo, centro: V3, k: number): Modelo {
+export function ampliar(modelo: Modelo, centro: V3, k: number): Modelo {
   // O rosto feito à mão só aumenta em pixels inteiros
   const inteiro = Math.round(k);
   const maior = new Modelo();

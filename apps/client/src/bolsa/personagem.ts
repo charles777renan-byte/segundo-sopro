@@ -10,7 +10,8 @@ import { comparar, escreverNumero, fichaDoConjunto, nomeDaArma, nomeDaRoupa, NOM
 export interface Contexto {
   conta: Conta;
   icones: Desenhos;
-  retratos: Desenhos;
+  /** O retrato de quem joga com este conjunto. */
+  rosto: string;
   /** O conjunto que a janela mostra. */
   conjunto: NumeroDoConjunto;
   selecionado: number | undefined;
@@ -61,7 +62,7 @@ export function desenharPersonagem(c: Contexto): HTMLElement[] {
   const { equipamento } = conjuntosDaConta(conta)[conjunto - 1]!;
 
   const retrato = no('div', { classe: 'rosto' });
-  retrato.style.backgroundImage = c.retratos[equipamento.arma]!;
+  retrato.style.backgroundImage = c.rosto;
   return [
     no(
       'div', { classe: 'coluna boneco' },

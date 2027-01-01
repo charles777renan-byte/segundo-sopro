@@ -25,7 +25,7 @@ const CORES = { portal: '#b68cff', farol: '#f2ead8', morador: '#d8c79a', fenda: 
 const ENTRE_FRASES = [5, 11] as const;
 const OUVE_O_SUSSURRO = 8;
 const DURACAO_DA_COLETA = 1000;
-const ALTURA_DO_JOGADOR = 2.5;
+const ALTURA_DO_JOGADOR = 2.3;
 /** O servidor aceita até 9 metros. */
 const ALCANCE_DO_ATENDIMENTO = 8.5;
 

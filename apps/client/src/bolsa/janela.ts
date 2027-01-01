@@ -30,8 +30,8 @@ export interface Atendimento {
 }
 
 /** Bolsa, personagem e oficina. Mostra a conta e pede ao servidor; quem decide é ele. */
-export function criarJanela(elemento: HTMLElement, remota: ContaRemota, arte: Pick<Arte, 'icones' | 'retratos'>, quemAtende: () => Atendimento, bloqueada: () => boolean): Janela {
-  const [icones, retratos] = [recortar(arte.icones), recortar(arte.retratos)];
+export function criarJanela(elemento: HTMLElement, remota: ContaRemota, arte: Pick<Arte, 'icones'>, quemAtende: () => Atendimento, bloqueada: () => boolean, rosto: (conjunto: NumeroDoConjunto) => string | undefined): Janela {
+  const icones = recortar(arte.icones);
   const achar = <T extends HTMLElement>(seletor: string) => elemento.querySelector<T>(seletor)!;
   const [corpo, recado, prata] = [achar('.corpo'), achar('.recado'), achar('.prata')];
   const abas = [...elemento.querySelectorAll<HTMLButtonElement>('[data-aba]')];
@@ -64,7 +64,7 @@ export function criarJanela(elemento: HTMLElement, remota: ContaRemota, arte: Pi
     const rolagem = corpo.scrollTop;
     if (!conta.itens.some(({ id }) => id === selecionado)) selecionado = undefined;
     const contexto: Contexto = {
-      conta, icones, retratos, conjunto, selecionado, ocupado, desmanchando,
+      conta, icones, rosto: rosto(conjunto) ?? '', conjunto, selecionado, ocupado, desmanchando,
       pedir: (pedido) => void pedir(pedido),
       irPara: abrir,
       verConjunto(n) {

@@ -25,7 +25,7 @@ const LIMITE_DA_ESPERA = 60_000;
 const GUARDADOS = 200;
 /** O alto da cabeça pode ir até aqui, contando do meio; quem passa disso desce na moldura. */
 const ALTO = -19;
-const DESCE_ATE = 9;
+const DESCE_ATE = 5;
 
 const PARTES: Readonly<Record<string, Readonly<Record<string, number>>>> = guia.camadas;
 const CAMADAS: CamadasDoGuia = Object.fromEntries(Object.entries(PARTES).map(([nome, partes]) => [nome, { partes: Object.keys(partes) }]));
@@ -34,13 +34,15 @@ const CAMADAS: CamadasDoGuia = Object.fromEntries(Object.entries(PARTES).map(([n
 function camadasDoRetrato(aparencia: Aparencia, pecas: PecasDoVisual): Uso[] {
   const indice = (lista: readonly unknown[], i: number) => lista.indexOf(daLista(lista, i));
   const { camadas } = camadasDe({ aparencia, pecas, mostrarElmo: true }, CAMADAS);
-  const doRosto = [
-    { nome: 'rosto' },
+  return [
+    { nome: 'rosto', partes: ['pele'] },
     ...(aparencia.raca === 'kharu' ? [{ nome: `pelagem-${indice(PELAGENS, aparencia.pelagem)}` }] : []),
+    ...camadas.filter(({ nome }) => PARTES[nome]),
+    // Na mesma profundidade ganha quem vem depois: a boca e as marcas ficam por cima da barba por fazer
+    { nome: 'rosto', partes: ['tracos'] },
     { nome: `olhos-${indice(OLHOS, aparencia.olhos)}` },
     { nome: `marca-${indice(MARCAS, aparencia.marca)}` },
   ];
-  return [...doRosto, ...camadas.filter(({ nome }) => PARTES[nome])];
 }
 
 const fundoDe = (arma: string): readonly number[] =>

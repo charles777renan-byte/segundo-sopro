@@ -112,12 +112,7 @@ function areaDe({ pecas }: Modelo, { direita, cima }: Camera): Area {
 
 function desenharForma({ modelo, sombras }: Forma, giro: number, camera: Camera, solta: boolean): ImagemDaParte | undefined {
   const area = areaDe(modelo, camera);
-  const comNumeros = new Modelo();
-  const { pecas, carimbos } = numerar(modelo);
-  comNumeros.pecas.push(...pecas);
-  comNumeros.carimbos.push(...carimbos);
-  comNumeros.grupos.splice(0, 1, ...modelo.grupos);
-  const { cores, perto } = desenhar(comNumeros, giro, area, { contorno: false, sombreadores: sombras });
+  const { cores, perto } = desenhar(numerar(modelo), giro, area, { contorno: false, sombreadores: sombras });
 
   let [x0, y0, x1, y1] = [area.largura, area.altura, -1, -1];
   cores.forEach((cor, o) => {

@@ -12,7 +12,7 @@ import type { Nomes } from './nomes.ts';
 /** Metros em que alguém olha para você, e em que se lê o nome. */
 const OLHA = 5.5;
 const LE_O_NOME = 11;
-const ALTURA_DO_NOME = 2.55;
+const ALTURA_DO_NOME = 2.15;
 /** Parado, cada um olha para quem joga. */
 const PARA_A_TELA = { x: 1, z: 1 };
 

@@ -9,11 +9,13 @@ import { CAMADAS, PARA_COMPARAR, type Camada } from './boneco/camadas.ts';
 import { desenharParte, mirandoAndando, DIRECOES, emendarDirecoes, MOVIMENTOS, posesDe } from './boneco/desenharParte.ts';
 import { PASSO } from './boneco/encaixe.ts';
 import { PALETA } from './boneco/paleta.ts';
+import { gerarRetrato } from './gerarRetrato.ts';
 
 // Desenha as camadas do personagem. Sem nomes, refaz tudo; com nomes, só o pedido. Um nome com * no fim
 // pega todas as que começam assim, e espada, arco ou cajado limitam ao movimento da arma:
 //   npm run boneco
 //   npm run boneco -- cabelo-* capaDeLa espada
+// O retrato redondo é feito das mesmas peças, e vai junto. Sozinho: npm run boneco -- retrato
 
 interface Tarefa {
   arma: TipoDeArma;
@@ -39,8 +41,10 @@ else {
 
 async function gerarTudo(pedidos: readonly string[]): Promise<void> {
   const comeco = performance.now();
+  if (pedidos.length === 0 || pedidos.includes('retrato')) gerarRetrato();
+  if (pedidos.length > 0 && pedidos.every((p) => p === 'retrato')) return;
   const soArmas = TIPOS_DE_ARMA.filter((arma) => pedidos.includes(arma));
-  const nomes = pedidos.filter((p) => !(TIPOS_DE_ARMA as readonly string[]).includes(p));
+  const nomes = pedidos.filter((p) => p !== 'retrato' && !(TIPOS_DE_ARMA as readonly string[]).includes(p));
   const pedida = (nome: string) => nomes.length === 0 || nomes.some((n) => (n.endsWith('*') ? nome.startsWith(n.slice(0, -1)) : n === nome));
   const escolhidas = Object.keys(TODAS).filter(pedida);
   const sobra = nomes.find((n) => !n.endsWith('*') && !TODAS[n]);

@@ -137,9 +137,15 @@ export function pintarArena(chao: FolhaAnimada, { obstaculos }: Arena): MapaPint
   return { desenho, centroX, centroY, reducao: REDUCAO, fora: '#7d5a32' };
 }
 
+/** De longe, o trigo esconde a terra em que nasce. */
+const TRIGO = 0xc2923a;
+/** Quanto escurece o que fica fora do mapa, onde ninguém chega. */
+const FORA = 0.62;
+
 /** A cor de longe de cada terreno: a média do desenho dele. */
 export function coresDosTerrenos(folha: FolhaAnimada): number[] {
   return TERRENOS.map((terreno) => {
+    if (terreno === 'trigal') return TRIGO;
     const pixels = pixelsDoQuadro(folha, folha.animacoes[terreno]![0]!);
     const soma = [0, 0, 0];
     for (let i = 0; i < pixels.length; i += 4) for (let c = 0; c < 3; c++) soma[c]! += pixels[i + c]!;
@@ -147,6 +153,7 @@ export function coresDosTerrenos(folha: FolhaAnimada): number[] {
   });
 }
 
+const escurecer = (cor: number) => [16, 8, 0].reduce((nova, casa) => nova | (Math.round(((cor >> casa) & 255) * FORA) << casa), 0);
 const escrita = (cor: number) => `#${cor.toString(16).padStart(6, '0')}`;
 const ARVORES = new Set(['arvore', 'pinheiro', 'morta']);
 
@@ -154,7 +161,7 @@ const ARVORES = new Set(['arvore', 'pinheiro', 'morta']);
 export function pintarMapa(mapa: MapaPronto, cores: readonly number[], reducao: number): MapaPintado {
   const { largura, fundo, tipos, objetos, obstaculos } = mapa;
   const casas = decodificar(mapa.chao, largura * fundo);
-  const fora = cores[TERRENOS.indexOf(mapa.fora as Terreno)]!;
+  const fora = escurecer(cores[TERRENOS.indexOf(mapa.fora as Terreno)]!);
   const desenho = document.createElement('canvas');
   const [centroX, centroY] = [Math.ceil(((largura + fundo) * 12) / reducao) + FOLGA, Math.ceil(((largura + fundo) * 6) / reducao) + FOLGA];
   desenho.width = centroX * 2;

@@ -10,6 +10,7 @@ import { criarContaRemota } from './bolsa/conta.ts';
 import { criarJanela, criarRecados } from './bolsa/janela.ts';
 import { novidades } from './bolsa/textos.ts';
 import { APARENCIA_PADRAO, type PecasDoVisual, type Visual } from './boneco/index.ts';
+import { carregarRetratos } from './boneco/retrato.ts';
 import { criarCenario } from './cenario.ts';
 import { criarConjuntos } from './conjuntos.ts';
 import { criarControles } from './controles.ts';
@@ -69,7 +70,7 @@ async function iniciar(): Promise<void> {
   const naArena = endereco.get('mapa') === 'arena';
   document.documentElement.toggleAttribute('data-arena', naArena);
   document.documentElement.toggleAttribute('data-medir', naArena || endereco.has('fps'));
-  const arte = await carregarArte();
+  const [arte, retratista] = await Promise.all([carregarArte(), carregarRetratos()]);
   const achar = (id: string) => document.querySelector<HTMLElement>(`#${id}`)!;
   const semServidor = achar('ligacao');
   /** O modo da partida que está na tela. */
@@ -95,6 +96,7 @@ async function iniciar(): Promise<void> {
     achar('janela'), conta, arte,
     () => (naArena ? { oficina: true, loja: true } : mundo.atendimento()),
     () => criacao.aberta || mundo.conversando,
+    (conjunto) => rostoDe(visuais.get(partida.vista?.jogador.id ?? 0)?.tres[conjunto - 1]),
   );
   const mundo = criarMundo(arte, tela, {
     interagir: pedidos.pedir,
@@ -103,7 +105,9 @@ async function iniciar(): Promise<void> {
     outraJanela: () => janela.aberta || criacao.aberta,
     fecharOutraJanela: janela.fechar,
   });
-  const criacao = criarCriacao(achar('criacao'), (personagem) => pedidos.pedir({ tipo: 'criar', personagem }), () => undefined);
+  const criacao = criarCriacao(achar('criacao'), (personagem) => pedidos.pedir({ tipo: 'criar', personagem }), (aparencia, pecas) =>
+    // Na criação o rosto fica à mostra, seja qual for a roupa
+    retratista.desenhar(aparencia as Visual['aparencia'], { ...pecas, elmo: '' }));
   const achados = criarAchados(arte);
   const mostrador = criarMostrador(() => (naArena ? ligacao.recomecar(modo) : void pedidos.pedir({ tipo: 'levantar' })));
   const terrenos = coresDosTerrenos(arte.terrenos);
@@ -197,7 +201,7 @@ async function iniciar(): Promise<void> {
     aoFazer: pedidos.responder,
     aoMudarSituacao(situacao) {
       mundo.receberSituacao(situacao);
-      luta.identificar(situacao.personagem?.nome, undefined);
+      identificar();
       if (situacao.personagem) return criacao.fechar();
       if (naArena) return;
       carregando.remove();
@@ -223,6 +227,15 @@ async function iniciar(): Promise<void> {
     return { arma, peito, elmo, botas, ...(capa !== undefined && { capa }) };
   }
 
+  const rostoDe = (visual: Visual | undefined): string | undefined =>
+    visual && `url(${retratista.desenhar(visual.aparencia, visual.pecas).toDataURL()})`;
+
+  /** O nome e o rosto no quadro de cima, com o que se veste agora. */
+  function identificar(): void {
+    const meu = visuais.get(partida.vista?.jogador.id ?? 0);
+    luta.identificar(mundo.situacao?.personagem?.nome, rostoDe(meu?.tres[meu.conjunto - 1]));
+  }
+
   /** Os três visuais de cada pessoa. Os mesmos objetos enquanto nada mudar: o desenho compara por eles. */
   const visuais = new Map<number, { dito: string; tres: Visual[]; conjunto: number }>();
   function vestirTodos(gente: readonly Pessoa[]): void {
@@ -246,7 +259,10 @@ async function iniciar(): Promise<void> {
       if (!dele || dele.conjunto === quem.conjunto) continue;
       dele.conjunto = quem.conjunto;
       const visual = dele.tres[quem.conjunto - 1]!;
-      if (quem === jogador) heroi.usarVisual(visual, dele.tres);
+      if (quem === jogador) {
+        heroi.usarVisual(visual, dele.tres);
+        identificar();
+      }
       else outros.usarVisual(quem.id, visual);
     }
   }
