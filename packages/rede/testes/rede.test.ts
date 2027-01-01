@@ -45,6 +45,17 @@ describe('comandos', () => {
   });
 });
 
+describe('duas teclas juntas', () => {
+  // Na tela, baixo com direita anda em linha reta no chão: o número passa de 1, e a mensagem só guarda até 1
+  test.each([[Math.SQRT2, 0], [-Math.SQRT2, 0], [0, Math.SQRT2], [1, 1]])('mover (%f, %f) chega para o mesmo lado', (moverX, moverZ) => {
+    const chegou = arredondar({ ...PARADO, moverX, moverZ });
+    const [foi, veio] = [Math.hypot(moverX, moverZ), Math.hypot(chegou.moverX, chegou.moverZ)];
+    expect(chegou.moverX / veio).toBeCloseTo(moverX / foi, 3);
+    expect(chegou.moverZ / veio).toBeCloseTo(moverZ / foi, 3);
+    expect(veio).toBeGreaterThan(0.99);
+  });
+});
+
 describe('fotos', () => {
   const viajar = (mundo: ReturnType<typeof criarPartida>, eventos: Evento[] = []) =>
     lerFoto(enderecar(fotografar(mundo, 1, eventos), mundo.jogador, 42));
@@ -162,6 +173,18 @@ describe('fotos', () => {
     expect(foto.abertos).toEqual([2, 700]);
     expect(foto.salas).toEqual([{ estado: 'lutando', leva: 2, escolha: 'bau' }]);
     expect(foto.zonas[0]).toMatchObject({ tipo: 'sentenca', duracao: 3 });
+  });
+
+  test('a vida de quem passa de 255, elite ou não, chega inteira', () => {
+    const mundo = criarPartida();
+    surgir(mundo, 'carrasco', 3, 4, { vidaMaxima: 3610, vida: 1800 });
+    surgir(mundo, 'capitao', -3, 4, { vidaMaxima: 594, vida: 500 });
+    surgir(mundo, 'rato', 6, 4);
+    expect(viajar(mundo, []).inimigos.map(({ vida, vidaMaxima, elite }) => ({ vida, vidaMaxima, elite }))).toEqual([
+      { vida: 1800, vidaMaxima: 3610, elite: false },
+      { vida: 500, vidaMaxima: 594, elite: false },
+      { vida: 22, vidaMaxima: 22, elite: false },
+    ]);
   });
 
   test('quem dorme longe não viaja', () => {

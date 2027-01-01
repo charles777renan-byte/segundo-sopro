@@ -112,10 +112,12 @@ export function fotografar(mundo: Mundo, partida: number, eventos: readonly Even
     e.direcao(inimigo.olharX, inimigo.olharZ);
     e.byte(Math.hypot(inimigo.velX, inimigo.velZ) * DECIMOS);
     e.byte(inimigo.tempo / DT);
-    if (!inimigo.elite) e.byte(Math.ceil(inimigo.vida));
+    if (!temVidaGrande(inimigo)) e.byte(Math.ceil(inimigo.vida));
     else {
       e.u16(Math.ceil(inimigo.vida));
       e.u16(Math.ceil(inimigo.vidaMaxima));
+    }
+    if (inimigo.elite) {
       let modificadores = 0;
       for (const m of inimigo.modificadores) modificadores |= 1 << TODOS_OS_MODIFICADORES.indexOf(m);
       e.byte(modificadores);
@@ -208,6 +210,11 @@ function marcaOChao({ tipo, estado }: Pick<Inimigo, 'tipo' | 'estado'>): boolean
   return (tipo === 'espantalho' || tipo === 'capitao') && estado === 'preparando';
 }
 
+/** A vida destes não cabe em um byte, e a da fenda não é a da ficha. */
+function temVidaGrande({ tipo, elite }: Pick<Inimigo, 'tipo' | 'elite'>): boolean {
+  return elite || tipo === 'capitao' || tipo === 'carrasco';
+}
+
 const SEM_MODIFICADORES: InimigoNaFoto['modificadores'] = [];
 
 function lerInimigo(l: Leitor): InimigoNaFoto {
@@ -248,12 +255,14 @@ function lerInimigo(l: Leitor): InimigoNaFoto {
     golpe: (resumo >> 5) & 3,
     modificadores: SEM_MODIFICADORES,
   };
-  if (!inimigo.elite) {
+  if (!temVidaGrande(inimigo)) {
     inimigo.vida = l.byte();
     inimigo.vidaMaxima = Math.max(inimigo.vida, inimigo.vidaMaxima);
   } else {
     inimigo.vida = l.u16();
     inimigo.vidaMaxima = l.u16();
+  }
+  if (inimigo.elite) {
     const quais = l.byte();
     inimigo.modificadores = TODOS_OS_MODIFICADORES.filter((_, i) => (quais >> i) & 1);
   }

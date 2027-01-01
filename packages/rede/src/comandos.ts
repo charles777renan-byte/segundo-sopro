@@ -24,8 +24,10 @@ export function escreverComandos(lista: readonly ComandoNumerado[]): Uint8Array 
     let botoes = comandos.conjunto << DO_CONJUNTO;
     BOTOES.forEach((botao, i) => (botoes |= Number(comandos[botao]) << i));
     escritor.u16(botoes);
-    escritor.u16(Math.round(comandos.moverX * PASSO_DO_MOVIMENTO) & 0xffff);
-    escritor.u16(Math.round(comandos.moverZ * PASSO_DO_MOVIMENTO) & 0xffff);
+    // Duas teclas juntas passam de 1, e um número que não cabe daria a volta e viraria o lado contrário
+    const cabe = PASSO_DO_MOVIMENTO / Math.max(1, Math.abs(comandos.moverX), Math.abs(comandos.moverZ));
+    escritor.u16(Math.round(comandos.moverX * cabe) & 0xffff);
+    escritor.u16(Math.round(comandos.moverZ * cabe) & 0xffff);
     escritor.f32(comandos.miraX);
     escritor.f32(comandos.miraZ);
   }
