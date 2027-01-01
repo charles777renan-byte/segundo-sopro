@@ -1,7 +1,9 @@
 import {
+  AMEACAS,
   atributosBase,
   DT,
   FICHAS,
+  TODOS_OS_MODIFICADORES,
   type Acao,
   type Atributos,
   type Chegada,
@@ -15,6 +17,7 @@ import {
   type Linha,
   type Mundo,
   type Projetil,
+  type Sala,
   type TipoDeArma,
   type Zona,
 } from '@segundo-sopro/sim';
@@ -26,9 +29,11 @@ export type InimigoNaFoto = Pick<
   Inimigo,
   | 'id' | 'tipo' | 'x' | 'z' | 'raio' | 'xAnterior' | 'zAnterior' | 'velX' | 'velZ' | 'olharX' | 'olharZ'
   | 'vida' | 'estado' | 'tempo' | 'atordoado' | 'clarao' | 'queimando' | 'marcado' | 'provocado' | 'alvoX' | 'alvoZ'
+  | 'vidaMaxima' | 'elite' | 'modificadores' | 'golpe'
 >;
 export type ProjetilNaFoto = Pick<Projetil, 'id' | 'tipo' | 'dono' | 'x' | 'z' | 'xAnterior' | 'zAnterior' | 'velX' | 'velZ'>;
-export type ZonaNaFoto = Omit<Zona, 'proximoPulso'>;
+export type ZonaNaFoto = Omit<Zona, 'proximoPulso' | 'forca' | 'alvo' | 'quebra'>;
+export type SalaNaFoto = Pick<Sala, 'estado' | 'leva' | 'escolha'>;
 
 /** O mundo em um passo, como o servidor o viu. */
 export interface Foto {
@@ -42,6 +47,10 @@ export interface Foto {
   onda: number;
   /** Quem ainda vai chegar nesta onda. */
   faltaChegar: number;
+  /** Os obstáculos que já saíram do caminho. */
+  abertos: number[];
+  /** Nas fendas, como está cada sala. */
+  salas: SalaNaFoto[];
   jogadores: Jogador[];
   inimigos: InimigoNaFoto[];
   projeteis: ProjetilNaFoto[];
@@ -55,10 +64,15 @@ export interface Foto {
 }
 
 const MODOS: readonly Chegada['modo'][] = ['nenhuma', 'ondas', 'constante'];
-const ESTADOS: readonly EstadoDeInimigo[] = ['perseguindo', 'preparando', 'atacando', 'recuperando'];
+const ESTADOS: readonly EstadoDeInimigo[] = ['perseguindo', 'preparando', 'atacando', 'recuperando', 'vigiando', 'voltando', 'cantando', 'tocando', 'rendido'];
 const ARMAS_EM_ORDEM: readonly TipoDeArma[] = ['espada', 'arco', 'cajado'];
 const LINHAS: readonly Linha[] = ['guardiao', 'cacador', 'arcanista'];
 const ACOES: readonly Acao['id'][] = ['basico', ...HABILIDADES_EM_ORDEM];
+const ZONAS: readonly Zona['tipo'][] = ['temporal', 'chamas', ...(Object.keys(AMEACAS) as (keyof typeof AMEACAS)[])];
+const ESTADOS_DA_SALA: readonly Sala['estado'][] = ['fechada', 'lutando', 'limpa'];
+const ESCOLHAS: readonly Sala['escolha'][] = [undefined, 'bau', 'fonte'];
+/** Mais longe que isto de todos os jogadores, a tela não mostra nem precisa saber. */
+const ALCANCE_DA_FOTO = 52;
 /** Efeitos ligados cabem em um bit cada: a tela só precisa saber se estão ligados. */
 const LIGADOS = ['atordoado', 'clarao', 'queimando', 'marcado'] as const;
 const DECIMOS = 10;
@@ -66,8 +80,11 @@ const PROVOCADO = 50;
 
 /** A parte igual para todos. Feita uma vez por foto, e não uma vez por jogador. */
 export function fotografar(mundo: Mundo, partida: number, eventos: readonly Evento[]): Uint8Array {
-  const { chegada, inimigos, jogadores, projeteis, zonas } = mundo;
-  const e = new Escritor(256 + inimigos.length * 17 + eventos.length * 16);
+  const { arena, chegada, jogadores, projeteis, salas, zonas } = mundo;
+  const inimigos = mundo.inimigos.filter(
+    ({ dormindo, x, z }) => !dormindo && jogadores.some((j) => Math.abs(j.x - x) < ALCANCE_DA_FOTO && Math.abs(j.z - z) < ALCANCE_DA_FOTO),
+  );
+  const e = new Escritor(256 + inimigos.length * 22 + eventos.length * 16);
   e.byte(partida % 256);
   e.u32(mundo.passo);
   e.u32(mundo.abatidos);
@@ -75,15 +92,19 @@ export function fotografar(mundo: Mundo, partida: number, eventos: readonly Even
   e.u16(chegada.quantos);
   e.u16(chegada.onda);
   e.u16(chegada.fila.length);
+  e.byte(arena.abertos?.length ?? 0);
+  for (const qual of arena.abertos ?? []) e.u16(qual);
+  e.byte(salas.length);
+  for (const { estado, leva, escolha } of salas) e.byte(ESTADOS_DA_SALA.indexOf(estado) | (ESCOLHAS.indexOf(escolha) << 2) | (leva << 4));
 
   e.byte(jogadores.length);
   for (const jogador of jogadores) escreverJogador(e, jogador, (valor) => e.f32(valor));
 
   e.u16(inimigos.length);
   for (const inimigo of inimigos) {
-    const estado = ESTADOS.indexOf(inimigo.estado);
-    let resumo = INIMIGOS_EM_ORDEM.indexOf(inimigo.tipo) | (estado << 2);
-    LIGADOS.forEach((campo, i) => (resumo |= Number(inimigo[campo] > 0) << (4 + i)));
+    e.byte(INIMIGOS_EM_ORDEM.indexOf(inimigo.tipo) | (ESTADOS.indexOf(inimigo.estado) << 4));
+    let resumo = (Number(inimigo.elite) << 4) | (inimigo.golpe << 5) | (Number(inimigo.provocado > 0) << 7);
+    LIGADOS.forEach((campo, i) => (resumo |= Number(inimigo[campo] > 0) << i));
     e.byte(resumo);
     e.u16(inimigo.id % 65536);
     e.metros(inimigo.x);
@@ -91,8 +112,15 @@ export function fotografar(mundo: Mundo, partida: number, eventos: readonly Even
     e.direcao(inimigo.olharX, inimigo.olharZ);
     e.byte(Math.hypot(inimigo.velX, inimigo.velZ) * DECIMOS);
     e.byte(inimigo.tempo / DT);
-    e.byte(Math.ceil(inimigo.vida));
-    e.byte(inimigo.provocado * PROVOCADO);
+    if (!inimigo.elite) e.byte(Math.ceil(inimigo.vida));
+    else {
+      e.u16(Math.ceil(inimigo.vida));
+      e.u16(Math.ceil(inimigo.vidaMaxima));
+      let modificadores = 0;
+      for (const m of inimigo.modificadores) modificadores |= 1 << TODOS_OS_MODIFICADORES.indexOf(m);
+      e.byte(modificadores);
+    }
+    if (inimigo.provocado > 0) e.byte(inimigo.provocado * PROVOCADO);
     if (marcaOChao(inimigo)) {
       e.metros(inimigo.alvoX);
       e.metros(inimigo.alvoZ);
@@ -113,7 +141,7 @@ export function fotografar(mundo: Mundo, partida: number, eventos: readonly Even
   e.byte(zonas.length);
   for (const { id, tipo, dono, x, z, dirX, dirZ, tempo, duracao } of zonas) {
     e.u16(id % 65536);
-    e.byte(tipo === 'temporal' ? 0 : 1);
+    e.byte(ZONAS.indexOf(tipo));
     e.byte(dono);
     e.metros(x);
     e.metros(z);
@@ -145,6 +173,11 @@ export function lerFoto(bytes: Uint8Array): Foto {
   const quantos = l.u16();
   const onda = l.u16();
   const faltaChegar = l.u16();
+  const abertos = repetir(l.byte(), () => l.u16());
+  const salas = repetir(l.byte(), (): SalaNaFoto => {
+    const resumo = l.byte();
+    return { estado: ESTADOS_DA_SALA[resumo & 3]!, escolha: ESCOLHAS[(resumo >> 2) & 3], leva: resumo >> 4 };
+  });
   const jogadores = repetir(l.byte(), () => lerJogador(l, () => l.f32()));
   const inimigos = repetir(l.u16(), () => lerInimigo(l));
   const projeteis = repetir(l.u16(), (): ProjetilNaFoto => {
@@ -156,7 +189,7 @@ export function lerFoto(bytes: Uint8Array): Foto {
   });
   const zonas = repetir(l.byte(), (): ZonaNaFoto => {
     const id = l.u16();
-    const tipo = l.byte() === 0 ? 'temporal' : 'chamas';
+    const tipo = ZONAS[l.byte()]!;
     const dono = l.byte();
     const [x, z] = [l.metros(), l.metros()];
     const [dirX, dirZ] = l.direcao();
@@ -166,20 +199,23 @@ export function lerFoto(bytes: Uint8Array): Foto {
   const ultimoComando = l.u32();
   const eu = lerJogador(l, () => l.f64());
   return {
-    ...{ partida, passo, abatidos, modo, quantos, onda, faltaChegar },
+    ...{ partida, passo, abatidos, modo, quantos, onda, faltaChegar, abertos, salas },
     ...{ jogadores, inimigos, projeteis, zonas, eventos, eu, ultimoComando },
   };
 }
 
 function marcaOChao({ tipo, estado }: Pick<Inimigo, 'tipo' | 'estado'>): boolean {
-  return tipo === 'espantalho' && estado === 'preparando';
+  return (tipo === 'espantalho' || tipo === 'capitao') && estado === 'preparando';
 }
 
+const SEM_MODIFICADORES: InimigoNaFoto['modificadores'] = [];
+
 function lerInimigo(l: Leitor): InimigoNaFoto {
+  const quem = l.byte();
+  const tipo = INIMIGOS_EM_ORDEM[quem & 15]!;
+  const estado = ESTADOS[quem >> 4]!;
   const resumo = l.byte();
-  const tipo = INIMIGOS_EM_ORDEM[resumo & 3]!;
-  const estado = ESTADOS[(resumo >> 2) & 3]!;
-  const ligado = (i: number) => (resumo >> (4 + i)) & 1;
+  const ligado = (i: number) => (resumo >> i) & 1;
   const id = l.u16();
   const [x, z] = [l.metros(), l.metros()];
   const [olharX, olharZ] = l.direcao();
@@ -207,9 +243,21 @@ function lerInimigo(l: Leitor): InimigoNaFoto {
     provocado: 0,
     alvoX: 0,
     alvoZ: 0,
+    vidaMaxima: FICHAS[tipo].vida,
+    elite: ligado(4) === 1,
+    golpe: (resumo >> 5) & 3,
+    modificadores: SEM_MODIFICADORES,
   };
-  inimigo.vida = l.byte();
-  inimigo.provocado = l.byte() / PROVOCADO;
+  if (!inimigo.elite) {
+    inimigo.vida = l.byte();
+    inimigo.vidaMaxima = Math.max(inimigo.vida, inimigo.vidaMaxima);
+  } else {
+    inimigo.vida = l.u16();
+    inimigo.vidaMaxima = l.u16();
+    const quais = l.byte();
+    inimigo.modificadores = TODOS_OS_MODIFICADORES.filter((_, i) => (quais >> i) & 1);
+  }
+  if (ligado(7)) inimigo.provocado = l.byte() / PROVOCADO;
   if (marcaOChao(inimigo)) {
     inimigo.alvoX = l.metros();
     inimigo.alvoZ = l.metros();
@@ -220,7 +268,7 @@ function lerInimigo(l: Leitor): InimigoNaFoto {
 /** Os números do jogador, na ordem em que viajam. */
 const NUMEROS = [
   'x', 'z', 'raio', 'xAnterior', 'zAnterior', 'velX', 'velZ', 'olharX', 'olharZ', 'miraX', 'miraZ', 'vida', 'sopro',
-  'invulneravel', 'muralha', 'instinto', 'tempoDaBarreira', 'barreira', 'pocoes', 'recargaDaPocao',
+  'invulneravel', 'muralha', 'instinto', 'preso', 'tempoDaBarreira', 'barreira', 'pocoes', 'recargaDaPocao',
   'recargaDaTroca', 'esperaDoAviso', 'guardados', 'oleo', 'ensopado', 'pao', 'emCombate',
 ] as const satisfies readonly (keyof Jogador)[];
 const ATRIBUTOS = Object.keys(atributosBase()) as (keyof Atributos)[];

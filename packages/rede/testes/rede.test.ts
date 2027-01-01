@@ -1,8 +1,10 @@
 import { describe, expect, test } from 'vitest';
 import { comecarOndas, CONJUNTOS, DT, manterInimigos, surgir, type Comandos, type Evento } from '@segundo-sopro/sim';
+import { marcarSentenca } from '../../sim/src/zonas.ts';
 import { avancar, criarPartida, PARADO, passar } from '../../sim/testes/apoio.ts';
 import { arredondar, enderecar, escreverComandos, fotografar, lerComandos, lerFoto, MAXIMO_POR_MENSAGEM } from '../src/index.ts';
 
+const SALA = { nome: '', tipo: 'escolha' as const, x: 0, z: 0, meiaLargura: 1, meiaProfundidade: 1, levas: [], elites: 0, bocas: [], portas: [] };
 const TUDO: Comandos = {
   moverX: -1, moverZ: 0.5, miraX: 12.25, miraZ: -3.5, atacar: true, principal: false, suprema: true,
   peito: false, elmo: true, botas: false, beber: true, conjunto: 3,
@@ -123,7 +125,7 @@ describe('fotos', () => {
       { tipo: 'semSopro', jogador: 1 },
       { tipo: 'troca', jogador: 1, conjunto: 3 },
       { tipo: 'acerto', jogador: 1, dano: 25.6, critico: true, queimadura: false, ...lugar, dirX: 0, dirZ: 0 },
-      { tipo: 'abate', jogador: 2, inimigo: 'arqueiro', ...lugar, ...frente, olharX: 0, olharZ: 1 },
+      { tipo: 'abate', jogador: 2, inimigo: 'arqueiro', ...lugar, ...frente, olharX: 0, olharZ: 1, elite: true, semSaque: false, casa: -1 },
       { tipo: 'ferido', jogador: 1, dano: 6, ...lugar },
       { tipo: 'absorvido', jogador: 1, dano: 6, ...lugar },
       { tipo: 'queda', jogador: 1, ...lugar },
@@ -133,12 +135,43 @@ describe('fotos', () => {
       { tipo: 'explosao', raio: 2.3, ...lugar },
       { tipo: 'disparo', jogador: 0, projetil: 'esfera', ...lugar, ...frente },
       { tipo: 'estilhaco', projetil: 'flechaDividida', ...lugar },
+      { tipo: 'levantou', x: 1, z: 2 },
+      { tipo: 'trompa', x: 1, z: 2 },
+      { tipo: 'calou', x: 1, z: 2 },
+      { tipo: 'limpo', acampamento: 3, x: 1, z: 2 },
+      { tipo: 'sentenca', x: 1, z: 2, dirX: 0, dirZ: 1 },
+      { tipo: 'quebrou', x: 1, z: 2 },
+      { tipo: 'rendeu', jogador: 1, x: 1, z: 2 },
+      { tipo: 'sala', qual: 2, estado: 'limpa' },
       { tipo: 'onda', numero: 9, quantos: 155 },
     ];
     expect(viajar(criarPartida(), todos).eventos).toEqual(todos);
   });
 
   // A meta do GDD é 30 KB por segundo pela internet. Hoje passa dela: é para apertar antes de abrir o jogo
+  test('elites, ameaças, salas e portas abertas chegam iguais', () => {
+    const mundo = criarPartida();
+    const capitao = surgir(mundo, 'capitao', 3, 4, { vidaMaxima: 900, elite: true, modificadores: ['partido', 'comandante'], golpe: 2, estado: 'tocando' });
+    capitao.vida = 450;
+    mundo.arena.abertos = [2, 700];
+    mundo.salas = [{ ...SALA, estado: 'lutando', leva: 2, escolha: 'bau' }];
+    marcarSentenca(mundo, capitao, 1, true);
+    const foto = viajar(mundo, []);
+    expect(foto.inimigos[0]).toMatchObject({ tipo: 'capitao', estado: 'tocando', vidaMaxima: 900, elite: true, golpe: 2, modificadores: ['partido', 'comandante'] });
+    expect(foto.inimigos[0]!.vida / 900).toBeCloseTo(0.5, 1);
+    expect(foto.abertos).toEqual([2, 700]);
+    expect(foto.salas).toEqual([{ estado: 'lutando', leva: 2, escolha: 'bau' }]);
+    expect(foto.zonas[0]).toMatchObject({ tipo: 'sentenca', duracao: 3 });
+  });
+
+  test('quem dorme longe não viaja', () => {
+    const mundo = criarPartida();
+    surgir(mundo, 'rato', 3, 4);
+    surgir(mundo, 'rato', 6, 4, { dormindo: true });
+    surgir(mundo, 'rato', 90, 4);
+    expect(viajar(mundo, []).inimigos).toHaveLength(1);
+  });
+
   test('com 150 inimigos e golpes sem parar, 15 fotos por segundo ficam abaixo de 45 KB', () => {
     const mundo = criarPartida(undefined, 3);
     mundo.imortal = true;

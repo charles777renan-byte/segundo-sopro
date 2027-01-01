@@ -1,0 +1,67 @@
+[
+  {"id": "odalia", "nome": "Irmã Odália", "papel": "Sacerdotisa do Farol", "servico": "farol",
+    "falas": ["Respire. O corpo lembra como se faz.", "Você voltou. Todos voltam. É para isso que o Farol serve.", "Não me agradeça. Por favor."],
+    "depois": [
+      {"missao": "nome", "escolha": "verdade", "falas": ["Mariel veio aqui. Não rezou. Só ficou olhando a chama.", "Você contou a ela. Eu não teria tido coragem."]},
+      {"missao": "nome", "escolha": "fingir", "falas": ["Mariel acendeu uma vela hoje. De agradecimento. Eu não soube onde pôr as mãos.", "Cuidado com o que você empresta. Inclusive o rosto."]},
+      {"missao": "carrasco", "falas": ["Todos respiravam? Todos?", "Eu sabia que eram muitos. Nunca perguntei quantos."]}
+    ]},
+  {"id": "lia", "nome": "Lia Moreno", "papel": "Retornada",
+    "falas": ["Você também lembra do barulho do ônibus?", "Ele tem sete anos. Tinha. Tem.", "Anoto tudo. Ontem achei uma página que não lembro de ter escrito."],
+    "depois": [
+      {"missao": "nome", "escolha": "verdade", "falas": ["Você falou a verdade e ela fechou a porta. Eu também teria fechado.", "Se alguém aparecer com a minha cara lá em casa, tomara que conte."]},
+      {"missao": "nome", "escolha": "fingir", "falas": ["Ela pôs um prato a mais na mesa, não foi? Dá para ver na sua cara.", "Se alguém aparecer com a minha cara lá em casa... não sei o que eu ia querer."]}
+    ]},
+  {"id": "corva", "nome": "Mestra Corva", "papel": "Chefe dos Andarilhos", "servico": "contratos",
+    "falas": ["Contrato bom é o que você volta para receber.", "Entrou, contou as saídas, brigou. Nessa ordem.", "Mais uma fenda perto daqui. Coincidência. Assine."],
+    "depois": [
+      {"missao": "carrasco", "falas": ["Gente viva, no fundo de uma fenda. Não escreva isso em lugar nenhum.", "Tem trabalho. Sempre tem. Agora eu também quero saber por quê."]}
+    ]},
+  {"id": "bento", "nome": "Bento Moinho", "papel": "Fazendeiro",
+    "falas": ["O trigo está bonito. É esse o problema.", "Se achar uma enxada enterrada, deixe onde está."],
+    "depois": [
+      {"missao": "trigo", "falas": ["Dormi uma noite inteira. Acordei desconfiado.", "Se achar uma enxada enterrada, deixe onde está."]},
+      {"missao": "ferramenta", "falas": ["Agora você sabe. Enxada é mais barata que soldado.", "Meu avô enterrou a primeira. Ninguém perguntou em cima do quê."]}
+    ]},
+  {"id": "isaure", "nome": "Guarda do portão", "papel": "Portão da Rainha",
+    "falas": ["A Rainha não recebe. Nem hoje, nem com hora marcada.", "Ouviu uma voz lá dentro? Não ouviu. \"Levem-no pela porta de trás\" não é coisa que se diga."]},
+  {"id": "mariel", "nome": "Mariel", "papel": "Filha do caçador",
+    "falas": ["Você está com as botas dele.", "Meu pai não olhava para mim assim. Não olhava."],
+    "depois": [
+      {"missao": "nome", "escolha": "verdade", "falas": ["Não precisa dizer nada. Precisa?", "Aos sábados o couro sai mais barato. Não me pergunte."]},
+      {"missao": "nome", "escolha": "fingir", "falas": ["Tem sopa. Senta.", "Você segura a colher diferente. Deve ser da viagem."]}
+    ]},
+  {"id": "ontem", "nome": "Seu Ontem", "papel": "Conhece todo mundo",
+    "falas": ["Caçador! Você me deve um coelho.", "Não morreu? Que falta de educação."],
+    "depois": [
+      {"missao": "nome", "escolha": "verdade", "falas": ["Estrangeiro! Herdou a dívida do coelho, viu?", "Você não é ele. Mas paga a rodada igualzinho."]},
+      {"missao": "nome", "escolha": "fingir", "falas": ["Caçador! Agora você mente melhor do que antes.", "Eu não conto. Quem ia acreditar em mim?"]}
+    ]},
+  {"id": "tobias", "nome": "Tobias Quina", "papel": "Leiloeiro",
+    "falas": ["Quem dá mais? Quem dá qualquer coisa?", "O leilão ainda não abriu. O martelo está no conserto. O martelo!"]},
+  {"id": "dalia", "nome": "Dália Tranca", "papel": "Banqueira",
+    "falas": ["Assine como você assina agora, não como ele assinava.", "Cofre se abre com chave. Boca se fecha de graça."],
+    "depois": [
+      {"missao": "cofre", "falas": ["O cofre 9 está vazio. Dormi melhor do que esperava.", "Ele pagou adiantado por vinte anos. Achei exagero, na época."]}
+    ]},
+  {"id": "gorete", "nome": "Gorete Fuligem", "papel": "Mestra da oficina", "servico": "oficina",
+    "falas": ["Ela está quebrada, não morta. Passe para cá.", "Tem gente dentro disso. Sempre tem."],
+    "depois": [
+      {"missao": "nome", "escolha": "fingir", "falas": ["A moça do caçador passou aqui cantando. Não cantava desde o enterro.", "Passe a peça para cá. E não me conte nada."]},
+      {"missao": "nome", "escolha": "verdade", "falas": ["A moça do caçador passou aqui calada. Mas passou de cabeça erguida.", "Passe a peça para cá. Verdade também se restaura."]}
+    ]},
+  {"id": "pilar", "nome": "Sargento Pilar", "papel": "Treino de armas",
+    "falas": ["Você luta com a roupa. Então troque de roupa: 1, 2 ou 3.", "Círculo no chão é aviso. Linha no chão é aviso. Ficar parado é escolha.", "De novo. Com o outro pé."]},
+  {"id": "anselmo", "nome": "Anselmo Linha", "papel": "Alfaiate",
+    "falas": ["Ombro caído para a esquerda. Já costurei para esse ombro.", "As tintas ainda estão no barco. Volte quando o rio deixar."]},
+  {"id": "zita", "nome": "Zita Miúda", "papel": "Dona da venda", "servico": "loja",
+    "falas": ["Leva dois. Um para agora e um para quando der errado.", "Fiado, só para quem eu sei onde mora."],
+    "depois": [
+      {"missao": "receita", "falas": ["Uma pitada de sal a mais, ele disse. Era isso que faltava. Vinte anos faltando.", "Leva dois. Um para agora e um para quando der errado."]}
+    ]},
+  {"id": "pipa", "nome": "Pipa", "papel": "Arauto",
+    "falas": ["Atenção, atenção! O preço do ferro subiu! Isso é bom? Alguém sabe se é bom?", "Atenção, atenção! Chegou gente nova! Com cara de gente velha!"],
+    "depois": [
+      {"missao": "carrasco", "falas": ["Atenção, atenção! Alguém ficou! Não sei onde, mas ficou!", "Me deixa anunciar o seu nome? Eu treino a noite toda."]}
+    ]}
+]
