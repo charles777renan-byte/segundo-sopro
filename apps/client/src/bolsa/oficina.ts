@@ -60,7 +60,7 @@ export function desenharRestauro(c: Contexto): HTMLElement[] {
       ),
     ),
     ...(quebradas.length === 0
-      ? [no('p', { classe: 'dito' }, 'Nenhuma relíquia para restaurar. O último inimigo de cada onda é quem mais traz.')]
+      ? [no('p', { classe: 'dito' }, 'Nenhuma relíquia para restaurar. Inimigos de elite e chefes são os que mais trazem.')]
       : quebradas.map((item) => {
           const custo = custoDeRestaurar(item);
           return no(

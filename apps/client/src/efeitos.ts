@@ -63,6 +63,12 @@ const CORES_DO_ABATE: Record<TipoDeInimigo, readonly number[]> = {
   rato: [COR['#8f8294'], COR['#c4777a'], COR['#fff6d8']],
   espantalho: [COR['#e0b455'], COR['#e0b455'], COR['#8a6a45']],
   arqueiro: [COR['#b45c4e'], COR['#fff6d8'], COR['#8a6a45']],
+  rezadeira: [COR['#8f8294'], COR['#fff6d8'], COR['#7fe0d4']],
+  lobo: [COR['#fff6d8'], COR['#e0b455'], COR['#8a6a45']],
+  capitao: [COR['#b45c4e'], COR['#fff6d8'], COR['#e0b455']],
+  sussurro: [COR['#d9f8f1'], COR['#8f8294']],
+  choro: [COR['#d9f8f1'], COR['#7fe0d4']],
+  carrasco: [COR['#8f8294'], COR['#c4777a'], COR['#fff6d8']],
 };
 
 const FOGO = CORES_DO_FOGO.map((tom) => COR[tom]);
@@ -276,6 +282,7 @@ export function criarEfeitos(arte: Pick<Arte, 'explosao'>): Efeitos {
           return void ondas.push({ x, z, raio, duracao: 0.25, tempo: 0, cor: COR_DA_EXPLOSAO });
         }
         case 'estilhaco': {
+          if (evento.projetil === 'lagrima') return espirrar(8, evento, SOPRO, { forca: 3, altura: 0.8 });
           const deFogo = evento.projetil === 'brasa';
           return espirrar(4, evento, deFogo ? FOGO : [COR['#fff6d8'], COR['#8a6a45']], { forca: 3, altura: 0.8 });
         }
@@ -292,6 +299,27 @@ export function criarEfeitos(arte: Pick<Arte, 'explosao'>): Efeitos {
           }
           return;
         }
+        case 'levantou':
+          for (const s of [-1, 1]) empoeirar(evento.x, evento.z, s * 1.4, -s * 1.4);
+          return espirrar(14, evento, [COR['#d9f8f1'], COR['#8f8294']], { forca: 1.5, altura: 0.2, gravidade: -2, duracao: 0.7 });
+        case 'trompa':
+          return void ondas.push({ x: evento.x, z: evento.z, raio: 9, duracao: 1.4, tempo: 0, cor: cor('#e8d9ff') });
+        case 'calou':
+          return espirrar(20, evento, [COR['#fff6d8'], COR['#e0b455']], { forca: 4, altura: 2 });
+        case 'sentenca': {
+          const { x, z, dirX, dirZ } = evento;
+          for (let i = 1; i < 20; i++) {
+            empoeirar(x + dirX * i * 1.2, z + dirZ * i * 1.2, dirZ * 2, -dirX * 2);
+            empoeirar(x + dirX * i * 1.2, z + dirZ * i * 1.2, -dirZ * 2, dirX * 2);
+            espirrar(4, { x: x + dirX * i * 1.2, z: z + dirZ * i * 1.2 }, POEIRA, { forca: 4, subida: 5, altura: 0.1 });
+          }
+          return;
+        }
+        case 'quebrou':
+          for (let i = 0; i < 8; i++) empoeirar(evento.x, evento.z, Math.sin(i * 0.8) * 4, Math.cos(i * 0.8) * 4);
+          return espirrar(50, evento, [COR['#fff6d8'], COR['#8f8294']], { forca: 7, subida: 6, altura: 1.5 });
+        case 'rendeu':
+          return void ondas.push({ x: evento.x, z: evento.z, raio: 12, duracao: 1.2, tempo: 0, cor: COR_DA_EXPLOSAO });
         case 'consumo': {
           const { consumivel, x, z } = evento;
           if (consumivel === 'bombaDeResina') {

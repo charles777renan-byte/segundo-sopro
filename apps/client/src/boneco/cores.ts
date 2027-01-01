@@ -89,11 +89,18 @@ export function misturar(x: number, y: number, t: number): number {
 const TOM_DA_PELE = 3;
 const TOM_DO_CABELO = 3;
 
-/** As cores de cada parte da pelagem. Em pelo escuro, o que seria mais escuro fica mais claro, ou sumiria. */
-function pelagemDe(tipo: (typeof PELAGENS)[number], pelo: number): Record<'PELO_ANEL' | 'PELO_PINTA' | 'PELO_PONTA', number> {
+/** O escuro e o claro de um pelo. Em pelo escuro, o que seria mais escuro fica mais claro, ou sumiria. */
+export function contrastesDe(pelo: number): { escuro: number; claro: number } {
   const { claridade, a, b } = paraOklab(pelo);
-  const escuro = claridade < 0.38 ? deOklab({ claridade: claridade + 0.24, a, b }) : deOklab({ claridade: claridade * 0.52, a: a * 0.8, b: b * 0.6 });
-  const claro = claridade > 0.8 ? deOklab({ claridade: 0.62, a, b }) : deOklab({ claridade: claridade + (0.95 - claridade) * 0.7, a: a * 0.35, b: b * 0.45 });
+  return {
+    escuro: claridade < 0.38 ? deOklab({ claridade: claridade + 0.24, a, b }) : deOklab({ claridade: claridade * 0.52, a: a * 0.8, b: b * 0.6 }),
+    claro: claridade > 0.8 ? deOklab({ claridade: 0.62, a, b }) : deOklab({ claridade: claridade + (0.95 - claridade) * 0.7, a: a * 0.35, b: b * 0.45 }),
+  };
+}
+
+/** As cores de cada parte da pelagem. */
+function pelagemDe(tipo: (typeof PELAGENS)[number], pelo: number): Record<'PELO_ANEL' | 'PELO_PINTA' | 'PELO_PONTA', number> {
+  const { escuro, claro } = contrastesDe(pelo);
   const [anel, pinta, ponta] = {
     lisa: [pelo, pelo, pelo],
     pintada: [pelo, escuro, pelo],

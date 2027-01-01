@@ -32,5 +32,11 @@ export const ORELHAS = ['lobo', 'onca', 'lebre', 'raposa'] as const;
 export const CAUDAS = ['cheia', 'fina', 'curta'] as const;
 export const PELAGENS = ['lisa', 'pintada', 'listrada', 'pontaEscura', 'mesclada', 'claraNoRosto'] as const;
 
+// O que só aparece no retrato
+export const ROSTOS = ['fino', 'redondo', 'quadrado', 'anguloso', 'suave', 'cansado'] as const;
+export const OLHOS = ['abertos', 'puxados', 'caidos', 'firmes'] as const;
+export const CORES_DOS_OLHOS = hex('3b2a1e 6b4a2a 8b7a3a 4f7a4a 3f6fa0 6a7f92 6a4a8a 8f2f3f c79a3a 22202a');
+export const MARCAS = ['nenhuma', 'corteNaSobrancelha', 'corteNoRosto', 'sardas', 'queimadura', 'tatuagemDeAldeia', 'olhoCego', 'marcaDoFarol'] as const;
+
 /** Um índice fora da lista vira a primeira opção: um personagem antigo nunca deixa de aparecer. */
 export const daLista = <T>(lista: readonly T[], i: number): T => lista[i] ?? lista[0]!;

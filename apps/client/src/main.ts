@@ -1,6 +1,7 @@
 import { ARENA_DE_HALMERE, criarRelogio, type Evento } from '@segundo-sopro/sim';
-import { conjuntosDaConta } from '@segundo-sopro/itens';
-import { CONTA_PRINCIPAL, ehModo, ehNomeDeConta, type Modo } from '@segundo-sopro/rede';
+import { conjuntosDaConta, pecasDoConjunto, type Conta } from '@segundo-sopro/itens';
+import { arenaDe, type MapaPronto } from '@segundo-sopro/mapas';
+import { CONTA_PRINCIPAL, ehModo, ehNomeDeConta, type Modo, type Pessoa } from '@segundo-sopro/rede';
 import { criarAchados } from './achados.ts';
 import { carregarArte, ErroDeArte } from './arte/carregar.ts';
 import { criarAuras } from './auras.ts';
@@ -8,6 +9,7 @@ import { desenharAvisos } from './avisos.ts';
 import { criarContaRemota } from './bolsa/conta.ts';
 import { criarJanela, criarRecados } from './bolsa/janela.ts';
 import { novidades } from './bolsa/textos.ts';
+import { APARENCIA_PADRAO, type PecasDoVisual, type Visual } from './boneco/index.ts';
 import { criarCenario } from './cenario.ts';
 import { criarConjuntos } from './conjuntos.ts';
 import { criarControles } from './controles.ts';
@@ -15,8 +17,14 @@ import { criarEfeitos } from './efeitos.ts';
 import { criarHeroi } from './heroi.ts';
 import { criarInimigos } from './inimigos.ts';
 import { criarInterfaceDeLuta } from './interface/luta.ts';
+import { coresDosTerrenos, pintarArena, pintarMapa, REDUCAO } from './interface/mapa.ts';
+import { criarLugar } from './lugar/index.ts';
+import { MAPAS, ehMapa, mapaDe } from './mapas.ts';
 import { criarMarcas } from './marcas.ts';
 import { criarModos } from './modos.ts';
+import { criarCriacao } from './mundo/criacao.ts';
+import { criarMundo } from './mundo/index.ts';
+import { criarPedidos } from './mundo/pedidos.ts';
 import { criarMostrador } from './mostrador.ts';
 import { criarOutros } from './outros.ts';
 import { criarPainel } from './painel.ts';
@@ -31,6 +39,12 @@ import { criarZonas } from './zonas.ts';
 class ErroNoEndereco extends Error {}
 
 const DANO_QUE_SACODE = 10;
+/** A parte do cenário que anda com o tempo, seja a arena ou um mapa. */
+interface Cena {
+  atualizar(segundos: number): void;
+  descartar(): void;
+}
+
 const carregando = document.querySelector<HTMLElement>('#carregando')!;
 
 iniciar().catch((erro: unknown) => {
@@ -46,10 +60,15 @@ iniciar().catch((erro: unknown) => {
 });
 
 async function iniciar(): Promise<void> {
-  const nome = new URLSearchParams(location.search).get('conta') ?? CONTA_PRINCIPAL;
+  const endereco = new URLSearchParams(location.search);
+  const nome = endereco.get('conta') ?? CONTA_PRINCIPAL;
   if (!ehNomeDeConta(nome)) {
     throw new ErroNoEndereco('O nome da conta no endereço só pode ter letras minúsculas sem acento, números e traço, até 20.');
   }
+  /** A arena das ondas continua aqui, para testar a luta e o desempenho. */
+  const naArena = endereco.get('mapa') === 'arena';
+  document.documentElement.toggleAttribute('data-arena', naArena);
+  document.documentElement.toggleAttribute('data-medir', naArena || endereco.has('fps'));
   const arte = await carregarArte();
   const achar = (id: string) => document.querySelector<HTMLElement>(`#${id}`)!;
   const semServidor = achar('ligacao');
@@ -67,25 +86,77 @@ async function iniciar(): Promise<void> {
   const auras = criarAuras(arte);
   const marcas = criarMarcas();
   const efeitos = criarEfeitos(arte);
-  const luta = criarInterfaceDeLuta(arte, ARENA_DE_HALMERE);
+  const luta = criarInterfaceDeLuta(arte);
   const conjuntos = criarConjuntos(achar('conjuntos'));
   const conta = criarContaRemota((chave, pedido) => ligacao.pedir(chave, pedido));
-  const janela = criarJanela(achar('janela'), conta, arte);
+  const pedidos = criarPedidos((chave, interacao) => ligacao.interagir(chave, interacao));
   const avisar = criarRecados(achar('recados'));
+  const janela = criarJanela(
+    achar('janela'), conta, arte,
+    () => (naArena ? { oficina: true, loja: true } : mundo.atendimento()),
+    () => criacao.aberta || mundo.conversando,
+  );
+  const mundo = criarMundo(arte, tela, {
+    interagir: pedidos.pedir,
+    avisar,
+    abrirServico: (servico) => janela.abrir(servico === 'loja' ? 'loja' : 'restaurar'),
+    outraJanela: () => janela.aberta || criacao.aberta,
+    fecharOutraJanela: janela.fechar,
+  });
+  const criacao = criarCriacao(achar('criacao'), (personagem) => pedidos.pedir({ tipo: 'criar', personagem }), () => undefined);
   const achados = criarAchados(arte);
-  const mostrador = criarMostrador(() => ligacao.recomecar(modo));
-  const cenario = criarCenario(ARENA_DE_HALMERE, arte);
-  tela.cena.add(cenario.grupo, marcas.grupo);
-  tela.cena.add(...[heroi, outros, inimigos, projeteis, zonas, auras, efeitos, achados].map((parte) => parte.grupo));
+  const mostrador = criarMostrador(() => (naArena ? ligacao.recomecar(modo) : void pedidos.pedir({ tipo: 'levantar' })));
+  const terrenos = coresDosTerrenos(arte.terrenos);
+  tela.cena.add(marcas.grupo);
+  tela.cena.add(...[heroi, outros, inimigos, projeteis, zonas, auras, efeitos, achados, mundo].map((parte) => parte.grupo));
+
+  let cena: Cena | undefined;
+  /** Para onde se vai: vale a partir da primeira foto de lá. */
+  let chegando: { partida: number; mapa: MapaPronto | undefined } | undefined;
 
   function limpar(): void {
     for (const parte of [inimigos, zonas, efeitos, luta, mostrador]) parte.limpar();
   }
 
+  /** Troca o cenário inteiro, e leva a câmera junto, sem deslizar pelo mapa. */
+  function entrarEm(mapa: MapaPronto | undefined): void {
+    cena?.descartar();
+    cena = mapa ? montarMapa(mapa) : montarArena();
+    luta.usarMapa(mapa ? pintarMapa(mapa, terrenos, REDUCAO) : pintarArena(arte.chao, ARENA_DE_HALMERE));
+    mundo.entrarEm(mapa);
+    janela.fechar();
+    const { vista } = partida;
+    if (!vista) return;
+    heroi.atualizar(vista.jogador, 1, 0);
+    tela.irPara(heroi.lugar.x, heroi.lugar.y);
+    achar('passagem').animate([{ opacity: 1 }, { opacity: 0 }], { duration: 450, easing: 'ease-out' });
+  }
+
+  function montarArena(): Cena {
+    const { grupo, atualizar } = criarCenario(ARENA_DE_HALMERE, arte);
+    tela.cena.add(grupo);
+    return { atualizar, descartar: () => tela.cena.remove(grupo) };
+  }
+
+  function montarMapa(mapa: MapaPronto): Cena {
+    const lugar = criarLugar(mapa, arte);
+    tela.cena.add(lugar.grupo);
+    return {
+      atualizar(segundos) {
+        const { vista } = partida;
+        lugar.atualizar(segundos, tela.quadro(), { abertos: vista?.arena.abertos ?? [], salas: vista?.salas ?? [], coletasVazias: mundo.coletasVazias });
+      },
+      descartar() {
+        tela.cena.remove(lugar.grupo);
+        lugar.descartar();
+      },
+    };
+  }
+
   const novaPartida = () => criarPartidaRemota({ enviar: (comandos) => ligacao.enviar(comandos), aoTrocar: limpar });
   let partida: PartidaRemota = novaPartida();
   let ligado = false;
-  const ligacao = criarLigacao(nome, {
+  const ligacao = criarLigacao({ conta: nome, arena: naArena }, {
     aoEntrar() {
       ligado = true;
       semServidor.hidden = true;
@@ -98,10 +169,15 @@ async function iniciar(): Promise<void> {
       // A sala nova começa nas ondas. Quem estava em um teste volta para ele
       if (!partida.vista && modo !== 0) ligacao.recomecar(modo);
       partida.receber(foto);
+      if (chegando?.partida !== foto.partida) return;
+      const { mapa } = chegando;
+      chegando = undefined;
+      entrarEm(mapa);
     },
     aoCair() {
       ligado = false;
       semServidor.hidden = false;
+      pedidos.desistir();
       carregando.remove();
     },
     aoPerderOLugar() {
@@ -113,11 +189,73 @@ async function iniciar(): Promise<void> {
     aoAchar: conta.receberAchados,
     aoResponder: conta.responder,
     aoAvisar: avisar,
+    aoMudarDeMapa(novo) {
+      const mapa = mapaDe(novo);
+      partida.mudarDeMapa(novo.partida, mapa ? arenaDe(mapa) : ARENA_DE_HALMERE);
+      chegando = { partida: novo.partida, mapa };
+    },
+    aoFazer: pedidos.responder,
+    aoMudarSituacao(situacao) {
+      mundo.receberSituacao(situacao);
+      luta.identificar(situacao.personagem?.nome, undefined);
+      if (situacao.personagem) return criacao.fechar();
+      if (naArena) return;
+      carregando.remove();
+      if (conta.conta) criacao.abrir(roupasDe(conta.conta));
+    },
+    aoSaber: mundo.saber,
+    aoMudarColetas: mundo.receberColetas,
+    aoMudarGente(gente) {
+      mundo.receberGente(gente);
+      vestirTodos(gente);
+    },
   });
+
+  /** As bases do que cada conjunto veste, para o boneco da criação. */
+  function roupasDe(daConta: Conta): PecasDoVisual[] {
+    return ([1, 2, 3] as const).map((n) => {
+      const pecas = pecasDoConjunto(daConta, n);
+      return pecasDe(Object.fromEntries(Object.entries(pecas).map(([lugar, item]) => [lugar, item.base])));
+    });
+  }
+
+  function pecasDe({ arma = '', peito = '', elmo = '', botas = '', capa }: Readonly<Record<string, string>>): PecasDoVisual {
+    return { arma, peito, elmo, botas, ...(capa !== undefined && { capa }) };
+  }
+
+  /** Os três visuais de cada pessoa. Os mesmos objetos enquanto nada mudar: o desenho compara por eles. */
+  const visuais = new Map<number, { dito: string; tres: Visual[]; conjunto: number }>();
+  function vestirTodos(gente: readonly Pessoa[]): void {
+    for (const id of visuais.keys()) {
+      if (gente.some((pessoa) => pessoa.id === id)) continue;
+      visuais.delete(id);
+      outros.usarVisual(id, undefined);
+    }
+    for (const { id, aparencia = APARENCIA_PADRAO, roupas } of gente) {
+      const dito = JSON.stringify([aparencia, roupas]);
+      if (visuais.get(id)?.dito === dito) continue;
+      const daqui = aparencia as Visual['aparencia'];
+      visuais.set(id, { dito, tres: roupas.map((roupa) => ({ aparencia: daqui, pecas: pecasDe(roupa), mostrarElmo: true })), conjunto: 0 });
+    }
+  }
+
+  /** Só quando alguém troca de conjunto ou de peça. */
+  function trocarVisuais({ jogador, outros: resto }: Vista): void {
+    for (const quem of [jogador, ...resto]) {
+      const dele = visuais.get(quem.id);
+      if (!dele || dele.conjunto === quem.conjunto) continue;
+      dele.conjunto = quem.conjunto;
+      const visual = dele.tres[quem.conjunto - 1]!;
+      if (quem === jogador) heroi.usarVisual(visual, dele.tres);
+      else outros.usarVisual(quem.id, visual);
+    }
+  }
+
   conta.aoMudar((agora, antes) => {
     const novos = conjuntosDaConta(agora);
     partida.vestir(novos);
     conjuntos.nomear(novos);
+    if (!naArena && mundo.situacao && !mundo.situacao.personagem) criacao.abrir(roupasDe(agora));
     if (antes) for (const { texto, raridade } of novidades(antes, agora)) avisar(texto, raridade);
   });
   const marcarModo = criarModos(achar('modos'), (escolhido) => ligacao.recomecar(escolhido));
@@ -144,6 +282,7 @@ async function iniciar(): Promise<void> {
     heroi.ouvir(evento, dono);
     mostrador.ouvir(evento);
     luta.ouvir(evento);
+    mundo.ouvir(evento);
     sacudir(evento);
   }
 
@@ -154,25 +293,33 @@ async function iniciar(): Promise<void> {
     else if (evento.tipo === 'acerto' && evento.dano >= DANO_QUE_SACODE) tela.tremer(1);
   }
 
+  /** O nome do Farol para onde se volta. Vazio na arena. */
+  function farolDaVolta(): string | undefined {
+    if (naArena) return undefined;
+    const farol = mundo.situacao?.farol ?? 'halmere';
+    return ehMapa(farol) ? MAPAS[farol].pontos.find(({ tipo }) => tipo === 'farol')?.nome : undefined;
+  }
+
   let anterior = performance.now();
 
   function quadro(agora: number): void {
     requestAnimationFrame(quadro);
     const duracao = Math.max(0, agora - anterior);
-    // Sozinho, a bolsa aberta pausa: sem comandos, o mundo do servidor espera
-    const pausado = janela.aberta && partida.sozinho;
+    // Sozinho, uma janela aberta pausa: sem comandos, o mundo do servidor espera
+    const pausado = (janela.aberta || mundo.ocupado) && partida.sozinho;
     const segundos = pausado ? 0 : Math.min(duracao / 1000, 0.1);
     anterior = agora;
     const inicio = performance.now();
 
     const passos = relogio.avancar(duracao / 1000);
     // Sem servidor, o jogo fica parado onde estava, com o aviso por cima
-    if (!ligado || !partida.vista) return;
-    // O que foi apertado na bolsa não pode virar golpe quando ela fechar
+    if (!ligado || !partida.vista || !cena) return;
+    // O que foi apertado na janela não pode virar golpe quando ela fechar
     if (pausado) controles.ler();
     else simular(passos);
     const { vista } = partida;
     const fracao = pausado ? 1 : relogio.fracao();
+    trocarVisuais(vista);
     marcas.limpar();
     desenharAvisos(vista, marcas);
     heroi.atualizar(vista.jogador, fracao, segundos);
@@ -183,15 +330,19 @@ async function iniciar(): Promise<void> {
     auras.atualizar(vista.jogador, heroi.lugar, segundos, marcas);
     efeitos.atualizar(vista.jogador, segundos, marcas);
     achados.atualizar(conta.achados, segundos, marcas);
-    cenario.atualizar(segundos);
     marcas.enviar();
-    mostrador.atualizar(vista);
-    luta.atualizar(vista, segundos);
+    tela.seguir(heroi.lugar.x, heroi.lugar.y, segundos);
+    // Depois da câmera: só aparece o que está perto dela
+    cena.atualizar(segundos);
+    if (!naArena) mundo.atualizar(vista, segundos);
+    mostrador.atualizar(vista, farolDaVolta());
+    luta.atualizar(vista, segundos, mundo.marcos(vista));
     conjuntos.marcar(vista.jogador.conjunto);
     janela.usar(vista.jogador.conjunto);
-    if (ehModo(vista.chegada.quantos)) modo = vista.chegada.quantos;
-    marcarModo(modo);
-    tela.seguir(heroi.lugar.x, heroi.lugar.y, segundos);
+    if (naArena) {
+      if (ehModo(vista.chegada.quantos)) modo = vista.chegada.quantos;
+      marcarModo(modo);
+    }
     tela.desenhar();
     carregando.remove();
 
@@ -208,6 +359,10 @@ async function iniciar(): Promise<void> {
         luta,
         ligacao,
         conta,
+        pedidos,
+        get situacao() {
+          return mundo.situacao;
+        },
         get mundo() {
           return partida.vista;
         },

@@ -1,5 +1,5 @@
 import { Group } from 'three';
-import { MEIA_LARGURA_DAS_CHAMAS, RAIO_DO_TEMPORAL } from '@segundo-sopro/sim';
+import { ehAmeaca, MEIA_LARGURA_DAS_CHAMAS, RAIO_DO_TEMPORAL } from '@segundo-sopro/sim';
 import type { ZonaNaFoto } from '@segundo-sopro/rede';
 import type { Arte } from './arte/carregar.ts';
 import { cor } from './arte/cores.ts';
@@ -80,6 +80,8 @@ export function criarZonas(arte: Pick<Arte, 'chuva' | 'labaredas'>): DesenhoDasZ
       flechas.limpar();
       labaredas.limpar();
       for (const zona of vista.zonas) {
+        // As dos inimigos são avisos, e quem os desenha é `avisos.ts`
+        if (ehAmeaca(zona.tipo)) continue;
         // A roupa de quem lançou pode aumentar a área: o desenho mostra a de verdade
         const area = [vista.jogador, ...vista.outros].find(({ id }) => id === zona.dono)?.atributos.area ?? 1;
         if (zona.tipo === 'temporal') chover(zona, area, segundos, marcas);

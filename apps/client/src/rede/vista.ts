@@ -1,5 +1,5 @@
 import type { Arena, Jogador } from '@segundo-sopro/sim';
-import type { Foto, InimigoNaFoto, ProjetilNaFoto, ZonaNaFoto } from '@segundo-sopro/rede';
+import type { Foto, InimigoNaFoto, ProjetilNaFoto, SalaNaFoto, ZonaNaFoto } from '@segundo-sopro/rede';
 
 /**
  * O mundo como a tela mostra. O próprio jogador está adiantado; o resto é o que o servidor contou,
@@ -15,6 +15,8 @@ export interface Vista {
   zonas: ZonaNaFoto[];
   abatidos: number;
   chegada: Pick<Foto, 'modo' | 'quantos' | 'onda' | 'faltaChegar'>;
+  /** Nas fendas, como está cada sala. */
+  salas: SalaNaFoto[];
 }
 
 export function criarVista(arena: Arena, foto: Foto): Vista {
@@ -28,6 +30,7 @@ export function criarVista(arena: Arena, foto: Foto): Vista {
     zonas: [],
     abatidos: 0,
     chegada: foto,
+    salas: [],
   };
   mostrar(vista, foto);
   return vista;
@@ -35,8 +38,8 @@ export function criarVista(arena: Arena, foto: Foto): Vista {
 
 /** Passa para a foto seguinte. Cada um continua sendo o mesmo objeto, e lembra de onde veio. */
 export function mostrar(vista: Vista, foto: Foto): void {
-  const { passo, abatidos, modo, quantos, onda, faltaChegar, jogadores, eu } = foto;
-  Object.assign(vista, { passo, abatidos, chegada: { modo, quantos, onda, faltaChegar } });
+  const { passo, abatidos, modo, quantos, onda, faltaChegar, jogadores, eu, salas } = foto;
+  Object.assign(vista, { passo, abatidos, salas, chegada: { modo, quantos, onda, faltaChegar } });
   const conhecidos = new Map(vista.outros.map((outro) => [outro.id, outro]));
   // A foto já diz de onde cada jogador veio: quem se teleporta não desliza
   vista.outros = jogadores

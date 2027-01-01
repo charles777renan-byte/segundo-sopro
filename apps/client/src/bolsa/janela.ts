@@ -9,17 +9,28 @@ import { escreverNumero } from './textos.ts';
 
 type Aba = 'personagem' | 'restaurar' | 'criar' | 'loja';
 const TECLAS: Readonly<Record<string, Aba>> = { KeyB: 'personagem', KeyC: 'personagem', KeyO: 'restaurar' };
+const LONGE = {
+  oficina: 'Gorete trabalha na oficina, em Halmere. Chegue perto dela e aperte G.',
+  loja: 'Zita Miúda vende no mercado de Halmere. Chegue perto dela e aperte G.',
+};
 const CONJUNTOS: Readonly<Record<string, NumeroDoConjunto>> = { Digit1: 1, Digit2: 2, Digit3: 3 };
 
 export interface Janela {
   readonly aberta: boolean;
   /** Que conjunto mostrar quando ela abrir: o que está em uso. */
   usar(conjunto: NumeroDoConjunto): void;
+  abrir(aba: 'personagem' | 'restaurar' | 'criar' | 'loja'): void;
   fechar(): void;
 }
 
+/** Quem está por perto para atender. Na arena de testes, todos. */
+export interface Atendimento {
+  oficina: boolean;
+  loja: boolean;
+}
+
 /** Bolsa, personagem e oficina. Mostra a conta e pede ao servidor; quem decide é ele. */
-export function criarJanela(elemento: HTMLElement, remota: ContaRemota, arte: Pick<Arte, 'icones' | 'retratos'>): Janela {
+export function criarJanela(elemento: HTMLElement, remota: ContaRemota, arte: Pick<Arte, 'icones' | 'retratos'>, quemAtende: () => Atendimento, bloqueada: () => boolean): Janela {
   const [icones, retratos] = [recortar(arte.icones), recortar(arte.retratos)];
   const achar = <T extends HTMLElement>(seletor: string) => elemento.querySelector<T>(seletor)!;
   const [corpo, recado, prata] = [achar('.corpo'), achar('.recado'), achar('.prata')];
@@ -70,15 +81,18 @@ export function criarJanela(elemento: HTMLElement, remota: ContaRemota, arte: Pi
         desenhar();
       },
     };
+    const { oficina, loja } = quemAtende();
+    const longe = (texto: string) => [no('p', { classe: 'dito' }, texto)];
     const telas: Record<Aba, () => HTMLElement[]> = {
       personagem: () => desenharPersonagem(contexto),
-      restaurar: () => desenharRestauro(contexto),
+      restaurar: () => (oficina ? desenharRestauro(contexto) : longe(LONGE.oficina)),
       criar: () =>
+        !oficina ? longe(LONGE.oficina) :
         desenharCriacao(contexto, encomenda, (nova) => {
           encomenda = nova;
           desenhar();
         }),
-      loja: () => desenharLoja(contexto),
+      loja: () => (loja ? desenharLoja(contexto) : longe(LONGE.loja)),
     };
     prata.textContent = `${escreverNumero(conta.prata)} de prata`;
     for (const botao of abas) botao.setAttribute('aria-selected', String(botao.dataset['aba'] === aba));
@@ -112,7 +126,7 @@ export function criarJanela(elemento: HTMLElement, remota: ContaRemota, arte: Pi
   }
   achar('.fechar').addEventListener('click', fechar);
   addEventListener('keydown', (e) => {
-    if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
+    if (e.ctrlKey || e.metaKey || e.altKey || e.repeat || e.target instanceof HTMLInputElement || bloqueada()) return;
     // Com o aviso de queda aberto, ele é a única coisa na tela
     if (document.querySelector('dialog[open]')) return;
     const dessa = TECLAS[e.code];
@@ -130,6 +144,7 @@ export function criarJanela(elemento: HTMLElement, remota: ContaRemota, arte: Pi
       return !elemento.hidden;
     },
     usar: (qual) => void (emUso = qual),
+    abrir,
     fechar,
   };
 }

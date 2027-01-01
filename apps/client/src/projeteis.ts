@@ -29,11 +29,12 @@ export interface DesenhoDosProjeteis {
   atualizar(vista: VistaDosTiros, fracao: number, segundos: number, efeitos: Efeitos): void;
 }
 
-export function criarProjeteis(arte: Pick<Arte, 'flechas' | 'bolasDeFogo'>): DesenhoDosProjeteis {
+export function criarProjeteis(arte: Pick<Arte, 'flechas' | 'bolasDeFogo' | 'lagrima'>): DesenhoDosProjeteis {
   const flechas = new LoteDeSprites(arte.flechas, CAPACIDADE);
   const bolas = new LoteDeSprites(arte.bolasDeFogo, CAPACIDADE);
   const sombras = new LoteDeSprites(desenharSombra(8), CAPACIDADE, { transparente: true });
-  const lotes = [flechas, bolas, sombras];
+  const lagrimas = new LoteDeSprites(arte.lagrima, CAPACIDADE);
+  const lotes = [flechas, bolas, lagrimas, sombras];
   const grupo = new Group();
   grupo.add(...lotes.map((l) => l.malha));
   let relogio = 0;
@@ -68,6 +69,8 @@ export function criarProjeteis(arte: Pick<Arte, 'flechas' | 'bolasDeFogo'>): Des
           bolas.por(tela.x, y, quadroDe(arte.bolasDeFogo, tipo, relogio * 16 + id, para), tela.y);
           const [quantas, espalha] = tipo === 'esfera' ? [110, 0.35] : [35, 0.12];
           efeitos.faiscas(segundos * quantas, x, z, altura, espalha);
+        } else if (tipo === 'lagrima') {
+          lagrimas.por(tela.x, y + Math.sin(relogio * 6 + id) * 2, quadroDe(arte.lagrima, 'voando', relogio * 8 + id), tela.y);
         } else {
           const nome = tipo === 'flechaDividida' ? 'dividida' : dono > 0 ? 'jogador' : 'inimiga';
           flechas.por(tela.x, y, quadroDe(arte.flechas, nome, 0, para), tela.y);

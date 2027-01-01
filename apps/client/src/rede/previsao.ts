@@ -13,6 +13,8 @@ const FOLGA_DO_EVENTO = 8;
 export interface Previsao {
   /** Falso quando o servidor está calado há tempo demais. */
   readonly podeAdiantar: boolean;
+  /** O do último comando mandado. */
+  readonly numero: number;
   /** Parte do que o servidor disse e repete o que ele ainda não tinha visto. */
   conferir(eu: Jogador, ultimoComando: number): void;
   /** Usa o comando agora. Responde o que mandar ao servidor e o que já dá para mostrar. */
@@ -31,11 +33,11 @@ export interface Previsao {
  * Adianta só o próprio jogador, com as mesmas regras, em um mundo sem inimigos. O que depende
  * deles (dano, abate, Sopro ganho) espera o servidor.
  */
-export function criarPrevisao(arena: Arena, inicial: Jogador): Previsao {
+export function criarPrevisao(arena: Arena, inicial: Jogador, comeco = 0): Previsao {
   const mundo = criarMundo(arena);
   entrar(mundo, { id: inicial.id });
   mundo.jogadores = [inicial];
-  let numero = 0;
+  let numero = comeco;
   let semResposta: ComandoNumerado[] = [];
   let mostrados: { chave: string; numero: number }[] = [];
   /** O que falta deslizar até o lugar certo, agora e no passo anterior. */
@@ -53,6 +55,10 @@ export function criarPrevisao(arena: Arena, inicial: Jogador): Previsao {
   return {
     get podeAdiantar() {
       return semResposta.length < MAXIMO_SEM_RESPOSTA;
+    },
+
+    get numero() {
+      return numero;
     },
 
     conferir(eu, ultimoComando) {

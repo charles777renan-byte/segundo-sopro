@@ -51,7 +51,7 @@ export function criarControles(tela: Tela): Controles {
   const mouse = { x: innerWidth / 2, y: innerHeight };
 
   addEventListener('keydown', (e) => {
-    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.ctrlKey || e.metaKey || e.altKey || e.target instanceof HTMLInputElement) return;
     // Em um botão da página, Espaço continua sendo o clique do teclado
     if (e.code === 'Space' && e.target instanceof HTMLButtonElement) return;
     const pedido = TECLAS[e.code];

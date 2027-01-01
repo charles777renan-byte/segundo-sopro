@@ -1,5 +1,5 @@
 import { Group } from 'three';
-import { DURACAO_DA_PROVOCACAO, FICHAS, type Evento, type TipoDeInimigo } from '@segundo-sopro/sim';
+import { CANTO, DURACAO_DA_PROVOCACAO, DURACAO_DO_TOQUE, FICHAS, type Evento, type TipoDeInimigo } from '@segundo-sopro/sim';
 import type { InimigoNaFoto } from '@segundo-sopro/rede';
 import { desenharBarras, QUADROS_DA_BARRA } from './arte/barra.ts';
 import type { Arte, FolhaAnimada } from './arte/carregar.ts';
@@ -10,12 +10,14 @@ import { desenharSombra } from './arte/sombra.ts';
 import { linhaDaDirecao } from './direcao.ts';
 import type { Marcas } from './marcas.ts';
 import { paraTela, PIXELS_POR_METRO_DE_ALTURA } from './projecao.ts';
+import { caidoDe, colunaDaRezadeira, colunaDoCapitao, colunaDoCarrasco, colunaDoChoro, colunaDoLobo, colunaDoSussurro } from './quadrosDeInimigos.ts';
 import { colunaDoDesertor, colunaDoEspantalho, colunaDoRato, DIRECOES, quadroDoCaido } from './quadros.ts';
 import type { Vista } from './rede/vista.ts';
 import { CAMADA_DAS_SOMBRAS, CAMADA_DOS_NUMEROS, LoteDeSprites } from './sprites.ts';
 
 /** Vivos e caídos juntos. */
 const CAPACIDADE = 500;
+const POUCOS = 20;
 const DURACAO_DA_QUEDA = 0.7;
 /** O sinal de provocado aparece só no começo, para não cobrir a luta. */
 const TEMPO_DO_SINAL = 0.8;
@@ -24,6 +26,10 @@ const FORCA_DO_CLARAO = 0.6;
 /** Perto do fim, o caído pisca antes de sumir. */
 const COMECO_DO_PISCAR = 0.4;
 const OURO = cor('#ffc23d');
+/** Em volta dos pés de um elite. Não é cor de aviso nem de Sopro. */
+const REALEZA = cor('#c79bff');
+/** Uma ajuda por vir: o canto que levanta mortos e a trompa que chama reforço. */
+const CHAMADO = cor('#e8d9ff');
 
 interface Aparencia {
   /** Em metros: onde ficam a barra de vida e os sinais. */
@@ -57,15 +63,19 @@ export interface DesenhoDosInimigos {
   atualizar(vista: Pick<Vista, 'inimigos'>, fracao: number, segundos: number, marcas: Marcas): void;
 }
 
-export function criarInimigos(arte: Pick<Arte, 'rato' | 'espantalho' | 'desertor' | 'labaredas'>): DesenhoDosInimigos {
+export function criarInimigos(arte: Pick<
+  Arte,
+  'rato' | 'espantalho' | 'desertor' | 'labaredas' | 'rezadeira' | 'lobo' | 'capitao' | 'sussurro' | 'choro' | 'carrasco'
+>): DesenhoDosInimigos {
   const aparencia = (
     folha: FolhaAnimada,
     raioDaSombra: number,
     resto: Pick<Aparencia, 'altura' | 'caido' | 'coluna'>,
+    capacidade = CAPACIDADE,
   ): Aparencia => ({
     ...resto,
-    lote: new LoteDeSprites(folha, CAPACIDADE),
-    sombra: new LoteDeSprites(desenharSombra(raioDaSombra), CAPACIDADE, { transparente: true }),
+    lote: new LoteDeSprites(folha, capacidade),
+    sombra: new LoteDeSprites(desenharSombra(raioDaSombra), capacidade, { transparente: true }),
     colunas: folha.porDirecao,
     variantes: folha.paletas.length,
   });
@@ -81,6 +91,12 @@ export function criarInimigos(arte: Pick<Arte, 'rato' | 'espantalho' | 'desertor
       caido: quadroDoCaido('desertor'),
       coluna: colunaDoDesertor,
     }),
+    rezadeira: aparencia(arte.rezadeira, 16, { altura: 2.25, caido: caidoDe('rezadeira'), coluna: colunaDaRezadeira }),
+    lobo: aparencia(arte.lobo, 20, { altura: 1.7, caido: caidoDe('lobo'), coluna: colunaDoLobo }),
+    capitao: aparencia(arte.capitao, 24, { altura: 2.7, caido: caidoDe('capitao'), coluna: colunaDoCapitao }, POUCOS),
+    sussurro: aparencia(arte.sussurro, 9, { altura: 1.75, caido: caidoDe('sussurro'), coluna: colunaDoSussurro }),
+    choro: aparencia(arte.choro, 13, { altura: 2, caido: caidoDe('choro'), coluna: colunaDoChoro }),
+    carrasco: aparencia(arte.carrasco, 40, { altura: 4.3, caido: caidoDe('carrasco'), coluna: colunaDoCarrasco }, POUCOS),
   };
   const chamas = new LoteDeSprites(arte.labaredas, CAPACIDADE);
   const estados = new LoteDeSprites(desenharEstados(), CAPACIDADE, { porCima: 5 });
@@ -152,9 +168,16 @@ export function criarInimigos(arte: Pick<Arte, 'rato' | 'espantalho' | 'desertor
         } else if (inimigo.provocado > DURACAO_DA_PROVOCACAO - TEMPO_DO_SINAL) {
           estados.por(tela.x, topo - 8, ESTADOS.provocado, CAMADA_DOS_NUMEROS - 2);
         }
-        const { vida } = FICHAS[inimigo.tipo];
-        if (inimigo.tipo !== 'espantalho' || inimigo.vida >= vida) continue;
-        const cheio = Math.ceil((inimigo.vida / vida) * (QUADROS_DA_BARRA - 1));
+        const { elite, estado, vidaMaxima, tipo } = inimigo;
+        if (elite) marcas.anel(x, z, inimigo.raio + 0.55, 0.06, 0.85, REALEZA);
+        if (estado === 'cantando' || estado === 'tocando') {
+          const quanto = (inimigo.tempo / (estado === 'cantando' ? CANTO : DURACAO_DO_TOQUE)) % 1;
+          marcas.anel(x, z, 0.8 + 2.4 * quanto, 0.09, 1 - quanto * 0.6, CHAMADO);
+        }
+        // O chefe tem a barra dele no alto da tela
+        const comBarra = elite || tipo === 'espantalho' || tipo === 'capitao';
+        if (!comBarra || inimigo.vida >= vidaMaxima) continue;
+        const cheio = Math.ceil((inimigo.vida / vidaMaxima) * (QUADROS_DA_BARRA - 1));
         barras.por(tela.x, topo, cheio, CAMADA_DOS_NUMEROS - 1);
       }
 

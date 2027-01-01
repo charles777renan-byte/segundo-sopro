@@ -108,7 +108,7 @@ interface Opcoes {
   vulto?: string;
 }
 
-interface Texturas {
+export interface Texturas {
   folha: Texture;
   paleta?: Texture;
 }
@@ -116,7 +116,7 @@ interface Texturas {
 const enviadas = new WeakMap<Folha | FolhaComPaleta, Texturas>();
 
 /** Cada folha vai para a placa de vídeo uma vez só, mesmo que vários lotes a usem. */
-function texturasDe(folha: Folha | FolhaComPaleta): Texturas {
+export function texturasDe(folha: Folha | FolhaComPaleta): Texturas {
   const prontas = enviadas.get(folha) ?? enviarTexturas(folha);
   enviadas.set(folha, prontas);
   return prontas;
@@ -216,6 +216,12 @@ export class LoteDeSprites {
     this.quadros.needsUpdate = true;
     this.claroes.needsUpdate = true;
     this.variantes.needsUpdate = true;
+  }
+
+  /** A folha continua na placa de vídeo: outro lote pode estar usando. */
+  descartar(): void {
+    this.malha.geometry.dispose();
+    this.malha.material.dispose();
   }
 
   /** Outro lote com os mesmos sprites, em uma cor só e transparentes: o rastro de quem corre. */

@@ -10,7 +10,13 @@ import {
   SALA,
   type ComandoNumerado,
   type Foto,
+  type Interacao,
+  type MapaDoServidor,
   type Modo,
+  type Novidade,
+  type Pessoa,
+  type RespostaDaInteracao,
+  type Situacao,
 } from '@segundo-sopro/rede';
 
 const ESPERA_PARA_TENTAR_DE_NOVO = 1000;
@@ -21,10 +27,12 @@ export interface Ligacao {
   recomecar(modo: Modo): void;
   /** Sem ligação, o pedido se perde: quem pediu manda de novo, com a mesma chave. */
   pedir(chave: string, pedido: Pedido): void;
+  /** Falar, colher, usar e o resto que se faz com o mundo fora da luta. */
+  interagir(chave: string, interacao: Interacao): void;
 }
 
 /** Fala com o servidor. Se a ligação cair, tenta de novo sozinha até voltar. */
-export function criarLigacao(conta: string, ouvinte: {
+export function criarLigacao({ conta, arena }: { conta: string; arena: boolean }, ouvinte: {
   /** Entrou em uma sala nova: nada do que veio antes vale. */
   aoEntrar(): void;
   aoReceber(foto: Foto): void;
@@ -35,13 +43,20 @@ export function criarLigacao(conta: string, ouvinte: {
   aoAchar(achados: readonly Achado[]): void;
   aoResponder(chave: string, resposta: Resposta): void;
   aoAvisar(texto: string): void;
+  /** Chega antes da primeira foto de lá, que traz o mesmo número de partida. */
+  aoMudarDeMapa(mapa: MapaDoServidor): void;
+  aoFazer(chave: string, resposta: RespostaDaInteracao): void;
+  aoMudarSituacao(situacao: Situacao): void;
+  aoSaber(novidade: Novidade): void;
+  aoMudarColetas(vazias: readonly number[]): void;
+  aoMudarGente(gente: readonly Pessoa[]): void;
 }): Ligacao {
   const servidor = new Client(`http://${ENDERECO}:${import.meta.env['VITE_PORTA'] ?? PORTA}`);
   let sala: Room | undefined;
 
   async function entrar(): Promise<void> {
     try {
-      const nova: Room = await servidor.joinOrCreate(SALA, { conta });
+      const nova: Room = await servidor.joinOrCreate(SALA, { conta, arena });
       // Voltar ao mesmo lugar depois de cair fica para antes de abrir o jogo a outras pessoas
       nova.reconnection.enabled = false;
       nova.onLeave((codigo) => {
@@ -55,6 +70,12 @@ export function criarLigacao(conta: string, ouvinte: {
       nova.onMessage(MENSAGEM.achados, (achados: Achado[]) => ouvinte.aoAchar(achados));
       nova.onMessage(MENSAGEM.resposta, ([chave, resposta]: [string, Resposta]) => ouvinte.aoResponder(chave, resposta));
       nova.onMessage(MENSAGEM.aviso, (texto: string) => ouvinte.aoAvisar(texto));
+      nova.onMessage(MENSAGEM.mapa, (mapa: MapaDoServidor) => ouvinte.aoMudarDeMapa(mapa));
+      nova.onMessage(MENSAGEM.feito, ([chave, resposta]: [string, RespostaDaInteracao]) => ouvinte.aoFazer(chave, resposta));
+      nova.onMessage(MENSAGEM.situacao, (texto: string) => ouvinte.aoMudarSituacao(JSON.parse(texto) as Situacao));
+      nova.onMessage(MENSAGEM.novidade, (novidade: Novidade) => ouvinte.aoSaber(novidade));
+      nova.onMessage(MENSAGEM.coletas, (vazias: number[]) => ouvinte.aoMudarColetas(vazias));
+      nova.onMessage(MENSAGEM.gente, (texto: string) => ouvinte.aoMudarGente(JSON.parse(texto) as Pessoa[]));
       sala = nova;
       ouvinte.aoEntrar();
     } catch {
@@ -71,6 +92,7 @@ export function criarLigacao(conta: string, ouvinte: {
   return {
     enviar: (comandos) => sala?.sendBytes(MENSAGEM.comandos, escreverComandos(comandos)),
     recomecar: (modo) => sala?.send(MENSAGEM.recomecar, modo),
+    interagir: (chave, interacao) => sala?.send(MENSAGEM.interacao, [chave, interacao]),
     pedir: (chave, pedido) => sala?.send(MENSAGEM.pedido, [chave, pedido]),
   };
 }

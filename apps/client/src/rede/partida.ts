@@ -19,6 +19,8 @@ export interface PartidaRemota {
   readonly sozinho: boolean;
   /** O que as teclas 1, 2 e 3 vestem, para trocar na hora. */
   vestir(conjuntos: Conjuntos): void;
+  /** As paredes do mapa em que a partida com este número acontece. Vem antes da primeira foto dela. */
+  mudarDeMapa(partida: number, arena: Arena): void;
   receber(foto: Foto): void;
   /** Um passo do relógio do navegador. Responde o que mostrar agora. */
   passar(comandos: Comandos): Evento[];
@@ -31,7 +33,7 @@ export function criarPartidaRemota({
   arena = ARENA_DE_HALMERE,
 }: {
   enviar: (comandos: ComandoNumerado[]) => void;
-  /** Começou outra partida: o que estava na tela não vale mais. */
+  /** Começou outra partida, ou o jogador foi para outro mapa: o que estava na tela não vale mais. */
   aoTrocar: () => void;
   arena?: Arena;
 }): PartidaRemota {
@@ -43,6 +45,7 @@ export function criarPartidaRemota({
   let sobrando = 0;
   let conjuntos: Conjuntos | undefined;
   let sozinho = true;
+  let proximo: { partida: number; arena: Arena } | undefined;
 
   /** Mostra a próxima foto, e mais de uma se a vista ficou para trás. */
   function andar(naTela: Vista): Evento[] {
@@ -75,8 +78,16 @@ export function criarPartidaRemota({
       if (vista) previsao.guardar(novos);
     },
 
+    mudarDeMapa: (qual, nova) => void (proximo = { partida: qual, arena: nova }),
+
     receber(foto) {
       sozinho = foto.jogadores.length < 2;
+      const outroMapa = proximo?.partida === foto.partida ? proximo.arena : undefined;
+      if (outroMapa) {
+        arena = outroMapa;
+        proximo = undefined;
+      }
+      if (foto.abertos.join() !== (arena.abertos ?? []).join()) arena.abertos = foto.abertos;
       if (!vista) {
         previsao = criarPrevisao(arena, foto.eu);
         if (conjuntos) previsao.guardar(conjuntos);
@@ -87,6 +98,11 @@ export function criarPartidaRemota({
       if (foto.partida !== partida) {
         partida = foto.partida;
         fila = [];
+        if (outroMapa) {
+          // Paredes novas pedem uma previsão nova, mas os comandos continuam a mesma conta
+          previsao = criarPrevisao(arena, foto.eu, previsao.numero);
+          if (conjuntos) previsao.guardar(conjuntos);
+        }
         // Uma vista nova: os números dos inimigos recomeçam, e um deslizaria até o lugar do outro
         vista = criarVista(arena, foto);
         aoTrocar();
