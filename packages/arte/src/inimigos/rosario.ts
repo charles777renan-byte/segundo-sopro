@@ -1,3 +1,4 @@
+import { CREME } from '../heroi/materiais.ts';
 import { material } from '../material.ts';
 import type { Modelo } from '../modelo.ts';
 import { base, mis, misV, som, vez, type V3 } from '../vetores.ts';
@@ -8,7 +9,6 @@ import { VOLTA } from './almas.ts';
 const CONTA = material('#3b2c22', '#8a7455 #c8b288 #f0e3be #fffdf0', { leve: 0.6 });
 /** A cada quatro contas, uma vinho. */
 const CONTA_MAIOR = material('#2e0f1c', '#64203a #96405a #c97f8c', { leve: 0.5 });
-const CERA = material('#5c4a38', '#b9a480 #e3d4ae #fbf4da', { leve: 0.6 });
 const CHAMA = material('#a06a14', '#eeb03c #ffdc6c #fff8d2', { leve: 1, luz: 0.25 });
 const FUMACA = material('#4b4754', '#77727f #a09ba6 #c9c5cb', { leve: 0.8 });
 
@@ -62,9 +62,9 @@ export function contasNoChao(m: Modelo): void {
 /** Vela grossa, com a cera escorrida. A chama pende para o lado do vento. */
 export function vela(m: Modelo, mao: V3, chama: number, sopro: number): void {
   const [pe, topo] = [som(mao, [0, -0.1, 0.02]), som(mao, [0, 0.2, 0.02])];
-  m.grupo(0.01).cone(CERA, pe, topo, 0.046, 0.042);
+  m.grupo(0.01).cone(CREME, pe, topo, 0.046, 0.042);
   for (const [x, z, y] of [[0.035, 0.02, 0.1], [-0.02, 0.035, 0.05], [-0.03, -0.02, 0.12]] as const) {
-    m.cone(CERA, som(topo, [x, 0, z]), som(topo, [x * 1.15, -y, z * 1.15]), 0.018, 0.024, 0.08);
+    m.cone(CREME, som(topo, [x, 0, z]), som(topo, [x * 1.15, -y, z * 1.15]), 0.018, 0.024, 0.08);
   }
   const pavio = som(topo, [0, 0.05, 0]);
   if (chama > 0) {
@@ -76,8 +76,8 @@ export function vela(m: Modelo, mao: V3, chama: number, sopro: number): void {
 }
 
 export function velaCaida(m: Modelo, o: V3): void {
-  m.grupo(0.01).cone(CERA, o, som(o, [0.26, 0, 0.14]), 0.046, 0.042);
-  m.cone(CERA, som(o, [0.24, -0.02, 0.13]), som(o, [0.36, -0.035, 0.2]), 0.05, 0.02, 0.08);
+  m.grupo(0.01).cone(CREME, o, som(o, [0.26, 0, 0.14]), 0.046, 0.042);
+  m.cone(CREME, som(o, [0.24, -0.02, 0.13]), som(o, [0.36, -0.035, 0.2]), 0.05, 0.02, 0.08);
   fumaca(m, som(o, [0.28, 0.04, 0.15]));
 }
 

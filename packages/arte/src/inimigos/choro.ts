@@ -3,12 +3,12 @@ import { Modelo } from '../modelo.ts';
 import { base, dobrar, em, inclinar, mis, misV, mover, rumo, som, sub, tombar, uni, vez, type Base, type V3 } from '../vetores.ts';
 import { ALMA, COR_DO_VAZIO, fiapo, gota, LAGRIMA, MORTALHA, VOLTA } from './almas.ts';
 
-/** Choro distante: alma alta e curvada, com o rosto nas maos. */
+/** Choro distante: alma alta e curvada, com o rosto nas mãos. */
 export const ANIMACOES_DO_CHORO = {
   flutuar: 6,
-  /** Tira as maos do rosto e a lagrima cresce entre elas. */
+  /** Tira as mãos do rosto e a lágrima cresce entre elas. */
   preparar: 3,
-  /** A lagrima ja saiu: quem a desenha e o projetil. */
+  /** A lágrima já saiu: quem a desenha e o projétil. */
   soltar: 2,
   caido: 3,
 } as const;
@@ -22,17 +22,17 @@ interface Pose {
   curva: number;
   tombo: number;
   queixo: number;
-  /** Mao esquerda em relacao ao rosto; a direita e o espelho. */
+  /** Mão esquerda em relação ao rosto; a direita é o espelho. */
   mao: V3;
   /** 1 com as palmas no rosto, 0 com os dedos soltos. */
   cobre: number;
   boca: number;
-  /** Raio da lagrima que cresce diante do rosto. */
+  /** Raio da lágrima que cresce diante do rosto. */
   lagrima: number;
-  /** Gotas que caem entre os dedos: momento da queda, em voltas; negativo nao tem. */
+  /** Gotas que caem entre os dedos: momento da queda, em voltas; negativo não tem. */
   pinga: number;
   arrasto: number;
-  /** Quanto o cabelo vai para tras em vez de cair diante do rosto. */
+  /** Quanto o cabelo vai para trás em vez de cair diante do rosto. */
   sopro: number;
   onda: number;
 }
@@ -57,7 +57,7 @@ function poseDo(animacao: AnimacaoDoChoro, i: number): Pose {
   };
   switch (animacao) {
     case 'flutuar': {
-      // Solucos: os ombros sobem duas vezes por volta
+      // Soluços: os ombros sobem duas vezes por volta
       const soluco = 0.05 * Math.max(0, Math.sin(VOLTA * 2 * f));
       return { ...calma, altura: 1.02 + 0.045 * s, curva: 0.8 - soluco, tombo: 0.05 * c, queixo: -0.3 + 2 * soluco };
     }
@@ -110,7 +110,7 @@ function poseDo(animacao: AnimacaoDoChoro, i: number): Pose {
 export function choro(animacao: AnimacaoDoChoro, quadro: number): Modelo {
   const p = poseDo(animacao, quadro);
   const m = new Modelo();
-  // Costas em gancho: a cintura quase reta, os ombros ja caidos para a frente
+  // Costas em gancho: a cintura quase reta, os ombros já caídos para a frente
   const cintura = tombar(inclinar(base([0, p.altura, -0.12]), p.curva * 0.35), p.tombo);
   const peito = inclinar(mover(cintura, [0, 0.26, 0.02]), p.curva * 0.65);
   const cabeca = inclinar(mover(peito, [0, 0.27, 0.08]), p.queixo - p.curva * 0.35);
@@ -122,14 +122,14 @@ export function choro(animacao: AnimacaoDoChoro, quadro: number): Modelo {
   return m;
 }
 
-/** A mortalha desce em tiras compridas e nao chega ao chao. */
+/** A mortalha desce em tiras compridas e não chega ao chão. */
 function corpo(m: Modelo, cintura: Base, peito: Base, cabeca: Base, p: Pose): void {
   m.grupo(0.08)
     .cone(MORTALHA, em(peito, [0.15, 0.13, -0.02]), em(peito, [-0.15, 0.13, -0.02]), 0.085, 0.085)
     .ovo(MORTALHA, mover(peito, [0, 0.03, -0.03]), [0.17, 0.2, 0.14])
     .cone(MORTALHA, em(peito, [0, -0.02, 0]), em(cintura, [0, -0.12, 0]), 0.14, 0.115);
   m.grupo(0).cone(ALMA, em(peito, [0, 0.16, 0.03]), cabeca.o, 0.055, 0.05);
-  // Vertebras que aparecem no pano
+  // Vértebras que aparecem no pano
   for (let k = 0; k < 4; k++) m.grupo(0.02).ovo(MORTALHA, mover(peito, [0, 0.16 - k * 0.09, -0.155 - 0.012 * Math.sin(k)]), [0.028, 0.026, 0.03], 0.18);
   const tiras = 8;
   for (let k = 0; k < tiras; k++) {
@@ -182,7 +182,7 @@ function rosto(m: Modelo, cabeca: Base, p: Pose): void {
   });
 }
 
-/** De perto da tela so cabem riscos: quatro dedos de cada mao, juntos no meio do rosto. */
+/** De perto da tela só cabem riscos: quatro dedos de cada mão, juntos no meio do rosto. */
 function dedosNoRosto(m: Modelo, cabeca: Base): void {
   m.carimbo({
     p: em(cabeca, [0, 0.0, 0.26]),
@@ -199,7 +199,7 @@ function braco(m: Modelo, peito: Base, cabeca: Base, s: 1 | -1, p: Pose): void {
   const ombro = em(peito, [s * 0.17, 0.12, 0]);
   const reta: Base = { ...base(), o: cabeca.o };
   const [x, y, z] = p.mao;
-  // Cobrindo o rosto, a mao segue a cabeca; solta, ela segue o mundo
+  // Cobrindo o rosto, a mão segue a cabeça; solta, ela segue o mundo
   const alvo = misV(em(reta, [s * x, y, z]), em(cabeca, [s * x, y - 0.06, z]), p.cobre);
   const { meio, fim } = dobrar(ombro, alvo, 0.36, 0.38, rumo(peito, [s * 0.75, -0.5, 0.35]));
   m.grupo(0.05).cone(MORTALHA, ombro, meio, 0.082, 0.074).cone(MORTALHA, meio, misV(meio, fim, 0.62), 0.074, 0.088);
@@ -219,7 +219,7 @@ function braco(m: Modelo, peito: Base, cabeca: Base, s: 1 | -1, p: Pose): void {
   }
 }
 
-/** Gotas grandes que passam entre os dedos e caem ate o chao. */
+/** Gotas grandes que passam entre os dedos e caem até o chão. */
 function pingos(m: Modelo, cabeca: Base, momento: number): void {
   for (const [x, fase] of [[0.06, 0], [-0.07, 0.5]] as const) {
     const t = (momento + fase) % 1;

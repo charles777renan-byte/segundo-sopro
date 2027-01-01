@@ -3,7 +3,7 @@ import { material, trocasDe, type Material } from '../material.ts';
 import { base, dobrar, em, inclinar, mis, misV, mover, rumo, som, sub, tombar, uni, vez, virar, type Base, type V3 } from '../vetores.ts';
 import { ALMA, fiapo, MORTALHA, VAZIO, VOLTA } from './almas.ts';
 
-/** Sussurro: um resto de gente, so cabeca, boca aberta e maos compridas. Vem em enxame. */
+/** Sussurro: um resto de gente, só cabeça, boca aberta e mãos compridas. Vem em enxame. */
 export const ANIMACOES_DO_SUSSURRO = {
   flutuar: 6,
   /** Recua, abre os dedos e a boca. */
@@ -15,7 +15,7 @@ export const ANIMACOES_DO_SUSSURRO = {
 export type AnimacaoDoSussurro = keyof typeof ANIMACOES_DO_SUSSURRO;
 
 const MESMO = { leve: 0.55, luz: 0.06 };
-/** Todas frias e palidas: mudam o bastante para o enxame nao parecer copiado. */
+/** Todas frias e pálidas: mudam o bastante para o enxame não parecer copiado. */
 const PELES: readonly Material[] = [
   material('#46464f', '#7c7b87 #a9a8b3 #d4d3da #f5f4f6', MESMO),
   material('#5a4560', '#947b9c #c0a8c4 #e2d2e3 #fbf3f8', MESMO),
@@ -33,15 +33,15 @@ interface Pose {
   tombo: number;
   queixo: number;
   boca: 0 | 1 | 2;
-  /** Maos, a partir do meio dos ombros. A segunda e a direita. */
+  /** Mãos, a partir do meio dos ombros. A segunda é a direita. */
   maos: readonly [V3, V3];
-  /** 1 com os pulsos moles e os dedos pendurados, 0 com a mao esticada. */
+  /** 1 com os pulsos moles e os dedos pendurados, 0 com a mão esticada. */
   mole: number;
   /** Quanto os dedos abrem. */
   garra: number;
-  /** Para onde o corpo se arrasta: 0 pendurado, 1 esticado para tras. */
+  /** Para onde o corpo se arrasta: 0 pendurado, 1 esticado para trás. */
   arrasto: number;
-  /** Quanto o cabelo sobe em vez de cair para tras. */
+  /** Quanto o cabelo sobe em vez de cair para trás. */
   cabelo: number;
   onda: number;
   encolhe: number;
@@ -74,7 +74,7 @@ function poseDo(animacao: AnimacaoDoSussurro, i: number): Pose {
         altura: 0.72 + 0.05 * s,
         tombo: 0.1 * c,
         queixo: 0.08 * s,
-        // As maos chegam atrasadas, uma de cada vez
+        // As mãos chegam atrasadas, uma de cada vez
         maos: [[0.23, 0.1 - 0.07 * c, 0.3 + 0.05 * s], [-0.23, 0.05 + 0.07 * c, 0.27 - 0.05 * s]],
       };
     case 'preparar': {
@@ -117,7 +117,7 @@ export function sussurro(animacao: AnimacaoDoSussurro, quadro: number): Modelo {
   return m;
 }
 
-/** Ombros estreitos, costelas fundas e nada de pernas: o corpo acaba em tres fiapos. */
+/** Ombros estreitos, costelas fundas e nada de pernas: o corpo acaba em três fiapos. */
 function corpo(m: Modelo, peito: Base, p: Pose): void {
   const tras: V3 = rumo(virar(base(), 0), [0, -1.05 + 0.5 * p.arrasto, -0.95 * p.arrasto]);
   const cintura = som(em(peito, [0, -0.12, -0.01]), vez(uni(tras), 0.1));
@@ -139,13 +139,13 @@ function rosto(m: Modelo, cabeca: Base, p: Pose): void {
   m.grupo(0.035)
     .ovo(ALMA, mover(cabeca, [0, 0.02, 0]), [0.172, 0.165, 0.16])
     .cone(ALMA, h(0, -0.05, 0.06), h(0, -0.15 - abre, 0.085), 0.115, 0.058);
-  // Olhos caidos nas pontas de fora e a boca que nunca fecha
+  // Olhos caídos nas pontas de fora e a boca que nunca fecha
   for (const s of [-1, 1]) {
     const olho = tombar(virar(mover(cabeca, [s * 0.082, 0.005, 0.135]), s * 0.45), s * 0.5);
     m.grupo(0).ovo(VAZIO, olho, [0.054, 0.064, 0.04]);
   }
   m.grupo(0).ovo(VAZIO, inclinar(mover(cabeca, [0, -0.125 - abre * 0.55, 0.138]), 0.1), [0.042, 0.04 + abre * 0.6, 0.036]);
-  // Cabelo ralo, que boia como debaixo d'agua
+  // Cabelo ralo, que boia como debaixo d'água
   const mechas = [[0, 0.1, -0.08, 0.42], [0.1, 0.08, -0.07, 0.34], [-0.1, 0.08, -0.07, 0.37], [0.1, -0.04, -0.08, 0.32], [-0.1, -0.04, -0.08, 0.29]] as const;
   mechas.forEach(([x, y, z, comprimento], k) => {
     const direcao = rumo(cabeca, [x * 1.8, mis(0.05, 1, p.cabelo), mis(-1, -0.6, p.cabelo)]);
@@ -160,7 +160,7 @@ function braco(m: Modelo, peito: Base, mao: V3, s: 1 | -1, p: Pose): void {
   const { meio, fim } = dobrar(ombro, alvo, 0.27, 0.29, rumo(peito, [s * 0.9, -0.6, -0.3]));
   m.grupo(0.03).cone(MORTALHA, ombro, misV(ombro, meio, 0.8), 0.048, 0.036);
   m.grupo(0.02).cone(ALMA, misV(ombro, meio, 0.7), meio, 0.026, 0.024).cone(ALMA, meio, fim, 0.025, 0.021);
-  // Tira de pano podre pendurada no antebraco
+  // Tira de pano podre pendurada no antebraço
   m.grupo(0.02);
   fiapo(m, MORTALHA, misV(meio, fim, 0.2), { direcao: [0, -1, -0.5 * p.arrasto], comprimento: 0.2, grosso: 0.03, onda: p.onda + s * 0.2, partes: 3, luz: -0.12 });
   const ao = uni(som(vez(uni(sub(fim, meio)), 1 - 0.75 * p.mole), [0, -0.9 * p.mole, 0]));

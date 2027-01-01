@@ -4,11 +4,11 @@ import type { Modelo } from '../modelo.ts';
 import { ruido } from '../ruido.ts';
 import { base, mis, som, uni, vez, type V3 } from '../vetores.ts';
 
-// O que as almas expulsas tem em comum: cor de luto frio, corpo que acaba em fiapos e o fim em pedacos.
+// O que as almas expulsas têm em comum: cor de luto frio, corpo que acaba em fiapos e o fim em pedaços.
 
 export const VOLTA = Math.PI * 2;
 
-/** Branco-lilas. O azul-esverdeado e so do Sopro de quem joga. */
+/** Branco-lilás. O azul-esverdeado é só do Sopro de quem joga. */
 export const ALMA = material('#4b456b', '#7f7ba6 #aeabd0 #d8d5ee #f6f3ff', { leve: 0.55, luz: 0.06 });
 /** Pano de mortalha, um pouco mais escuro que a pele. */
 export const MORTALHA = material('#38345a', '#57547f #7e7ba8 #a9a6cc #d2cfe8', { leve: 0.4 });
@@ -17,7 +17,7 @@ export const COR_DO_VAZIO = 0x1a1330;
 /** Olhos e boca abertos no nada. */
 export const VAZIO = material('#0f0a1c', '#1a1330 #2b2244', { leve: 1 });
 
-/** Um fiapo que serpenteia a partir de um ponto e afina ate sumir. */
+/** Um fiapo que serpenteia a partir de um ponto e afina até sumir. */
 export function fiapo(
   m: Modelo,
   material: Parameters<Modelo['cone']>[0],

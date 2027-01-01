@@ -17,7 +17,7 @@ import type { Modelo } from '../modelo.ts';
 
 const DIRECOES = 8;
 
-/** Folha de um inimigo: o modelo de cada quadro, girado para as oito direcoes. */
+/** Folha de um inimigo: o modelo de cada quadro, girado para as oito direções. */
 function doModelo<Nome extends string>(
   area: Area,
   animacoes: Readonly<Record<Nome, number>>,
@@ -36,7 +36,7 @@ function doModelo<Nome extends string>(
 const quantosEm = <Nome extends string>(movimentos: Movimentos & Readonly<Record<Nome, unknown>>) =>
   Object.fromEntries(Object.entries(movimentos).map(([nome, { quadros }]) => [nome, quadros])) as Record<Nome, number>;
 
-/** As almas, ao cair, somem em pedacos em vez de ficar no chao. */
+/** As almas, ao cair, somem em pedaços em vez de ficar no chao. */
 const PEDACOS = [0.16, 0.32, 0.47];
 function queSeDesfaz(folha: Folha): Folha {
   return {

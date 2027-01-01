@@ -3,7 +3,7 @@ import { Modelo } from '../modelo.ts';
 import { base, dobrar, em, inclinar, mis, misV, mover, rumo, som, tombar, uni, vez, virar, type Base, type V3 } from '../vetores.ts';
 import { poseDoLobo, type AnimacaoDoLobo, type PoseDoLobo } from './lobo.poses.ts';
 
-/** Lobo da nevoa: magro e alto, com o lombo e a cauda se desfazendo em fiapos. */
+/** Lobo da névoa: magro e alto, com o lombo e a cauda se desfazendo em fiapos. */
 export const PELOS_DO_LOBO: readonly Material[] = [
   material('#14182a', '#252c43 #414c68 #6b7894 #9dabc0 #d3dce6'),
   material('#17131f', '#2a2336 #463b55 #6d6079 #9c8ea1 #d2c6cd'),
@@ -28,7 +28,7 @@ interface Ossos {
 
 function montarLobo(p: PoseDoLobo): Ossos {
   const centro = inclinar(tombar(base([0, p.altura, 0]), p.rolado), p.inclinado);
-  // O lombo dobra no meio: a frente e a anca giram para lados contrarios
+  // O lombo dobra no meio: a frente e a anca giram para lados contrários
   const peito = mover(inclinar(centro, p.curva * 0.6), [0, 0.02, 0.29 * p.estica]);
   const anca = mover(inclinar(centro, -p.curva * 0.8), [0, 0.02, -0.33 * p.estica]);
   const nuca = virar(inclinar(peito, -0.95 + p.pescoco - p.inclinado * 0.5), p.olharDeLado);
@@ -65,7 +65,7 @@ export function lobo(animacao: AnimacaoDoLobo, quadro: number): Modelo {
   return m;
 }
 
-/** Pescoco grosso de pelo, em mechas que apontam para tras. */
+/** Pescoço grosso de pelo, em mechas que apontam para trás. */
 function juba(m: Modelo, peito: Base, cabeca: Base, p: PoseDoLobo): void {
   const nuca = em(cabeca, [0, 0, -0.06]);
   m.grupo(0.06).cone(PELO, em(peito, [0, 0.03, 0.06]), nuca, 0.17, 0.105);
@@ -77,7 +77,7 @@ function juba(m: Modelo, peito: Base, cabeca: Base, p: PoseDoLobo): void {
     const ponta = som(raiz, rumo(peito, [volta[0] * 0.09, volta[1] * 0.09 + 0.02, -0.2 - 0.05 * (k % 2)]));
     m.cone(PELO, raiz, ponta, 0.062, 0.008, 0.06);
   }
-  // Topete da nuca: levanta quando ele ameaca
+  // Topete da nuca: levanta quando ele ameaça
   m.grupo(0.02);
   for (const [z, x] of [[0.02, 0.03], [-0.06, -0.03], [-0.14, 0.02]] as const) {
     const raiz = em(cabeca, [x, 0.08, z - 0.03]);
@@ -118,7 +118,7 @@ function desenharCabeca(m: Modelo, cabeca: Base, boca: number): void {
   }
 }
 
-/** Na primeira metade a pata empurra o chao para tras; na outra, volta pelo ar. */
+/** Na primeira metade a pata empurra o chão para trás; na outra, volta pelo ar. */
 function pisada(t: number, galope: number): { y: number; z: number } {
   return { y: Math.max(0, -Math.sin(VOLTA * t)) * 0.26 * galope, z: 0.5 * Math.cos(VOLTA * t) * galope };
 }
@@ -144,7 +144,7 @@ function pataDeTras(m: Modelo, anca: Base, s: 1 | -1, p: PoseDoLobo): void {
   const noChao: V3 = [quadril[0] * 1.1, 0.045 + y, quadril[2] - 0.1 + z + parada];
   const noAr = em(anca, [s * 0.09, p.tras[0] + 0.04 * s, p.tras[1] - 0.05 * s]);
   const alvo = misV(noChao, noAr, p.solto);
-  // O jarrete fica atras e acima do pe: e o que da o desenho de lobo
+  // O jarrete fica atrás e acima do pé: é o que dá o desenho de lobo
   const jarrete = som(alvo, misV([0, 0.2, -0.13 - y * 0.6], rumo(anca, [0, 0.14, -0.15]), p.solto));
   const { meio, fim } = dobrar(quadril, jarrete, 0.3, 0.32, rumo(anca, [0, 0.1, 1]));
   m.grupo(0.06).cone(PELO, quadril, meio, 0.118, 0.062).cone(PELO, meio, fim, 0.058, 0.036).cone(PELO, fim, alvo, 0.036, 0.029);
@@ -156,7 +156,7 @@ function pe(m: Modelo, o: V3, tronco: Base, p: PoseDoLobo): void {
   m.grupo(0.02).cone(PELO, o, som(o, frente), 0.04, 0.034, 0.08);
 }
 
-/** O pelo do lombo sai em pontas que viram nevoa e se soltam. */
+/** O pelo do lombo sai em pontas que viram névoa e se soltam. */
 function fiaposDoLombo(m: Modelo, centro: Base, peito: Base, anca: Base, p: PoseDoLobo): void {
   const quantos = 9;
   for (let k = 0; k < quantos; k++) {

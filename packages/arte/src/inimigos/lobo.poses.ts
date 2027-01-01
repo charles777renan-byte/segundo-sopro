@@ -1,7 +1,7 @@
 export const ANIMACOES_DO_LOBO = {
   parado: 4,
   correr: 8,
-  /** Abaixa a frente e mostra os dentes: e o aviso do bote. */
+  /** Abaixa a frente e mostra os dentes: é o aviso do bote. */
   preparar: 2,
   bote: 2,
   caido: 3,
@@ -20,7 +20,7 @@ export interface PoseDoLobo {
   /** Positivo arqueia o lombo, com as patas juntas embaixo; negativo estica. */
   curva: number;
   estica: number;
-  /** Positivo abaixa o pescoco e a cabeca. */
+  /** Positivo abaixa o pescoço e a cabeça. */
   pescoco: number;
   cabeca: number;
   olharDeLado: number;
@@ -29,7 +29,7 @@ export interface PoseDoLobo {
   cauda: number;
   /** Quanto o pelo do lombo se eriça. */
   ericado: number;
-  /** De 0 a 1: quanto o ar deita os fiapos para tras. */
+  /** De 0 a 1: quanto o ar deita os fiapos para trás. */
   vento: number;
   /** Momento da onda dos fiapos, em voltas. */
   onda: number;
@@ -37,10 +37,10 @@ export interface PoseDoLobo {
   rolado: number;
   /** De 0 a 1: patas soltas, sem apoio. */
   solto: number;
-  /** Patas da frente e de tras quando soltas: altura e frente. */
+  /** Patas da frente e de trás quando soltas: altura e frente. */
   frente: readonly [y: number, z: number];
   tras: readonly [y: number, z: number];
-  /** De 0 a 1: quanto dele ja virou nevoa. */
+  /** De 0 a 1: quanto dele já virou névoa. */
   desfeito: number;
 }
 
@@ -74,7 +74,7 @@ export function poseDoLobo(animacao: AnimacaoDoLobo, i: number): PoseDoLobo {
   const c = Math.cos(VOLTA * f);
   switch (animacao) {
     case 'parado':
-      // Cabeca baixa, de tocaia: so o ombro sobe e desce
+      // Cabeça baixa, de tocaia: só o ombro sobe e desce
       return { ...CALMO, onda: f, altura: 0.75 + 0.012 * s, pescoco: 0.62 + 0.05 * s, cabeca: 0.12, olharDeLado: 0.12 * c };
     case 'correr':
       // No quadro 0 ele voa esticado; no 4, encolhe com as patas juntas embaixo

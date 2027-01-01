@@ -98,9 +98,11 @@ function avental(m: Modelo, c: Esqueleto, daVez: Pose): void {
     .ovo(AVENTAL, mover(lombar, [0, 0.3, 0.19]), [0.385, 0.36, 0.25])
     .ovo(AVENTAL, mover(quadril, [0, 0.06, 0.15]), [0.37, 0.27, 0.22]);
   for (const s of [-1, 1]) m.grupo(0).cone(AVENTAL, em(peito, [s * 0.2, 0.36, 0.2]), em(peito, [s * 0.27, 0.46, -0.02]), 0.05, 0.05, 0.08);
+  // De joelhos, a barra para no chão
+  const comprimento = Math.max(0.2, Math.min(0.88, quadril.o[1] - 0.06));
   m.grupo(0.02);
   const saia = mover(quadril, [0, 0, 0.4]);
-  aba(m, AVENTAL, saia, [0.74, 0.86], 0.88, 5, daVez, { grosso: 0.035, solta: 0.3 });
+  aba(m, AVENTAL, saia, [0.74, 0.86], comprimento, 4, daVez, { grosso: 0.045, solta: 0.3 });
   m.grupo(0);
   // Um remendo com pontos claros, e as manchas antigas que não saem
   const remendo = mover(lombar, [0.16, 0.26, 0.4]);
@@ -114,11 +116,15 @@ function avental(m: Modelo, c: Esqueleto, daVez: Pose): void {
 function cinto(m: Modelo, { quadril }: Esqueleto, daVez: Pose): void {
   m.grupo(0).ovo(CANHAMO, mover(quadril, [0, 0.1, 0.02]), [0.405, 0.052, 0.36]);
   const balanco = 0.22 * daVez.lado - 0.35 * (daVez.vento > 0.5 ? daVez.vento : 0);
-  const penduradas = [[0.95, 0.24, 0.16], [1.85, 0.36, 0.17], [-0.98, 0.34, 0.17], [-1.9, 0.22, 0.16], [2.9, 0.34, 0.17]] as const;
+  const penduradas = [[1.25, 0.24, 0.16], [1.85, 0.36, 0.17], [-1.25, 0.34, 0.17], [-1.9, 0.22, 0.16], [2.9, 0.34, 0.17]] as const;
   for (const [volta, comprimento, raio] of penduradas) {
     const fora = virar(quadril, volta);
-    const comeco = em(fora, [0, 0.08, 0.4 + 0.07 * Math.max(0, Math.cos(volta))]);
-    const cai = som([0, -1, 0], som(rumo(fora, [0, 0, 0.12]), [balanco * 0.4, 0, balanco * 0.6]));
+    const comeco = em(fora, [0, 0.08, 0.4 + 0.2 * Math.max(0, Math.cos(volta))]);
+    // Sem altura para pender, a forca se deita no chão para o lado de fora
+    const livre = Math.min(1, Math.max(0, comeco[1] - 0.06) / (comprimento + raio * 2 + 0.2));
+    const [fx, , fz] = uni(rumo(fora, [0, 0, 1]));
+    const deita = 0.12 + 1.5 * (1 - livre);
+    const cai: V3 = [fx * deita + balanco * 0.4, -livre, fz * deita + balanco * 0.6];
     forca(m, comeco, cai, comprimento, raio, fora.x);
   }
 }

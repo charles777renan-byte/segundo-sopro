@@ -1,5 +1,6 @@
 import { LADOS } from '../heroi/corpo.ts';
 import type { Esqueleto } from '../heroi/esqueleto.ts';
+import { CREME, LATAO, PELE } from '../heroi/materiais.ts';
 import { aba } from '../heroi/panos.ts';
 import type { Pose } from '../heroi/poses.ts';
 import { hex, material } from '../material.ts';
@@ -28,13 +29,11 @@ const CORPO: Medidas = {
 
 const CASACAO = material('#200d18', '#3a1626 #612436 #8c3c48 #b96a62');
 const FORRO = material('#2c2016', '#4a3826 #76603f #a8906a');
-const DEBRUM = material('#4a2c12', '#7d5220 #b98632 #e6bf5e #fff0b4', { metal: 0.25 });
-const CAMISA = material('#4a4038', '#857869 #b9ab95 #e0d6c0 #faf4e4');
 const CALCA = material('#16141f', '#25222f #3c3847 #5a5566');
 const BOTA = material('#170f10', '#2a1c1b #48322c #6e5042 #9b7860');
-const PELE = material('#5e2c2c', '#95523f #c98560 #eab58a #fbdcb8', { leve: 0.6, luz: 0.08 });
 const BARBA = material('#2e2a30', '#4c474e #78727a #a8a3a8 #d6d2d2');
-const FERRO = material('#1b1d27', '#333845 #57606f #8a94a0 #c8d0d2 #f4f6f2', { metal: 0.45 });
+/** O mesmo ferro dos desertores, com um brilho a mais. */
+const FERRO = material('#1a1c24', '#2f333f #4f5562 #7b838c #b3bab8 #f4f6f2', { metal: 0.45 });
 const MADEIRA = material('#26150e', '#45291a #70472b #a07147 #cba070');
 const LASCA = material('#6e4a2a', '#b98c58 #e6c48c #fbe8be');
 const CHIFRE = material('#3f2b1e', '#6f4f36 #a98761 #dcc196 #fbf0d2');
@@ -74,10 +73,10 @@ function casacao(m: Modelo, c: Esqueleto, daVez: Pose): void {
     .ovo(CASACAO, mover(peito, [0, 0.07, 0]), [0.27, 0.27, 0.19])
     .cone(CASACAO, c.ombE, c.ombD, 0.12, 0.12);
   // Camisa aberta no peito, entre as lapelas
-  m.grupo(0.02).ovo(CAMISA, mover(peito, [0, 0.08, 0.125]), [0.085, 0.2, 0.085]);
+  m.grupo(0.02).ovo(CREME, mover(peito, [0, 0.08, 0.125]), [0.085, 0.2, 0.085]);
   for (const s of [-1, 1]) {
     m.grupo(0.01).cone(FORRO, em(peito, [s * 0.14, 0.27, 0.12]), em(lombar, [s * 0.05, 0.14, 0.185]), 0.055, 0.03);
-    for (const y of [0.1, -0.03]) m.grupo(0).ovo(DEBRUM, mover(peito, [s * 0.155, y, 0.168]), [0.024, 0.024, 0.016]);
+    for (const y of [0.1, -0.03]) m.grupo(0).ovo(LATAO, mover(peito, [s * 0.155, y, 0.168]), [0.024, 0.024, 0.016]);
   }
   // Gola alta, mais alta atrás
   for (let k = -3; k <= 3; k++) {
@@ -87,7 +86,7 @@ function casacao(m: Modelo, c: Esqueleto, daVez: Pose): void {
   }
   m.grupo(0)
     .ovo(BOTA, mover(lombar, [0, 0.06, 0]), [0.222, 0.05, 0.182])
-    .caixa(DEBRUM, mover(lombar, [0, 0.06, 0.18]), [0.046, 0.042, 0.016], 0.012);
+    .caixa(LATAO, mover(lombar, [0, 0.06, 0.18]), [0.046, 0.042, 0.016], 0.012);
   // Correia do mastro, cruzada no peito
   m.grupo(0).cone(BOTA, em(peito, [0.2, 0.26, 0.13]), em(lombar, [-0.17, 0.1, 0.13]), 0.028, 0.028, 0.1);
 
@@ -112,7 +111,7 @@ function bracos(m: Modelo, c: Esqueleto): void {
     m.grupo(0.06).cone(CASACAO, ombro, cotovelo, 0.118, 0.092).cone(CASACAO, cotovelo, no(0.5), 0.092, 0.088);
     // Punho largo virado, com debrum
     m.grupo(0).cone(FORRO, no(0.5), no(0.78), 0.098, 0.108);
-    m.grupo(0).cone(DEBRUM, no(0.49), no(0.53), 0.104, 0.104);
+    m.grupo(0).cone(LATAO, no(0.49), no(0.53), 0.104, 0.104);
     m.grupo(0.02).cone(BOTA, no(0.75), mao, 0.062, 0.066).ovo(BOTA, { ...peito, o: mao }, [0.07, 0.072, 0.07], 0.08);
     if (s > 0) ombreira(m, peito, ombro);
     else dragona(m, peito, ombro);
@@ -133,8 +132,8 @@ function ombreira(m: Modelo, peito: Base, ombro: V3): void {
 /** O que sobrou do posto: uma dragona dourada com franja. */
 function dragona(m: Modelo, peito: Base, ombro: V3): void {
   const b: Base = { ...peito, o: ombro };
-  m.grupo(0).ovo(DEBRUM, mover(b, [-0.02, 0.095, 0]), [0.12, 0.035, 0.105]);
-  for (const z of [-0.07, 0, 0.07]) m.grupo(0).cone(DEBRUM, em(b, [-0.11, 0.08, z]), em(b, [-0.16, -0.04, z * 1.15]), 0.025, 0.016, -0.1);
+  m.grupo(0).ovo(LATAO, mover(b, [-0.02, 0.095, 0]), [0.12, 0.035, 0.105]);
+  for (const z of [-0.07, 0, 0.07]) m.grupo(0).cone(LATAO, em(b, [-0.11, 0.08, z]), em(b, [-0.16, -0.04, z * 1.15]), 0.025, 0.016, -0.1);
 }
 
 function cabeca(m: Modelo, { peito, pescoco, cabeca: c }: Esqueleto, daVez: Pose): void {
@@ -154,11 +153,11 @@ function cabeca(m: Modelo, { peito, pescoco, cabeca: c }: Esqueleto, daVez: Pose
   // Cabelo grisalho puxado para trás, comprido e mal cortado
   const sopro = daVez.vento * 0.5 * Math.cos(daVez.movimento);
   m.grupo(0.03).ovo(BARBA, mover(c, [0, r * 0.3, -r * 0.16]), [r * 1.02, r * 0.86, r * 0.98]);
-  const mechas = [
+  const mechas: readonly (readonly [raiz: V3, ponta: V3, grossura: number])[] = [
     [[-0.3, 0.95, 0.45], [-0.95, 1.0, -0.5], 0.3], [[0.3, 0.95, 0.45], [0.85, 1.15, -0.55], 0.32], [[0, 1, 0.4], [0.05, 1.3, -0.8], 0.34],
     [[-0.85, 0.3, 0.05], [-1.3, -0.75, -0.45], 0.3], [[0.85, 0.3, 0.05], [1.25, -0.8, -0.5], 0.3],
     [[-0.5, 0.2, -0.7], [-0.75, -1.0, -1.25], 0.36], [[0.5, 0.2, -0.7], [0.7, -1.1, -1.3], 0.36], [[0, 0.3, -0.8], [0, -1.25, -1.5], 0.4],
-  ] as const;
+  ];
   for (const [raiz, [x, y, z], g] of mechas) m.cone(BARBA, h(...raiz), h(x, y + sopro * 0.5, z - sopro), r * g, r * 0.05);
 
   // Tapa-olho do lado esquerdo e uma cicatriz que sai dele
@@ -186,14 +185,14 @@ function mastro(m: Modelo, peito: Base): void {
   }
   const no = (t: number) => misV(pe, ponta, t);
   m.grupo(0).cone(FERRO, no(0.8), no(0.83), 0.06, 0.06);
-  m.grupo(0).cone(CAMISA, no(0.7), no(0.75), 0.06, 0.06).cone(CAMISA, no(0.72), som(no(0.72), rumo(peito, [0.1, -0.22, -0.05])), 0.026, 0.012);
+  m.grupo(0).cone(CREME, no(0.7), no(0.75), 0.06, 0.06).cone(CREME, no(0.72), som(no(0.72), rumo(peito, [0.1, -0.22, -0.05])), 0.026, 0.012);
 }
 
 /** Lâmina larga e curva, mais pesada na ponta e com dentes de tanto uso. */
 function sabre(m: Modelo, arma: Base): void {
   m.grupo(0).cone(BOTA, em(arma, [0, -0.13, 0]), em(arma, [0, 0.07, 0]), 0.03, 0.03);
-  m.grupo(0).ovo(DEBRUM, mover(arma, [0, -0.15, 0]), [0.045, 0.04, 0.045]).ovo(DEBRUM, mover(arma, [0, 0.085, 0]), [0.06, 0.028, 0.105]);
-  m.grupo(0.01).cone(DEBRUM, em(arma, [0, 0.08, 0.09]), em(arma, [0, -0.04, 0.12]), 0.02, 0.02).cone(DEBRUM, em(arma, [0, -0.04, 0.12]), em(arma, [0, -0.14, 0.03]), 0.02, 0.02);
+  m.grupo(0).ovo(LATAO, mover(arma, [0, -0.15, 0]), [0.045, 0.04, 0.045]).ovo(LATAO, mover(arma, [0, 0.085, 0]), [0.06, 0.028, 0.105]);
+  m.grupo(0.01).cone(LATAO, em(arma, [0, 0.08, 0.09]), em(arma, [0, -0.04, 0.12]), 0.02, 0.02).cone(LATAO, em(arma, [0, -0.04, 0.12]), em(arma, [0, -0.14, 0.03]), 0.02, 0.02);
   const partes = 6;
   let b = mover(arma, [0, 0.1, 0]);
   m.grupo(0.01);
@@ -214,7 +213,7 @@ function trompa(m: Modelo, bocal: Base, direcao: V3, curva: V3): void {
   for (let i = 0; i < partes; i++) {
     const b = som(a, vez(d, 0.1));
     m.grupo(0.015).cone(CHIFRE, a, b, raio(i), raio(i + 1));
-    if (i === 0 || i === 3) m.grupo(0).cone(DEBRUM, misV(a, b, 0.45), misV(a, b, 0.65), raio(i + 0.5) + 0.014, raio(i + 0.6) + 0.014);
+    if (i === 0 || i === 3) m.grupo(0).cone(LATAO, misV(a, b, 0.45), misV(a, b, 0.65), raio(i + 0.5) + 0.014, raio(i + 0.6) + 0.014);
     a = b;
     d = uni(som(d, vez(uni(curva), 0.3)));
   }
