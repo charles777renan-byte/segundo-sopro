@@ -35,6 +35,8 @@ interface Pose {
   boca: 0 | 1 | 2;
   /** Maos, a partir do meio dos ombros. A segunda e a direita. */
   maos: readonly [V3, V3];
+  /** 1 com os pulsos moles e os dedos pendurados, 0 com a mao esticada. */
+  mole: number;
   /** Quanto os dedos abrem. */
   garra: number;
   /** Para onde o corpo se arrasta: 0 pendurado, 1 esticado para tras. */
@@ -58,7 +60,8 @@ function poseDo(animacao: AnimacaoDoSussurro, i: number): Pose {
     queixo: 0,
     boca: 1,
     maos: [[0.2, 0.02, 0.34], [-0.2, 0.02, 0.34]],
-    garra: 0.3,
+    garra: 0.45,
+    mole: 1,
     arrasto: 0.45,
     cabelo: 0.35,
     onda: f,
@@ -72,15 +75,15 @@ function poseDo(animacao: AnimacaoDoSussurro, i: number): Pose {
         tombo: 0.1 * c,
         queixo: 0.08 * s,
         // As maos chegam atrasadas, uma de cada vez
-        maos: [[0.2, 0.05 - 0.07 * c, 0.35 + 0.05 * s], [-0.2, 0 + 0.07 * c, 0.31 - 0.05 * s]],
+        maos: [[0.23, 0.1 - 0.07 * c, 0.3 + 0.05 * s], [-0.23, 0.05 + 0.07 * c, 0.27 - 0.05 * s]],
       };
     case 'preparar': {
       const mao: V3 = [[0.36, 0.14, 0.1], [0.42, 0.25, 0.02]][i] as unknown as V3;
-      return { ...calma, altura: 0.76 + 0.04 * i, inclinado: -0.12 - 0.12 * i, queixo: -0.15, boca: 2, maos: [mao, espelho(mao)], garra: 1, arrasto: 0.05, cabelo: 1 };
+      return { ...calma, altura: 0.76 + 0.04 * i, inclinado: -0.12 - 0.12 * i, queixo: -0.15, boca: 2, maos: [mao, espelho(mao)], garra: 1, mole: 0, arrasto: 0.05, cabelo: 1 };
     }
     case 'bote': {
       const mao: V3 = [[0.09, 0.02, 0.62], [0.13, -0.16, 0.56]][i] as unknown as V3;
-      return { ...calma, altura: 0.68 - 0.08 * i, inclinado: 1.0 - 0.12 * i, queixo: -0.75, boca: 2, maos: [mao, espelho(mao)], garra: 0.7 - 0.5 * i, arrasto: 1.1, cabelo: 0, onda: 0.2 * i };
+      return { ...calma, altura: 0.68 - 0.08 * i, inclinado: 1.0 - 0.12 * i, queixo: -0.75, boca: 2, maos: [mao, espelho(mao)], garra: 0.7 - 0.5 * i, mole: 0.4 * i, arrasto: 1.1, cabelo: 0, onda: 0.2 * i };
     }
     case 'caido': {
       const mao: V3 = [[0.34, 0.2, 0.22], [0.4, 0.3, 0.05], [0.38, 0.36, 0]][i] as unknown as V3;
@@ -92,6 +95,7 @@ function poseDo(animacao: AnimacaoDoSussurro, i: number): Pose {
         boca: 2,
         maos: [mao, espelho(mao)],
         garra: 1,
+        mole: 0,
         arrasto: -0.35,
         cabelo: 1.1,
         onda: 0.25 * i,
@@ -138,11 +142,11 @@ function rosto(m: Modelo, cabeca: Base, p: Pose): void {
   // Olhos caidos nas pontas de fora e a boca que nunca fecha
   for (const s of [-1, 1]) {
     const olho = tombar(virar(mover(cabeca, [s * 0.082, 0.005, 0.135]), s * 0.45), s * 0.5);
-    m.grupo(0).ovo(VAZIO, olho, [0.044, 0.052, 0.035]);
+    m.grupo(0).ovo(VAZIO, olho, [0.054, 0.064, 0.04]);
   }
   m.grupo(0).ovo(VAZIO, inclinar(mover(cabeca, [0, -0.125 - abre * 0.55, 0.138]), 0.1), [0.042, 0.04 + abre * 0.6, 0.036]);
   // Cabelo ralo, que boia como debaixo d'agua
-  const mechas = [[0, 0.13, -0.08, 0.4], [0.1, 0.1, -0.07, 0.32], [-0.1, 0.1, -0.07, 0.35], [0.13, 0, -0.07, 0.3], [-0.13, 0, -0.07, 0.27]] as const;
+  const mechas = [[0, 0.1, -0.08, 0.42], [0.1, 0.08, -0.07, 0.34], [-0.1, 0.08, -0.07, 0.37], [0.1, -0.04, -0.08, 0.32], [-0.1, -0.04, -0.08, 0.29]] as const;
   mechas.forEach(([x, y, z, comprimento], k) => {
     const direcao = rumo(cabeca, [x * 1.8, mis(0.05, 1, p.cabelo), mis(-1, -0.6, p.cabelo)]);
     m.grupo(0.02);
@@ -159,11 +163,11 @@ function braco(m: Modelo, peito: Base, mao: V3, s: 1 | -1, p: Pose): void {
   // Tira de pano podre pendurada no antebraco
   m.grupo(0.02);
   fiapo(m, MORTALHA, misV(meio, fim, 0.2), { direcao: [0, -1, -0.5 * p.arrasto], comprimento: 0.2, grosso: 0.03, onda: p.onda + s * 0.2, partes: 3, luz: -0.12 });
-  const ao = uni(sub(fim, meio));
+  const ao = uni(som(vez(uni(sub(fim, meio)), 1 - 0.75 * p.mole), [0, -0.9 * p.mole, 0]));
   const lado = rumo(peito, [1, 0, 0]);
   m.grupo(0.015).cone(ALMA, fim, som(fim, vez(ao, 0.05)), 0.036, 0.034, 0.06);
   for (const k of [-1, 0, 1]) {
-    const no = som(som(fim, vez(ao, 0.1)), vez(lado, k * mis(0.03, 0.065, p.garra)));
+    const no = som(som(fim, vez(ao, 0.11)), vez(lado, k * mis(0.03, 0.065, p.garra)));
     const ponta = som(som(no, vez(ao, 0.09)), som(vez(lado, k * 0.025 * p.garra), [0, -0.035, 0]));
     m.cone(ALMA, fim, no, 0.022, 0.018, 0.06).cone(ALMA, no, ponta, 0.018, 0.008, 0.06);
   }

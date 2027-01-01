@@ -8,6 +8,12 @@ import { COM_ESPADA } from '../heroi/comEspada.ts';
 import { vestir } from '../heroi/roupa.ts';
 import { hex } from '../material.ts';
 import { Modelo, type Peca } from '../modelo.ts';
+import { capitao } from '../inimigos/capitao.ts';
+import { carrasco } from '../inimigos/carrasco.ts';
+import { choro } from '../inimigos/choro.ts';
+import { lobo } from '../inimigos/lobo.ts';
+import { rezadeira } from '../inimigos/rezadeira.ts';
+import { sussurro } from '../inimigos/sussurro.ts';
 import { rato } from '../rato.ts';
 import { ruido } from '../ruido.ts';
 import { sub, vez, type Base, type V3 } from '../vetores.ts';
@@ -48,6 +54,12 @@ const FICHAS = {
   rato: inimigo(() => rato('parado', 0), [0, 0.28, 0.35], ['#3c2a22', '#8a6440']),
   espantalho: inimigo(() => espantalho('parado', 0), [0, 1.66, 0], ['#3a2f1c', '#a8874a']),
   arqueiro: inimigo(() => desertor(DESERTOR.parado.pose(0)), [0, 1.36, 0], ['#2b2f38', '#77808c']),
+  rezadeira: inimigo(() => rezadeira('parado', 0), [0, 1.34, 0.36], ['#2c2118', '#9a7a44']),
+  lobo: inimigo(() => lobo('preparar', 1), [0, 0.7, 0.72], ['#232a22', '#6f7f62']),
+  capitao: inimigo(() => capitao('parado', 0), [0, 1.8, 0], ['#2a2a30', '#8a7f6a']),
+  sussurro: inimigo(() => sussurro('preparar', 1), [0, 1.02, 0], ['#1c1830', '#4c4470']),
+  choro: inimigo(() => choro('preparar', 1), [0, 1.42, 0.25], ['#1a2030', '#56607c']),
+  carrasco: inimigo(() => carrasco('parado', 0), [0, 2.62, 0.3], ['#3a2018', '#94683c']),
 } satisfies Record<string, Ficha>;
 export type Retratado = keyof typeof FICHAS;
 export const RETRATADOS = Object.keys(FICHAS) as Retratado[];

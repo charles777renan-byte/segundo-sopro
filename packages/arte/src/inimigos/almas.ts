@@ -22,10 +22,12 @@ export function fiapo(
   m: Modelo,
   material: Parameters<Modelo['cone']>[0],
   comeco: V3,
-  { direcao, comprimento, grosso, onda, partes = 4, balanco = 0.35, sobe = 0, luz = 0 }: {
+  { direcao, comprimento, grosso, fino = 0.008, onda, partes = 4, balanco = 0.35, sobe = 0, luz = 0 }: {
     direcao: V3;
     comprimento: number;
     grosso: number;
+    /** Raio da ponta. */
+    fino?: number;
     /** Momento da onda, em voltas. */
     onda: number;
     partes?: number;
@@ -43,7 +45,7 @@ export function fiapo(
     const s = Math.sin(VOLTA * (onda - u * 0.7)) * balanco * u;
     const d = uni(som(som(reta, vez(lado, s)), [0, sobe * u, 0]));
     const b = som(a, vez(d, comprimento / partes));
-    m.cone(material, a, b, mis(grosso, 0.008, i / partes), mis(grosso, 0.008, u), luz);
+    m.cone(material, a, b, mis(grosso, fino, i / partes), mis(grosso, fino, u), luz);
     a = b;
   }
   return a;

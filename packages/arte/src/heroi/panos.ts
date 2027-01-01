@@ -9,7 +9,7 @@ const VOLTA = Math.PI * 2;
 export type Ar = Pick<Pose, 'movimento' | 'vento' | 'lado' | 'onda'>;
 
 /** Para onde o ar leva o pano e o lado dele. Nunca para dentro do corpo quando se anda de costas. */
-function ventoDe({ movimento }: Pick<Ar, 'movimento'>, maisParaFrente: number): { atras: V3; lado: V3 } {
+export function ventoDe({ movimento }: Pick<Ar, 'movimento'>, maisParaFrente: number): { atras: V3; lado: V3 } {
   const [x, z] = [-Math.sin(movimento), -Math.cos(movimento)];
   const atras: V3 = [x, 0, Math.min(z, maisParaFrente)];
   return { atras, lado: [-atras[2] || 0.3, 0, atras[0]] };

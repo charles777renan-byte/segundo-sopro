@@ -1,0 +1,66 @@
+{
+  "id": "bosque",
+  "nome": "Bosque da Divisa",
+  "ideia": "A mata que separa Halmere de Brumal. A névoa entra pelo oeste e fica mais grossa a cada passo.",
+  "largura": 300,
+  "fundo": 280,
+  "semente": 53,
+  "nivel": 3,
+  "chao": "mata",
+  "manchas": [
+    {"terreno": "grama", "tamanho": 20, "parte": 0.35},
+    {"terreno": "lama", "tamanho": 11, "parte": 0.2}
+  ],
+  "mato": {"tipo": "mata", "tamanho": 14, "parte": 0.55, "arvores": ["pinheiro", "pinheiro", "arvore", "morta"]},
+  "caminhos": [
+    {"largura": 4.5, "terreno": "terra", "pontos": [[296, 140], [264, 140], [220, 148], [168, 151], [120, 129], [78, 122], [36, 123]]},
+    {"largura": 3.5, "terreno": "terra", "pontos": [[264, 140], [240, 110], [228, 78], [210, 40], [210, 4]]},
+    {"largura": 3.5, "terreno": "terra", "pontos": [[228, 78], [160, 70], [102, 84], [120, 129]]},
+    {"largura": 3.5, "terreno": "terra", "pontos": [[168, 151], [162, 224], [180, 276]]},
+    {"largura": 3.5, "terreno": "terra", "pontos": [[162, 224], [110, 210], [78, 185], [78, 122]]},
+    {"largura": 3, "terreno": "terra", "pontos": [[102, 84], [60, 60], [24, 42]]},
+    {"largura": 3, "terreno": "terra", "pontos": [[220, 148], [226, 190], [162, 224]]}
+  ],
+  "clareiras": [
+    {"x": 264, "z": 140, "raio": 7, "terreno": "terra"},
+    {"x": 24, "z": 40, "raio": 8, "terreno": "pedra"}
+  ],
+  "objetos": [
+    {"tipo": "farolPequeno", "x": 264, "z": 137},
+    {"tipo": "placa", "x": 268, "z": 144},
+    {"tipo": "capela", "x": 78, "z": 172},
+    {"tipo": "tendaGrande", "x": 36, "z": 114},
+    {"tipo": "torre", "x": 24, "z": 34},
+    {"tipo": "rocha", "x": 29, "z": 36},
+    {"tipo": "rocha", "x": 19, "z": 36}
+  ],
+  "solto": [
+    {"objetos": ["arbusto", "arbusto", "toco", "rocha"], "cada": 260},
+    {"objetos": ["morta", "pinheiro"], "cada": 900}
+  ],
+  "cenas": {"nomes": ["velas", "forcado", "pedras", "tumulos", "descanso", "carrocaVirada"], "distancia": 30},
+  "portais": [
+    {"para": "halmere", "x": 292, "z": 140, "eixo": "z"},
+    {"para": "vila", "x": 178, "z": 272, "eixo": "x", "fechado": true},
+    {"para": "ribeira", "x": 210, "z": 8, "eixo": "x", "fechado": true}
+  ],
+  "pontos": [
+    {"id": "farol", "nome": "Farol da Divisa", "x": 264, "z": 140, "tipo": "farol", "raio": 6},
+    {"id": "porta", "nome": "Porta trancada", "x": 24, "z": 38, "tipo": "lugar", "raio": 6},
+    {"id": "fenda", "nome": "Fenda de Caça", "x": 120, "z": 129, "tipo": "fenda", "raio": 7},
+    {"id": "vela1", "nome": "Vela apagada", "x": 206, "z": 160, "tipo": "uso", "raio": 3},
+    {"id": "vela2", "nome": "Vela apagada", "x": 190, "z": 176, "tipo": "uso", "raio": 3},
+    {"id": "vela3", "nome": "Vela apagada", "x": 216, "z": 180, "tipo": "uso", "raio": 3},
+    {"id": "chave", "nome": "Baú do posto", "x": 102, "z": 76, "tipo": "uso", "raio": 3}
+  ],
+  "acampamentos": [
+    {"id": "tocaRasa", "nome": "Toca rasa", "x": 228.0, "z": 78.4, "raio": 8, "cena": "toca", "inimigos": {"lobo": 6}},
+    {"id": "clareiraVelas", "nome": "Clareira das velas", "x": 168.0, "z": 151.2, "raio": 9, "cena": "reza", "inimigos": {"lobo": 6, "rezadeira": 2}},
+    {"id": "postoDesertores", "nome": "Posto dos desertores", "x": 102.0, "z": 84.0, "raio": 9, "cena": "tendas", "inimigos": {"arqueiro": 8, "espantalho": 2}, "elites": 1, "tipoDoElite": "capitao"},
+    {"id": "capelaGalhos", "nome": "Capela de galhos", "x": 78.0, "z": 184.8, "raio": 9, "cena": "sepulturas", "inimigos": {"rezadeira": 2, "sussurro": 18}},
+    {"id": "trilhaTres", "nome": "Trilha dos três", "x": 162.0, "z": 224.0, "raio": 9, "cena": "toca", "inimigos": {"lobo": 9}},
+    {"id": "tendaCapitao", "nome": "Tenda do Capitão", "x": 36.0, "z": 123.2, "raio": 8, "cena": "tendas", "inimigos": {"arqueiro": 6, "lobo": 3}, "elites": 1, "tipoDoElite": "capitao"}
+  ],
+  "coletas": {"ervas": 14, "ferro": 6, "la": 4},
+  "moradores": []
+}

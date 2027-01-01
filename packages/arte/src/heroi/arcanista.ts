@@ -20,10 +20,13 @@ export function botasDoArcanista(m: Modelo, c: Esqueleto): void {
 
 /** Túnica comprida: na frente ela acompanha as pernas, atrás ela voa. */
 export function tunicaDoArcanista(m: Modelo, c: Esqueleto, pose: Pose): void {
-  const { quadril, lombar, peito } = c;
-  m.grupo(0.1)
-    .ovo(ROXO, mover(quadril, [0, 0.03, 0]), [0.14, 0.13, 0.115])
-    .ovo(ROXO, mover(peito, [0, 0.05, 0.005]), [0.165, 0.185, 0.12]);
+  tunicaDeBaixo(m, c, pose);
+  tunicaDeCima(m, c);
+}
+
+export function tunicaDeBaixo(m: Modelo, c: Esqueleto, pose: Pose): void {
+  const { quadril, lombar } = c;
+  m.grupo(0.1).ovo(ROXO, mover(quadril, [0, 0.03, 0]), [0.14, 0.13, 0.115]).ovo(ROXO, mover(lombar, [0, 0.1, 0]), [0.135, 0.1, 0.11]);
   // A saia cobre as duas pernas e o vão entre elas
   const naCanela = (L: 'E' | 'D', t: number) => misV(c[`joe${L}`], c[`tor${L}`], t);
   const joelhos = misV(c.joeE, c.joeD, 0.5);
@@ -42,13 +45,21 @@ export function tunicaDoArcanista(m: Modelo, c: Esqueleto, pose: Pose): void {
     const doForro = mover(deTras, [0, -0.005, 0.024]);
     aba(m, LILAS, doForro, [0.14, 0.22], 0.58, 6, pose, { fase: s * 0.08, abre: s * 0.11, grosso: 0.012 });
   }
-  // Faixa dourada na frente, cinto e um livro preso nele
-  m.grupo(0).cone(LATAO, em(peito, [0, 0.17, 0.112]), em(peito, [0, -0.08, 0.122]), 0.014, 0.014);
+  // Cinto e um livro preso nele
   m.grupo(0)
     .ovo(LILAS, mover(lombar, [0, 0.07, 0]), [0.152, 0.042, 0.124])
     .ovo(LATAO, mover(lombar, [0, 0.07, 0.122]), [0.034, 0.036, 0.016]);
   m.grupo(0).caixa(COURO, tombar(mover(quadril, [0.165, -0.02, 0.02]), 0.15), [0.024, 0.07, 0.055], 0.01);
   m.grupo(0).caixa(LINHO, tombar(mover(quadril, [0.166, -0.02, 0.028]), 0.15), [0.016, 0.06, 0.055], 0.004);
+}
+
+export function tunicaDeCima(m: Modelo, c: Esqueleto): void {
+  const { peito } = c;
+  m.grupo(0.1)
+    .ovo(ROXO, mover(peito, [0, -0.13, 0]), [0.135, 0.11, 0.11])
+    .ovo(ROXO, mover(peito, [0, 0.05, 0.005]), [0.165, 0.185, 0.12]);
+  // Faixa dourada na frente
+  m.grupo(0).cone(LATAO, em(peito, [0, 0.17, 0.112]), em(peito, [0, -0.08, 0.122]), 0.014, 0.014);
 
   for (const [L] of LADOS) {
     const [ombro, cotovelo, mao] = [c[`omb${L}`], c[`cot${L}`], c[`mao${L}`]];

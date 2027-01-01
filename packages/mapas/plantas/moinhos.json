@@ -1,0 +1,80 @@
+{
+  "id": "moinhos",
+  "nome": "Moinhos Quebrados",
+  "ideia": "Doze moinhos numa encosta de vento. Metade ainda gira sem ninguém dentro.",
+  "largura": 300,
+  "fundo": 260,
+  "semente": 37,
+  "nivel": 2,
+  "chao": "grama",
+  "manchas": [
+    {"terreno": "terra", "tamanho": 18, "parte": 0.3},
+    {"terreno": "palha", "tamanho": 12, "parte": 0.3}
+  ],
+  "mato": {"tipo": "trigal", "tamanho": 12, "parte": 0.36},
+  "caminhos": [
+    {"largura": 5, "terreno": "terra", "pontos": [[150, 4], [150, 42], [144, 80], [144, 120], [186, 151]]},
+    {"largura": 4, "terreno": "terra", "pontos": [[296, 47], [250, 60], [228, 104], [186, 151]]},
+    {"largura": 4, "terreno": "terra", "pontos": [[150, 42], [100, 56], [66, 78], [54, 140]]},
+    {"largura": 4, "terreno": "terra", "pontos": [[4, 156], [54, 140], [90, 202], [150, 205], [180, 256]]},
+    {"largura": 3.5, "terreno": "terra", "pontos": [[186, 151], [216, 192], [264, 224]]},
+    {"largura": 3.5, "terreno": "terra", "pontos": [[216, 192], [180, 215], [150, 205]]},
+    {"largura": 3, "terreno": "terra", "pontos": [[144, 120], [96, 128], [54, 140]]}
+  ],
+  "clareiras": [
+    {"x": 150, "z": 42, "raio": 7, "terreno": "terra"},
+    {"x": 186, "z": 151, "raio": 11, "terreno": "terra"}
+  ],
+  "objetos": [
+    {"tipo": "farolPequeno", "x": 150, "z": 39},
+    {"tipo": "placa", "x": 154, "z": 46},
+    {"tipo": "moinhoQuebrado", "x": 66, "z": 66},
+    {"tipo": "moinho", "x": 181, "z": 145},
+    {"tipo": "moinho", "x": 90, "z": 190},
+    {"tipo": "moinhoQuebrado", "x": 228, "z": 92},
+    {"tipo": "moinho", "x": 120, "z": 30},
+    {"tipo": "moinhoQuebrado", "x": 190, "z": 70},
+    {"tipo": "moinho", "x": 262, "z": 140},
+    {"tipo": "moinhoQuebrado", "x": 30, "z": 110},
+    {"tipo": "moinho", "x": 110, "z": 160},
+    {"tipo": "moinhoQuebrado", "x": 250, "z": 206},
+    {"tipo": "moinho", "x": 46, "z": 220},
+    {"tipo": "moinhoQuebrado", "x": 206, "z": 236},
+    {"tipo": "casaPequena2", "x": 192, "z": 144},
+    {"tipo": "carroca", "x": 193, "z": 153},
+    {"tipo": "saco", "x": 185, "z": 149.5}
+  ],
+  "muros": [
+    {"tipo": "muro", "de": [206, 182], "ate": [224, 182]},
+    {"tipo": "muro", "de": [228, 186], "ate": [228, 200]},
+    {"tipo": "muro", "de": [56, 92], "ate": [70, 92]},
+    {"tipo": "cerca", "de": [176, 162], "ate": [190, 162]}
+  ],
+  "solto": [
+    {"objetos": ["rocha", "rocha", "morta", "arbusto"], "cada": 420},
+    {"objetos": ["arvore"], "cada": 1800}
+  ],
+  "cenas": {"nomes": ["paCaida", "tumulos", "pedras", "carrocaVirada", "descanso", "forcado", "pocoVelho"], "distancia": 30},
+  "portais": [
+    {"para": "halmere", "x": 150, "z": 8, "eixo": "x"},
+    {"para": "trigais", "x": 292, "z": 47, "eixo": "z"},
+    {"para": "vila", "x": 8, "z": 156, "eixo": "z", "fechado": true},
+    {"para": "forcas", "x": 178, "z": 252, "eixo": "x", "fechado": true}
+  ],
+  "pontos": [
+    {"id": "farol", "nome": "Farol do Vento", "x": 150, "z": 42, "tipo": "farol", "raio": 6},
+    {"id": "moinhoDeBento", "nome": "Moinho de Bento", "x": 186, "z": 151, "tipo": "lugar", "raio": 9},
+    {"id": "fenda", "nome": "Fenda de Caça", "x": 54, "z": 140, "tipo": "fenda", "raio": 7},
+    {"id": "alavanca", "nome": "Alavanca do moinho", "x": 94, "z": 194, "tipo": "uso", "raio": 3}
+  ],
+  "acampamentos": [
+    {"id": "moinhoSemPas", "nome": "Moinho sem pás", "x": 66.0, "z": 78.0, "raio": 9, "cena": "espantalhos", "inimigos": {"espantalho": 5, "rato": 14}},
+    {"id": "rodaReza", "nome": "Roda de reza", "x": 144.0, "z": 119.6, "raio": 10, "cena": "reza", "inimigos": {"rezadeira": 2, "rato": 16, "espantalho": 1}},
+    {"id": "barricadaAlto", "nome": "Barricada do alto", "x": 228.0, "z": 104.0, "raio": 9, "cena": "tendas", "inimigos": {"arqueiro": 7, "rato": 8}},
+    {"id": "moinhoGira", "nome": "Moinho que gira", "x": 90.0, "z": 202.8, "raio": 9, "cena": "sepulturas", "inimigos": {"sussurro": 16, "choro": 3}},
+    {"id": "patioMoagem", "nome": "Pátio de moagem", "x": 216.0, "z": 192.4, "raio": 10, "cena": "saque", "inimigos": {"rezadeira": 1, "espantalho": 4, "arqueiro": 4}, "elites": 1, "tipoDoElite": "capitao"},
+    {"id": "porao", "nome": "Porão", "x": 264.0, "z": 223.6, "raio": 8, "cena": "sepulturas", "inimigos": {"sussurro": 12, "choro": 2}}
+  ],
+  "coletas": {"linho": 8, "la": 6, "ervas": 8, "ferro": 4},
+  "moradores": []
+}

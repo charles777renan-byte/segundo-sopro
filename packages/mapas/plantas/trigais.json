@@ -1,0 +1,80 @@
+{
+  "id": "trigais",
+  "nome": "Trigais do Rei",
+  "ideia": "Trigo alto até onde a vista alcança, riscado por estradas. O primeiro mapa de caça.",
+  "largura": 320,
+  "fundo": 240,
+  "semente": 23,
+  "nivel": 1,
+  "chao": "palha",
+  "manchas": [
+    {"terreno": "grama", "tamanho": 22, "parte": 0.4}
+  ],
+  "mato": {"tipo": "trigal", "tamanho": 17, "parte": 0.56},
+  "caminhos": [
+    {"largura": 5, "terreno": "terra", "pontos": [[4, 120], [34, 120], [70, 132], [110, 140], [140, 144], [180, 128], [237, 110], [288, 115]]},
+    {"largura": 4, "terreno": "terra", "pontos": [[237, 110], [276, 90], [314, 72]]},
+    {"largura": 4, "terreno": "terra", "pontos": [[70, 132], [64, 170], [92, 205], [96, 236]]},
+    {"largura": 4, "terreno": "terra", "pontos": [[34, 120], [50, 88], [70, 58]]},
+    {"largura": 3.5, "terreno": "terra", "pontos": [[70, 58], [120, 52], [165, 70], [211, 62], [237, 110]]},
+    {"largura": 3.5, "terreno": "terra", "pontos": [[180, 128], [215, 160], [256, 158], [288, 115]]},
+    {"largura": 3.5, "terreno": "terra", "pontos": [[92, 205], [154, 211], [190, 190], [215, 160]]},
+    {"largura": 3, "terreno": "terra", "pontos": [[165, 70], [160, 110], [140, 144]]}
+  ],
+  "clareiras": [
+    {"x": 64, "z": 178, "raio": 15, "terreno": "grama"},
+    {"x": 34, "z": 120, "raio": 7, "terreno": "terra"}
+  ],
+  "rios": [
+    {"largura": 5, "pontos": [[120, -5], [128, 30], [118, 52], [124, 90], [112, 120], [120, 150], [132, 178], [120, 212], [126, 245]], "pontes": [{"x": 119, "z": 52, "largura": 11, "fundo": 5}, {"x": 116, "z": 141, "largura": 14, "fundo": 6}, {"x": 121, "z": 208, "largura": 14, "fundo": 6}]}
+  ],
+  "objetos": [
+    {"tipo": "farolPequeno", "x": 34, "z": 117},
+    {"tipo": "placa", "x": 37.5, "z": 124},
+    {"tipo": "banco", "x": 31, "z": 124},
+    {"tipo": "casaPequena", "x": 58, "z": 170},
+    {"tipo": "celeiro", "x": 71, "z": 185},
+    {"tipo": "poco", "x": 62, "z": 182},
+    {"tipo": "carroca", "x": 55, "z": 184},
+    {"tipo": "saco", "x": 65, "z": 181},
+    {"tipo": "barril", "x": 62.5, "z": 172.5},
+    {"tipo": "celeiro", "x": 70, "z": 46},
+    {"tipo": "moinho", "x": 150, "z": 30},
+    {"tipo": "moinhoQuebrado", "x": 268, "z": 190}
+  ],
+  "muros": [
+    {"tipo": "cerca", "de": [46, 190], "ate": [64, 190]},
+    {"tipo": "cerca", "de": [46, 176], "ate": [46, 190]},
+    {"tipo": "cerca", "de": [76, 164], "ate": [76, 178]}
+  ],
+  "solto": [
+    {"objetos": ["arbusto"], "cada": 500},
+    {"objetos": ["arvore", "rocha", "toco"], "cada": 1500}
+  ],
+  "cenas": {"nomes": ["carrocaVirada", "descanso", "tumulos", "pocoVelho", "enxada", "pedras", "arvoreSo"], "distancia": 30},
+  "portais": [
+    {"para": "halmere", "x": 8, "z": 120, "eixo": "z"},
+    {"para": "pedreira", "x": 312, "z": 73, "eixo": "z", "fechado": true},
+    {"para": "moinhos", "x": 96, "z": 232, "eixo": "x"}
+  ],
+  "pontos": [
+    {"id": "farol", "nome": "Farol da Estrada", "x": 34, "z": 120, "tipo": "farol", "raio": 6},
+    {"id": "fazenda", "nome": "Fazenda de Bento", "x": 64, "z": 177, "tipo": "lugar", "raio": 13},
+    {"id": "fenda", "nome": "Fenda de Caça", "x": 237, "z": 107, "tipo": "fenda", "raio": 7},
+    {"id": "enxada1", "nome": "Enxada enterrada", "x": 90, "z": 178, "tipo": "uso", "raio": 3},
+    {"id": "enxada2", "nome": "Enxada enterrada", "x": 146, "z": 176, "tipo": "uso", "raio": 3},
+    {"id": "enxada3", "nome": "Enxada enterrada", "x": 186, "z": 150, "tipo": "uso", "raio": 3}
+  ],
+  "acampamentos": [
+    {"id": "celeiroNorte", "nome": "Celeiro do norte", "x": 70.4, "z": 57.6, "raio": 9, "cena": "celeiroTomado", "inimigos": {"rato": 16}},
+    {"id": "encruzilhadaEspantalhos", "nome": "Encruzilhada dos espantalhos", "x": 140.8, "z": 144.0, "raio": 9, "cena": "espantalhos", "inimigos": {"rato": 14, "espantalho": 2}},
+    {"id": "carrocaParada", "nome": "Carroça parada", "x": 211.2, "z": 62.4, "raio": 8, "cena": "saque", "inimigos": {"rato": 12, "arqueiro": 4}},
+    {"id": "paiolTomado", "nome": "Paiol tomado", "x": 256.0, "z": 158.4, "raio": 10, "cena": "tendas", "inimigos": {"arqueiro": 6, "espantalho": 2, "rato": 10}, "elites": 1, "tipoDoElite": "capitao"},
+    {"id": "vala", "nome": "Vala", "x": 153.6, "z": 211.2, "raio": 9, "cena": "toca", "inimigos": {"rato": 18, "espantalho": 1}},
+    {"id": "trigoFala", "nome": "Trigo que fala", "x": 288.0, "z": 115.2, "raio": 8, "cena": "sepulturas", "inimigos": {"sussurro": 14}}
+  ],
+  "coletas": {"linho": 14, "ervas": 8, "cobre": 4},
+  "moradores": [
+    {"id": "bento", "x": 63, "z": 176}
+  ]
+}

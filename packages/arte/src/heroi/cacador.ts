@@ -21,11 +21,13 @@ export function botasDoCacador(m: Modelo, c: Esqueleto): void {
 
 /** Túnica verde, colete de couro, capa curta e a aljava nas costas. */
 export function gibaoDoCacador(m: Modelo, c: Esqueleto, pose: Pose): void {
-  const { quadril, lombar, peito } = c;
+  gibaoDeBaixo(m, c, pose);
+  gibaoDeCima(m, c, pose);
+  aljava(m, c);
+}
+
+export function gibaoDeBaixo(m: Modelo, { quadril, lombar }: Esqueleto, pose: Pose): void {
   m.grupo(0.08).ovo(MUSGO, mover(quadril, [0, 0.02, 0]), [0.14, 0.12, 0.11]);
-  m.grupo(0.06)
-    .ovo(GIBAO, mover(peito, [0, 0.05, 0.005]), [0.17, 0.18, 0.12])
-    .ovo(GIBAO, mover(lombar, [0, 0.13, 0]), [0.135, 0.1, 0.105]);
   for (const s of [-1, 1]) {
     const deTras = virar(mover(quadril, [s * 0.07, 0.02, -0.08]), s * 0.3);
     m.grupo(0.03);
@@ -39,6 +41,13 @@ export function gibaoDoCacador(m: Modelo, c: Esqueleto, pose: Pose): void {
     .ovo(COURO, mover(lombar, [0, 0.05, 0]), [0.152, 0.032, 0.122])
     .caixa(LATAO, mover(lombar, [0, 0.05, 0.122]), [0.028, 0.028, 0.012], 0.01);
   m.grupo(0).caixa(COURO, mover(quadril, [-0.15, 0.03, 0.03]), [0.035, 0.05, 0.05], 0.02);
+}
+
+export function gibaoDeCima(m: Modelo, c: Esqueleto, pose: Pose): void {
+  const { lombar, peito } = c;
+  m.grupo(0.06)
+    .ovo(GIBAO, mover(peito, [0, 0.05, 0.005]), [0.17, 0.18, 0.12])
+    .ovo(GIBAO, mover(lombar, [0, 0.13, 0]), [0.135, 0.1, 0.105]);
   m.grupo(0).cone(COURO, em(peito, [-0.13, 0.16, 0.08]), em(lombar, [0.12, 0.07, 0.09]), 0.022, 0.022);
 
   for (const [L] of LADOS) {
@@ -60,11 +69,11 @@ export function gibaoDoCacador(m: Modelo, c: Esqueleto, pose: Pose): void {
     m.grupo(0.03);
     aba(m, CREME, ponta, [0.18, 0.19], 0.28, 3, pose, { fase: s * 0.07, abre: s * 0.08, solta: 0.8 });
   }
-  aljava(m, c);
 }
 
-function aljava(m: Modelo, { peito, lombar }: Esqueleto): void {
-  const [boca, fundo] = [em(peito, [-0.13, 0.2, -0.21]), em(lombar, [0.09, 0.03, -0.21])];
+/** Com capa, a aljava fica por fora dela. */
+export function aljava(m: Modelo, { peito, lombar }: Esqueleto, porFora = 0): void {
+  const [boca, fundo] = [em(peito, [-0.13, 0.2, -0.21 - porFora]), em(lombar, [0.09, 0.03, -0.21 - porFora])];
   const paraCima = sub(boca, fundo);
   m.grupo(0.02).cone(COURO, fundo, boca, 0.05, 0.066);
   m.grupo(0).cone(LATAO, boca, som(boca, vez(paraCima, 0.07)), 0.074, 0.074);
