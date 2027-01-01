@@ -61,6 +61,10 @@ interface Viajante {
   colhendo: { qual: number; ate: number; x: number; z: number } | undefined;
   /** Passo em que o tempo de uma missão acaba. */
   prazos: Map<string, number>;
+  /** Quem saiu do mato por causa de uma missão, para não se somar a quem vier na próxima tentativa. */
+  emboscados: Map<string, { lugar: Lugar; ids: number[] }>;
+  /** O que o banco recusou, na ordem em que aconteceu. Repete até dar certo. */
+  porGuardar: (() => void)[];
   /** Metros andados que o diário ainda não contou. */
   andou: number;
   conversas: number;
@@ -91,7 +95,10 @@ export function criarMundoAberto(
   const lugares = new Map<string, Lugar>();
   const viajantes = new Map<number, Viajante>();
   const novoId = contarIds();
-  const novoNumero = contarPartidas();
+  const novoNumero = contarPartidas((n) => [...lugares.values()].some(({ partida }) => partida?.numero === n));
+  /** O mesmo, do que já não depende de ninguém estar no jogo. */
+  const porGuardar: (() => void)[] = [];
+  let proximaTentativa = 0;
   let mudancas: (() => void)[] = [];
   let fendas = 0;
 
@@ -102,12 +109,38 @@ export function criarMundoAberto(
     return eu !== undefined && alvo !== undefined && eu.vida > 0 && Math.hypot(eu.x - alvo.x, eu.z - alvo.z) <= alcance;
   };
 
+  // --- Quando o banco falha -----------------------------------------------------------------------------
+
+  /** Faz o que está na fila, em ordem, e para no primeiro que falhar. */
+  function esvaziar(fila: (() => void)[]): void {
+    while (fila.length > 0) {
+      try {
+        fila[0]!();
+      } catch (erro) {
+        return console.error('Ainda não foi salvo, e vai ser tentado de novo:', erro);
+      }
+      fila.shift();
+    }
+  }
+
+  function garantir(fila: (() => void)[], fazer: () => void): void {
+    fila.push(fazer);
+    if (fila.length === 1) esvaziar(fila);
+  }
+
+  function tentarGuardar(agora: number): void {
+    if (agora < proximaTentativa) return;
+    proximaTentativa = agora + 1;
+    esvaziar(porGuardar);
+    for (const v of viajantes.values()) esvaziar(v.porGuardar);
+  }
+
   // --- Os lugares -------------------------------------------------------------------------------------
 
   function abrirLugar(chave: string, id: Lugar['id'], dados: Partial<Pick<Lugar, 'nivel' | 'semente' | 'mapa' | 'volta'>> = {}): Lugar {
     const { mapa, nivel = 0 } = dados;
     const valor = id === 'fenda' ? VALOR_DOS_LUGARES.fenda[nivel]! : VALOR_DOS_LUGARES.mapa[mapa?.nivel ?? 0]!;
-    const aventuras = criarAventuras(contas, sorte, mapa ? { valor } : {});
+    const aventuras = criarAventuras(contas, sorte, { ...(mapa && { valor }), depois: (fazer) => garantir(porGuardar, fazer) });
     const lugar: Lugar = { chave, id, nivel, semente: 0, mapa, volta: undefined, aventuras, vazias: new Map(), noPasso: [], partida: undefined!, ...dados };
     lugar.partida = criarPartida({
       novoNumero,
@@ -131,6 +164,7 @@ export function criarMundoAberto(
   /** Leva alguém a outro lugar, ou põe no primeiro. A fenda vazia some. */
   function levar(v: Viajante, para: Lugar, x: number, z: number, arrumar?: (jogador: Jogador) => void): void {
     const de = v.lugar;
+    esvaziar(v.porGuardar);
     de?.aventuras.sair(v.id);
     v.tela.mapa({ partida: para.partida.numero, id: para.id, semente: para.semente, nivel: para.nivel });
     v.tela.coletas([...para.vazias.keys()]);
@@ -155,22 +189,40 @@ export function criarMundoAberto(
       mostrarGente(de);
       if (de.id === 'fenda' && em(de).length === 0) lugares.delete(de.chave);
     }
-    anotarLugar(v);
+    garantir(v.porGuardar, () => anotarLugar(v));
   }
 
   /** O prazo é contado nos passos de um mapa: fora dele, o que estava pela metade se desfaz. */
   function soltarPrazos(v: Viajante): void {
     v.prazos.clear();
     for (const { missao, passo, andamento } of emAndamento(v.estado.jornada)) {
-      if (passo.tipo === 'usar' && passo.prazo && andamento.feito > 0) contar(v, { tipo: 'esgotou', missao: missao.id });
+      if (passo.tipo === 'usar' && passo.prazo && andamento.feito > 0) esgotar(v, missao.id);
     }
+  }
+
+  function esgotar(v: Viajante, missao: string): void {
+    garantir(v.porGuardar, () => contar(v, { tipo: 'esgotou', missao }));
+    const { lugar, ids } = v.emboscados.get(missao) ?? {};
+    v.emboscados.delete(missao);
+    lugar?.noPasso.push((mundo) => {
+      for (const { id, x, z } of mundo.inimigos) if (ids!.includes(id)) mundo.eventos.push({ tipo: 'levantou', x, z });
+      mundo.inimigos = mundo.inimigos.filter(({ id }) => !ids!.includes(id));
+    });
   }
 
   /** Muda de mapa depois que o passo acabar: no meio dele, os outros ainda estão sendo contados. */
   function mudar(v: Viajante, fazer: () => void): void {
     if (v.indo) return;
     v.indo = true;
-    mudancas.push(fazer);
+    mudancas.push(() => {
+      try {
+        fazer();
+      } catch (erro) {
+        console.error('A troca de mapa falhou:', erro);
+      } finally {
+        v.indo = false;
+      }
+    });
   }
 
   function fazerMudancas(): void {
@@ -188,6 +240,7 @@ export function criarMundoAberto(
   }
 
   function comecar(v: Viajante): void {
+    garantir(v.porGuardar, () => adiantar(v));
     const { lugar: onde } = v.estado;
     if (onde && ehMapa(onde.mapa)) {
       const lugar = lugarDo(onde.mapa);
@@ -269,6 +322,18 @@ export function criarMundoAberto(
     prepararAlvos(v);
     mostrarSituacao(v);
     if (acabadas.length > 0 && v.lugar) mostrarGente(v.lugar);
+    garantir(v.porGuardar, () => adiantar(v));
+  }
+
+  /** Quem já restaurou ou vestiu uma relíquia antes de o diário pedir não precisa achar outra. */
+  function adiantar(v: Viajante): void {
+    const pedem = (tipo: string) => emAndamento(v.estado.jornada).some(({ passo }) => passo.tipo === tipo);
+    if (!pedem('restaurar') && !pedem('vestir')) return;
+    const { itens, vestidos } = contas.ver(v.conta);
+    const inteiras = itens.filter(({ quebrada, raridade }) => !quebrada && raridade !== 'comum');
+    if (pedem('restaurar') && inteiras.length > 0 && !itens.some(({ quebrada }) => quebrada)) return contar(v, { tipo: 'restaurou' });
+    const noCorpo = Object.values(vestidos).flatMap((conjunto) => Object.values(conjunto));
+    if (pedem('vestir') && inteiras.some(({ id }) => noCorpo.includes(id))) contar(v, { tipo: 'vestiu' });
   }
 
   function juntarPremios(v: Viajante, premios: readonly PremioDaMissao[], opcao: string | undefined): Premio {
@@ -287,10 +352,13 @@ export function criarMundoAberto(
     return total;
   }
 
-  function premiar(v: Viajante, missao: string, premio: Premio, extra: Pick<Novidade, 'falas'> = {}): void {
-    contas.guardar(v.conta, `premio:${randomUUID()}`, v.estado, premio);
-    v.lugar?.aventuras.mudou(v.id);
-    v.tela.novidade({ missao, premio: escreverPremio(premio), ...extra });
+  function premiar(v: Viajante, missao: string, premio: Premio): void {
+    const chave = `premio:${randomUUID()}`;
+    garantir(v.porGuardar, () => {
+      contas.guardar(v.conta, chave, v.estado, premio);
+      v.lugar?.aventuras.mudou(v.id);
+      v.tela.novidade({ missao, premio: escreverPremio(premio) });
+    });
   }
 
   /** Quem precisa limpar um lugar já vazio não espera os quatro minutos. */
@@ -316,7 +384,13 @@ export function criarMundoAberto(
     if (renasceu) mostrarColetas(lugar);
     for (const v of em(lugar)) {
       const eu = mundo.jogadores.find((j) => j.id === v.id);
-      if (eu && !v.indo) olhar(v, lugar, mundo, eu);
+      if (!eu || v.indo) continue;
+      try {
+        olhar(v, lugar, mundo, eu);
+      } catch (erro) {
+        // O que não foi salvo agora acontece de novo na próxima olhada
+        console.error('O que aconteceu no mapa ainda não foi salvo:', erro);
+      }
     }
   }
 
@@ -324,7 +398,7 @@ export function criarMundoAberto(
     switch (evento.tipo) {
       case 'limpo': {
         const { id, raio } = lugar.mapa!.acampamentos[evento.acampamento]!;
-        for (const v of em(lugar)) if (perto(v, evento, raio + 30)) contar(v, { tipo: 'limpou', alvo: id });
+        for (const v of em(lugar)) if (perto(v, evento, raio + 30)) garantir(v.porGuardar, () => contar(v, { tipo: 'limpou', alvo: id }));
         return;
       }
       case 'abate': {
@@ -332,7 +406,7 @@ export function criarMundoAberto(
         if (!v || !evento.elite) return;
         const eu = corpo(v);
         if (eu && contas.personagem(v.conta)?.personagem.bencao === 'fome') eu.pressa = PRESSA_DA_FOME;
-        return contar(v, { tipo: 'elite' });
+        return garantir(v.porGuardar, () => contar(v, { tipo: 'elite' }));
       }
       case 'ferido': {
         const v = viajantes.get(evento.jogador);
@@ -352,7 +426,7 @@ export function criarMundoAberto(
           v.estado = { ...v.estado, fenda: Math.max(v.estado.fenda, nivel) };
           lugar.aventuras.ensinar(v.id, 60 * nivel);
           premiar(v, `Fenda de Caça ${'I'.repeat(nivel)} vencida`, doSaque(saqueDoChefe(sorte, nivel)));
-          contar(v, { tipo: 'venceuFenda', nivel });
+          garantir(v.porGuardar, () => contar(v, { tipo: 'venceuFenda', nivel }));
           mostrarSituacao(v);
         }
       }
@@ -366,7 +440,7 @@ export function criarMundoAberto(
       if (passo < quando) continue;
       v.prazos.delete(missao);
       const antes = v.estado.jornada;
-      contar(v, { tipo: 'esgotou', missao });
+      esgotar(v, missao);
       if (v.estado.jornada !== antes) v.tela.aviso('O tempo acabou. As velas se apagaram.');
     }
     if (eu.vida <= 0) return;
@@ -468,6 +542,8 @@ export function criarMundoAberto(
         if (!conversa) return nao('Ninguém responde.');
         if (pedido.tipo === 'falar') {
           v.conversas++;
+          // A mesa dela muda com a hora
+          if (conversa.servico === 'contratos') mostrarSituacao(v);
           return { ok: true, conversa };
         }
         if (!conversa.missao) return { ok: true };
@@ -507,7 +583,10 @@ export function criarMundoAberto(
       case 'aceitar': {
         if (!perto(v, mapa.moradores.find(({ id }) => id === 'corva'), ALCANCE_DA_OFICINA)) return nao('Os contratos ficam com Mestra Corva.');
         const contrato = ofertas(v).find(({ id }) => id === pedido.contrato);
-        if (!contrato) return nao('Esse contrato já não está na mesa.');
+        if (!contrato) {
+          mostrarSituacao(v);
+          return nao('Esse contrato já não está na mesa.');
+        }
         const { jornada } = v.estado;
         v.estado = { ...v.estado, jornada: { ...jornada, contratos: [...jornada.contratos, contrato] } };
         break;
@@ -552,16 +631,21 @@ export function criarMundoAberto(
       if (passo.tipo !== 'usar' || !(passo.alvos ?? [passo.alvo]).includes(alvo)) continue;
       if (passo.prazo && andamento.feito === 0) v.prazos.set(missao.id, mundo.passo + passo.prazo * PASSOS_POR_SEGUNDO);
       const { emboscada } = passo;
-      if (emboscada?.alvo === alvo) lugar.noPasso.push((m) => emboscar(m, v, emboscada.inimigos as Partial<Record<TipoDeInimigo, number>>));
+      if (emboscada?.alvo === alvo) {
+        lugar.noPasso.push((m) => {
+          v.emboscados.set(missao.id, { lugar, ids: emboscar(m, v, emboscada.inimigos as Partial<Record<TipoDeInimigo, number>>) });
+        });
+      }
     }
     contar(v, { tipo: 'usou', alvo });
     return { ok: true };
   }
 
-  /** Saem do mato em volta, longe o bastante para dar tempo de ver. */
-  function emboscar(mundo: Mundo, { id }: Viajante, inimigos: Partial<Record<TipoDeInimigo, number>>): void {
+  /** Saem do mato em volta, longe o bastante para dar tempo de ver. Responde quem saiu. */
+  function emboscar(mundo: Mundo, { id }: Viajante, inimigos: Partial<Record<TipoDeInimigo, number>>): number[] {
     const eu = mundo.jogadores.find((j) => j.id === id);
-    if (!eu) return;
+    if (!eu) return [];
+    const ids: number[] = [];
     const tipos = Object.entries(inimigos).flatMap(([tipo, quantos]) => new Array<TipoDeInimigo>(quantos).fill(tipo as TipoDeInimigo));
     tipos.forEach((tipo, i) => {
       for (let tentativa = 0; tentativa < 30; tentativa++) {
@@ -569,11 +653,12 @@ export function criarMundoAberto(
         const longe = 8 - tentativa * 0.12;
         const [x, z] = [eu.x + Math.cos(angulo) * longe, eu.z + Math.sin(angulo) * longe];
         if (!cabe(mundo, x, z, 0.6)) continue;
-        surgir(mundo, tipo, x, z, { alvo: id });
+        ids.push(surgir(mundo, tipo, x, z, { alvo: id }).id);
         mundo.eventos.push({ tipo: 'levantou', x, z });
         return;
       }
     });
+    return ids;
   }
 
   return {
@@ -582,7 +667,7 @@ export function criarMundoAberto(
       const salvo = contas.personagem(conta);
       const v: Viajante = {
         id: novoId((n) => viajantes.has(n)), conta, tela, lugar: undefined, estado: salvo?.estado ?? estadoNovo(), indo: false, colhendo: undefined,
-        prazos: new Map(), andou: 0, conversas: 0,
+        prazos: new Map(), emboscados: new Map(), porGuardar: [], andou: 0, conversas: 0,
       };
       const numero = v.id;
       viajantes.set(numero, v);
@@ -596,7 +681,8 @@ export function criarMundoAberto(
     sair(id: number): void {
       const v = viajantes.get(id);
       if (!v) return;
-      anotarLugar(v);
+      garantir(v.porGuardar, () => anotarLugar(v));
+      esvaziar(v.porGuardar);
       const { lugar } = v;
       lugar?.aventuras.sair(id);
       lugar?.partida.sair(id);
@@ -607,6 +693,7 @@ export function criarMundoAberto(
     },
 
     receber(id: number, comandos: readonly ComandoNumerado[], agora: number): void {
+      tentarGuardar(agora);
       const lugar = viajantes.get(id)?.lugar;
       if (!lugar) return;
       lugar.partida.receber(id, comandos);
@@ -615,6 +702,7 @@ export function criarMundoAberto(
     },
 
     tentar(agora: number): void {
+      tentarGuardar(agora);
       for (const lugar of [...lugares.values()]) lugar.partida.tentar(agora);
       fazerMudancas();
     },
@@ -640,6 +728,7 @@ export function criarMundoAberto(
       if (!resposta.ok) return resposta;
       if (pedido.tipo === 'restaurar') contar(v, { tipo: 'restaurou' });
       if (pedido.tipo === 'vestir' && contas.ver(v.conta).itens.find((item) => item.id === pedido.item)?.raridade !== 'comum') contar(v, { tipo: 'vestiu' });
+      if (mapa) garantir(v.porGuardar, () => adiantar(v));
       return resposta;
     },
 

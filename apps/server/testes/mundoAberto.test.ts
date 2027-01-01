@@ -2,7 +2,7 @@ import { existsSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
-import { afterEach, describe, expect, test } from 'vitest';
+import { afterEach, describe, expect, test, vi } from 'vitest';
 import { itemNovo, type Conta } from '@segundo-sopro/itens';
 import type { IdDeMapa } from '@segundo-sopro/mapas';
 import { lerFoto, type Foto, type Novidade, type Pessoa, type Situacao } from '@segundo-sopro/rede';
@@ -11,6 +11,7 @@ import { PARADO } from '../../../packages/sim/testes/apoio.ts';
 import { abrirContas, estadoNovo, type Contas, type Estado } from '../src/conta/contas.ts';
 import { MAPAS } from '../src/mapas.ts';
 import { criarMundoAberto, type MundoAberto } from '../src/mundoAberto.ts';
+import { contarPartidas } from '../src/partida.ts';
 
 const APARENCIA = { raca: 'humano', corpo: 0, pele: 2, cabelo: 3, corDoCabelo: 1, barba: 0, orelhas: 0, cauda: 0, pelagem: 0, rosto: 0, olhos: 0, corDosOlhos: 0, marca: 0 } as const;
 const personagem = (nome: string) => ({ nome, aparencia: APARENCIA, origem: 'cacador', bencao: 'olho' as const });
@@ -484,4 +485,156 @@ test('na cidade a vida volta aos poucos; nos campos, não', () => {
   expect(bia.corpo().vida).toBe(20);
   ana.passar(20);
   expect(ana.corpo().vida).toBe(vidaMaxima(ana.corpo()));
+});
+
+describe('quando o banco falha no pior momento', () => {
+  const trancado = () => {
+    throw new Error('database is locked');
+  };
+  /** O banco recusa gravar enquanto `fazer` roda. */
+  function semBanco(quais: ('guardar' | 'receber')[], fazer: () => void): void {
+    const calar = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const presos = quais.map((qual) => vi.spyOn(contas, qual).mockImplementation(trancado));
+    fazer();
+    for (const preso of presos) preso.mockRestore();
+    calar.mockRestore();
+  }
+
+  test('o prêmio do chefe e o passo do diário esperam o banco voltar, e vêm uma vez só', () => {
+    abrir();
+    const mundo = criarSala();
+    const ana = chegar(mundo, 'Ana', 'trigais', diario(['acordar', 'coelho', 'trigo', 'dentro'], { assinar: { passo: 1, feito: 0 } }));
+    ana.sossegar();
+    ana.ir(ponto('trigais', 'fenda'), 3);
+    ana.fazer({ tipo: 'entrarNaFenda', nivel: 1 });
+    const { mundo: luta } = mundo.ver(ana.id)!;
+    for (const sala of luta.salas.slice(0, -1)) sala.estado = 'limpa';
+    const patio = luta.salas.at(-1)!;
+    colocar(ana.corpo(), patio.x, patio.z + 5);
+    ana.passar(0.2);
+    const carrasco = luta.inimigos.find(({ tipo }) => tipo === 'carrasco')!;
+    Object.assign(carrasco, { queimando: 3, queimandoPor: ana.id, proximaQueimadura: 0, vida: 1 });
+    semBanco(['guardar'], () => ana.passar(0.2));
+    ana.corpo().vida = 100;
+    expect(ana.visto.novidades).toEqual([]);
+
+    ana.passar(3);
+    const { prata } = contas.ver(ana.conta);
+    expect(prata).toBeGreaterThan(0);
+    expect(ana.visto.novidades.filter(({ missao }) => missao === 'Fenda de Caça I vencida')).toHaveLength(1);
+    expect(ana.situacao).toMatchObject({ fenda: 1, jornada: { andamento: { assinar: { passo: 2 } } } });
+    ana.passar(3);
+    expect(contas.ver(ana.conta).prata).toBe(prata);
+  });
+
+  test('a troca de mapa acontece mesmo assim, e o portal seguinte funciona', () => {
+    abrir();
+    const mundo = criarSala();
+    const ana = chegar(mundo, 'Ana', 'trigais');
+    ana.sossegar();
+    const portal = MAPAS.trigais.portais.find(({ para }) => para === 'halmere')!;
+    colocar(ana.corpo(), portal.x, portal.z);
+    semBanco(['guardar', 'receber'], () => ana.passar(0.1));
+    expect(ana.onde()).toBe('halmere');
+    expect(ana.fazer({ tipo: 'falar', com: 'odalia' })).toMatchObject({ porque: 'Chegue mais perto.' });
+    const volta = MAPAS.halmere.portais.find(({ para }) => para === 'trigais')!;
+    colocar(ana.corpo(), volta.x, volta.z);
+    ana.passar(0.1);
+    expect(ana.onde()).toBe('trigais');
+  });
+
+  test('o que a luta rendeu no último segundo não se perde ao mudar de mapa', () => {
+    abrir();
+    const mundo = criarSala();
+    const ana = chegar(mundo, 'Ana', 'trigais');
+    ana.sossegar();
+    const { mundo: luta } = mundo.ver(ana.id)!;
+    luta.passo = Math.ceil(luta.passo / 60) * 60 + 1;
+    const rato = surgir(luta, 'rato', ana.corpo().x + 6, ana.corpo().z);
+    Object.assign(rato, { queimando: 3, queimandoPor: ana.id, proximaQueimadura: 0, vida: 1 });
+    ana.passar(0.1);
+    expect(contas.ver(ana.conta).maestrias).toEqual({});
+    const portal = MAPAS.trigais.portais.find(({ para }) => para === 'halmere')!;
+    colocar(ana.corpo(), portal.x, portal.z);
+    semBanco(['receber'], () => ana.passar(0.1));
+    expect(ana.onde()).toBe('halmere');
+    ana.passar(3);
+    expect(Object.values(contas.ver(ana.conta).maestrias).some((pontos) => pontos > 0)).toBe(true);
+  });
+});
+
+describe('a relíquia de Bento', () => {
+  const comReliquia = (passo: number, quebrada: boolean) => {
+    abrir();
+    const ana = chegar(criarSala(), 'Ana', 'halmere', diario(['acordar', 'coelho', 'trigo'], { dentro: { passo, feito: 0 } }));
+    contas.receber(ana.conta, 'material', { prata: 500, pilhas: { cobre: 50, presaPequena: 20 } });
+    const { item } = contas.pegar(ana.conta, 'item', { ...itemNovo('espadaLonga1', 'incomum', [{ id: 'danoDaArma', valor: 4 }]), quebrada }) as { item: number };
+    ana.ir(morador('gorete'), 2);
+    return { ana, item, passo: () => ana.situacao.jornada.andamento['dentro']?.passo };
+  };
+  test('restaurar e vestir antes de conversar não trava a missão', () => {
+    const { ana, item, passo } = comReliquia(0, true);
+    expect(ana.pedir({ tipo: 'restaurar', item })).toMatchObject({ ok: true });
+    expect(ana.pedir({ tipo: 'vestir', conjunto: 1, item })).toMatchObject({ ok: true });
+    expect(passo()).toBe(0);
+    ana.fazer({ tipo: 'ouvi', com: 'gorete' });
+    expect(passo()).toBe(3);
+  });
+  test('com a relíquia ainda quebrada, o diário espera a oficina', () => {
+    const { ana, item, passo } = comReliquia(0, true);
+    ana.fazer({ tipo: 'ouvi', com: 'gorete' });
+    expect(passo()).toBe(1);
+    ana.pedir({ tipo: 'restaurar', item });
+    expect(passo()).toBe(2);
+    ana.pedir({ tipo: 'vestir', conjunto: 2, item });
+  });
+  test('quem já tinha travado destrava ao entrar', () => {
+    const { ana } = comReliquia(1, false);
+    const volta = ligar(criarSala(), ana.conta);
+    expect(volta.situacao.jornada.andamento['dentro']).toEqual({ passo: 2, feito: 0 });
+  });
+});
+
+test('a mesa de Corva muda na virada do turno, sem precisar sair do jogo', () => {
+  abrir();
+  let agora = 1.8e12;
+  const mundo = criarMundoAberto(contas, { sorte: () => 0.5, semente: () => 77, relogio: () => agora });
+  const ana = chegar(mundo, 'Ana', 'halmere', diario(['acordar', 'coelho', 'trigo', 'dentro', 'assinar']));
+  ana.ir(morador('corva'), 2);
+  const velha = ana.situacao.ofertas.map(({ id }) => id);
+  agora += 6 * 3600 * 1000;
+  ana.fazer({ tipo: 'falar', com: 'corva' });
+  const nova = ana.situacao.ofertas.map(({ id }) => id);
+  expect(nova).not.toEqual(velha);
+  agora += 6 * 3600 * 1000;
+  expect(ana.fazer({ tipo: 'aceitar', contrato: nova[0]! })).toMatchObject({ ok: false });
+  expect(ana.situacao.ofertas.map(({ id }) => id)).not.toEqual(nova);
+});
+
+test('os lobos de uma tentativa das velas não se somam aos da outra', () => {
+  abrir();
+  const mundo = criarSala();
+  const ana = chegar(mundo, 'Ana', 'bosque', diario(['acordar', 'coelho', 'trigo', 'dentro', 'assinar'], { velas: { passo: 1, feito: 0 } }));
+  ana.sossegar();
+  for (let i = 0; i < 3; i++) {
+    ana.ir(ponto('bosque', 'vela1'), 1.8);
+    expect(ana.fazer({ tipo: 'usar', alvo: 'vela1' })).toEqual({ ok: true });
+    ana.passar(0.1);
+    const lobos = mundo.ver(ana.id)!.mundo.inimigos.filter(({ tipo }) => tipo === 'lobo');
+    expect(lobos).toHaveLength(3);
+    for (const lobo of lobos) Object.assign(lobo, { x: 0, z: 0 });
+    for (let s = 0; s < 61; s++) {
+      ana.corpo().vida = 100;
+      ana.passar(1);
+    }
+  }
+});
+
+test('o número de uma partida nunca é o de outra que está aberta', () => {
+  abrir();
+  const numero = contarPartidas((n) => n === 0 || n === 7);
+  const todos = Array.from({ length: 600 }, () => numero());
+  expect(todos).not.toContain(0);
+  expect(todos).not.toContain(7);
+  expect(Math.max(...todos)).toBe(255);
 });

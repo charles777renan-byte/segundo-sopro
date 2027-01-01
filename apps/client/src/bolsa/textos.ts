@@ -5,6 +5,7 @@ import {
   nivelDe,
   nomeDoItem,
   OFICINA,
+  OFICIOS,
   pecasDoConjunto,
   type Conta,
   type Custo,
@@ -23,7 +24,7 @@ export const NOMES_DOS_LUGARES: Record<Lugar, string> = {
 };
 export const NOMES_DAS_FAMILIAS: Readonly<Record<string, string>> = {
   espadaLonga: 'Espada longa', arco: 'Arco', cajadoDeBrasa: 'Cajado de Brasa',
-  guardiao: 'Guardião', cacador: 'Caçador', arcanista: 'Arcanista', [OFICINA]: 'Oficina',
+  guardiao: 'Guardião', cacador: 'Caçador', arcanista: 'Arcanista', [OFICINA]: 'Oficina', ...OFICIOS,
 };
 const NOMES_DAS_ARMAS: Record<Equipamento['arma'], string> = { espada: 'Espada longa', arco: 'Arco', cajado: 'Cajado de Brasa' };
 const DESENHO_DA_ARMA: Readonly<Record<string, string>> = { espadaLonga: 'espada', arco: 'arco', cajadoDeBrasa: 'cajado' };

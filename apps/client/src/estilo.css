@@ -1837,6 +1837,7 @@ body:has(#dialogo:not([hidden])) :is(#habilidades, #agir, #ajuda, #canto, #vozes
   }
 }
 
-#missoes:empty {
+#missoes:empty,
+[data-arena] #missoes {
   display: none;
 }

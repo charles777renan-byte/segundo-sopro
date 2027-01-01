@@ -10,14 +10,16 @@ export interface Pedidos {
 const CAIU: RespostaDaInteracao = { ok: false, porque: 'A ligação caiu. Tente de novo.' };
 
 /** Liga cada resposta do servidor a quem perguntou. */
-export function criarPedidos(enviar: (chave: string, interacao: Interacao) => void): Pedidos {
+export function criarPedidos(enviar: (chave: string, interacao: Interacao) => boolean): Pedidos {
   const esperando = new Map<string, (resposta: RespostaDaInteracao) => void>();
   return {
     pedir(interacao) {
       const chave = crypto.randomUUID();
       return new Promise((pronto) => {
         esperando.set(chave, pronto);
-        enviar(chave, interacao);
+        if (enviar(chave, interacao)) return;
+        esperando.delete(chave);
+        pronto(CAIU);
       });
     },
     responder(chave, resposta) {

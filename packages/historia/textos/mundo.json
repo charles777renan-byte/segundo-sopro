@@ -22,7 +22,7 @@
   ],
   "elites": ["Beiço de Prego", "A Governanta", "Meia-Trompa", "Dente de Leite", "O Contador", "Mão na Cerca", "Tia Palha", "O Penúltimo"],
   "contratos": {
-    "cacar": ["{elite} foi visto perto de {lugar}. Traga a notícia de que não será mais.", "Há uma recompensa por {elite}. O cliente pediu para não perguntar o motivo."],
+    "cacar": ["Viram {elite} perto de {lugar}. Traga a notícia de que ninguém mais vai ver.", "Há uma recompensa por {elite}. O cliente pediu para não perguntar o motivo."],
     "recuperar": ["Uma família perdeu uma arca em {lugar}. Quer a arca. Disse que o resto não importa.", "O cliente jura que o que está em {lugar} é dele. Todos juram."],
     "investigar": ["Alguém sumiu em {lugar}. Vá ver. Não precisa trazer.", "Dizem que de noite se ouve cantoria em {lugar}. Descubra quem canta."],
     "defender": ["O {farol} precisa da estrada limpa até amanhã.", "Se {lugar} crescer mais, o {farol} apaga. Limpe a volta dele."]

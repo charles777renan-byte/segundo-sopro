@@ -51,7 +51,7 @@ export class Arena extends Room {
       if (id === undefined || !(bytes instanceof Uint8Array)) return;
       const agora = performance.now() / 1000;
       this.#ultimoPasso = agora;
-      this.#mundo.receber(id, lerComandos(bytes), agora);
+      this.#seguro(() => this.#mundo.receber(id, lerComandos(bytes), agora));
     });
     this.onMessage(MENSAGEM.recomecar, (client: Client, modo: unknown) => {
       const id = this.#ids.get(client.sessionId);
@@ -61,9 +61,20 @@ export class Arena extends Room {
     this.#aoPedir(MENSAGEM.interacao, MENSAGEM.feito, lerInteracao, (id, pedido) => this.#mundo.interagir(id, pedido));
     this.setTimestep(() => {
       const agora = performance.now() / 1000;
-      this.#mundo.tentar(agora);
-      if (agora - this.#ultimoPasso > PARADO_DEPOIS_DE) this.#mundo.descansar();
+      this.#seguro(() => {
+        this.#mundo.tentar(agora);
+        if (agora - this.#ultimoPasso > PARADO_DEPOIS_DE) this.#mundo.descansar();
+      });
     }, INTERVALO_DE_CONFERIR);
+  }
+
+  /** Um erro solto desligaria o servidor inteiro, com todo mundo dentro. */
+  #seguro(fazer: () => void): void {
+    try {
+      fazer();
+    } catch (erro) {
+      console.error('Um passo do mundo falhou:', erro);
+    }
   }
 
   /** Sempre responde: sem resposta, a janela do jogador ficaria esperando. Repetir com a mesma chave é seguro. */

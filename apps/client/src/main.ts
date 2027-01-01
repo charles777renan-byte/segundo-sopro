@@ -168,6 +168,8 @@ async function iniciar(): Promise<void> {
     aoEntrar() {
       ligado = true;
       semServidor.hidden = true;
+      // O que a sala antiga ia responder não chega mais
+      pedidos.desistir();
       partida = novaPartida();
       limpar();
       conta.receberAchados([]);

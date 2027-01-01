@@ -28,7 +28,8 @@ export interface Ligacao {
   /** Sem ligação, o pedido se perde: quem pediu manda de novo, com a mesma chave. */
   pedir(chave: string, pedido: Pedido): void;
   /** Falar, colher, usar e o resto que se faz com o mundo fora da luta. */
-  interagir(chave: string, interacao: Interacao): void;
+  /** Falso quando não há ligação: ninguém vai responder. */
+  interagir(chave: string, interacao: Interacao): boolean;
 }
 
 /** Fala com o servidor. Se a ligação cair, tenta de novo sozinha até voltar. */
@@ -92,7 +93,10 @@ export function criarLigacao({ conta, arena }: { conta: string; arena: boolean }
   return {
     enviar: (comandos) => sala?.sendBytes(MENSAGEM.comandos, escreverComandos(comandos)),
     recomecar: (modo) => sala?.send(MENSAGEM.recomecar, modo),
-    interagir: (chave, interacao) => sala?.send(MENSAGEM.interacao, [chave, interacao]),
+    interagir(chave, interacao) {
+      sala?.send(MENSAGEM.interacao, [chave, interacao]);
+      return sala !== undefined;
+    },
     pedir: (chave, pedido) => sala?.send(MENSAGEM.pedido, [chave, pedido]),
   };
 }

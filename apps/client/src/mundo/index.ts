@@ -103,7 +103,10 @@ export function criarMundo(arte: Arte, tela: Tela, { interagir, avisar, abrirSer
     const resposta = await pedir({ tipo: 'falar', com });
     if (!resposta?.ok || !resposta.conversa) return;
     const { conversa } = resposta;
-    const opcao = await dialogo.conversar({ ...conversa, falas: comNome(conversa.falas) });
+    const fim = await dialogo.conversar({ ...conversa, falas: comNome(conversa.falas) });
+    // Interrompida no meio: quem não leu até o fim ouve de novo
+    if (!fim) return;
+    const { opcao } = fim;
     if (conversa.missao) {
       const ouviu = await pedir({ tipo: 'ouvi', com, ...(opcao !== undefined && { opcao }) });
       if (ouviu?.ok && ouviu.falas?.length) await dialogo.conversar({ com, falas: comNome(ouviu.falas), opcoes: [] });

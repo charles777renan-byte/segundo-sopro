@@ -5,8 +5,8 @@ const OUTROS: Record<string, string> = { voce: 'Você', antigo: 'O Antigo', carr
 
 export interface Dialogo {
   readonly aberto: boolean;
-  /** Mostra uma conversa até o fim. Responde a opção escolhida, se havia uma pergunta. */
-  conversar(conversa: Pick<Conversa, 'com' | 'falas' | 'opcoes'>): Promise<string | undefined>;
+  /** Mostra uma conversa até o fim. Responde a opção escolhida, se havia uma pergunta, ou nada se foi interrompida. */
+  conversar(conversa: Pick<Conversa, 'com' | 'falas' | 'opcoes'>): Promise<{ opcao?: string } | undefined>;
   /** Passa para a próxima fala. */
   avancar(): void;
   fechar(): void;
@@ -17,7 +17,7 @@ export function criarDialogo(caixa: HTMLElement, retratos: Desenhos, rostoDeQuem
   let falas: { quem: string; texto: string }[] = [];
   let opcoes: readonly Opcao[] = [];
   let qual = 0;
-  let acabar: ((escolha: string | undefined) => void) | undefined;
+  let acabar: ((fim: { opcao?: string } | undefined) => void) | undefined;
   /** O apertar que abriu a conversa não pode pular a primeira fala. */
   let desde = 0;
 
@@ -38,19 +38,19 @@ export function criarDialogo(caixa: HTMLElement, retratos: Desenhos, rostoDeQuem
         no('h2', {}, morador?.nome ?? OUTROS[quem] ?? '', morador && no('small', {}, ` ${morador.papel}`)),
         no('p', { dados: { quem } }, fala?.texto ?? ''),
         escolhas
-          ? no('div', { classe: 'opcoes' }, ...opcoes.map(({ id, texto }, i) => no('button', { aoClicar: () => terminar(id) }, no('kbd', {}, String(i + 1)), ` ${texto}`)))
+          ? no('div', { classe: 'opcoes' }, ...opcoes.map(({ id, texto }, i) => no('button', { aoClicar: () => terminar({ opcao: id }) }, no('kbd', {}, String(i + 1)), ` ${texto}`)))
           : no('button', { classe: 'continuar', aoClicar: avancar }, no('kbd', {}, 'G'), ultima ? ' terminar' : ' continuar'),
       ),
     );
   }
 
-  function terminar(escolha?: string): void {
+  function terminar(fim?: { opcao?: string }): void {
     const pronto = acabar;
     acabar = undefined;
     caixa.hidden = true;
     caixa.replaceChildren();
     if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
-    pronto?.(escolha);
+    pronto?.(fim);
   }
 
   function avancar(): void {
@@ -58,13 +58,13 @@ export function criarDialogo(caixa: HTMLElement, retratos: Desenhos, rostoDeQuem
     if (qual < falas.length - 1) {
       qual++;
       desenhar();
-    } else if (opcoes.length === 0) terminar();
+    } else if (opcoes.length === 0) terminar({});
   }
 
   addEventListener('keydown', (e) => {
     if (!acabar || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
     const numero = /^(?:Digit|Numpad)([1-9])$/.exec(e.code)?.[1];
-    if (numero && qual >= falas.length - 1 && opcoes[Number(numero) - 1]) terminar(opcoes[Number(numero) - 1]!.id);
+    if (numero && qual >= falas.length - 1 && opcoes[Number(numero) - 1]) terminar({ opcao: opcoes[Number(numero) - 1]!.id });
     else if ((e.code === 'Space' || e.code === 'Enter') && !(e.target instanceof HTMLButtonElement)) {
       e.preventDefault();
       avancar();
@@ -78,7 +78,7 @@ export function criarDialogo(caixa: HTMLElement, retratos: Desenhos, rostoDeQuem
     conversar({ com, falas: cruas, opcoes: perguntas }) {
       terminar();
       falas = cruas.map((fala) => separarFala(fala, com));
-      if (falas.length === 0 && perguntas.length === 0) return Promise.resolve(undefined);
+      if (falas.length === 0 && perguntas.length === 0) return Promise.resolve({});
       opcoes = perguntas;
       qual = 0;
       desde = performance.now();

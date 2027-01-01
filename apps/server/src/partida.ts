@@ -259,9 +259,13 @@ export function contarIds(): (usado: (id: number) => boolean) => number {
 }
 
 /** A foto leva o número da partida em um byte. */
-export function contarPartidas(): () => number {
+export function contarPartidas(aberta: (numero: number) => boolean = () => false): () => number {
   let proxima = 0;
-  return () => proxima++ % (MAIOR_ID + 1);
+  return () => {
+    // Com todos os números em uso, repetir é melhor do que parar
+    for (let i = 0; i < MAIOR_ID && aberta(proxima % (MAIOR_ID + 1)); i++) proxima++;
+    return proxima++ % (MAIOR_ID + 1);
+  };
 }
 
 function soMovimento({ moverX, moverZ, miraX, miraZ }: Comandos): Comandos {

@@ -67,7 +67,7 @@ describe('para onde o diário manda', () => {
 describe('pedidos ao servidor', () => {
   test('cada resposta vai para quem perguntou, em qualquer ordem', async () => {
     const chaves: string[] = [];
-    const pedidos = criarPedidos((chave) => chaves.push(chave));
+    const pedidos = criarPedidos((chave) => chaves.push(chave) > 0);
     const [um, dois] = [pedidos.pedir({ tipo: 'descansar' }), pedidos.pedir({ tipo: 'levantar' })];
     pedidos.responder(chaves[1]!, { ok: false, porque: 'dois' });
     pedidos.responder(chaves[0]!, { ok: true });
@@ -75,8 +75,12 @@ describe('pedidos ao servidor', () => {
     expect(await um).toEqual({ ok: true });
     expect(await dois).toEqual({ ok: false, porque: 'dois' });
   });
+  test('sem ligação, a resposta vem na hora', async () => {
+    const pedidos = criarPedidos(() => false);
+    expect(await pedidos.pedir({ tipo: 'descansar' })).toMatchObject({ ok: false, porque: expect.stringContaining('caiu') });
+  });
   test('se a ligação cai, ninguém fica esperando para sempre', async () => {
-    const pedidos = criarPedidos(() => {});
+    const pedidos = criarPedidos(() => true);
     const conversa = pedidos.pedir({ tipo: 'falar', com: 'odalia' });
     pedidos.desistir();
     expect(await conversa).toMatchObject({ ok: false });

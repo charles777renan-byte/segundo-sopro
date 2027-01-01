@@ -49,7 +49,7 @@ const semLucro = (): Aventura['lucro'] => ({ prata: 0, pilhas: {}, pontos: {}, s
 const GANHO_DOS_HUMANOS = 1.05;
 
 /** Liga o que acontece na luta à conta de cada um. As regras não sabem de itens, e a conta não sabe de luta. */
-export function criarAventuras(contas: Contas, sorte: () => number = Math.random, { valor }: { valor?: number } = {}) {
+export function criarAventuras(contas: Contas, sorte: () => number = Math.random, { valor, depois = (fazer) => fazer() }: { valor?: number; /** Repete até dar certo o que o banco recusou. */ depois?: (fazer: () => void) => void } = {}) {
   const todas = new Map<number, Aventura>();
   let mundo: Mundo;
   /** Separa as chaves de uma partida das de outra. */
@@ -72,7 +72,8 @@ export function criarAventuras(contas: Contas, sorte: () => number = Math.random
     aventura.ouvinte.aoMudar(aventura.conta);
   }
 
-  function gravar(aventura: Aventura): boolean {
+  /** O que a luta rendeu e dá para gravar, e a sobra. */
+  function fecharLucro(aventura: Aventura): { lucro: Lucro; sobra: Record<string, number> } | undefined {
     const { prata, pilhas, semRara } = aventura.lucro;
     // O banco guarda pontos inteiros: a sobra espera a próxima gravação
     const pontos: Record<string, number> = {};
@@ -82,17 +83,21 @@ export function criarAventuras(contas: Contas, sorte: () => number = Math.random
       if (inteiros > 0) pontos[familia] = inteiros;
       if (quantos - inteiros > 1e-9) sobra[familia] = quantos - inteiros;
     }
-    if (prata === 0 && Object.keys(pontos).length === 0 && semRara === undefined) return false;
-    const lucro: Lucro = { prata, pilhas, pontos };
-    if (semRara !== undefined) lucro.semRara = semRara;
+    if (prata === 0 && Object.keys(pontos).length === 0 && semRara === undefined) return undefined;
+    return { lucro: { prata, pilhas, pontos, ...(semRara !== undefined && { semRara }) }, sobra };
+  }
+
+  function gravar(aventura: Aventura): boolean {
+    const fechado = fecharLucro(aventura);
+    if (!fechado) return false;
     try {
-      contas.receber(aventura.numero, novaChave(), lucro);
+      contas.receber(aventura.numero, novaChave(), fechado.lucro);
     } catch (erro) {
       // Nada foi gravado: o ganho continua aqui, e a próxima gravação tenta de novo
       console.error('O ganho da luta ainda não foi salvo:', erro);
       return false;
     }
-    aventura.lucro = { ...semLucro(), pontos: sobra };
+    aventura.lucro = { ...semLucro(), pontos: fechado.sobra };
     return true;
   }
 
@@ -128,12 +133,21 @@ export function criarAventuras(contas: Contas, sorte: () => number = Math.random
     ouvinte.aoAchar(achados.map(({ id, x, z, item }) => ({ id, x, z, item })));
   }
 
+  function tentarPegar({ numero }: Aventura, { id, item }: Achado, mesmoCheia: boolean): Resposta {
+    try {
+      return contas.pegar(numero, `achado:${partida}:${id}`, item, { mesmoCheia });
+    } catch (erro) {
+      console.error('A relíquia ainda não foi salva:', erro);
+      return { ok: false, porque: 'Não deu para salvar. A relíquia continua no chão.' };
+    }
+  }
+
   /** Tenta guardar os achados escolhidos. O que não coube continua no chão. */
   function pegar(aventura: Aventura, quais: readonly Aventura['achados'][number][], mesmoCheia = false): void {
     if (quais.length === 0) return;
     const pegos = new Set<number>();
     for (const achado of quais) {
-      const resposta = contas.pegar(aventura.numero, `achado:${partida}:${achado.id}`, achado.item, { mesmoCheia });
+      const resposta = tentarPegar(aventura, achado, mesmoCheia);
       if (resposta.ok) pegos.add(achado.id);
       else {
         achado.tentarEm = mundo.passo + PASSOS_ATE_TENTAR;
@@ -161,10 +175,14 @@ export function criarAventuras(contas: Contas, sorte: () => number = Math.random
     sair(id: number): void {
       const aventura = todas.get(id);
       if (!aventura) return;
-      gravar(aventura);
-      // O chão vai sumir: guarda mesmo acima do limite, para não perder nada
-      pegar(aventura, aventura.achados, true);
       todas.delete(id);
+      const { numero, achados } = aventura;
+      const chave = novaChave();
+      const resto = fecharLucro(aventura);
+      if (resto) depois(() => contas.receber(numero, chave, resto.lucro));
+      // O chão vai sumir: guarda mesmo acima do limite, para não perder nada
+      for (const achado of achados) depois(() => void contas.pegar(numero, `achado:${partida}:${achado.id}`, achado.item, { mesmoCheia: true }));
+      if (achados.length > 0) mostrarAchados({ ...aventura, achados: [] });
     },
 
     /** Chamar a cada passo do mundo. */
@@ -177,12 +195,18 @@ export function criarAventuras(contas: Contas, sorte: () => number = Math.random
         const aventura = todas.get(evento.jogador);
         const jogador = mundo.jogadores.find(({ id }) => id === evento.jogador);
         if (!aventura || !jogador) continue;
+        const chave = novaChave();
         if (evento.tipo === 'consumo') {
-          contas.consumir(aventura.numero, novaChave(), evento.consumivel);
-          atualizar(aventura);
+          depois(() => {
+            contas.consumir(aventura.numero, chave, evento.consumivel);
+            atualizar(aventura);
+          });
         } else if (evento.tipo === 'queda') {
-          contas.cair(aventura.numero, novaChave(), jogador.conjunto);
-          atualizar(aventura, true);
+          const { conjunto } = jogador;
+          depois(() => {
+            contas.cair(aventura.numero, chave, conjunto);
+            atualizar(aventura, true);
+          });
         } else if (!mundo.imortal && !evento.semSaque) render(aventura, jogador, evento, evento.elite || (acabou && evento === ultimoAbate));
       }
       for (const aventura of todas.values()) {

@@ -52,6 +52,11 @@ describe('o que a tela diz', () => {
       { nome: 'Recarga', de: '100%', para: '97%', melhor: true },
     ]);
   });
+  test('o nível de um ofício aparece com o nome dele', () => {
+    const antes = contaNova();
+    const depois = { ...antes, maestrias: { mineracao: 5000, colheita: 5000 } };
+    expect(novidades(antes, depois).map(({ texto }) => texto.replace(/: \d+$/, ''))).toEqual(['Maestria de Mineração', 'Maestria de Colheita']);
+  });
   test('comparar com arma de outra família avisa que o golpe é outro', () => {
     const [conta, item] = com(contaNova(), { base: 'arco1' });
     expect(comparar(conta, 1, item)).toEqual([{ nome: 'Golpe básico', de: '15', para: '10', melhor: false }]);
