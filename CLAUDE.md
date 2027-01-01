@@ -115,4 +115,4 @@ Passos:
 - Todo ataque forte de inimigo tem aviso visível no chão.
 - Regra nova em `packages/sim` começa pelo teste.
 - Teste no navegador antes de dizer que algo está pronto, e diga o que não deu para verificar.
-- Um commit local ao fim de cada passo. Não publique no GitHub sem o Charles pedir.
+- Um commit ao fim de cada passo. Em 1º/1/2027 o Charles autorizou guardar este projeto no GitHub dele, para o trabalho pesado ir para a nuvem: veja `docs/NUVEM.md`.
