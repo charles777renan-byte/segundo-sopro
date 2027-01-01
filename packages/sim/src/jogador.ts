@@ -7,6 +7,7 @@ import type { IdDeConsumivel } from './consumiveis.ts';
 import {
   ACELERACAO_DO_JOGADOR,
   DT,
+  MAXIMO_DE_POCOES,
   POCOES_NO_COMECO,
   RAIO_DO_JOGADOR,
   VELOCIDADE_DO_JOGADOR,
@@ -56,6 +57,8 @@ export interface Jogador extends Corpo {
   invulneravel: number;
   muralha: number;
   instinto: number;
+  /** Preso pelas cordas: não anda, mas as botas soltam. */
+  preso: number;
   tempoDaBarreira: number;
   /** Dano que a barreira ainda aguenta. */
   barreira: number;
@@ -107,6 +110,7 @@ export function criarJogador(id: number, { equipamento, atributos }: Vestido = c
     invulneravel: 0,
     muralha: 0,
     instinto: 0,
+    preso: 0,
     tempoDaBarreira: 0,
     barreira: 0,
     pocoes: POCOES_NO_COMECO,
@@ -149,6 +153,19 @@ export function trocarRoupa(jogador: Jogador, { equipamento, atributos }: Vestid
   if (soproMaximo(jogador) !== sopro) jogador.sopro *= soproMaximo(jogador) / sopro;
 }
 
+/** Volta à vida em outro lugar, inteiro e com as poções do Farol. */
+export function reviver(jogador: Jogador, x: number, z: number): void {
+  Object.assign(jogador, {
+    vida: vidaMaxima(jogador), sopro: soproMaximo(jogador), pocoes: MAXIMO_DE_POCOES, preso: 0, emCombate: 0, barreira: 0, invulneravel: 1.5,
+  });
+  colocar(jogador, x, z);
+}
+
+/** Muda de lugar de uma vez, sem deslizar até lá. */
+export function colocar(jogador: Jogador, x: number, z: number): void {
+  Object.assign(jogador, { x, z, xAnterior: x, zAnterior: z, velX: 0, velZ: 0, acao: undefined, impulso: undefined });
+}
+
 /** O ponto sob o mouse, trazido para dentro do alcance. */
 export function pontoDaMira({ x, z, miraX, miraZ, olharX, olharZ }: Jogador, alcance: number): { x: number; z: number } {
   const distancia = Math.min(alcance, Math.hypot(miraX - x, miraZ - z));
@@ -159,7 +176,10 @@ export function avancarJogador(jogador: Jogador, comandos: Comandos, arena: Aren
   jogador.xAnterior = jogador.x;
   jogador.zAnterior = jogador.z;
   if (jogador.vida <= 0) return;
-  if (jogador.impulso) seguirImpulso(jogador, jogador.impulso);
+  if (jogador.impulso) {
+    jogador.preso = 0;
+    seguirImpulso(jogador, jogador.impulso);
+  } else if (jogador.preso > 0) jogador.velX = jogador.velZ = 0;
   else acelerar(jogador, comandos);
   jogador.x += jogador.velX * DT;
   jogador.z += jogador.velZ * DT;

@@ -1,14 +1,22 @@
+import { cuidarDoLugar } from './acampamentos.ts';
 import { agirComoArqueiro } from './arqueiro.ts';
+import { agirComoCapitao } from './capitao.ts';
+import { agirComoCarrasco } from './carrasco.ts';
+import { agirComoChoro } from './choro.ts';
 import type { Corpo } from './colisao.ts';
 import { DT } from './constantes.ts';
 import { agirComoEspantalho } from './espantalho.ts';
 import { frear, mudarDeEstado } from './locomocao.ts';
+import { agirComoLobo } from './lobo.ts';
 import { proximoPonto } from './mapa.ts';
+import { comandar, type Modificador } from './modificadores.ts';
 import type { Jogador } from './jogador.ts';
 import type { Mundo } from './mundo.ts';
-import { agirComoRato } from './rato.ts';
+import { agirComoEnxame } from './rato.ts';
+import { agirComoRezadeira } from './rezadeira.ts';
 
-export type TipoDeInimigo = 'rato' | 'espantalho' | 'arqueiro';
+export type TipoDeInimigo =
+  | 'rato' | 'espantalho' | 'arqueiro' | 'rezadeira' | 'lobo' | 'capitao' | 'sussurro' | 'choro' | 'carrasco';
 
 export interface FichaDeInimigo {
   vida: number;
@@ -64,9 +72,31 @@ export const FICHAS: Record<TipoDeInimigo, FichaDeInimigo> = {
     recuperacao: 0.4,
     simultaneos: 4,
   },
+  // Conjurador: não bate, levanta quem caiu
+  rezadeira: { vida: 100, raio: 0.45, velocidade: 3.1, peso: 1.4, dano: 0, alcance: 14, preparo: 0, recuperacao: 0.6, simultaneos: 9 },
+  // Emboscador: vem em trio, um pela frente e dois pelos lados
+  lobo: { vida: 72, raio: 0.5, velocidade: 6.4, peso: 1.6, dano: 14, alcance: 5, preparo: 0.6, recuperacao: 0.8, simultaneos: 3 },
+  // Líder: chama reforços com a trompa
+  capitao: { vida: 660, raio: 0.65, velocidade: 4.2, peso: 7, dano: 24, alcance: 3, preparo: 1, recuperacao: 0.9, simultaneos: 1 },
+  // Enxame das almas: atravessa os outros
+  sussurro: { vida: 24, raio: 0.36, velocidade: 4.7, peso: 0.9, dano: 5, alcance: 1.8, preparo: 0.35, recuperacao: 0.7, simultaneos: 4 },
+  // Atirador das almas: lágrimas lentas que atravessam paredes
+  choro: { vida: 85, raio: 0.45, velocidade: 2.6, peso: 1.2, dano: 14, alcance: 11, preparo: 0.8, recuperacao: 0.6, simultaneos: 3 },
+  // Chefe
+  carrasco: { vida: 3900, raio: 1.1, velocidade: 3, peso: 40, dano: 20, alcance: 3.6, preparo: 0.8, recuperacao: 1, simultaneos: 1 },
 };
+export const TIPOS_DE_INIMIGO = Object.keys(FICHAS) as TipoDeInimigo[];
+/** Almas expulsas: passam por dentro dos outros inimigos. */
+export const SEM_CORPO: ReadonlySet<TipoDeInimigo> = new Set(['sussurro', 'choro']);
 
-export type EstadoDeInimigo = 'perseguindo' | 'preparando' | 'atacando' | 'recuperando';
+export type EstadoDeInimigo =
+  | 'perseguindo' | 'preparando' | 'atacando' | 'recuperando'
+  /** No acampamento, sem ter visto ninguém, e de volta para ele. */
+  | 'vigiando' | 'voltando'
+  /** A Rezadeira levanta mortos; o Capitão toca a trompa. */
+  | 'cantando' | 'tocando'
+  /** O chefe parou de lutar. */
+  | 'rendido';
 
 export interface Inimigo extends Corpo {
   id: number;
@@ -103,6 +133,29 @@ export interface Inimigo extends Corpo {
   /** Ponto do chão marcado pelo ataque em preparo. */
   alvoX: number;
   alvoZ: number;
+  vidaMaxima: number;
+  /** Quanto o dano dele vale, comparado ao da ficha. */
+  forca: number;
+  /** Líder da horda, com mais vida e modificadores. */
+  elite: boolean;
+  modificadores: readonly Modificador[];
+  /** De qual acampamento é, pela ordem no mundo. -1 é de nenhum: persegue até o fim. */
+  casa: number;
+  /** O lugar dele no acampamento. */
+  larX: number;
+  larZ: number;
+  /** Longe de todo mundo: não pensa nem anda. */
+  dormindo: boolean;
+  /** Foi levantado, chamado ou nasceu de outro: não rende nada. */
+  semSaque: boolean;
+  /** Segundos em que um Comandante por perto ainda o apressa. */
+  apressado: number;
+  /** Qual dos golpes está em preparo, para quem tem mais de um. */
+  golpe: number;
+  /** Até onde a luta com ele já foi. Cada um usa do seu jeito. */
+  fase: number;
+  /** Segundos até a próxima vez do que ele faz de tempo em tempo. */
+  espera: number;
 }
 
 /** O que um inimigo sabe de quem ele persegue, neste passo. */
@@ -117,13 +170,20 @@ export interface Visao {
 }
 
 const AGIR: Record<TipoDeInimigo, (inimigo: Inimigo, mundo: Mundo, visao: Visao) => void> = {
-  rato: agirComoRato,
+  rato: agirComoEnxame,
   espantalho: agirComoEspantalho,
   arqueiro: agirComoArqueiro,
+  rezadeira: agirComoRezadeira,
+  lobo: agirComoLobo,
+  capitao: agirComoCapitao,
+  sussurro: agirComoEnxame,
+  choro: agirComoChoro,
+  carrasco: agirComoCarrasco,
 };
 
-export function surgir(mundo: Mundo, tipo: TipoDeInimigo, x: number, z: number): Inimigo {
-  const { vida, raio } = FICHAS[tipo];
+export function surgir(mundo: Mundo, tipo: TipoDeInimigo, x: number, z: number, resto: Partial<Inimigo> = {}): Inimigo {
+  const { raio } = FICHAS[tipo];
+  const vida = FICHAS[tipo].vida * mundo.forca.vida;
   const inimigo: Inimigo = {
     id: mundo.proximoId++,
     tipo,
@@ -153,7 +213,22 @@ export function surgir(mundo: Mundo, tipo: TipoDeInimigo, x: number, z: number):
     alvo: 0,
     alvoX: 0,
     alvoZ: 0,
+    vidaMaxima: vida,
+    forca: mundo.forca.dano,
+    elite: false,
+    modificadores: [],
+    casa: -1,
+    larX: x,
+    larZ: z,
+    dormindo: false,
+    semSaque: false,
+    apressado: 0,
+    golpe: 0,
+    fase: 0,
+    espera: 0,
+    ...resto,
   };
+  if (resto.vidaMaxima !== undefined && resto.vida === undefined) inimigo.vida = resto.vidaMaxima;
   mundo.inimigos.push(inimigo);
   return inimigo;
 }
@@ -164,7 +239,7 @@ const APEGO_AO_ALVO = 2;
 /** Quem ele persegue: quem o provocou ou o mais perto de pé. No meio de um ataque, não troca. */
 function escolherAlvo({ jogadores }: Mundo, inimigo: Inimigo): Jogador | undefined {
   const atual = jogadores.find(({ id }) => id === inimigo.alvo);
-  if (atual && inimigo.estado !== 'perseguindo') return atual;
+  if (atual && !['perseguindo', 'vigiando', 'voltando'].includes(inimigo.estado)) return atual;
   if (inimigo.provocado > 0) {
     const quemProvocou = jogadores.find(({ id, vida }) => id === inimigo.provocadoPor && vida > 0);
     if (quemProvocou) return quemProvocou;
@@ -185,19 +260,22 @@ function escolherAlvo({ jogadores }: Mundo, inimigo: Inimigo): Jogador | undefin
 export function avancarInimigos(mundo: Mundo): void {
   const { inimigos, mapas } = mundo;
   mundo.atacando = {};
-  for (const { id } of mundo.jogadores) mundo.atacando[id] = { rato: 0, espantalho: 0, arqueiro: 0 };
+  for (const { id } of mundo.jogadores) mundo.atacando[id] = Object.fromEntries(TIPOS_DE_INIMIGO.map((tipo) => [tipo, 0])) as Record<TipoDeInimigo, number>;
   for (const { alvo, tipo, estado } of inimigos) {
     const vagas = mundo.atacando[alvo];
     if (vagas && (estado === 'preparando' || estado === 'atacando')) vagas[tipo]++;
   }
 
-  for (const inimigo of inimigos) {
+  // Quem é chamado ou levantado durante a volta só começa a agir no próximo passo
+  for (const inimigo of [...inimigos]) {
     inimigo.xAnterior = inimigo.x;
     inimigo.zAnterior = inimigo.z;
+    if (inimigo.dormindo) continue;
     inimigo.tempo += DT;
-    for (const campo of ['recarga', 'clarao', 'lento', 'provocado', 'marcado'] as const) {
+    for (const campo of ['recarga', 'clarao', 'lento', 'provocado', 'marcado', 'apressado', 'espera'] as const) {
       inimigo[campo] = Math.max(0, inimigo[campo] - DT);
     }
+    if (inimigo.modificadores.includes('comandante')) comandar(mundo, inimigo);
     // Quem ele ia atacar saiu do jogo: larga o golpe, em vez de virá-lo contra outro sem ter vaga
     const saiu = !mundo.jogadores.some(({ id }) => id === inimigo.alvo);
     if (saiu && (inimigo.estado === 'preparando' || inimigo.estado === 'atacando')) mudarDeEstado(inimigo, 'perseguindo');
@@ -206,6 +284,10 @@ export function avancarInimigos(mundo: Mundo): void {
     if (inimigo.atordoado > 0) {
       inimigo.atordoado -= DT;
       frear(inimigo);
+    } else if (inimigo.estado === 'rendido') {
+      frear(inimigo);
+    } else if (cuidarDoLugar(mundo, inimigo, jogador)) {
+      // Está no acampamento ou a caminho dele
     } else if (!jogador || (jogador.vida <= 0 && inimigo.estado === 'perseguindo')) {
       frear(inimigo);
     } else {

@@ -95,6 +95,7 @@ function passarTempo(jogador: Jogador): void {
     'invulneravel',
     'muralha',
     'instinto',
+    'preso',
     'tempoDaBarreira',
     'recargaDaPocao',
     'recargaDaTroca',
@@ -351,6 +352,7 @@ function teleportar({ arena }: Mundo, jogador: Jogador): void {
   // Sem isto o desenho mostraria o personagem deslizando de um ponto ao outro
   jogador.xAnterior = jogador.x;
   jogador.zAnterior = jogador.z;
+  jogador.preso = 0;
   jogador.invulneravel = Math.max(jogador.invulneravel, 0.15);
 }
 

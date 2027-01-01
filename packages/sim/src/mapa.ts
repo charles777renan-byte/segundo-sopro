@@ -1,4 +1,5 @@
 import type { Arena } from './arena.ts';
+import { estaAberto } from './vizinhanca.ts';
 
 // O mapa de direções é um só para todos os inimigos. Ele divide a arena em ladrilhos de 1 metro e
 // guarda, para cada um, qual é o próximo ladrilho no caminho até o jogador. Só é refeito quando o
@@ -9,6 +10,8 @@ const A_CALCULAR = -2;
 /** Folga para cada lado ao decidir se dá para ir em linha reta, para ninguém raspar nas quinas. */
 const FOLGA = 0.38;
 const PASSO_DA_VISAO = 0.4;
+/** Metros de caminho calculados em volta do jogador. Quem está mais longe não o persegue. */
+const ALCANCE_DO_CAMINHO = 60;
 const VIZINHOS = [
   [1, 0],
   [-1, 0],
@@ -33,6 +36,8 @@ export interface MapaDeDirecoes {
    * calculado quando o primeiro inimigo pisa nele (-2 até lá), e os seguintes aproveitam.
    */
   proximo: Int32Array;
+  /** Os obstáculos que já estavam abertos quando ele foi feito. */
+  abertos: readonly number[] | undefined;
   /** Ladrilho onde o jogador estava na última vez que o mapa foi refeito. */
   alvo: number;
 }
@@ -49,13 +54,15 @@ export function criarMapa(arena: Arena): MapaDeDirecoes {
     custo: new Float32Array(colunas * linhas),
     proximo: new Int32Array(colunas * linhas).fill(DIRETO),
     alvo: -1,
+    abertos: arena.abertos,
   };
-  for (const o of arena.obstaculos) {
+  for (const [i, o] of arena.obstaculos.entries()) {
+    if (estaAberto(arena, i)) continue;
     const x0 = Math.floor(o.x - o.meiaLargura - mapa.origemX);
     const x1 = Math.ceil(o.x + o.meiaLargura - mapa.origemX);
     const z0 = Math.floor(o.z - o.meiaProfundidade - mapa.origemZ);
     const z1 = Math.ceil(o.z + o.meiaProfundidade - mapa.origemZ);
-    for (let z = z0; z < z1; z++) mapa.bloqueado.fill(1, z * colunas + x0, z * colunas + x1);
+    for (let z = Math.max(0, z0); z < Math.min(linhas, z1); z++) mapa.bloqueado.fill(1, z * colunas + Math.max(0, x0), z * colunas + Math.min(colunas, x1));
   }
   return mapa;
 }
@@ -101,7 +108,7 @@ function calcularCustos(mapa: MapaDeDirecoes): void {
     for (const [dx, dz] of VIZINHOS) {
       const vizinho = vizinhoLivre(mapa, atual, dx, dz);
       const novo = custo[atual]! + (dx && dz ? Math.SQRT2 : 1);
-      if (vizinho === undefined || novo >= custo[vizinho]! - 1e-3) continue;
+      if (vizinho === undefined || novo > ALCANCE_DO_CAMINHO || novo >= custo[vizinho]! - 1e-3) continue;
       custo[vizinho] = novo;
       fila.push(vizinho);
     }

@@ -1129,6 +1129,75 @@
   },
   "outrasPaletas": []
  },
+ "terrenos": {
+  "larguraDoQuadro": 384,
+  "alturaDoQuadro": 192,
+  "colunas": 3,
+  "linhas": 5,
+  "ancoraX": 0,
+  "ancoraY": 0,
+  "direcoes": 1,
+  "porDirecao": 14,
+  "animacoes": {
+   "grama": [
+    0,
+    1
+   ],
+   "terra": [
+    1,
+    1
+   ],
+   "palha": [
+    2,
+    1
+   ],
+   "trigal": [
+    3,
+    1
+   ],
+   "calcada": [
+    4,
+    1
+   ],
+   "praca": [
+    5,
+    1
+   ],
+   "mata": [
+    6,
+    1
+   ],
+   "lama": [
+    7,
+    1
+   ],
+   "agua": [
+    8,
+    1
+   ],
+   "pedra": [
+    9,
+    1
+   ],
+   "tabua": [
+    10,
+    1
+   ],
+   "salao": [
+    11,
+    1
+   ],
+   "salaoFundo": [
+    12,
+    1
+   ],
+   "vazio": [
+    13,
+    1
+   ]
+  },
+  "outrasPaletas": []
+ },
  "trigo": {
   "larguraDoQuadro": 56,
   "alturaDoQuadro": 52,

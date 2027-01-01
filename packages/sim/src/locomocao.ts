@@ -11,13 +11,16 @@ export function mudarDeEstado(inimigo: Inimigo, estado: EstadoDeInimigo): void {
   inimigo.tempo = 0;
 }
 
+/** Quanto um Comandante por perto apressa os outros. */
+const PRESSA_DO_COMANDANTE = 1.3;
+
 /** Anda na direção de um ponto. Velocidade negativa se afasta dele. */
 export function irPara(inimigo: Inimigo, x: number, z: number, velocidade: number): void {
   const dx = x - inimigo.x;
   const dz = z - inimigo.z;
   const distancia = Math.hypot(dx, dz) || 1;
   const quanto = Math.min(1, AGILIDADE * DT);
-  const rapida = velocidade * (inimigo.lento > 0 ? 0.5 : 1);
+  const rapida = velocidade * (inimigo.lento > 0 ? 0.5 : 1) * (inimigo.apressado > 0 ? PRESSA_DO_COMANDANTE : 1);
   inimigo.velX += ((dx / distancia) * rapida - inimigo.velX) * quanto;
   inimigo.velZ += ((dz / distancia) * rapida - inimigo.velZ) * quanto;
   const rapidez = Math.hypot(inimigo.velX, inimigo.velZ);

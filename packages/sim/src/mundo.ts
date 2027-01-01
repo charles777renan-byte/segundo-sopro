@@ -1,3 +1,4 @@
+import { avancarAcampamentos, criarAcampamentos, povoar, type Acampamento, type FichaDeAcampamento } from './acampamentos.ts';
 import { avancarAcoes } from './acoes.ts';
 import { conjuntosIniciais, type Conjuntos } from './atributos.ts';
 import { ARENA_DE_HALMERE, type Arena } from './arena.ts';
@@ -7,9 +8,11 @@ import type { Comandos, ComandosDeTodos } from './comandos.ts';
 import { avancarFogo } from './dano.ts';
 import type { Evento } from './eventos.ts';
 import { avancarInimigos, type Inimigo, type TipoDeInimigo } from './inimigos.ts';
-import { avancarJogador, criarJogador, trocarRoupa, type Jogador } from './jogador.ts';
+import { avancarJogador, colocar, criarJogador, trocarRoupa, type Jogador } from './jogador.ts';
 import { atualizarMapa, criarMapa, type MapaDeDirecoes } from './mapa.ts';
 import { avancarProjeteis, type Projetil } from './projeteis.ts';
+import type { Morto } from './rezadeira.ts';
+import { avancarSalas, criarSalas, type FichaDeSala, type Sala } from './salas.ts';
 import { avancarZonas, type Zona } from './zonas.ts';
 
 export interface Mundo {
@@ -25,6 +28,14 @@ export interface Mundo {
   projeteis: Projetil[];
   zonas: Zona[];
   chegada: Chegada;
+  /** Em regiões abertas. */
+  acampamentos: Acampamento[];
+  /** Em fendas. */
+  salas: Sala[];
+  /** Quem caiu há pouco e a Rezadeira ainda pode levantar. */
+  mortos: Morto[];
+  /** Quanto a vida e o dano dos inimigos valem aqui: os níveis da fenda. */
+  forca: { vida: number; dano: number };
   abatidos: number;
   proximoId: number;
   /** O caminho até cada jogador. */
@@ -37,8 +48,19 @@ export interface Mundo {
   eventos: Evento[];
 }
 
-export function criarMundo(arena: Arena = ARENA_DE_HALMERE, semente = 1): Mundo {
-  return {
+/** O que um lugar tem além do chão e das paredes. */
+export interface Conteudo {
+  acampamentos?: readonly FichaDeAcampamento[];
+  salas?: readonly FichaDeSala[];
+  forca?: { vida: number; dano: number };
+}
+
+export function criarMundo(
+  arena: Arena = ARENA_DE_HALMERE,
+  semente = 1,
+  { acampamentos = [], salas = [], forca = { vida: 1, dano: 1 } }: Conteudo = {},
+): Mundo {
+  const mundo: Mundo = {
     passo: 0,
     arena,
     jogadores: [],
@@ -49,6 +71,10 @@ export function criarMundo(arena: Arena = ARENA_DE_HALMERE, semente = 1): Mundo 
     projeteis: [],
     zonas: [],
     chegada: criarChegada(),
+    acampamentos: criarAcampamentos(acampamentos),
+    salas: criarSalas(salas),
+    mortos: [],
+    forca,
     abatidos: 0,
     proximoId: 1,
     mapas: {},
@@ -56,12 +82,23 @@ export function criarMundo(arena: Arena = ARENA_DE_HALMERE, semente = 1): Mundo 
     semente,
     eventos: [],
   };
+  mundo.acampamentos.forEach((_, i) => povoar(mundo, i));
+  return mundo;
+}
+
+export interface Entrada {
+  id?: number;
+  conjuntos?: Conjuntos;
+  conjunto?: Jogador['conjunto'];
+  x?: number;
+  z?: number;
 }
 
 /** Põe um jogador no mundo. Sem id, ele recebe o próximo livre. */
-export function entrar(mundo: Mundo, { id = mundo.proximoJogador, conjuntos = conjuntosIniciais(), conjunto = 1 }: { id?: number; conjuntos?: Conjuntos; conjunto?: Jogador['conjunto'] } = {}): Jogador {
+export function entrar(mundo: Mundo, { id = mundo.proximoJogador, conjuntos = conjuntosIniciais(), conjunto = 1, x = 0, z = 0 }: Entrada = {}): Jogador {
   const jogador = criarJogador(id, conjuntos[conjunto - 1]);
   jogador.conjunto = conjunto;
+  colocar(jogador, x, z);
   mundo.roupas[id] = conjuntos;
   mundo.proximoJogador = Math.max(mundo.proximoJogador, id + 1);
   mundo.jogadores.push(jogador);
@@ -74,6 +111,19 @@ export function sair(mundo: Mundo, id: number): void {
   mundo.jogadores = mundo.jogadores.filter((jogador) => jogador.id !== id);
   delete mundo.mapas[id];
   delete mundo.roupas[id];
+}
+
+/** Leva alguém de um mundo para outro, com a vida, o Sopro e as recargas que tinha. */
+export function mudarDeMundo(de: Mundo, para: Mundo, id: number, x: number, z: number): void {
+  const jogador = de.jogadores.find((j) => j.id === id);
+  if (!jogador) return;
+  const conjuntos = de.roupas[id]!;
+  sair(de, id);
+  colocar(jogador, x, z);
+  para.jogadores.push(jogador);
+  para.proximoJogador = Math.max(para.proximoJogador, id + 1);
+  para.roupas[id] = conjuntos;
+  para.mapas[id] = criarMapa(para.arena);
 }
 
 /** Troca as peças de alguém. O que mudou no conjunto em uso já vale no próximo passo. */
@@ -108,7 +158,11 @@ export function avancar(mundo: Mundo, comandos: ComandosDeTodos): void {
   }
 
   if (mundo.inimigos.length > 0) {
-    for (const { id, x, z } of mundo.jogadores) atualizarMapa(mundo.mapas[id]!, x, z);
+    for (const { id, x, z } of mundo.jogadores) {
+      // Uma porta que abre muda os caminhos
+      if (mundo.mapas[id]!.abertos !== mundo.arena.abertos) mundo.mapas[id] = criarMapa(mundo.arena);
+      atualizarMapa(mundo.mapas[id]!, x, z);
+    }
     avancarInimigos(mundo);
     separarBando(mundo);
   }
@@ -116,4 +170,6 @@ export function avancar(mundo: Mundo, comandos: ComandosDeTodos): void {
   avancarZonas(mundo);
   avancarFogo(mundo);
   avancarChegada(mundo);
+  avancarAcampamentos(mundo);
+  avancarSalas(mundo);
 }

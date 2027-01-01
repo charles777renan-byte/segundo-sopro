@@ -1,16 +1,24 @@
-import type { Arena } from './arena.ts';
+import { DEIXA_VOAR, type Arena } from './arena.ts';
 import type { Corpo } from './colisao.ts';
 import { DT } from './constantes.ts';
 import { areaDe, ferirEmVolta, ferirInimigo, ferirJogador } from './dano.ts';
 import type { Mundo } from './mundo.ts';
+import { obstaculosPerto } from './vizinhanca.ts';
 
-export type TipoDeProjetil = 'flecha' | 'flechaDividida' | 'brasa' | 'esfera';
+export type TipoDeProjetil = 'flecha' | 'flechaDividida' | 'brasa' | 'esfera' | 'lagrima';
+
+export const VELOCIDADE_DA_LAGRIMA = 5.5;
+export const ALCANCE_DA_LAGRIMA = 12;
+/** Estes atravessam paredes. */
+const FANTASMAS: ReadonlySet<TipoDeProjetil> = new Set(['lagrima']);
 
 const FORMAS: Record<TipoDeProjetil, { raio: number; duracao: number; queima: boolean }> = {
   flecha: { raio: 0.15, duracao: 1.6, queima: false },
   flechaDividida: { raio: 0.2, duracao: 0.28, queima: false },
   brasa: { raio: 0.2, duracao: 0.9, queima: true },
   esfera: { raio: 0.35, duracao: 0.95, queima: true },
+  // Lenta: some depois de 12 metros
+  lagrima: { raio: 0.35, duracao: ALCANCE_DA_LAGRIMA / VELOCIDADE_DA_LAGRIMA, queima: false },
 };
 
 export const RAIO_DA_EXPLOSAO = 2.3;
@@ -98,7 +106,7 @@ export function avancarProjeteis(mundo: Mundo): void {
     projetil.z += projetil.velZ * DT;
     projetil.resta -= DT;
     const parou = projetil.dono > 0 ? acertarInimigos(mundo, projetil) : acertarJogador(mundo, projetil);
-    const bateu = !parou && naParede(projetil.x, projetil.z, mundo.arena);
+    const bateu = !parou && !FANTASMAS.has(projetil.tipo) && naParede(projetil.x, projetil.z, mundo.arena);
     if (!parou && !bateu && projetil.resta > 0) mundo.projeteis.push(projetil);
     else terminar(mundo, projetil, bateu);
   }
@@ -154,10 +162,9 @@ function abrirLeque(mundo: Mundo, { dono, x, z, velX, velZ, atingidos }: Projeti
   }
 }
 
-/** Cercas são baixas e vazadas: os projéteis passam. */
 function naParede(x: number, z: number, arena: Arena): boolean {
   if (Math.abs(x) > arena.meiaLargura || Math.abs(z) > arena.meiaProfundidade) return true;
-  return arena.obstaculos.some(
-    (o) => o.tipo !== 'cerca' && Math.abs(x - o.x) < o.meiaLargura && Math.abs(z - o.z) < o.meiaProfundidade,
+  return obstaculosPerto(arena, x, z).some(
+    (o) => !DEIXA_VOAR.has(o.tipo) && Math.abs(x - o.x) < o.meiaLargura && Math.abs(z - o.z) < o.meiaProfundidade,
   );
 }

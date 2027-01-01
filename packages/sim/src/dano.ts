@@ -1,9 +1,13 @@
+import { alertar } from './acampamentos.ts';
 import { atributosBase } from './atributos.ts';
-import { DT, LIMITE_DE_ALVOS } from './constantes.ts';
+import { DT, LIMITE_DE_ALVOS, PASSOS_POR_SEGUNDO } from './constantes.ts';
 import { FICHAS, type Inimigo } from './inimigos.ts';
 import { soproMaximo, type Jogador } from './jogador.ts';
 import { mudarDeEstado } from './locomocao.ts';
+import { aparar, beberSangue, despedir } from './modificadores.ts';
 import type { Mundo } from './mundo.ts';
+import { DURACAO_DO_CORPO } from './rezadeira.ts';
+import { render } from './carrasco.ts';
 import { sortear } from './sorteio.ts';
 
 const TEMPO_ATORDOADO = 0.2;
@@ -22,6 +26,8 @@ const DANO_NA_PRESA = 1.6;
 const SOPRO_DA_PRESA = 30;
 const CRITICO_DO_INSTINTO = 0.5;
 const DANO_ATRAS_DA_MURALHA = 0.35;
+/** Segundos até a Rezadeira tentar cantar de novo depois de interrompida. */
+const PAUSA_DO_CANTO = 1.5;
 /** Segundos sem ferir nem ser ferido até a luta contar como terminada. */
 const DURACAO_DA_LUTA = 4;
 /** De quem já saiu do jogo. */
@@ -49,6 +55,7 @@ export function ferirInimigo(
   dirX: number,
   dirZ: number,
 ): void {
+  if (inimigo.estado === 'rendido') return;
   const jogador = mundo.jogadores.find(({ id }) => id === autor);
   const atributos = jogador?.atributos ?? NINGUEM;
   const chance = atributos.chanceDeCritico + (jogador && jogador.instinto > 0 ? CRITICO_DO_INSTINTO : 0);
@@ -58,7 +65,8 @@ export function ferirInimigo(
     atributos.dano *
     (golpe.queima ? atributos.danoDeBrasa : 1) *
     (critico ? atributos.danoCritico : 1) *
-    (inimigo.marcado > 0 ? DANO_NA_PRESA : 1);
+    (inimigo.marcado > 0 ? DANO_NA_PRESA : 1) *
+    aparar(inimigo, dirX, dirZ);
   if (jogador) jogador.emCombate = DURACAO_DA_LUTA;
 
   if (golpe.queima || golpe.comOleo) {
@@ -70,6 +78,13 @@ export function ferirInimigo(
   if (golpe.lento) inimigo.lento = Math.max(inimigo.lento, golpe.lento * atributos.duracao);
   if (!golpe.repetido) inimigo.clarao = DURACAO_DO_CLARAO;
   if (perderVida(mundo, autor, inimigo, dano, dirX, dirZ, critico, false)) return;
+  alertar(mundo, inimigo);
+  // Qualquer golpe cala o canto da Rezadeira e a trompa do Capitão
+  if (inimigo.estado === 'cantando' || inimigo.estado === 'tocando') {
+    mundo.eventos.push({ tipo: 'calou', x: inimigo.x, z: inimigo.z });
+    inimigo.recarga = Math.max(inimigo.recarga, PAUSA_DO_CANTO);
+    mudarDeEstado(inimigo, 'recuperando');
+  }
 
   const { peso } = FICHAS[inimigo.tipo];
   if (!golpe.empurrao || peso >= PESO_FIRME) return;
@@ -90,19 +105,33 @@ function perderVida(
   critico: boolean,
   queimadura: boolean,
 ): boolean {
-  const { x, z, tipo, olharX, olharZ } = inimigo;
+  const { x, z, tipo, olharX, olharZ, elite, semSaque, casa } = inimigo;
+  if (inimigo.estado === 'rendido') return false;
   inimigo.vida -= dano;
   mundo.eventos.push({ tipo: 'acerto', jogador: autor, x, z, dirX, dirZ, dano, critico, queimadura });
   if (inimigo.vida > 0) return false;
+  if (tipo === 'carrasco') {
+    render(mundo, inimigo, autor);
+    return true;
+  }
 
   mundo.inimigos.splice(mundo.inimigos.indexOf(inimigo), 1);
   mundo.abatidos++;
-  mundo.eventos.push({ tipo: 'abate', jogador: autor, inimigo: tipo, x, z, dirX, dirZ, olharX, olharZ });
+  mundo.eventos.push({ tipo: 'abate', jogador: autor, inimigo: tipo, x, z, dirX, dirZ, olharX, olharZ, elite, semSaque, casa });
+  guardarCorpo(mundo, inimigo);
+  despedir(mundo, inimigo);
   const cacador = mundo.jogadores.find(({ id }) => id === inimigo.marcadoPor);
   if (inimigo.marcado > 0 && cacador) ganharSopro(mundo, cacador, SOPRO_DA_PRESA);
   const quemDerrubou = mundo.jogadores.find(({ id }) => id === autor);
   if (quemDerrubou && quemDerrubou.atributos.soproPorMorte > 0) ganharSopro(mundo, quemDerrubou, quemDerrubou.atributos.soproPorMorte);
   return true;
+}
+
+/** A Rezadeira só levanta quem caiu há pouco, e ninguém duas vezes. */
+function guardarCorpo(mundo: Mundo, { tipo, x, z, casa, elite, semSaque }: Inimigo): void {
+  if (elite || semSaque || !['rato', 'espantalho', 'arqueiro', 'lobo'].includes(tipo)) return;
+  const { passo, mortos } = mundo;
+  mundo.mortos = [...mortos.filter((m) => passo - m.passo < DURACAO_DO_CORPO * PASSOS_POR_SEGUNDO), { tipo, x, z, passo, casa }].slice(-40);
 }
 
 /** Quanto as peças aumentam o tamanho das habilidades de alguém. */
@@ -157,13 +186,22 @@ export function avancarFogo(mundo: Mundo): void {
   }
 }
 
-export function ferirJogador(mundo: Mundo, jogador: Jogador, danoBruto: number): void {
+/** Um golpe pesado de inimigo que acerta um círculo do chão. */
+export function baterNoChao(mundo: Mundo, x: number, z: number, raio: number, dano: number, quem?: Inimigo): void {
+  mundo.eventos.push({ tipo: 'impacto', x, z, raio });
+  for (const jogador of mundo.jogadores) {
+    if (Math.hypot(jogador.x - x, jogador.z - z) < raio + jogador.raio) ferirJogador(mundo, jogador, dano, quem);
+  }
+}
+
+export function ferirJogador(mundo: Mundo, jogador: Jogador, danoBruto: number, quem?: Inimigo): void {
   const { eventos } = mundo;
   if (jogador.vida <= 0 || jogador.invulneravel > 0) return;
   const { id, x, z } = jogador;
   const inteiro = Math.max(1, Math.round(danoBruto * (jogador.muralha > 0 ? DANO_ATRAS_DA_MURALHA : 1)));
   let dano = inteiro * (1 - jogador.atributos.resistencia);
   jogador.emCombate = DURACAO_DA_LUTA;
+  if (quem) beberSangue(quem, dano);
 
   const absorvido = Math.min(dano, jogador.barreira);
   if (absorvido > 0) {

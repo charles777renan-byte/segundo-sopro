@@ -1,4 +1,5 @@
 import type { Arena, Obstaculo } from './arena.ts';
+import { obstaculosPerto } from './vizinhanca.ts';
 
 export interface Corpo {
   x: number;
@@ -8,7 +9,7 @@ export interface Corpo {
 
 /** Empurra o corpo para fora dos obstáculos e para dentro da arena, mudando a posição dele. */
 export function resolverParedes(corpo: Corpo, arena: Arena): void {
-  for (const obstaculo of arena.obstaculos) empurrarParaFora(corpo, obstaculo);
+  for (const obstaculo of obstaculosPerto(arena, corpo.x, corpo.z)) empurrarParaFora(corpo, obstaculo);
 
   const limiteX = arena.meiaLargura - corpo.raio;
   const limiteZ = arena.meiaProfundidade - corpo.raio;

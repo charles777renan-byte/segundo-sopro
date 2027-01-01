@@ -30,7 +30,7 @@ export type Evento =
   | ({ tipo: 'troca'; conjunto: 1 | 2 | 3 } & De)
   | ({ tipo: 'acerto'; dano: number; critico: boolean; queimadura: boolean } & De & Lugar & Direcao)
   /** O jogador é quem derrubou. */
-  | ({ tipo: 'abate'; inimigo: TipoDeInimigo; olharX: number; olharZ: number } & De & Lugar & Direcao)
+  | ({ tipo: 'abate'; inimigo: TipoDeInimigo; olharX: number; olharZ: number; elite: boolean; semSaque: boolean; casa: number } & De & Lugar & Direcao)
   | ({ tipo: 'ferido'; dano: number } & De & Lugar)
   /** A barreira recebeu o dano no lugar da vida. */
   | ({ tipo: 'absorvido'; dano: number } & De & Lugar)
@@ -46,4 +46,18 @@ export type Evento =
   | ({ tipo: 'disparo'; projetil: TipoDeProjetil } & De & Lugar & Direcao)
   /** Um projétil bateu em alguma coisa ou perdeu a força. */
   | ({ tipo: 'estilhaco'; projetil: TipoDeProjetil } & Lugar)
+  /** Alguém surgiu do chão ou do nada: foi levantado, chamado ou é da próxima leva. */
+  | ({ tipo: 'levantou' } & Lugar)
+  /** O Capitão começou a tocar, e alguém o calou a tempo (ou a Rezadeira). */
+  | ({ tipo: 'trompa' } & Lugar)
+  | ({ tipo: 'calou' } & Lugar)
+  /** O último de um acampamento caiu. */
+  | ({ tipo: 'limpo'; acampamento: number } & Lugar)
+  /** O machado do Carrasco caiu em linha, e um pilar não aguentou. */
+  | ({ tipo: 'sentenca' } & Lugar & Direcao)
+  | ({ tipo: 'quebrou' } & Lugar)
+  /** O chefe largou a arma. */
+  | ({ tipo: 'rendeu' } & De & Lugar)
+  /** Uma sala da fenda começou ou acabou. */
+  | { tipo: 'sala'; qual: number; estado: 'lutando' | 'limpa' }
   | { tipo: 'onda'; numero: number; quantos: number };
