@@ -55,7 +55,7 @@ const HORAS: readonly (readonly [hora: number, tom: Readonly<TomDaCena>])[] = [
   [15.8, TOM_DE_DIA],
   // A tarde dourada: luz de mel e sombra violeta
   [17.4, { claro: [1.14, 0.95, 0.7], escuro: [0.9, 0.74, 0.86], aceso: 0.2, sol: 1 }],
-  [18.5, { claro: [1.16, 0.8, 0.6], escuro: [0.75, 0.6, 0.82], aceso: 0.7, sol: 0.8 }],
+  [18.5, { claro: [1.12, 0.89, 0.66], escuro: [0.75, 0.6, 0.82], aceso: 0.7, sol: 0.8 }],
   [19.3, { claro: [0.8, 0.64, 0.86], escuro: [0.48, 0.42, 0.78], aceso: 1, sol: 0.5 }],
   [20.3, NOITE],
   [24, NOITE],

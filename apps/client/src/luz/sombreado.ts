@@ -67,7 +67,8 @@ export const LUZ = {
 
 /** Ordem de 0 a 1 para trocar degraus por pontos, sempre a mesma em cada pixel. */
 export const PONTILHADO = /* glsl */ `
-  float doisPorDois(vec2 p) { p = floor(p); return fract(p.x * 0.5 + p.y * p.y * 0.75); }
+  // O resto antes da conta: longe do meio do mapa, o quadrado do pixel não cabe na precisão da placa de vídeo
+  float doisPorDois(vec2 p) { p = mod(floor(p), 2.0); return fract(p.x * 0.5 + p.y * 0.75); }
   float pontilhado(vec2 p) { return doisPorDois(p * 0.5) * 0.25 + doisPorDois(p); }
 `;
 
@@ -130,7 +131,9 @@ export const RECEBE_LUZ = /* glsl */ `
       // Rente ao chão. Quem se mexe aparece mais do que ela: um rato não pode sumir aí dentro
       float teto = 20.0 + 38.0 * densa;
       float quanto = uNevoa.a * (0.16 + 0.84 * densa) * (1.0 - smoothstep(teto * 0.25, teto, altura));
-      quanto = clamp(floor(quanto * 6.0 + 0.5 + ordem * 0.6) / 6.0, 0.0, 1.0) * (0.7 - realce * 0.95);
+      // O chão pode sumir quase todo; uma pedra ou uma planta em pé, não. À noite, azul sobre azul pede menos
+      float maximo = (altura < 1.0 ? 0.7 : 0.5) * (1.0 - 0.2 * uAceso);
+      quanto = clamp(floor(quanto * 6.0 + 0.5 + ordem * 0.6) / 6.0, 0.0, 1.0) * max(0.0, maximo - realce * 0.7);
       // À noite ela é funda, e perto de um lampião vira mel: branca, ela brilharia mais que a própria chama
       float perto = uAceso * min(1.0, forca * sobe);
       vec3 bruma = uNevoa.rgb * mix(uTomClaro, uTomEscuro, 0.5 * uAceso) * mix(0.86, 1.0, aberto) * (1.0 - 0.62 * perto) + lampada * vec3(0.52, 0.46, 0.4);

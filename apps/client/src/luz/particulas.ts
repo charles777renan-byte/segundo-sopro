@@ -76,7 +76,6 @@ const SOLTAS = {
   vertices: /* glsl */ `
     ${COMUM}
     uniform float uVento;
-    uniform float uForca;
     void main() {
       float anda = uRelogioDaLuz * (16.0 + 26.0 * aSorte.w) + uVento * 7600.0;
       vec2 pe = noLadrilho(aSorte.xy * uLadrilho + vec2(anda, anda * 0.16 + sin(uRelogioDaLuz * 0.7 + aSorte.z * 40.0) * 9.0));

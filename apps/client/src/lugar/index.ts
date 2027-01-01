@@ -51,7 +51,7 @@ export function criarLugar(mapa: MapaPronto, arte: Arte): Lugar {
   if (coletas.length) contagem.set('coletas', coletas.length);
   const lotes = new Map<string, LoteDeSprites>();
   const loteDe = (nome: string): LoteDeSprites => {
-    const pronto = lotes.get(nome) ?? new LoteDeSprites(folhaDe(nome), Math.min(MAXIMO_POR_FOLHA, contagem.get(nome) ?? 1), { abre: true, luz: 'cenario' });
+    const pronto = lotes.get(nome) ?? new LoteDeSprites(folhaDe(nome), Math.min(MAXIMO_POR_FOLHA, contagem.get(nome) ?? 1), { abre: true, luz: nome === 'coletas' ? 'coleta' : 'cenario' });
     if (!lotes.has(nome)) grupo.add(pronto.malha);
     lotes.set(nome, pronto);
     return pronto;

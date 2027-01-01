@@ -47,7 +47,7 @@ const PARTES = ['nuvens', 'cinza', 'chuva', 'nevoa', 'vento'] as const;
 export const novoClima = (): Clima => ({ ...CLIMAS.limpo });
 
 /** A névoa do fim da madrugada, que o sol desfaz. */
-export const orvalhoDa = (hora: number): number => suave(3.5, 5.2, hora) * (1 - suave(6.6, 8.2, hora));
+const orvalhoDa = (hora: number): number => suave(3.5, 5.2, hora) * (1 - suave(6.6, 8.2, hora));
 
 /** O clima de um mapa neste instante. Também sai do relógio: ninguém combina nada com ninguém. */
 export function climaEm(lugar: string, agora: number, destino: Clima = novoClima(), hora = horaEm(agora)): Clima {

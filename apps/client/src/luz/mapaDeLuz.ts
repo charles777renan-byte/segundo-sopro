@@ -207,6 +207,7 @@ export function criarMapaDeLuz(uNuvens: IUniform<number>, uVento: IUniform<numbe
       LUZ.uLuzEm.value.set(x0, y0, 1 / (colunas * CASA_DO_MAPA), 1 / (linhas * CASA_DO_MAPA));
     },
     desenhar(renderizador) {
+      if (!LUZ.uLuzLigada.value) return;
       claroes.enviar();
       renderizador.setRenderTarget(alvo);
       renderizador.render(cena, camera);

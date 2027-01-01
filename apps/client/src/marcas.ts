@@ -48,6 +48,11 @@ const PIXELS = /* glsl */ `
   varying vec4 vForma;
   varying vec2 vDirecao;
   varying vec4 vCor;
+  /** Borda viva, um fio escuro por dentro dela, e o fundo: o aviso aparece até em trigo ao pôr do sol. */
+  vec4 aviso(float ateABorda, bool cheio) {
+    if (ateABorda >= 0.09 && ateABorda < 0.14) return vec4(vCor.rgb * 0.18, 0.6);
+    return vec4(vCor.rgb, ateABorda < 0.09 ? 0.95 : cheio ? 0.55 : 0.2);
+  }
   void main() {
     float forca = mix(1.0, vCor.a, uPorCima);
     // Arredonda para o pixel de arte antes de voltar ao chão: a marca sai em pixels, como o resto
@@ -58,7 +63,8 @@ const PIXELS = /* glsl */ `
       float aberto = acos(clamp(dot(chao, vDirecao) / max(longe, 0.001), -1.0, 1.0));
       float falta = min(vForma.y - longe, (vForma.z - aberto) * longe);
       if (falta < 0.0) discard;
-      gl_FragColor = vec4(vCor.rgb, (falta < 0.09 ? 0.95 : longe / vForma.y < vForma.w ? 0.55 : 0.2) * forca);
+      gl_FragColor = aviso(falta, longe / vForma.y < vForma.w);
+      gl_FragColor.a *= forca;
       return;
     }
     if (vForma.x > 2.5) {
@@ -89,8 +95,8 @@ const PIXELS = /* glsl */ `
       cheio = aoLongo / vForma.y;
     }
     if (ateABorda < 0.0) discard;
-    float opacidade = ateABorda < 0.09 ? 0.95 : cheio < vForma.w ? 0.55 : 0.2;
-    gl_FragColor = vec4(vCor.rgb, opacidade * forca);
+    gl_FragColor = aviso(ateABorda, cheio < vForma.w);
+    gl_FragColor.a *= forca;
   }
 `;
 

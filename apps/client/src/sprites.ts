@@ -200,13 +200,13 @@ interface Opcoes {
   abre?: boolean;
   /**
    * Como ele recebe a hora do dia, os lampiões e a névoa. Sem dizer, vale o de sempre: pessoas e bichos
-   * recebem com um realce, e o que é desenhado por cima de tudo (números, barras, sinais) fica com a cor cheia.
+   * recebem com um realce, as plantas de coleta com um menor, e o que é desenhado por cima de tudo (números, barras, sinais) fica com a cor cheia.
    */
-  luz?: 'personagem' | 'cenario' | 'propria';
+  luz?: 'personagem' | 'coleta' | 'cenario' | 'propria';
 }
 
 /** Quem se mexe aparece um pouco mais que o cenário: à noite, é o que não pode se perder. */
-const REALCE = { personagem: 0.36, cenario: 0 } as const;
+const REALCE = { personagem: 0.36, coleta: 0.3, cenario: 0 } as const;
 
 export interface Texturas {
   folha: Texture;
