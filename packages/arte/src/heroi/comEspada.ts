@@ -1,5 +1,23 @@
-import { andar, misturar, peNaPassada, pose, VOLTA, type Movimentos, type Pose } from './poses.ts';
-import { uni } from '../vetores.ts';
+import {
+  andar,
+  arrancar,
+  CORRIDA,
+  firmar,
+  frear,
+  misturar,
+  nosRumos,
+  peNaPassada,
+  pose,
+  PASSOS_DA_CORRIDA,
+  QUADROS_DA_FREADA,
+  QUADROS_DO_ARRANQUE,
+  TROTE,
+  VOLTA,
+  type Maos,
+  type Movimentos,
+  type Pose,
+} from './poses.ts';
+import { uni, type V3 } from '../vetores.ts';
 
 /** Respira em guarda, com a ponta da espada baixa. */
 function parado(f: number): Pose {
@@ -19,12 +37,20 @@ function parado(f: number): Pose {
   });
 }
 
+const correndo: Maos = (c) => ({
+  maoD: [-0.36, -0.4, -0.04 - 0.05 * c],
+  maoE: [0.24 - 0.04 * c, -0.22 + 0.1 * c, 0.1 + 0.26 * c],
+});
+/** A lâmina vem atrás, baixa, e quase não balança. */
+const ATRAS: V3 = [-0.56, -0.5, -0.74];
 const correr = (rumo: number, f: number): Pose =>
-  andar(rumo, f, (c) => ({
-    maoD: [-0.31, -0.27 + 0.05 * c, -0.1 - 0.16 * c],
-    maoE: [0.24 + 0.05 * c, -0.24 + 0.1 * Math.abs(c), 0.06 + 0.3 * c],
-    arma: [-0.3, -0.05 + 0.1 * c, -0.95],
-  }));
+  firmar(andar(CORRIDA, rumo, f, correndo), { arma: [ATRAS[0], ATRAS[1] + 0.04 * Math.sin(2 * VOLTA * f), ATRAS[2]] });
+const sair = (rumo: number, i: number): Pose => firmar(arrancar(rumo, i, correndo), { arma: i ? ATRAS : [-0.5, -0.5, -0.1] });
+function parar(rumo: number, i: number): Pose {
+  const p = frear(rumo, i, () => ({ maoE: [0.36, -0.2, 0.2], maoD: [-0.4, -0.34, 0.06 + 0.06 * i] }), GUARDA);
+  // A ponta passa por fora e chega à frente, onde a guarda a espera
+  return i === 2 ? p : firmar(p, { arma: i ? [-0.8, -0.45, 0.45] : [-0.85, -0.45, -0.3] });
+}
 
 // ---------- Golpes. Dois quadros de preparo, o acerto no terceiro, e o corpo segura no fim.
 const DIREITA_PARA_ESQUERDA: readonly Pose[] = [
@@ -193,6 +219,19 @@ const ESQUERDA_PARA_DIREITA: readonly Pose[] = [
   }),
 ];
 
+/** Onde as pernas estão em cada momento do golpe da direita: o pé esquerdo pousa junto com o corte. */
+const PASSO_DO_GOLPE = [0.39, 0.46, 0.53, 0.61, 0.77] as const;
+/**
+ * Golpeia sem parar de andar: cada espadada é um passo, e de um golpe para o outro troca o pé. Da cintura para
+ * cima é o mesmo golpe de quem está parado, para as mesmas imagens servirem: só as pernas vão para o rumo.
+ */
+function cortarAndando(golpe: Pose, rumo: number, f: number): Pose {
+  const pernas = andar(TROTE, rumo, f, () => ({}));
+  const [c, s] = [Math.cos(pernas.rumo), Math.sin(pernas.rumo)];
+  const paraORumo = ([x, y, z, angulo]: Pose['peE']): Pose['peE'] => [x * 1.5 * c + z * s, y, z * c - x * 1.5 * s, angulo * Math.abs(c)];
+  return { ...golpe, quadril: [0, pernas.quadril[1] - 0.06, 0], peE: paraORumo(pernas.peE), peD: paraORumo(pernas.peD) };
+}
+
 /** Corte que avança: dispara rente ao chão e abre os braços em um arco largo. */
 const AVANCO: readonly Pose[] = [
   pose({
@@ -308,8 +347,8 @@ const INVESTINDO: readonly Pose[] = [0.02, 0.52].map((t, q) =>
     giroDoPeito: -0.55,
     giroDaCabeca: 0.8,
     queixo: 0.3,
-    peD: peNaPassada(t, -1),
-    peE: peNaPassada(t + 0.5, 1),
+    peD: peNaPassada(CORRIDA, t, -1),
+    peE: peNaPassada(CORRIDA, t + 0.5, 1),
     maoD: [-0.3, -0.24, -0.2],
     maoE: [0.1, -0.12, 0.3],
     arma: [-0.25, -0.05, -0.96],
@@ -330,12 +369,16 @@ function recolher(fim: Pose, i: number): Pose {
 /** Os movimentos do Guardião, na ordem da folha. */
 export const COM_ESPADA = {
   parado: { quadros: 8, pose: (i) => parado(i / 8) },
-  /** Oito rumos do passo em relação à mira, com oito quadros cada. */
-  correr: { quadros: 64, pose: (i) => correr(Math.floor(i / 8), (i % 8) / 8) },
+  /** Oito rumos do passo em relação à mira, um depois do outro. */
+  correr: nosRumos(PASSOS_DA_CORRIDA, (rumo, i) => correr(rumo, i / PASSOS_DA_CORRIDA)),
+  arranque: nosRumos(QUADROS_DO_ARRANQUE, sair),
+  freada: nosRumos(QUADROS_DA_FREADA, parar),
   golpe0: { quadros: 5, pose: (i) => DIREITA_PARA_ESQUERDA[i]! },
   recolher0: { quadros: 2, pose: (i) => recolher(DIREITA_PARA_ESQUERDA[4]!, i) },
   golpe1: { quadros: 5, pose: (i) => ESQUERDA_PARA_DIREITA[i]! },
   recolher1: { quadros: 2, pose: (i) => recolher(ESQUERDA_PARA_DIREITA[4]!, i) },
+  golpe0Andando: nosRumos(5, (rumo, i) => cortarAndando(DIREITA_PARA_ESQUERDA[i]!, rumo, PASSO_DO_GOLPE[i]!)),
+  golpe1Andando: nosRumos(5, (rumo, i) => cortarAndando(ESQUERDA_PARA_DIREITA[i]!, rumo, PASSO_DO_GOLPE[i]! + 0.5)),
   corte: { quadros: 5, pose: (i) => AVANCO[i]! },
   recolherCorte: { quadros: 2, pose: (i) => recolher(AVANCO[4]!, i) },
   danca: { quadros: 2, pose: (i) => GIRANDO[i]! },

@@ -1,4 +1,24 @@
-import { andar, misturar, mirar, mirarAndando, pose, VOLTA, type Cima, type Movimentos, type Pose } from './poses.ts';
+import type { V3 } from '../vetores.ts';
+import {
+  andar,
+  arrancar,
+  CORRIDA,
+  firmar,
+  frear,
+  mirar,
+  mirarAndando,
+  misturar,
+  nosRumos,
+  PASSOS_DA_CORRIDA,
+  pose,
+  QUADROS_DA_FREADA,
+  QUADROS_DO_ARRANQUE,
+  VOLTA,
+  type Cima,
+  type Maos,
+  type Movimentos,
+  type Pose,
+} from './poses.ts';
 
 /** De pé, com o cajado apoiado no chão. */
 function parado(f: number): Pose {
@@ -22,12 +42,18 @@ function parado(f: number): Pose {
   });
 }
 
-const correr = (rumo: number, f: number): Pose =>
-  andar(rumo, f, (c) => ({
-    maoD: [-0.32, -0.26 + 0.04 * c, 0.02 - 0.1 * c],
-    maoE: [0.24 + 0.05 * c, -0.22 + 0.1 * Math.abs(c), 0.06 + 0.3 * c],
-    arma: [-0.25, 0.62 + 0.06 * c, -0.75],
-  }));
+const correndo: Maos = (c) => ({
+  maoD: [-0.33, -0.32, 0.04 - 0.05 * c],
+  maoE: [0.24 - 0.03 * c, -0.22 + 0.1 * c, 0.1 + 0.26 * c],
+});
+/** O cajado vai deitado para trás, com a brasa no alto. */
+const DEITADO: V3 = [-0.25, 0.6, -0.76];
+const correr = (rumo: number, f: number): Pose => firmar(andar(CORRIDA, rumo, f, correndo), { arma: DEITADO });
+const sair = (rumo: number, i: number): Pose => firmar(arrancar(rumo, i, correndo), { arma: i ? DEITADO : [-0.15, 0.85, -0.5] });
+function parar(rumo: number, i: number): Pose {
+  const p = frear(rumo, i, () => ({ maoD: [-0.34, -0.22, 0.14 + 0.06 * i], maoE: [0.32, -0.22, 0.2] }), GUARDA);
+  return firmar(p, { arma: [[-0.22, 0.85, -0.46], [-0.12, 1, -0.1], [-0.06, 1, 0.1]][i] as unknown as V3 });
+}
 
 /** Recolhe o cajado, estoca com o ombro na frente e segura. */
 const MAGIA: readonly Cima[] = [
@@ -71,11 +97,13 @@ const recolher = (fim: Pose, i: number): Pose => misturar(fim, GUARDA, i === 0 ?
 /** Os movimentos do Arcanista, na ordem da folha. */
 export const COM_CAJADO = {
   parado: { quadros: 8, pose: (i) => parado(i / 8) },
-  correr: { quadros: 64, pose: (i) => correr(Math.floor(i / 8), (i % 8) / 8) },
+  correr: nosRumos(PASSOS_DA_CORRIDA, (rumo, i) => correr(rumo, i / PASSOS_DA_CORRIDA)),
+  arranque: nosRumos(QUADROS_DO_ARRANQUE, sair),
+  freada: nosRumos(QUADROS_DA_FREADA, parar),
   magia: { quadros: 5, pose: magia },
   recolherMagia: { quadros: 2, pose: (i) => recolher(magia(4), i) },
   /** Oito rumos, oito passos e, em cada passo: recolhendo, recuado e estocando. */
-  magiaAndando: { quadros: 192, pose: (i) => mirarAndando(i, MAGIA) },
+  magiaAndando: { quadros: 192, pose: (i) => mirarAndando(i, MAGIA, 0) },
   chamas: { quadros: 5, pose: chamas },
   recolherChamas: { quadros: 2, pose: (i) => recolher(chamas(4), i) },
 } satisfies Movimentos;

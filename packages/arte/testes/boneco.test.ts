@@ -75,11 +75,15 @@ describe('camadas', () => {
   });
 
   test('a mesma cabeça serve em muitos quadros atirando e andando', () => {
-    const poses = posesDe('arco').slice(79, 79 + 192);
+    const poses = posesDe('arco').slice(...mirandoAndando('arco'));
     const { imagens, quadros } = desenharParte(CAMADAS['guardiaoElmo1']!.partes['tudo']!, poses, 1);
     expect(quadros).toHaveLength(192);
     expect(imagens.length).toBeLessThan(8);
   }, 20_000);
+
+  test('a espada não mira andando: os panos dela mudam em todos os passos', () => {
+    expect(mirandoAndando('espada')).toEqual([0, 0]);
+  });
 
   test('mirando andando, o pano solto só muda a cada dois passos, e acompanha o peito em todos', () => {
     const [de, ate] = mirandoAndando('arco');
@@ -99,7 +103,7 @@ describe('camadas', () => {
     expect([...partes[0]!.profundidades]).toEqual(junta(parte.imagens.map((i) => i.profundidades)));
   }, 20_000);
 
-  test('todas as camadas foram geradas, e um conjunto de grau 2 com capa baixa menos de 1,4 MB', () => {
+  test('todas as camadas foram geradas, e um conjunto de grau 2 com capa baixa menos de 2 MB', () => {
     const CONJUNTOS = {
       espada: ['guardiao', 'espadaLonga2'],
       arco: ['cacador', 'arco2'],
@@ -111,7 +115,7 @@ describe('camadas', () => {
       expect(faltam.map(([nome]) => nome), 'rode "npm run boneco"').toEqual([]);
       const [linha, daMao] = CONJUNTOS[arma];
       const vestido = ['corpo', 'cabelo-curtoEspetado', 'cachecolSobreACapa', 'capaDeViagem2', daMao, ...['Peito2', 'Elmo2', 'Botas2'].map((p) => linha + p)];
-      expect(vestido.reduce((soma, nome) => soma + peso.get(nome)!, 0), arma).toBeLessThan(1.4 * 1024 * 1024);
+      expect(vestido.reduce((soma, nome) => soma + peso.get(nome)!, 0), arma).toBeLessThan(2 * 1024 * 1024);
     }
   });
 });

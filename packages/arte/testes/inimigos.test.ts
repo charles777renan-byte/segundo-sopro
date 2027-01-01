@@ -4,13 +4,13 @@ import { CARRASCO, PEGADAS } from '../src/inimigos/carrasco.poses.ts';
 
 /** As regras do jogo contam com estes nomes e quantidades. */
 const COMBINADO = {
-  rezadeira: { parado: 4, andar: 8, cantar: 4, ferido: 1, caido: 3 },
-  lobo: { parado: 4, correr: 8, preparar: 2, bote: 2, caido: 3 },
-  capitao: { parado: 4, andar: 8, preparar: 4, golpe: 3, trompa: 3, ferido: 1, caido: 3 },
+  rezadeira: { parado: 4, andar: 12, cantar: 4, ferido: 1, caido: 3 },
+  lobo: { parado: 4, correr: 12, preparar: 2, bote: 2, caido: 3 },
+  capitao: { parado: 4, andar: 12, preparar: 4, golpe: 3, trompa: 3, ferido: 1, caido: 3 },
   sussurro: { flutuar: 6, preparar: 2, bote: 2, caido: 3 },
   choro: { flutuar: 6, preparar: 3, soltar: 2, caido: 3 },
   carrasco: {
-    parado: 4, andar: 8, prepararCorte: 2, corte: 3, prepararSentenca: 4, sentenca: 3, cordas: 3, plateia: 3, ajoelhado: 2, caido: 3,
+    parado: 4, andar: 12, prepararCorte: 2, corte: 3, prepararSentenca: 4, sentenca: 3, cordas: 3, plateia: 3, ajoelhado: 2, caido: 3,
   },
   lagrima: { voando: 4 },
 } as const;

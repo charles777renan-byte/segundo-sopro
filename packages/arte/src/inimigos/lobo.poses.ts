@@ -1,6 +1,6 @@
 export const ANIMACOES_DO_LOBO = {
   parado: 4,
-  correr: 8,
+  correr: 12,
   /** Abaixa a frente e mostra os dentes: é o aviso do bote. */
   preparar: 2,
   bote: 2,
@@ -77,14 +77,14 @@ export function poseDoLobo(animacao: AnimacaoDoLobo, i: number): PoseDoLobo {
       // Cabeça baixa, de tocaia: só o ombro sobe e desce
       return { ...CALMO, onda: f, altura: 0.75 + 0.012 * s, pescoco: 0.62 + 0.05 * s, cabeca: 0.12, olharDeLado: 0.12 * c };
     case 'correr':
-      // No quadro 0 ele voa esticado; no 4, encolhe com as patas juntas embaixo
+      // No começo ele chega esticado e a frente pousa; no meio, encolhe com as patas juntas embaixo
       return {
         ...CALMO,
         passo: f,
         onda: f,
         galope: 1,
-        altura: 0.72 + 0.07 * c,
-        inclinado: 0.16 * s,
+        altura: 0.72 + 0.055 * Math.cos(VOLTA * (f + 0.09)) + 0.03 * Math.cos(2 * VOLTA * (f - 0.4)),
+        inclinado: 0.19 * s,
         curva: 0.04 - 0.38 * c,
         estica: 0.98 + 0.13 * c,
         pescoco: 0.7 - 0.16 * s,

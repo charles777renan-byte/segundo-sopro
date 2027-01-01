@@ -3,7 +3,7 @@ import type { Modelo } from '../modelo.ts';
 import { em, mis, mover, rumo, som, uni, vez, type V3 } from '../vetores.ts';
 import { CORPO, type Esqueleto } from './esqueleto.ts';
 import { CABELO, COURO } from './materiais.ts';
-import { ventoDe } from './panos.ts';
+import { peso, ventoDe } from './panos.ts';
 import type { Vestir } from './peca.ts';
 import type { Pose } from './poses.ts';
 
@@ -27,14 +27,15 @@ function ar(pose: Pose) {
     sopro: pose.vento * 0.28 * Math.max(0, Math.cos(pose.movimento)),
     deLado: pose.vento * 0.2 * Math.sin(pose.movimento),
     tremor: 0.06 * Math.sin(Math.PI * 2 * pose.onda),
+    cai: 0.4 * peso(pose, 1),
   };
 }
 
 /** Mechas em ponta, que balançam mais quanto mais soltas. */
 function mechas(m: Modelo, c: Esqueleto, pose: Pose, lista: readonly Mecha[], luz = 0): void {
-  const { sopro, deLado, tremor } = ar(pose);
+  const { sopro, deLado, tremor, cai } = ar(pose);
   for (const [raiz, [x, y, z], grossura, solta = 0.5, fina = 0.06] of lista) {
-    const ponta = ponto(c, [x + (tremor - deLado) * solta, y + (sopro * 0.5 + tremor) * solta, z - sopro * solta]);
+    const ponta = ponto(c, [x + (tremor - deLado) * solta, y + (sopro * 0.5 + tremor + cai) * solta, z - sopro * solta]);
     m.cone(CABELO, ponto(c, raiz), ponta, grossura * r, Math.min(fina, grossura) * r, luz);
   }
 }
@@ -110,7 +111,7 @@ function queda(
     const direcao = uni(
       som(
         som(vez(atras, 0.06 + forca * 0.95), vez(lado, balanco)),
-        som(rumo(c.peito, [abre + ziguezague, 0, 0]), [0, -(1.08 - forca * 0.72) + 0.12 * k * Math.cos(onda) * forca, 0]),
+        som(rumo(c.peito, [abre + ziguezague, 0, 0]), [0, -(1.08 - forca * 0.72) + 0.12 * k * Math.cos(onda) * forca + peso(pose, k) * 1.3, 0]),
       ),
     );
     const anterior = pontos.at(-1)!;

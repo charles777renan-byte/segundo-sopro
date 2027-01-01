@@ -1,4 +1,4 @@
-import { andar, pose, VOLTA, type Movimentos, type Pose } from '../heroi/poses.ts';
+import { andar, firmar, pose, VOLTA, type Movimentos, type Passada, type Pose } from '../heroi/poses.ts';
 import { quadros } from './ossos.ts';
 
 /** Sabre para cima e para trás, peito aberto: é o aviso do golpe. */
@@ -33,6 +33,21 @@ const SOPRANDO: Partial<Pose> = {
   vento: 0.3,
 };
 
+/** Marcha de quem carrega peso: pé rente ao chão e corpo que cai a cada passo. */
+export const MARCHA: Passada = {
+  metros: 2.2,
+  apoio: 0.36,
+  pouso: 0.34,
+  impulso: 0.6,
+  ar: [
+    [0.48, -0.36, 0.15, 0.85],
+    [0.6, -0.1, 0.19, 0.6],
+    [0.74, 0.2, 0.17, 0.15],
+    [0.89, 0.4, 0.08, -0.2],
+  ],
+  altura: [-0.06, 0.034, 0.4],
+};
+
 export const CAPITAO = {
   parado: {
     quadros: 4,
@@ -58,24 +73,15 @@ export const CAPITAO = {
     },
   },
   andar: {
-    quadros: 8,
+    quadros: 12,
     pose(i) {
-      const p = andar(0, i / 8, (c) => ({
-        maoE: [0.36, -0.3 + 0.06 * Math.abs(c), 0.05 + 0.3 * c],
-        maoD: [-0.42, -0.28, 0.02 - 0.14 * c],
-        arma: [-0.3, -0.35 + 0.08 * c, -0.85],
+      const p = andar(MARCHA, 0, i / 12, (c) => ({
+        maoE: [0.37 - 0.04 * c, -0.28 + 0.06 * c, 0.08 + 0.24 * c],
+        maoD: [-0.43, -0.3, 0.0 - 0.06 * c],
       }));
-      // Marcha de quem carrega peso: passo mais curto e tronco firme
-      const curto = ([x, y, z, a]: Pose['peE']): Pose['peE'] => [x * 1.6, y * 0.6, z * 0.72, a * 0.75];
-      return {
-        ...p,
-        peE: curto(p.peE),
-        peD: curto(p.peD),
-        inclinacao: 0.2,
-        giroDoPeito: p.giroDoPeito * 0.6,
-        tombo: p.tombo * 1.6,
-        vento: 0.6,
-      };
+      const aberto = ([x, y, z, a]: Pose['peE']): Pose['peE'] => [x * 1.7, y, z, a];
+      const pesado = { ...p, peE: aberto(p.peE), peD: aberto(p.peD), inclinacao: 0.24, tombo: p.tombo * 1.5, vento: 0.6 };
+      return firmar(pesado, { arma: [-0.36, -0.32, -0.88] });
     },
   },
   preparar: quadros(

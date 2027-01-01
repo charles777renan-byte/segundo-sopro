@@ -35,7 +35,7 @@ export function posesDe(arma: TipoDeArma): Pose[] {
 export function mirandoAndando(arma: TipoDeArma): readonly [number, number] {
   let inicio = 0;
   for (const [nome, { quadros }] of Object.entries(MOVIMENTOS[arma])) {
-    if (nome.endsWith('Andando')) return [inicio, inicio + quadros];
+    if (nome === 'tiroAndando' || nome === 'magiaAndando') return [inicio, inicio + quadros];
     inicio += quadros;
   }
   return [0, 0];
@@ -48,7 +48,7 @@ interface Forma {
 
 /** Desenha uma parte em todos os quadros de uma direção, uma vez para cada forma diferente. */
 export function desenharParte(
-  { ancora, desenhar: vestir, sombras, tolerancia = TOLERANCIA, solta = false }: Parte,
+  { ancora, desenhar: vestir, sombras, tolerancia = TOLERANCIA, solta = false, lisa = solta }: Parte,
   poses: readonly Pose[],
   direcao: number,
   [deAndando, ateAndando]: readonly [number, number] = [0, 0],
@@ -77,7 +77,7 @@ export function desenharParte(
     numeros.push(numeroDa(forma, formas, aoLado ? TOLERANCIA_ANDANDO : tolerancia));
     return { imagem: numeros[i], ...lugarDe(origem, camera) };
   });
-  const imagens = formas.map((forma) => desenharForma(forma, giro, camera, solta));
+  const imagens = formas.map((forma) => desenharForma(forma, giro, camera, lisa));
   // Uma parte toda escondida não vira imagem vazia
   return { imagens: imagens.map((i) => i ?? VAZIA), quadros };
 }
@@ -110,7 +110,7 @@ function areaDe({ pecas }: Modelo, { direita, cima }: Camera): Area {
   return { largura: ancoraX + Math.ceil(caixa.x1), altura: ancoraY + Math.ceil(caixa.y1), ancoraX, ancoraY };
 }
 
-function desenharForma({ modelo, sombras }: Forma, giro: number, camera: Camera, solta: boolean): ImagemDaParte | undefined {
+function desenharForma({ modelo, sombras }: Forma, giro: number, camera: Camera, lisa: boolean): ImagemDaParte | undefined {
   const area = areaDe(modelo, camera);
   const { cores, perto } = desenhar(numerar(modelo), giro, area, { contorno: false, sombreadores: sombras });
 
@@ -140,7 +140,7 @@ function desenharForma({ modelo, sombras }: Forma, giro: number, camera: Camera,
       imagem.profundidades[y * largura + x] = Math.round(perto[de]! / PASSO) + (doRosto ? OLHOS_A_FRENTE : 0);
     }
   }
-  if (solta) alisar(imagem);
+  if (lisa) alisar(imagem);
   return imagem;
 }
 

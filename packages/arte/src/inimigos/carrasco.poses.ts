@@ -1,4 +1,4 @@
-import { andar, pose, VOLTA, type Movimentos, type Pose } from '../heroi/poses.ts';
+import { andar, firmar, pose, VOLTA, type Movimentos, type Passada, type Pose } from '../heroi/poses.ts';
 import { quadros } from './ossos.ts';
 
 /** Pés bem abertos: é muito peso em cima deles. */
@@ -53,6 +53,21 @@ const DE_JOELHOS: Partial<Pose> = {
   vento: 0.05,
 };
 
+/** Anda sem correr: sempre com um pé no chão, e o corpo desce em cima do que pousou. */
+export const ARRASTO: Passada = {
+  metros: 1.6,
+  apoio: 0.5,
+  pouso: 0.38,
+  impulso: 0.55,
+  ar: [
+    [0.6, -0.34, 0.1, 0.65],
+    [0.72, -0.06, 0.13, 0.35],
+    [0.85, 0.24, 0.12, 0],
+    [0.94, 0.38, 0.05, -0.2],
+  ],
+  altura: [-0.055, 0.03, 0.3],
+};
+
 export const CARRASCO = {
   parado: {
     quadros: 4,
@@ -73,28 +88,27 @@ export const CARRASCO = {
     },
   },
   andar: {
-    quadros: 8,
+    quadros: 12,
     pose(i) {
-      // Arrasta o machado atrás de si
-      const p = andar(0, i / 8, (c) => ({
-        maoE: [0.4, -0.68 + 0.05 * Math.abs(c), 0.1 + 0.24 * c],
-        maoD: [-0.4, -0.68, -0.04 - 0.05 * c],
-        arma: [-0.16, -0.72, -0.68],
+      // Arrasta o machado atrás de si, e o peso passa de um pé para o outro
+      const f = i / 12;
+      const p = andar(ARRASTO, 0, f, (c) => ({
+        maoE: [0.4, -0.66 + 0.04 * c, 0.1 + 0.2 * c],
+        maoD: [-0.4, -0.68, -0.04 - 0.03 * c],
       }));
-      const pesado = ([x, y, z, a]: Pose['peE']): Pose['peE'] => [x * 2.6, y * 0.5, z * 0.66, a * 0.6];
-      return {
+      const aberto = ([x, y, z, a]: Pose['peE']): Pose['peE'] => [x * 2.9, y, z, a];
+      const pesado: Pose = {
         ...p,
-        quadril: [0.05 * Math.sin((VOLTA * i) / 8), p.quadril[1], 0],
-        peE: pesado(p.peE),
-        peD: pesado(p.peD),
-        inclinacao: 0.26,
-        giroDoQuadril: p.giroDoQuadril * 0.7,
-        giroDoPeito: p.giroDoPeito * 0.55,
-        giroDaCabeca: p.giroDaCabeca * 0.5,
+        quadril: [-0.055 * Math.sin(VOLTA * (f + 0.02)), p.quadril[1], 0],
+        peE: aberto(p.peE),
+        peD: aberto(p.peD),
+        inclinacao: 0.28 + 0.05 * Math.cos(2 * VOLTA * (f - 0.08)),
+        giroDoPeito: p.giroDoPeito * 0.75,
         queixo: -0.1,
-        tombo: p.tombo * 1.5,
+        tombo: p.tombo * 1.4,
         vento: 0.35,
       };
+      return firmar(pesado, { arma: [-0.16, -0.52, -0.84] });
     },
   },
   prepararCorte: quadros(
