@@ -32,7 +32,7 @@ export const PREDIOS = {
   casaPequena2: predio(5, 6, 6),
   casaGrande: predio(9, 7, 9),
   sobrado: predio(7, 7, 9),
-  celeiro: predio(9, 7, 8),
+  celeiro: predio(9, 7, 7),
   moinho: predio(5, 5, 10),
   moinhoQuebrado: predio(5, 5, 8),
   farol: predio(6, 6, 14),

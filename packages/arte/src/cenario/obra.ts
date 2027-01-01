@@ -143,9 +143,12 @@ export class Obra {
     const r = Math.max(r0, r1);
     const cantos: V3[] = [];
     for (const y of [y0, y0 + alto]) for (const [i, j] of [[-1, -1], [1, -1], [-1, 1], [1, 1]] as const) cantos.push([cx + i * r, y, cz + j * r]);
-    this.superficies.push({
-      grupo: this.#novoGrupo(),
-      pintar,
+    const grupo = this.#novoGrupo();
+    // Pelos buracos da frente se vê a parede do fundo: nas vazadas, os dois lados são superfícies
+    const lados = vazada ? ['frente', 'fundo'] : ['qualquer'];
+    for (const lado of lados) this.superficies.push({
+      grupo,
+      pintar: lado === 'fundo' ? (u, v, q) => escurecer(pintar(u, v, q)) : pintar,
       vazada,
       cantos,
       encontrar([ox, oy, oz], [dx, dy, dz], desde) {
@@ -158,7 +161,8 @@ export class Obra {
         if (D < 0 || Math.abs(A) < 1e-9) return undefined;
         const raiz = Math.sqrt(D);
         // O maior t é o lado de quem olha
-        for (const t of A > 0 ? [(-B + raiz) / A, (-B - raiz) / A] : [(-B - raiz) / A, (-B + raiz) / A]) {
+        const [longe1, longe2] = A > 0 ? [(-B + raiz) / A, (-B - raiz) / A] : [(-B - raiz) / A, (-B + raiz) / A];
+        for (const t of lado === 'frente' ? [longe1] : lado === 'fundo' ? [longe2] : [longe1, longe2]) {
           const v = py + dy * t;
           if (t < desde || v < 0 || v > alto || r0 + k * v < 0) continue;
           const [x, z] = [px + dx * t, pz + dz * t];
@@ -276,6 +280,8 @@ export class Obra {
     return vistos;
   }
 }
+
+const escurecer = (pingo: Pingo | undefined): Pingo | undefined => pingo && { ...pingo, luz: (pingo.luz ?? 0) - 0.14 };
 
 interface Visto {
   pingo: Pingo;

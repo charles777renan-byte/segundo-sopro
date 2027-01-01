@@ -38,6 +38,10 @@ export interface Telhado {
   /** Sem cumeeira, a emenda fica à mostra. */
   cumeeira?: Material | undefined;
   grossura?: number;
+  /** Sem parede embaixo: a tábua da empena aparece só do lado da frente. */
+  solto?: boolean;
+  /** Onde o telhado não existe: outra parte do prédio ocupa o lugar. */
+  falta?: (p: V3) => boolean;
 }
 
 const EIXOS: Record<Eixo, { ao: V3; fora: V3 }> = {
@@ -46,7 +50,9 @@ const EIXOS: Record<Eixo, { ao: V3; fora: V3 }> = {
 };
 const SOBE: V3 = [0, 1, 0];
 
-export function telhado(o: Obra, { centro: [cx, cz], eixo, comprimento, perfil, y, pintar, beira = VIGA, cumeeira, grossura = 0.15 }: Telhado): void {
+export function telhado(o: Obra, { centro: [cx, cz], eixo, comprimento, perfil, y, pintar, beira = VIGA, cumeeira, grossura = 0.15, solto = false, falta }: Telhado): void {
+  const sobra = (pintura: Pintor): Pintor => (falta ? (u, v, q) => (falta(q.p) ? undefined : pintura(u, v, q)) : pintura);
+  const furado = { vazada: falta !== undefined };
   const { ao, fora } = EIXOS[eixo];
   const ponta = (longe: number, sobe: number, s: number, fim: number): V3 =>
     som(som([cx, y + sobe, cz], vez(fora, longe * s)), vez(ao, (comprimento / 2) * fim));
@@ -62,7 +68,7 @@ export function telhado(o: Obra, { centro: [cx, cz], eixo, comprimento, perfil, 
       for (const { de, ate, tamanho } of trechos) {
         const antes = desceu;
         const desce: V3 = vez(som(vez(fora, (ate[0] - de[0]) * s), [0, ate[1] - de[1], 0]), 1 / tamanho);
-        o.placa(ponta(de[0], de[1], s, -1), ao, desce, [comprimento, tamanho], (u, v, toque) => pintor(u + (s > 0 ? 0 : 31.7), v + antes, toque), { vazada: true });
+        o.placa(ponta(de[0], de[1], s, -1), ao, desce, [comprimento, tamanho], sobra((u, v, toque) => pintor(u + (s > 0 ? 0 : 31.7), v + antes, toque)), { vazada: true });
         desceu += tamanho;
       }
     }
@@ -70,17 +76,12 @@ export function telhado(o: Obra, { centro: [cx, cz], eixo, comprimento, perfil, 
   const [largo] = perfil.at(-1)!;
   // A grossura do telhado: a testa na beira e a tábua que acompanha a empena
   o.junto(() => {
-    o.placa(ponta(largo, -grossura, 1, -1), ao, SOBE, [comprimento, grossura], (_, v) => ({ m: beira, luz: v > grossura - PY ? 0.14 : -0.06 }));
-    const contorno: [number, number][] = [
-      ...perfil.map(([d, h]): [number, number] => [-d, h]).reverse(),
-      ...perfil.slice(1).map(([d, h]): [number, number] => [d, h]),
-      ...perfil.slice(1).map(([d, h]): [number, number] => [d, h - grossura * 1.5]).reverse(),
-      ...perfil.map(([d, h]): [number, number] => [-d, h - grossura * 1.5]),
-    ];
-    o.placa(ponta(0, 0, 1, 1), fora, SOBE, contorno, (d, v) => {
-      const daBorda = y >= 0 ? alturaDoPerfil(perfil, Math.abs(d)) - v : 0;
-      return { m: beira, luz: daBorda < 1.6 * PY ? 0.2 : 0.02 };
-    });
+    o.placa(ponta(largo, -grossura, 1, -1), ao, SOBE, [comprimento, grossura], sobra((_, v) => ({ m: beira, luz: v > grossura - PY ? 0.14 : -0.06 })), furado);
+    const meia = (s: number, desce: number) => perfil.map(([d, h]): [number, number] => [d * s, h - desce]);
+    const baixo = grossura * 1.5;
+    const atras = solto ? [] : meia(-1, 0).toReversed();
+    const contorno = [...atras, ...meia(1, 0), ...meia(1, baixo).toReversed(), ...(solto ? [] : meia(-1, baixo))];
+    o.placa(ponta(0, 0, 1, 1), fora, SOBE, contorno, sobra((d, v) => ({ m: beira, luz: alturaDoPerfil(perfil, Math.abs(d)) - v < 1.6 * PY ? 0.2 : 0.02 })), furado);
   });
   if (cumeeira) {
     const r = 0.1;

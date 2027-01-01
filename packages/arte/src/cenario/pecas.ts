@@ -196,3 +196,45 @@ export const aguaParada = (semente = 0): Pintor => (u, v) => {
   const onda = ruido(u * 2.2 + semente, v * 7, semente + 1);
   return { m: AGUA_CLARA, aceso: true, luz: onda > 0.78 ? 0.86 : 0.28 + onda * 0.36 };
 };
+
+/** Chapa grossa com qualquer contorno, no plano dos eixos x e y da base. A frente é o lado de z. */
+export function chapa(o: Obra, b: Base, contorno: readonly (readonly [number, number])[], grossura: number, frente: Pintor, lado: Pintor): void {
+  o.junto(() => {
+    const d = grossura / 2;
+    o.placa(em(b, [0, 0, d]), b.x, b.y, contorno, frente);
+    o.placa(em(b, [0, 0, -d]), b.x, b.y, contorno, lado);
+    contorno.forEach(([x0, y0], i) => {
+      const [x1, y1] = contorno[(i + 1) % contorno.length]!;
+      const comprimento = Math.hypot(x1 - x0, y1 - y0);
+      const ao = vez(som(vez(b.x, x1 - x0), vez(b.y, y1 - y0)), 1 / comprimento);
+      o.placa(em(b, [x0, y0, -d]), ao, b.z, [comprimento, grossura], lado);
+    });
+  });
+}
+
+/** Contorno de lápide ou porta: reto embaixo, redondo em cima, com o meio do pé na origem. */
+export function arcoCheio(largura: number, altura: number, pontos = 8): [number, number][] {
+  const r = largura / 2;
+  return [
+    [-r, 0],
+    [r, 0],
+    ...Array.from({ length: pontos + 1 }, (_, i): [number, number] => {
+      const a = (i / pontos) * Math.PI;
+      return [Math.cos(a) * r, altura - r + Math.sin(a) * r];
+    }),
+  ];
+}
+
+/** Faz uma peça pronta em outro lugar da obra. */
+export function pousar(o: Obra, [x, y, z]: V3, fazer: () => void): void {
+  const antes = o.superficies.length;
+  fazer();
+  for (const s of o.superficies.slice(antes)) {
+    const { pintar, encontrar } = s;
+    Object.assign(s, {
+      cantos: s.cantos.map((p): V3 => [p[0] + x, p[1] + y, p[2] + z]),
+      encontrar: (origem: V3, direcao: V3, desde: number) => encontrar([origem[0] - x, origem[1] - y, origem[2] - z], direcao, desde),
+      pintar: ((u, v, q) => pintar(u, v, { ...q, p: [q.p[0] - x, q.p[1] - y, q.p[2] - z] })) satisfies Pintor,
+    });
+  }
+}

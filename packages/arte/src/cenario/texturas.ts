@@ -78,7 +78,7 @@ export const telhas =
     const sorte = acaso(coluna, linha, semente);
     const daCima = daFiada(linha - 1).ponta;
     if (v - daCima < 0.045) return { m, luz: luz - 0.26 };
-    const coberto = musgo && ruido(u * 0.9 + semente, v * 0.9, semente + 6) > 0.72 && sorte > 0.3;
+    const coberto = musgo && ruido(u * 0.9 + semente, v * 0.9, semente + 6) > 0.79 && sorte > 0.3;
     const volume = ateAPonta < 0.05 ? 0.12 : doMeio < -0.28 ? 0.05 : doMeio > 0.36 ? -0.12 : 0;
     const mancha = (ruido(u * 0.8 + 3, v * 0.7, semente + 7) - 0.5) * 0.16;
     return { m: coberto ? musgo : m, luz: luz + (sorte > 0.86 ? 0.14 : sorte < 0.16 ? -0.13 : (sorte - 0.5) * 0.08) + volume + mancha };
