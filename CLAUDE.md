@@ -5,9 +5,13 @@ MMO RPG isekai de navegador, em pixel art 2D isométrica. Responda sempre em por
 - `docs/GDD.md`: o design completo do jogo, exportado do Claude Docs. Não edite à mão.
 - `docs/DECISOES.md`: o que foi decidido depois do GDD. Se os dois discordarem, vale o `DECISOES.md`.
 
-## Fase atual: 3, itens
+## Fase atual: 4A, Halmere
 
-O Charles liberou em 31/12/2026, antes de jogar a fase 2. Fica no ramo `itens`, tirado de `rede`. O design, as regras e as provas: `docs/superpowers/specs/2026-12-31-itens-design.md`. **Não avance para a fase 4 sem a aprovação do Charles.** O `main` só muda depois de ele jogar e gostar.
+O Charles liberou em 31/12/2026, antes de jogar as fases 2 e 3. Fica no ramo `halmere`, tirado de `itens`. Cidade, três mapas de caça, Fenda de Caça, criação de personagem, Ato 1, coleta e contratos. O que foi decidido: `docs/DECISOES.md`, em 1º de janeiro de 2027. Sem árvore de builds (ramo `builds`, design por aprovar), mercado, grupo e chat. **Não avance para a fase 5 sem a aprovação do Charles.** O `main` só muda depois de ele jogar e gostar.
+
+## Fase 3, itens: pronta, espera o Charles jogar
+
+Ele liberou em 31/12/2026, antes de jogar a fase 2. Fica no ramo `itens`, tirado de `rede`. O design, as regras e as provas: `docs/superpowers/specs/2026-12-31-itens-design.md`.
 
 ## Fase 2 curta, o jogo com servidor no próprio computador: pronta, espera o Charles jogar
 
@@ -39,6 +43,10 @@ Passos:
 | `npm install` | Instala as dependências |
 | `npm run dev` | Liga o servidor do jogo e a página, juntos: http://localhost:5173 |
 | http://localhost:5173/?conta=ana | Joga com outra conta, para testar. Sem isso, é a `principal` |
+| http://localhost:5173/?mapa=arena | A arena de testes, com as ondas e os botões de 50, 150 e 300 |
+| http://localhost:5173/?fps | O jogo com o medidor de quadros |
+| `npm run mapas` | Gera e confere os mapas. Rode depois de mudar uma receita |
+| `npm run boneco` | Desenha de novo as camadas do personagem, em uns 11 minutos. `npm run boneco -- retrato` faz só os rostos |
 | `npm run carga` | Mede o servidor com dois jogadores simulados e 150 inimigos, em uns 40 segundos |
 | `npm test` | Roda os testes uma vez |
 | `npm run arte` | Desenha de novo as imagens do estilo Anime. `npm run arte -- rato` faz só o rato. Tudo leva uns 5 minutos |
@@ -59,10 +67,14 @@ Passos:
 - `packages/itens`: o catálogo e as contas dos itens. Não guarda nada e não sabe de rede.
   - `catalogo/*.json`: peças, atributos, materiais, consumíveis e o texto das habilidades. `catalogo.ts` confere tudo ao abrir e recusa id repetido ou campo errado, dizendo onde.
   - `forca.ts`: **o único lugar** que transforma peças em números. `item.ts`: o que é um item e o sorteio de relíquias. `saque.ts`: o que cada inimigo deixa. `oficina.ts`: custos. `maestria.ts`: níveis de 1 a 100.
+- `packages/mapas`: as receitas dos mapas, o gerador e quem confere se dá para chegar a tudo. `prontos/*.json` é o resultado; não edite à mão. `fenda.ts` monta a Fenda de Caça a partir de uma semente: o servidor manda só a semente, e o navegador monta a mesma.
+- `packages/historia`: diário, conversas, contratos e criação de personagem. `textos/*.json` são os textos que o Charles pode mudar. `jornada.ts` são contas puras: recebe um fato e responde o diário novo.
 - `packages/rede`: o que viaja entre o navegador e o servidor, em bytes. `comandos.ts` não confia em nada do que lê. `fotos.ts`: o mundo em um passo. Campo novo no jogador ou evento novo sem lugar aqui não compila.
 - `apps/server`: o servidor. Só atende este computador. `partida.ts`: quando o mundo anda e o que cada um recebe, sem saber do Colyseus. `sala.ts` e `servidor.ts`: a ligação. `jogar.ts`: o `npm run dev`.
   - `conta/contas.ts`: **o único lugar** que cria, move ou destrói item, material e prata. Tudo passa por `executar(conta, chave, …)`, em uma transação: a mesma chave nunca faz duas vezes. `conta/banco.ts`: as tabelas.
   - `aventuras.ts`: leva o que acontece na luta (abate, queda, consumível) para a conta, e a roupa da conta para a luta.
+  - `mundoAberto.ts`: todos os mapas abertos e quem anda neles: portais, Faróis, coleta, diário, prêmios e fendas. O que o banco recusar passa por `garantir`, que tenta de novo.
+  - `testes/aventureiro.ts`: um robô que joga o Ato 1 inteiro. Se `ato1.test.ts` falhar, alguém não consegue terminar a história.
   - O progresso fica em `dados/jogo.sqlite`, fora do Git. Para testar sem mexer nele, ligue com a variável `PROGRESSO` apontando para outro arquivo.
 - `packages/arte`: gera as imagens do estilo Anime fora do jogo, a partir de modelos em código. O resultado vai para o Git.
   - `folhas.ts`: a lista de tudo o que é gerado. `modelo.ts` e `desenhar.ts`: formas e pixels.
@@ -71,6 +83,8 @@ Passos:
 - `apps/client`: só desenha e lê os controles. Nunca decide regra.
   - `rede/`: `previsao.ts` adianta o próprio jogador com as mesmas regras; `vista.ts` é o mundo que o desenho e a interface leem, montado com as fotos; `partida.ts` junta os dois; `ligacao.ts` fala com o servidor.
   - `bolsa/`: a janela de personagem, bolsa e oficina. `conta.ts` guarda o que o servidor contou e repete pedidos sem resposta; `textos.ts` são contas puras, com teste; `janela.ts` abre, fecha e desenha. Ela só pede: quem decide é o servidor. Sozinho na partida, a janela aberta pausa o jogo. `achados.ts`: as relíquias no chão.
+  - `mundo/`: o que se faz fora da luta. `alvos.ts` decide o que a tecla G faz e para onde o diário aponta; `dialogo.ts`, `diario.ts`, `mapaGrande.ts` e `criacao.ts` são as janelas.
+  - `boneco/`: junta as camadas do que cada um veste, fora da página, em um Web Worker.
   - `projecao.ts`: conversão entre o chão (metros) e a tela (pixels de arte).
   - `arte/imagens/`: as imagens geradas e o `guia.json`, que diz onde está cada quadro. Não edite à mão.
   - `quadros.ts`: escolhe o quadro do herói e dos inimigos pelo que as regras dizem. O corte aparece no passo do dano.

@@ -2,6 +2,51 @@
 
 O que foi decidido depois do GDD, da mais nova para a mais antiga. Se este arquivo e o `GDD.md` discordarem, vale este.
 
+## 1º de janeiro de 2027
+
+### Fase 4A: Halmere, antes de o Charles jogar as fases 2 e 3
+
+Ele liberou: "Fase 4 e peças: sim". Fica no ramo `halmere`, tirado de `itens`. Ficam de fora: a árvore de builds, mercado, grupo e chat. O conteúdo vem de `docs/conteudo`; o que está abaixo foi decidido na construção, e ele pode mudar.
+
+**Mundo**
+
+- **Um arquivo por mapa**, gerado por `npm run mapas` a partir de uma receita, e conferido: todo ponto, portal e acampamento tem de ser alcançável a pé. Cada mapa é uma partida à parte no servidor, e só anda quando há alguém nele.
+- **Passar a menos de 12 metros de um Farol já o acende** e muda o ponto de volta. Descansar (vida, Sopro e poções) pede chegar perto e apertar G, fora de luta.
+- **Na cidade a vida volta sozinha,** 5% por segundo. Nos campos, só com poção, Farol ou fonte.
+- **O portal da Ribeira dos Faróis fica em x = 146** no Bosque, e está fechado, como os da Pedreira e do Velório: são as próximas regiões.
+- **Oficina só perto da Gorete, e loja só perto dela ou da Zita.** A tecla O longe delas diz onde ir.
+- **As copas e os telhados abrem uma janela em volta de quem joga.** O que é baixo fica inteiro.
+
+**Personagem**
+
+- **Humanos ganham 5% mais Maestria; Kharu andam 5% mais rápido fora de luta.** Uma só origem por enquanto, o Caçador de aldeia, e três bênçãos.
+- **O item vestido aparece no boneco.** Só existe desenho para as peças que já existem. Peso: de 1,3 a 1,5 MB no Arcanista completo, acima da meta; cada pessoa baixa só o que aparece.
+- **As doze peças iniciais continuam.** A escolha com Irmã Odália só decide o conjunto vestido ao acordar.
+- **Limites conhecidos:** a cor dos olhos só aparece no retrato, as orelhas somem sob elmo fechado e o ruivo claro sai bem laranja.
+
+**História**
+
+- **Os textos ficam em `packages/historia/textos`,** em JSON, para o Charles mudar sem mexer em código. Campo errado é recusado ao abrir, dizendo onde.
+- **Relíquia de missão vem da linha de quem joga.** A famosa é sempre Grau I e já inteira.
+- **Quem restaurou ou vestiu a relíquia antes de o diário pedir** não precisa achar outra.
+- **Contratos só depois de assinar com Corva,** três por vez, trocados a cada seis horas.
+- **Conversa interrompida não conta como ouvida.**
+
+**Fenda de Caça e números**
+
+- **O Carrasco tem 1.900 de vida no nível base.** Ele se rende com 1 de vida, em vez de morrer. Cada nível muda vida, dano, salas e quantos inimigos há.
+- **Arco 10 (era 13) e Cajado 11 (era 8).** O robô media 39 s contra o chefe com o arco, 61 com a espada e 98 com o cajado; agora são 50, 61 e 73. Fenda III: vida 1,6 (era 1,9) e dano 1,2 (era 1,35), porque quase metade das idas com a espada falhava.
+- **O robô não é uma pessoa:** ele compara armas e acha travas. Quantas vezes alguém cai de verdade, só jogando.
+- **Deixado como está:** na sala de escolha quem vira elite é o último da lista, que pode ser um rato; e com uma poção da bolsa escolhida, a tecla F não usa as do Farol enquanto ela recarrega.
+
+**Segurança do progresso**
+
+- **Antes de mudar o formato do progresso antigo, o servidor faz uma cópia ao lado dele.**
+- **O que o banco recusar espera e é tentado de novo,** com a mesma chave: nunca se perde e nunca vem duas vezes.
+- **A foto do mundo leva só quem está a até 52 metros,** para mapas grandes não pesarem na rede.
+
+**Consertado aqui, e ainda presente nas fases 2 e 3 (ramos `rede` e `itens`):** andar com duas teclas ao longo de um eixo do mapa (por exemplo S e D) podia levar para o lado contrário.
+
 ## 31 de dezembro de 2026
 
 ### Fase 3, itens, antes de o Charles jogar a fase 2
