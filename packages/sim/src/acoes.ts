@@ -1,4 +1,5 @@
 import { ARCO, ARMAS, CAJADO_DE_BRASA, ESPADA_LONGA, type TipoDeArma } from './armas.ts';
+import { alcanceAPe } from './alcance.ts';
 import { resolverParedes } from './colisao.ts';
 import type { Comandos } from './comandos.ts';
 import {
@@ -37,6 +38,8 @@ const ALCANCE_DA_MARCA = 16;
 const BARREIRA = { resistencia: 45, duracao: 7 };
 const SOPRO_RECUPERADO = 45;
 const ALCANCE_DO_TELEPORTE = 5.5;
+/** Sem poder parar na mira, tenta um pouco antes. */
+const RECUO_DO_TELEPORTE = 0.5;
 const ALCANCE_DO_TEMPORAL = 12;
 
 /** Um ataque ou habilidade que ocupa as mãos por um tempo. */
@@ -346,9 +349,20 @@ function acharPresa({ inimigos }: Mundo, jogador: Jogador): Inimigo | undefined 
   return presa;
 }
 
+/** Atravessa muro, mas só até onde também se chegaria andando: nunca além de uma porta trancada nem em um vão sem saída. */
 function teleportar({ arena }: Mundo, jogador: Jogador): void {
-  Object.assign(jogador, pontoDaMira(jogador, ALCANCE_DO_TELEPORTE));
-  resolverParedes(jogador, arena);
+  const { x: deX, z: deZ } = jogador;
+  const { x, z } = pontoDaMira(jogador, ALCANCE_DO_TELEPORTE);
+  const chega = alcanceAPe(arena, deX, deZ);
+  const passos = Math.ceil(Math.hypot(x - deX, z - deZ) / RECUO_DO_TELEPORTE);
+  // Do ponto da mira para trás, até servir
+  for (let falta = passos; falta > 0; falta--) {
+    const lugar = { x: deX + ((x - deX) * falta) / passos, z: deZ + ((z - deZ) * falta) / passos, raio: jogador.raio };
+    resolverParedes(lugar, arena);
+    if (!chega(lugar.x, lugar.z)) continue;
+    Object.assign(jogador, lugar);
+    break;
+  }
   // Sem isto o desenho mostraria o personagem deslizando de um ponto ao outro
   jogador.xAnterior = jogador.x;
   jogador.zAnterior = jogador.z;

@@ -1,31 +1,51 @@
 import { emAndamento, type Conversa, type Missao, type Passo } from '@segundo-sopro/historia';
-import { BASES, custoDeRestaurar, MATERIAIS, naBolsa, podeVestir, type Conta } from '@segundo-sopro/itens';
+import { BASES, custoDeRestaurar, MATERIAIS, naBolsa, podeVestir, type Conta, type Item } from '@segundo-sopro/itens';
 import { lerFoto, type Foto, type Novidade, type Situacao } from '@segundo-sopro/rede';
-import { DT, type Comandos, type Mundo } from '@segundo-sopro/sim';
+import { DT, vidaMaxima, type Comandos } from '@segundo-sopro/sim';
 import { PARADO } from '../../../packages/sim/testes/apoio.ts';
 import { abrirContas } from '../src/conta/contas.ts';
 import { MAPAS } from '../src/mapas.ts';
 import { criarMundoAberto } from '../src/mundoAberto.ts';
-import { criarCaminhos } from './caminhante.ts';
+import { caminhoAte, type Ponto } from './caminhante.ts';
+import { criarLutador, PERICIAS } from './lutador.ts';
 
+const FAMILIA_DA_ARMA: Record<string, string> = { espada: 'espadaLonga', arco: 'arco', cajado: 'cajadoDeBrasa' };
+const LINHA: Record<string, string> = { espada: 'guardiao', arco: 'cacador', cajado: 'arcanista' };
 const APARENCIA = { raca: 'humano', corpo: 0, pele: 2, cabelo: 3, corDoCabelo: 1, barba: 0, orelhas: 0, cauda: 0, pelagem: 0, rosto: 0, olhos: 0, corDosOlhos: 0, marca: 0 } as const;
 
 export function sorteio(s: number): () => number {
   return () => ((s = (Math.imul(s, 1664525) + 1013904223) >>> 0) / 2 ** 32);
 }
 
-interface Alvo {
-  x: number;
-  z: number;
+/** Uma ida à fenda: quanto levou cada sala, quanto feriu e como acabou. */
+export interface Descida {
+  nivel: number;
+  /** O que ele vestia: vida máxima, dano e resistência. */
+  forca: string;
+  salas: { nome: string; segundos: number; dano: number }[];
+  /** A sala em que caiu. Vazio se venceu. */
+  caiu?: string;
+  vidaDoChefe?: number;
+}
+
+/** De onde veio o golpe deste passo, pelo que se vê nas duas fotos. Serve às medidas. */
+function quemFeriu(antes: Foto | undefined, { eu, eventos, inimigos }: Foto): string {
+  if (eventos.some(({ tipo }) => tipo === 'sentenca')) return 'sentenca';
+  const acabou = antes?.zonas.find(({ tipo, dono, duracao, tempo }) => dono === 0 && tipo !== 'sentenca' && duracao - tempo < 0.03);
+  if (acabou) return acabou.tipo;
+  for (const evento of eventos) if (evento.tipo === 'impacto' && Math.hypot(evento.x - eu.x, evento.z - eu.z) < evento.raio + 0.6) return evento.raio < 2.2 ? 'espantalho' : 'capitao';
+  const mordeu = inimigos.find((i) => i.estado === 'recuperando' && i.tempo < 0.03 && Math.hypot(i.x - eu.x, i.z - eu.z) < 1.4);
+  if (mordeu) return mordeu.tipo;
+  return antes?.projeteis.some((p) => p.tipo === 'lagrima' && Math.hypot(p.x - eu.x, p.z - eu.z) < 1.2) ? 'lagrima' : 'flecha';
 }
 
 /** Joga pelo servidor de verdade, com relógio de mentira: anda, luta, conversa, colhe e segue o diário. */
-export function criarAventureiro(semente: number, { arma = 'arco' } = {}) {
+export function criarAventureiro(semente: number, { arma = 'arco', pericia = 'mediano' as keyof typeof PERICIAS } = {}) {
   const contas = abrirContas(':memory:', sorteio(semente));
   const numero = contas.entrar(`aventura-${semente}`);
   let sementes = semente;
   const mundo = criarMundoAberto(contas, { sorte: sorteio(semente + 1), semente: () => ++sementes * 7919, relogio: () => 1.8e12 });
-  const caminho = criarCaminhos();
+  const lutador = criarLutador({ sorte: sorteio(semente + 2), pericia: PERICIAS[pericia] });
   let foto!: Foto;
   let conta!: Conta;
   let situacao!: Situacao;
@@ -33,12 +53,19 @@ export function criarAventureiro(semente: number, { arma = 'arco' } = {}) {
   let comandos = 0;
   let parado = 0;
   let pedidos = 0;
-  let [vidas, mudouEm] = [0, 0];
   let fotos = 0;
-  const visto = { novidades: [] as Novidade[], avisos: [] as string[], quedas: 0, mapas: [] as string[], conversas: [] as Conversa[], vazias: [] as readonly number[], maiorFoto: 0 };
+  let dano = 0;
+  const visto = { novidades: [] as Novidade[], avisos: [] as string[], quedas: 0, ondeCaiu: [] as string[], fendas: [] as Descida[], danos: {} as Record<string, number>, mapas: [] as string[], conversas: [] as Conversa[], vazias: [] as readonly number[], maiorFoto: 0 };
   const id = mundo.entrar(numero, {
     foto: (bytes) => {
+      const antes = foto as Foto | undefined;
       foto = lerFoto(bytes);
+      for (const evento of foto.eventos) {
+        if (evento.tipo !== 'ferido' || evento.jogador !== foto.eu.id) continue;
+        dano += evento.dano;
+        const fonte = `${onde().mapa!.id}${onde().mapa!.nivel}:${quemFeriu(antes, foto)}`;
+        visto.danos[fonte] = (visto.danos[fonte] ?? 0) + evento.dano;
+      }
       fotos++;
       visto.maiorFoto = Math.max(visto.maiorFoto, bytes.length);
     },
@@ -63,104 +90,68 @@ export function criarAventureiro(semente: number, { arma = 'arco' } = {}) {
     for (let i = 0; i < segundos / DT; i++) passar();
   };
 
-  function rumo(alvo: Alvo): Partial<Comandos> {
-    const d = caminho(onde().mundo.arena, foto.eu, alvo) ?? { x: alvo.x - foto.eu.x, z: alvo.z - foto.eu.z };
+  function rumo(alvo: Ponto): Partial<Comandos> {
+    const d = caminhoAte(onde().mundo.arena, foto.eu, alvo) ?? { x: alvo.x - foto.eu.x, z: alvo.z - foto.eu.z };
     const longe = Math.max(0.01, Math.hypot(d.x, d.z));
     // Preso em uma quina: um passo de lado, um pouco para cada lado
     const andou = Math.hypot(foto.eu.x - foto.eu.xAnterior, foto.eu.z - foto.eu.zAnterior);
     parado = andou < 0.01 ? parado + 1 : Math.max(0, parado - 0.25);
-    if (parado > 8) {
-      const lado = comandos % 160 < 80 ? 1 : -1;
-      return { moverX: (-d.z / longe) * lado, moverZ: (d.x / longe) * lado };
-    }
-    return { moverX: d.x / longe, moverZ: d.z / longe };
+    const [dx, dz] = [d.x / longe, d.z / longe];
+    const olhar = { miraX: foto.eu.x + dx * 5, miraZ: foto.eu.z + dz * 5 };
+    if (parado <= 8) return { moverX: dx, moverZ: dz, ...olhar };
+    const lado = comandos % 160 < 80 ? 1 : -1;
+    return { moverX: -dz * lado, moverZ: dx * lado, ...olhar };
   }
 
-  /** Um passo de luta: atira no mais perto, foge do que está colado e sai de cima dos avisos. */
-  function lutar(mundoDele: Mundo, destino: Alvo): boolean {
-    const { eu, inimigos, zonas } = foto;
-    const vivos = inimigos.filter((i) => i.estado !== 'rendido').map((i) => ({ ...i, longe: Math.hypot(i.x - eu.x, i.z - eu.z) })).sort((a, b) => a.longe - b.longe);
-    const perto = vivos[0];
-    if (!perto || perto.longe > 15) return false;
-    // Sem acertar ninguém há um tempo, tem alguma coisa no meio: vai até lá
-    const somaDasVidas = vivos.reduce((soma, { vida }) => soma + vida, 0) + vivos.length * 1000;
-    if (somaDasVidas !== vidas) [vidas, mudouEm] = [somaDasVidas, comandos];
-    if (comandos - mudouEm > 150 && perto.longe > 1.6) {
-      passar({ ...rumo(perto), miraX: perto.x, miraZ: perto.z, atacar: true });
-      return true;
-    }
-    let [fx, fz] = [0, 0];
-    // De espada, fica no alcance do braço e só recua quando está cercado ou ferido
-    const deEspada = eu.equipamento.arma === 'espada';
-    const colados = vivos.filter((i) => i.longe < 2.6).length;
-    const folga = !deEspada ? 6.5 : colados > 5 || eu.vida < 35 ? 5 : 0;
-    for (const { x, z, longe } of vivos) {
-      if (longe > folga) continue;
-      const peso = (folga - longe) / Math.max(0.3, longe);
-      fx += (eu.x - x) * peso;
-      fz += (eu.z - z) * peso;
-    }
-    const fugirDe = (x: number, z: number, raio: number, peso = 9) => {
-      const d = Math.hypot(eu.x - x, eu.z - z);
-      if (d < raio + 0.8) [fx, fz] = [fx + ((eu.x - x) / Math.max(0.2, d)) * peso, fz + ((eu.z - z) / Math.max(0.2, d)) * peso];
-    };
-    for (const z of zonas) {
-      if (z.dono !== 0) continue;
-      if (z.tipo === 'sentenca') {
-        const lado = (eu.x - z.x) * z.dirZ - (eu.z - z.z) * z.dirX;
-        if (Math.abs(lado) < 2.4) [fx, fz] = [fx + z.dirZ * Math.sign(lado || 1) * 14, fz - z.dirX * Math.sign(lado || 1) * 14];
-      } else fugirDe(z.x, z.z, z.tipo === 'corte' ? 5 : 2.7);
-    }
-    for (const i of vivos) if (i.estado === 'preparando' && (i.tipo === 'espantalho' || i.tipo === 'capitao')) fugirDe(i.alvoX, i.alvoZ, 2.6);
-    // Longe de tudo, chega um pouco mais perto do alvo para acertar
-    if (fx === 0 && fz === 0 && perto.longe > (deEspada ? 1.7 : 9)) ({ moverX: fx = 0, moverZ: fz = 0 } = rumo(perto));
-    const forca = Math.hypot(fx, fz);
-    let [moverX, moverZ] = forca > 0 ? [fx / forca, fz / forca] : [0, 0];
-    // Encurralado, escorrega para o lado, na direção do destino
-    const bate = (x: number, z: number) => caminho(mundoDele.arena, { x: eu.x + x * 1.2, z: eu.z + z * 1.2 }, destino) === undefined;
-    if (forca > 0 && bate(moverX, moverZ)) {
-      const volta = comandos % 240 < 120 ? 1 : -1;
-      [moverX, moverZ] = bate(-moverZ * volta, moverX * volta) ? [moverZ * volta, -moverX * volta] : [-moverZ * volta, moverX * volta];
-    }
-    const cercado = vivos.filter((i) => i.longe < 4).length;
-    passar({
-      moverX, moverZ, miraX: perto.x, miraZ: perto.z, atacar: true,
-      principal: comandos % 30 === 0, suprema: comandos % 50 === 0 && vivos.length > 4, peito: cercado > 2 && comandos % 20 === 0,
-      elmo: comandos % 90 === 0, botas: cercado > 1 && comandos % 15 === 0, beber: eu.vida < 55 && comandos % 10 === 0,
-    });
-    return true;
+  /** As poções do Farol vêm primeiro; quando acabam, abre a bolsa e escolhe as vermelhas. */
+  function cuidarDasPocoes(): void {
+    const { eu } = foto;
+    if (eu.pocoes > 0 || eu.guardados > 0 || (conta.pilhas['pocaoVermelha'] ?? 0) === 0 || eu.vida > vidaMaxima(eu) * 0.6) return;
+    mundo.pedir(id, `bolsa-${++pedidos}`, { tipo: 'escolher', consumivel: 'pocaoVermelha' });
   }
 
   /** Cuida de cair e de lutar. Responde se já gastou o passo. */
-  function cuidar(destino: Alvo): boolean {
+  function cuidar(destino: Ponto, caca: boolean): boolean {
     if (foto.eu.vida <= 0) {
       visto.quedas++;
+      visto.ondeCaiu.push(onde().mapa!.id);
       esperar(1);
       const volta = fazer({ tipo: 'levantar' });
       if (!volta.ok) throw new Error(volta.porque);
+      lutador.esquecer();
       passar();
       return true;
     }
-    return lutar(onde().mundo, destino);
+    cuidarDasPocoes();
+    const { mapa, mundo: m } = onde();
+    const evitar = mapa!.portais.filter((p) => Math.hypot(p.x - destino.x, p.z - destino.z) > 1);
+    const luta = lutador.lutar(foto, { arena: m.arena, destino, caca, evitar });
+    if (!luta) return false;
+    passar(luta);
+    return true;
   }
 
-  /** Anda até o lugar, lutando no caminho. Falso se mudou de mapa ou demorou demais. */
-  function irAte(alvo: Alvo, chegar = 2, segundos = 240): boolean {
+  /** Anda até o lugar, defendendo-se no caminho. Falso se mudou de mapa ou demorou demais. */
+  function irAte(alvo: Ponto, chegar = 2, segundos = 240): boolean {
     const noMapa = visto.mapas.length;
     for (let i = 0; i < segundos / DT; i++) {
       if (visto.mapas.length !== noMapa) return false;
       if (Math.hypot(alvo.x - foto.eu.x, alvo.z - foto.eu.z) < chegar) return true;
-      if (!cuidar(alvo)) passar(rumo(alvo));
+      if (!cuidar(alvo, false)) passar(rumo(alvo));
     }
     return false;
   }
 
-  /** Luta por um tempo, indo atrás de quem ficou longe. Falso se não há ninguém à vista. */
-  function brigar(segundos: number): boolean {
+  /** Luta por um tempo, indo atrás de quem está à vista. Falso se não há ninguém. */
+  function brigar(segundos: number, lugar: Ponto = foto.eu): boolean {
+    const noMapa = visto.mapas.length;
+    const centro = { x: lugar.x, z: lugar.z };
     for (let i = 0; i < segundos / DT; i++) {
-      const alvo = foto.inimigos.filter(({ estado }) => estado !== 'rendido').sort((a, b) => Math.hypot(a.x - foto.eu.x, a.z - foto.eu.z) - Math.hypot(b.x - foto.eu.x, b.z - foto.eu.z))[0];
+      if (visto.mapas.length !== noMapa) return true;
+      const longe = (a: Ponto) => Math.hypot(a.x - foto.eu.x, a.z - foto.eu.z);
+      const alvo = foto.inimigos.filter((a) => a.estado !== 'rendido' && longe(a) < 30).sort((a, b) => longe(a) - longe(b))[0];
       if (!alvo) return i > 0;
-      if (!cuidar(alvo)) passar(rumo(alvo));
+      if (!cuidar(centro, true)) passar(rumo(alvo));
     }
     return true;
   }
@@ -215,7 +206,7 @@ export function criarAventureiro(semente: number, { arma = 'arco' } = {}) {
     for (let i = 0; i < 40 && !acabou(); i++) {
       viajar(mapa.id);
       const restam = onde().mundo.inimigos.filter((inimigo) => inimigo.casa === qual);
-      if (!brigar(2)) irAte(restam[0] ?? lugar, 5, 30);
+      if (!brigar(2, lugar)) irAte(restam[0] ?? lugar, 5, 30);
       esperar(0.3);
     }
     if (!acabou()) throw new Error(`não limpou ${alvo}`);
@@ -234,9 +225,21 @@ export function criarAventureiro(semente: number, { arma = 'arco' } = {}) {
     }
   }
 
+  /** De outra linha viriam habilidades de outro jeito de lutar: só os acessórios servem a qualquer um. */
+  function serve({ base }: Item): boolean {
+    const { lugar, familia } = BASES[base]!;
+    if (lugar === 'capa' || lugar === 'amuleto' || lugar === 'anel') return true;
+    return familia === (lugar === 'arma' ? FAMILIA_DA_ARMA : LINHA)[arma];
+  }
+
   function restaurar(acabou: () => boolean): void {
     for (let i = 0; i < 20 && !acabou(); i++) {
-      const item = naBolsa(conta).find((x) => x.quebrada && podeVestir({ ...x, quebrada: false }, conta.maestrias));
+      // Entre as quebradas, a que pede menos do que só cai de monstro; no empate, a que ele vai usar
+      const faltaDeMonstro = (x: Item) =>
+        Object.entries(custoDeRestaurar(x).materiais).reduce((soma, [m, n]) => soma + (MATERIAIS[m]!.tipo === 'deMonstro' ? Math.max(0, n - (conta.pilhas[m] ?? 0)) : 0), 0);
+      const [item] = naBolsa(conta)
+        .filter((x) => x.quebrada && podeVestir({ ...x, quebrada: false }, conta.maestrias))
+        .sort((a, b) => faltaDeMonstro(a) - faltaDeMonstro(b) || Number(serve(b)) - Number(serve(a)));
       if (!item) throw new Error('não há relíquia para restaurar');
       const { prata, materiais } = custoDeRestaurar(item);
       const { material } = BASES[item.base]!;
@@ -246,9 +249,9 @@ export function criarAventureiro(semente: number, { arma = 'arco' } = {}) {
       const doMonstro = Object.keys(materiais).find((m) => MATERIAIS[m]!.tipo === 'deMonstro')!;
       if (falta(doMonstro) > 0 || conta.prata < prata + aComprar * MATERIAIS[material]!.preco!) {
         // Mais uma volta nos trigais
-        const lugar = MAPAS.trigais.acampamentos[i % 3]!;
+        const lugar = MAPAS.trigais.acampamentos[i % 6]!;
         const antes = conta.pilhas[doMonstro] ?? 0;
-        limpar(lugar.id, () => (conta.pilhas[doMonstro] ?? 0) > antes + 2 || (onde().mapa!.id === 'trigais' && onde().mundo.acampamentos[i % 3]!.limpoEm > 0));
+        limpar(lugar.id, () => (conta.pilhas[doMonstro] ?? 0) > antes + 2 || (onde().mapa!.id === 'trigais' && onde().mundo.acampamentos[i % 6]!.limpoEm > 0));
         continue;
       }
       viajar('halmere');
@@ -267,11 +270,10 @@ export function criarAventureiro(semente: number, { arma = 'arco' } = {}) {
     const { conjunto } = foto.eu;
     for (const item of naBolsa(conta)) {
       if (!podeVestir({ ...item, quebrada: false }, conta.maestrias)) continue;
-      const { lugar, familia } = BASES[item.base]!;
+      const { lugar } = BASES[item.base]!;
       const usado = conta.itens.find((x) => x.id === conta.vestidos[conjunto][lugar]);
-      const daMinha = lugar === 'arma' ? familia === BASES[conta.itens.find((x) => x.id === conta.vestidos[conjunto].arma)!.base]!.familia : true;
       const valor = (x: typeof item) => BASES[x.base]!.grau * 2 + ['comum', 'incomum', 'rara'].indexOf(x.raridade);
-      if (!daMinha || (usado && valor(item) <= valor(usado))) continue;
+      if (!serve(item) || (usado && valor(item) <= valor(usado))) continue;
       if (item.quebrada) {
         const { materiais } = custoDeRestaurar(item);
         for (const [m, n] of Object.entries(materiais)) {
@@ -284,34 +286,57 @@ export function criarAventureiro(semente: number, { arma = 'arco' } = {}) {
     }
     const falta = 5 - (conta.pilhas['pocaoVermelha'] ?? 0);
     if (falta > 0) pedir({ tipo: 'comprar', id: 'pocaoVermelha', quantos: falta });
-    pedir({ tipo: 'escolher', consumivel: 'pocaoVermelha' });
+    // Com uma poção da bolsa escolhida, as três do Farol não saem: a bolsa fica para depois delas
+    pedir({ tipo: 'escolher', consumivel: undefined });
+  }
+
+  /** Uma ida à fenda, até vencer, cair ou desistir. */
+  function descer(nivel: 1 | 2 | 3): Descida {
+    const { vidaMaxima: vida, dano: bate, resistencia } = foto.eu.atributos;
+    const descida: Descida = { nivel, forca: `vida ${vida}, dano ×${bate.toFixed(2)}, resistência ${Math.round(resistencia * 100)}%`, salas: [] };
+    visto.fendas.push(descida);
+    certo(fazer({ tipo: 'entrarNaFenda', nivel }));
+    passar();
+    const noMapa = visto.mapas.length;
+    const fim = agora + 900;
+    while (agora < fim) {
+      const { mundo: m, mapa } = onde();
+      const sala = m.salas.find(({ estado }) => estado !== 'limpa');
+      if (!sala) {
+        irAte(mapa!.pontos.find((p) => p.id === 'fim')!, 2, 30);
+        certo(fazer({ tipo: 'usar', alvo: 'fim' }));
+        passar();
+        return descida;
+      }
+      let aqui = descida.salas.at(-1);
+      if (aqui?.nome !== sala.nome) descida.salas.push((aqui = { nome: sala.nome, segundos: 0, dano: 0 }));
+      const [antes, ferida] = [agora, dano];
+      if (sala.tipo === 'escolha' && !sala.escolha) {
+        const fonte = mapa!.pontos.find((p) => p.id === (foto.eu.vida < vidaMaxima(foto.eu) * 0.75 || foto.eu.pocoes < 2 ? 'fonte' : 'bau'))!;
+        if (irAte(fonte, 2.2, 20)) certo(fazer({ tipo: 'usar', alvo: fonte.id }));
+        passar();
+      } else if (!brigar(0.5, sala)) {
+        irAte(sala, 1.5, 3);
+        passar();
+      }
+      const chefe = m.inimigos.find(({ tipo }) => tipo === 'carrasco');
+      if (chefe) descida.vidaDoChefe = Math.round(chefe.vida);
+      aqui!.segundos += agora - antes;
+      aqui!.dano += dano - ferida;
+      if (visto.mapas.length !== noMapa) {
+        descida.caiu = sala.nome;
+        return descida;
+      }
+    }
+    throw new Error(`a fenda ${nivel} não acabou: ${JSON.stringify(descida)}`);
   }
 
   function vencerFenda(nivel: 1 | 2 | 3, acabou: () => boolean): void {
     for (let vez = 0; vez < 14 && !acabou(); vez++) {
       prepararSe();
       viajar('trigais');
-      fazer({ tipo: 'descansar' });
-      if (!irAte(MAPAS.trigais.pontos.find(({ tipo }) => tipo === 'fenda')!, 4)) continue;
-      // Quem não vai bem de vida descansa antes
-      certo(fazer({ tipo: 'entrarNaFenda', nivel }));
-      passar();
-      for (let i = 0; i < 400 && onde().mapa!.id === 'fenda' && !acabou(); i++) {
-        const { mundo: m } = onde();
-        const sala = m.salas.find(({ estado }) => estado !== 'limpa');
-        if (!sala) break;
-        if (sala.tipo === 'escolha' && !sala.escolha) {
-          const fonte = onde().mapa!.pontos.find((p) => p.id === (foto.eu.vida < 70 ? 'fonte' : 'bau'))!;
-          if (irAte(fonte, 2.2, 20)) certo(fazer({ tipo: 'usar', alvo: fonte.id }));
-          passar();
-        } else if (!brigar(2)) irAte(sala, 1.5, 12);
-      }
-      if (onde().mapa!.id === 'fenda' && acabou()) {
-        const fim = onde().mapa!.pontos.find((p) => p.id === 'fim')!;
-        irAte(fim, 2, 30);
-        certo(fazer({ tipo: 'usar', alvo: 'fim' }));
-        passar();
-      }
+      if (irAte(MAPAS.trigais.pontos.find(({ tipo }) => tipo === 'farol')!, 4)) fazer({ tipo: 'descansar' });
+      if (irAte(MAPAS.trigais.pontos.find(({ tipo }) => tipo === 'fenda')!, 4)) descer(nivel);
     }
     if (!acabou()) throw new Error(`não venceu a fenda ${nivel}`);
   }
@@ -321,6 +346,7 @@ export function criarAventureiro(semente: number, { arma = 'arco' } = {}) {
     const indice = missao.passos.indexOf(passo);
     const acabou = () => {
       const { jornada } = situacao;
+      if (missao.tipo === 'contrato' && !jornada.contratos.some(({ id: dele }) => dele === missao.id)) return true;
       return jornada.feitas.includes(missao.id) || (jornada.andamento[missao.id]?.passo ?? 0) > indice;
     };
     switch (passo.tipo) {
@@ -340,7 +366,8 @@ export function criarAventureiro(semente: number, { arma = 'arco' } = {}) {
         break;
       case 'restaurar': restaurar(acabou); break;
       case 'vestir': {
-        const item = naBolsa(conta).find((x) => !x.quebrada && x.raridade !== 'comum')!;
+        const inteiras = naBolsa(conta).filter((x) => !x.quebrada && x.raridade !== 'comum');
+        const item = inteiras.find(serve) ?? inteiras[0]!;
         certo(mundo.pedir(id, `veste-${comandos}`, { tipo: 'vestir', conjunto: foto.eu.conjunto, item: item.id }));
         break;
       }
@@ -350,29 +377,48 @@ export function criarAventureiro(semente: number, { arma = 'arco' } = {}) {
     if (!acabou()) throw new Error(`o passo "${passo.texto}" não acabou`);
   }
 
+  /** Cumpre os passos das missões que servem, na ordem do diário, até não sobrar nenhuma. */
+  function seguir(serve: (missao: Missao) => boolean, escolhas: Record<string, string> = {}): { missao: string; segundos: number }[] {
+    const tempos: { missao: string; segundos: number }[] = [];
+    for (let i = 0; i < 60; i++) {
+      const atual = emAndamento(situacao.jornada).find(({ missao }) => serve(missao));
+      if (!atual) return tempos;
+      const antes = agora;
+      cumprir(atual.missao, atual.passo, escolhas);
+      const ultimo = tempos.at(-1);
+      if (ultimo?.missao === atual.missao.id) ultimo.segundos += agora - antes;
+      else tempos.push({ missao: atual.missao.id, segundos: agora - antes });
+    }
+    throw new Error('a missão não acabou');
+  }
+
   return {
-    id, mundo, contas, visto, fazer, passar, esperar, brigar, irAte, viajar, falarCom, cumprir, limpar, colherAlgo, onde,
+    id, mundo, contas, visto, fazer, passar, esperar, brigar, irAte, viajar, falarCom, cumprir, limpar, colherAlgo, onde, descer, prepararSe,
     get foto() { return foto; },
     get conta() { return conta; },
     get situacao() { return situacao; },
     fotos: () => fotos,
     segundos: () => agora - 100,
     numero,
+    lutador,
     criar: (raca: 'humano' | 'kharu' = 'humano') =>
       certo(fazer({ tipo: 'criar', personagem: { nome: 'Ana Júlia', aparencia: { ...APARENCIA, raca }, origem: 'cacador', bencao: 'fome' } })),
     /** Segue o Ato 1 até o fim. Responde quanto tempo de jogo levou cada missão. */
-    jogarAto1(escolha = 'verdade'): { missao: string; segundos: number }[] {
-      const tempos: { missao: string; segundos: number }[] = [];
-      for (let i = 0; i < 60; i++) {
-        const atual = emAndamento(situacao.jornada).find(({ missao }) => missao.tipo === 'ato1');
-        if (!atual) return tempos;
-        const antes = agora;
-        cumprir(atual.missao, atual.passo, { acordar: arma, nome: escolha });
-        const ultimo = tempos.at(-1);
-        if (ultimo?.missao === atual.missao.id) ultimo.segundos += agora - antes;
-        else tempos.push({ missao: atual.missao.id, segundos: agora - antes });
-      }
-      throw new Error('o Ato 1 não acabou');
+    jogarAto1: (escolha = 'verdade') => seguir(({ tipo }) => tipo === 'ato1', { acordar: arma, nome: escolha }),
+    /** Faz uma missão que já está aberta, até o prêmio. */
+    fazerMissao(missao: string): number {
+      if (!emAndamento(situacao.jornada).some((m) => m.missao.id === missao)) throw new Error(`"${missao}" ainda não abriu`);
+      return seguir(({ id: dela }) => dela === missao)[0]!.segundos;
+    },
+    /** Aceita um contrato com Mestra Corva e volta para receber. */
+    fazerContrato(): Missao {
+      prepararSe();
+      viajar('halmere');
+      irAte(MAPAS.halmere.moradores.find((m) => m.id === 'corva')!, 2.6);
+      const contrato = situacao.ofertas[0]!;
+      certo(fazer({ tipo: 'aceitar', contrato: contrato.id }));
+      seguir(({ id: dele }) => dele === contrato.id);
+      return contrato;
     },
   };
 }

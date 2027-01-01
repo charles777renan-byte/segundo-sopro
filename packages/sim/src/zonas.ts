@@ -1,4 +1,4 @@
-import type { Obstaculo } from './arena.ts';
+import { atravessa } from './colisao.ts';
 import { DT } from './constantes.ts';
 import { areaDe, baterNoChao, ferirEmVolta, ferirInimigo, ferirJogador, type Golpe } from './dano.ts';
 import { FICHAS, type Inimigo } from './inimigos.ts';
@@ -176,22 +176,6 @@ function cumprirSentenca(mundo: Mundo, { x, z, dirX, dirZ, quebra }: Zona, dano:
     const { x: ondeX, z: ondeZ } = arena.obstaculos[pilar]!;
     mundo.eventos.push({ tipo: 'quebrou', x: ondeX, z: ondeZ });
   }
-}
-
-/** Se a linha entre dois pontos passa pelo obstáculo. */
-function atravessa({ x, z, meiaLargura, meiaProfundidade }: Obstaculo, x0: number, z0: number, x1: number, z1: number): boolean {
-  let [de, ate] = [0, 1];
-  for (const [inicio, fim, centro, meia] of [[x0, x1, x, meiaLargura], [z0, z1, z, meiaProfundidade]] as const) {
-    const anda = fim - inicio;
-    if (Math.abs(anda) < 1e-6) {
-      if (Math.abs(inicio - centro) > meia) return false;
-      continue;
-    }
-    const [a, b] = [(centro - meia - inicio) / anda, (centro + meia - inicio) / anda];
-    de = Math.max(de, Math.min(a, b));
-    ate = Math.min(ate, Math.max(a, b));
-  }
-  return de <= ate;
 }
 
 export function avancarZonas(mundo: Mundo): void {

@@ -1,3 +1,4 @@
+import { furou } from './colisao.ts';
 import { FICHAS, surgir, type Inimigo } from './inimigos.ts';
 import type { Mundo } from './mundo.ts';
 import { marcarVinganca } from './zonas.ts';
@@ -43,6 +44,8 @@ export function despedir(mundo: Mundo, inimigo: Inimigo): void {
   if (!modificadores.includes('partido')) return;
   const vida = FICHAS[tipo].vida * mundo.forca.vida * VIDA_DA_METADE;
   for (const lado of [-1, 1]) {
-    surgir(mundo, tipo, x + lado * 0.7, z - lado * 0.7, { vidaMaxima: vida, casa, alvo, semSaque: true });
+    // Encostado em uma porta, uma metade nasceria do outro lado dela
+    const longe = [0.7, 0.35, 0.05].find((d) => !furou(mundo.arena, x, z, x + lado * d, z - lado * d)) ?? 0;
+    surgir(mundo, tipo, x + lado * longe, z - lado * longe, { vidaMaxima: vida, casa, alvo, semSaque: true });
   }
 }

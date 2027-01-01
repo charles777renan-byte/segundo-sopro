@@ -287,3 +287,55 @@ describe('Carrasco', () => {
     expect(mundo.jogador.vida).toBe(100);
   });
 });
+
+describe('portas trancadas', () => {
+  const parede = (x: number) => ({ tipo: 'parede' as const, x, z: 3, meiaLargura: 8.5, meiaProfundidade: 6 });
+  /** Um corredor de três metros, com a porta no fundo. */
+  const corredor = (): Arena => ({ ...CAMPO_ABERTO, obstaculos: [{ tipo: 'porta', x: 0, z: 6.5, meiaLargura: 1.5, meiaProfundidade: 0.5 }, parede(-10), parede(10)] });
+
+  test('ninguém atravessa empurrado contra elas', () => {
+    for (const tipo of ['rato', 'rezadeira', 'arqueiro', 'lobo'] as const) {
+      const mundo = imortal(corredor());
+      for (let i = 0; i < 4; i++) surgir(mundo, tipo, ((i % 3) - 1) * 0.9, 4 + (i % 2) * 0.9, { vidaMaxima: 1e6 });
+      for (let i = 0; i < 1800; i++) {
+        // Contra os cantos, que é onde a porta e a parede empurram juntas
+        const canto = i % 600 < 300 ? 1 : -1;
+        avancar(mundo, { ...PARADO, moverX: canto, moverZ: 1, miraX: canto * 1.5, miraZ: 7, atacar: true, principal: true, suprema: true, botas: i % 40 === 0 });
+        mundo.jogador.sopro = 100;
+        for (const { x, z } of mundo.inimigos) expect(z > 6.5 && Math.abs(x) < 12, `${tipo} no passo ${i}`).toBe(false);
+      }
+    }
+  });
+
+  test('as metades de um elite partido nascem do lado de cá', () => {
+    const porta = { tipo: 'porta' as const, x: 5.5, z: 0, meiaLargura: 0.5, meiaProfundidade: 20 };
+    const mundo = imortal({ ...CAMPO_ABERTO, obstaculos: [porta] });
+    // Espremido contra ela pelo jogador
+    const elite = surgir(mundo, 'arqueiro', 4.95, 0);
+    promover(mundo, elite);
+    elite.modificadores = ['partido'];
+    bater(mundo, elite, 99999);
+    expect(mundo.inimigos).toHaveLength(2);
+    passar(mundo, 1);
+    for (const { x } of mundo.inimigos) expect(x).toBeLessThan(5);
+  });
+
+  test('quem entra em um vão mais estreito que o corpo consegue sair', () => {
+    // Um caixote a meio metro da parede, e um rato atrás dele
+    const caixote = { tipo: 'objeto' as const, x: 0, z: 4, meiaLargura: 0.5, meiaProfundidade: 0.5 };
+    const mundo = imortal({ ...CAMPO_ABERTO, obstaculos: [caixote, { tipo: 'parede', x: 0, z: 6, meiaLargura: 10, meiaProfundidade: 1 }] });
+    const rato = surgir(mundo, 'rato', 0.1, 4.75);
+    Object.assign(mundo.jogador, { x: 8, z: 0 });
+    ate(mundo, () => Math.hypot(rato.x - 8, rato.z) < 2, 6);
+  });
+
+  test('os reforços do Capitão nascem do lado de cá', () => {
+    for (let semente = 1; semente < 12; semente++) {
+      const mundo = Object.assign(criarPartida({ ...CAMPO_ABERTO, obstaculos: [{ tipo: 'porta', x: 0, z: 6.5, meiaLargura: 20, meiaProfundidade: 0.5 }] }, semente), { imortal: true });
+      const capitao = surgir(mundo, 'capitao', 0, 4);
+      capitao.vida = capitao.vidaMaxima * 0.6;
+      ate(mundo, () => mundo.inimigos.length === 4);
+      for (const { z } of mundo.inimigos) expect(z).toBeLessThan(6);
+    }
+  });
+});

@@ -382,4 +382,30 @@ describe('Arcanista: cajado de Brasa', () => {
     const { x, z, raio } = mundo.jogador;
     expect(Math.abs(x) >= 3 + raio - 0.01 || z <= 2 - raio + 0.01 || z >= 8 + raio - 0.01).toBe(true);
   });
+
+  test('botas: o teleporte não leva a um lugar sem saída nem passa de uma porta trancada', () => {
+    const porta = { tipo: 'porta' as const, x: 0, z: 2.5, meiaLargura: 20, meiaProfundidade: 0.5 };
+    const trancada = com(ARCANISTA, { ...CAMPO_ABERTO, obstaculos: [porta] });
+    usar(trancada, 'botas', 0.1);
+    expect(trancada.jogador.z).toBeGreaterThan(1.4);
+    expect(trancada.jogador.z).toBeLessThan(2);
+
+    // Aberta, a mesma porta deixa passar
+    const aberta = com(ARCANISTA, { ...CAMPO_ABERTO, obstaculos: [porta], abertos: [0] });
+    usar(aberta, 'botas', 0.1);
+    expect(aberta.jogador.z).toBeCloseTo(5.5, 1);
+
+    // Um vão fechado dos quatro lados, com o tamanho de uma pessoa
+    const poco = com(ARCANISTA, {
+      ...CAMPO_ABERTO,
+      obstaculos: [
+        { tipo: 'parede', x: 0, z: 3.5, meiaLargura: 5, meiaProfundidade: 0.5 },
+        { tipo: 'parede', x: 0, z: 7.5, meiaLargura: 5, meiaProfundidade: 0.5 },
+        { tipo: 'parede', x: -4.5, z: 5.5, meiaLargura: 0.5, meiaProfundidade: 2 },
+        { tipo: 'parede', x: 4.5, z: 5.5, meiaLargura: 0.5, meiaProfundidade: 2 },
+      ],
+    });
+    usar(poco, 'botas', 0.1);
+    expect(poco.jogador.z).toBeLessThan(3);
+  });
 });

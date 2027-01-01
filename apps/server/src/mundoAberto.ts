@@ -66,7 +66,7 @@ interface Viajante {
   conversas: number;
 }
 
-const ALCANCE = { conversa: 3.8, uso: 3.2, coleta: 2.4, farol: 6.5, fenda: 5, lugar: 5.5 };
+const ALCANCE = { conversa: 3.8, uso: 3.2, coleta: 2.4, farol: 6.5, visita: 12, fenda: 5, lugar: 5.5 };
 /** Mais largo que o da mão: quem abriu a janela pode dar um passo para o lado. */
 const ALCANCE_DA_OFICINA = 9;
 const PORTAL = { aoLongo: 2.6, atraves: 1.3 };
@@ -140,7 +140,7 @@ export function criarMundoAberto(
     de?.partida.sair(v.id);
     v.lugar = para;
     Object.assign(v, { indo: false, colhendo: undefined });
-    v.prazos.clear();
+    soltarPrazos(v);
     para.aventuras.entrar(para.partida.mundo, v.id, v.conta, {
       aoMudar: (conta) => {
         v.tela.conta(conta);
@@ -154,6 +154,14 @@ export function criarMundoAberto(
       if (de.id === 'fenda' && em(de).length === 0) lugares.delete(de.chave);
     }
     anotarLugar(v);
+  }
+
+  /** O prazo é contado nos passos de um mapa: fora dele, o que estava pela metade se desfaz. */
+  function soltarPrazos(v: Viajante): void {
+    v.prazos.clear();
+    for (const { missao, passo, andamento } of emAndamento(v.estado.jornada)) {
+      if (passo.tipo === 'usar' && passo.prazo && andamento.feito > 0) contar(v, { tipo: 'esgotou', missao: missao.id });
+    }
   }
 
   /** Muda de mapa depois que o passo acabar: no meio dele, os outros ainda estão sendo contados. */
@@ -385,7 +393,7 @@ export function criarMundoAberto(
       v.andou = 0;
     }
     for (const ponto of mapa.pontos) {
-      if (ponto.tipo === 'farol' && perto(v, ponto, ALCANCE.farol)) visitarFarol(v, mapa.id as IdDeMapa, ponto.nome);
+      if (ponto.tipo === 'farol' && perto(v, ponto, ALCANCE.visita)) visitarFarol(v, mapa.id as IdDeMapa, ponto.nome);
       if (ponto.tipo === 'lugar' && perto(v, ponto, ALCANCE.lugar)) contar(v, { tipo: 'chegou', alvo: ponto.id });
     }
   }

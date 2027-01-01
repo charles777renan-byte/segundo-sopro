@@ -1,4 +1,4 @@
-import { resolverParedes } from './colisao.ts';
+import { resolverSemAtravessar } from './colisao.ts';
 import { FICHAS, SEM_CORPO, type Inimigo } from './inimigos.ts';
 import type { Mundo } from './mundo.ts';
 
@@ -74,7 +74,7 @@ export function separarBando({ arena, inimigos: todos, jogadores }: Mundo): void
       inimigo.x += dx * falta;
       inimigo.z += dz * falta;
     }
-    resolverParedes(inimigo, arena);
+    resolverSemAtravessar(inimigo, inimigo.xAnterior, inimigo.zAnterior, arena);
   }
 }
 

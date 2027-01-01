@@ -1,3 +1,4 @@
+import { alcanceAPe } from './alcance.ts';
 import { baterNoChao } from './dano.ts';
 import { cabe } from './acampamentos.ts';
 import { FICHAS, surgir, tentarAtacar, type Inimigo, type Visao } from './inimigos.ts';
@@ -55,12 +56,14 @@ export function agirComoCapitao(capitao: Inimigo, mundo: Mundo, visao: Visao): v
 }
 
 function chamar(mundo: Mundo, { x, z, casa, alvo }: Inimigo): void {
+  // Do outro lado de uma porta trancada ninguém os alcançaria, e a sala nunca ficaria vazia
+  const chega = alcanceAPe(mundo.arena, x, z);
   for (let i = 0; i < REFORCOS; i++) {
     const comeco = sortear(mundo) * Math.PI * 2;
     for (let tentativa = 0; tentativa < 12; tentativa++) {
       const angulo = comeco + tentativa * 0.7;
       const [ondeX, ondeZ] = [x + Math.cos(angulo) * RAIO_DOS_REFORCOS, z + Math.sin(angulo) * RAIO_DOS_REFORCOS];
-      if (tentativa < 11 && !cabe(mundo, ondeX, ondeZ, 0.6)) continue;
+      if (tentativa < 11 && !(cabe(mundo, ondeX, ondeZ, 0.6) && chega(ondeX, ondeZ))) continue;
       const [ali, la] = tentativa < 11 ? [ondeX, ondeZ] : [x, z];
       surgir(mundo, 'arqueiro', ali, la, { casa, alvo, semSaque: true });
       mundo.eventos.push({ tipo: 'levantou', x: ali, z: la });
