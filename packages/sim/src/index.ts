@@ -1,4 +1,4 @@
-export { cabe, promover, type Acampamento, type FichaDeAcampamento } from './acampamentos.ts';
+export { apressarVolta, cabe, promover, type Acampamento, type FichaDeAcampamento } from './acampamentos.ts';
 export { DURACAO_DA_PROVOCACAO, type Acao } from './acoes.ts';
 export * from './arena.ts';
 export * from './atributos.ts';

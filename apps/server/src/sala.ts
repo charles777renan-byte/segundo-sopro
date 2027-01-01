@@ -1,17 +1,18 @@
 import { CloseCode, ErrorCode, Room, ServerError, type AuthContext, type Client } from '@colyseus/core';
-import { lerPedido, type Pedido, type Resposta } from '@segundo-sopro/itens';
-import { CONTA_PRINCIPAL, ehChave, ehModo, ehNomeDeConta, FECHOU_POR_OUTRA_ABA, lerComandos, MENSAGEM } from '@segundo-sopro/rede';
-import { criarAventuras } from './aventuras.ts';
+import { lerPedido, type Resposta } from '@segundo-sopro/itens';
+import {
+  CONTA_PRINCIPAL, ehChave, ehModo, ehNomeDeConta, FECHOU_POR_OUTRA_ABA, lerComandos, lerInteracao, MENSAGEM, type RespostaDaInteracao,
+} from '@segundo-sopro/rede';
 import type { Contas } from './conta/contas.ts';
+import { criarMundoAberto } from './mundoAberto.ts';
 import { ehDaqui } from './origem.ts';
-import { criarPartida } from './partida.ts';
 
 const MAXIMO_DE_JOGADORES = 4;
 /** Um navegador manda umas 60 por segundo. Muito mais do que isso é outra coisa, e a ligação cai. */
 const MENSAGENS_POR_SEGUNDO = 200;
 /** Os comandos já fazem o mundo andar. Isto só olha quem está esperando pelos outros. */
 const INTERVALO_DE_CONFERIR = 8;
-/** Segundos sem nenhum passo até o mundo contar como parado. */
+/** Segundos sem nenhum comando até o mundo contar como parado. */
 const PARADO_DEPOIS_DE = 0.1;
 
 let contas: Contas;
@@ -24,7 +25,7 @@ export function usarContas(quais: Contas): void {
   abertas.clear();
 }
 
-/** Liga a partida ao Colyseus, que cuida de quem entra, de quem sai e das mensagens. */
+/** Liga o mundo ao Colyseus, que cuida de quem entra, de quem sai e das mensagens. */
 export class Arena extends Room {
   /**
    * Roda antes de a sala nascer. Esconder a resposta não bastava: o pedido de um site qualquer,
@@ -41,65 +42,70 @@ export class Arena extends Room {
   override patchRate = null;
 
   #ids = new Map<string, number>();
-  #aventuras = criarAventuras(contas);
-  #partida = criarPartida({
-    aoPassar: (mundo) => {
-      this.#ultimoPasso = performance.now() / 1000;
-      this.#aventuras.passou(mundo);
-    },
-    aoRecomecar: this.#aventuras.recomecou,
-  });
+  #mundo = criarMundoAberto(contas);
   #ultimoPasso = 0;
 
   override onCreate(): void {
     this.onMessageBytes(MENSAGEM.comandos, (client: Client, bytes: unknown) => {
       const id = this.#ids.get(client.sessionId);
       if (id === undefined || !(bytes instanceof Uint8Array)) return;
-      this.#partida.receber(id, lerComandos(bytes));
-      this.#partida.tentar(performance.now() / 1000);
+      const agora = performance.now() / 1000;
+      this.#ultimoPasso = agora;
+      this.#mundo.receber(id, lerComandos(bytes), agora);
     });
     this.onMessage(MENSAGEM.recomecar, (client: Client, modo: unknown) => {
       const id = this.#ids.get(client.sessionId);
-      if (id !== undefined && ehModo(modo)) this.#partida.recomecar(id, modo);
+      if (id !== undefined && ehModo(modo)) this.#mundo.recomecar(id, modo);
     });
-    this.onMessage(MENSAGEM.pedido, (client: Client, mensagem: unknown) => {
-      const id = this.#ids.get(client.sessionId);
-      if (id === undefined || !Array.isArray(mensagem)) return;
-      const [chave, pedido] = [mensagem[0] as unknown, lerPedido(mensagem[1])];
-      if (!ehChave(chave)) return;
-      client.send(MENSAGEM.resposta, [chave, this.#atender(id, chave, pedido)]);
-    });
+    this.#aoPedir(MENSAGEM.pedido, MENSAGEM.resposta, lerPedido, (id, pedido, chave) => this.#mundo.pedir(id, chave, pedido));
+    this.#aoPedir(MENSAGEM.interacao, MENSAGEM.feito, lerInteracao, (id, pedido) => this.#mundo.interagir(id, pedido));
     this.setTimestep(() => {
       const agora = performance.now() / 1000;
-      this.#partida.tentar(agora);
-      if (agora - this.#ultimoPasso > PARADO_DEPOIS_DE) this.#aventuras.descansar();
+      this.#mundo.tentar(agora);
+      if (agora - this.#ultimoPasso > PARADO_DEPOIS_DE) this.#mundo.descansar();
     }, INTERVALO_DE_CONFERIR);
   }
 
   /** Sempre responde: sem resposta, a janela do jogador ficaria esperando. Repetir com a mesma chave é seguro. */
-  #atender(id: number, chave: string, pedido: Pedido | undefined): Resposta {
-    if (!pedido) return { ok: false, porque: 'O servidor não entendeu o pedido.' };
-    try {
-      return this.#aventuras.pedir(id, chave, pedido);
-    } catch (erro) {
-      console.error('O pedido não foi salvo:', erro);
-      return { ok: false, porque: 'Não deu para salvar. Tente de novo.' };
-    }
+  #aoPedir<P>(
+    pergunta: number, resposta: number, ler: (valor: unknown) => P | undefined,
+    atender: (id: number, pedido: P, chave: string) => Resposta | RespostaDaInteracao,
+  ): void {
+    this.onMessage(pergunta, (client: Client, mensagem: unknown) => {
+      const id = this.#ids.get(client.sessionId);
+      if (id === undefined || !Array.isArray(mensagem) || !ehChave(mensagem[0])) return;
+      const chave: string = mensagem[0];
+      const pedido = ler(mensagem[1]);
+      let volta: Resposta | RespostaDaInteracao = { ok: false, porque: 'O servidor não entendeu o pedido.' };
+      try {
+        if (pedido) volta = atender(id, pedido, chave);
+      } catch (erro) {
+        console.error('O pedido não foi salvo:', erro);
+        volta = { ok: false, porque: 'Não deu para salvar. Tente de novo.' };
+      }
+      client.send(resposta, [chave, volta]);
+    });
   }
 
   override onJoin(client: Client, opcoes: unknown): void {
-    const nome = (opcoes as { conta?: unknown } | undefined)?.conta ?? CONTA_PRINCIPAL;
+    const { conta: pedida, arena } = (opcoes ?? {}) as { conta?: unknown; arena?: unknown };
+    const nome = pedida ?? CONTA_PRINCIPAL;
     if (!ehNomeDeConta(nome)) throw new ServerError(ErrorCode.APPLICATION_ERROR, 'nome de conta estranho');
     const conta = contas.entrar(nome);
     // Um lugar por vez: a aba antiga guarda o que tinha e sai antes de esta ler a conta
     abertas.get(conta)?.();
-    const id = this.#partida.entrar((foto) => client.sendBytes(MENSAGEM.foto, foto), this.#aventuras.preparar(conta));
+    const id = this.#mundo.entrar(conta, {
+      foto: (bytes) => client.sendBytes(MENSAGEM.foto, bytes),
+      mapa: (mapa) => client.send(MENSAGEM.mapa, mapa),
+      situacao: (situacao) => client.send(MENSAGEM.situacao, JSON.stringify(situacao)),
+      novidade: (novidade) => client.send(MENSAGEM.novidade, novidade),
+      coletas: (vazias) => client.send(MENSAGEM.coletas, vazias),
+      gente: (pessoas) => client.send(MENSAGEM.gente, JSON.stringify(pessoas)),
+      conta: (inteira) => client.send(MENSAGEM.conta, JSON.stringify(inteira)),
+      achados: (achados) => client.send(MENSAGEM.achados, achados),
+      aviso: (texto) => client.send(MENSAGEM.aviso, texto),
+    }, { arena: arena === true });
     this.#ids.set(client.sessionId, id);
-    this.#aventuras.entrar(this.#partida.mundo, id, conta, {
-      aoMudar: (inteira) => client.send(MENSAGEM.conta, JSON.stringify(inteira)),
-      aoAchar: (achados) => client.send(MENSAGEM.achados, achados),
-      aoAvisar: (texto) => client.send(MENSAGEM.aviso, texto),
-    });
     const fechar = () => {
       this.#tirar(client);
       client.leave(FECHOU_POR_OUTRA_ABA);
@@ -120,8 +126,7 @@ export class Arena extends Room {
     const id = this.#ids.get(sessionId);
     if (id === undefined) return;
     this.#ids.delete(sessionId);
-    this.#aventuras.sair(id);
-    this.#partida.sair(id);
+    this.#mundo.sair(id);
     this.#aoTirar.get(sessionId)?.();
     this.#aoTirar.delete(sessionId);
   }

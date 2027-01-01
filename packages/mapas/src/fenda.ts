@@ -8,10 +8,11 @@ import { BEIRADA, TERRENOS, type MapaPronto, type Objeto, type Terreno } from '.
 // nível dão sempre a mesma fenda, no servidor e no navegador.
 
 export type NivelDaFenda = 1 | 2 | 3;
-export const NIVEIS_DA_FENDA: Record<NivelDaFenda, { vida: number; dano: number; elites: number; salas: number }> = {
-  1: { vida: 1, dano: 1, elites: 1, salas: 3 },
-  2: { vida: 1.5, dano: 1.25, elites: 2, salas: 4 },
-  3: { vida: 2.2, dano: 1.55, elites: 3, salas: 5 },
+/** `gente` é a parte de cada leva que aparece: o nível 1 ensina as salas a quem ainda usa a roupa do começo. */
+export const NIVEIS_DA_FENDA: Record<NivelDaFenda, { vida: number; dano: number; elites: number; salas: number; gente: number }> = {
+  1: { vida: 0.9, dano: 0.85, elites: 1, salas: 3, gente: 0.6 },
+  2: { vida: 1.3, dano: 1.1, elites: 2, salas: 4, gente: 0.8 },
+  3: { vida: 1.9, dano: 1.35, elites: 3, salas: 5, gente: 1 },
 };
 
 type Forma = 'retangular' | 'corredor' | 'redonda' | 'cruz' | 'partida' | 'quadrada' | 'irregular' | 'andares';
@@ -92,7 +93,7 @@ const CORREDOR = { comprido: 7, largo: 3 };
 export function gerarFenda(semente: number, nivel: NivelDaFenda): MapaPronto {
   const sorte = { semente: semente | 0 };
   const acaso = () => sortear(sorte);
-  const { elites, salas: quantas, vida, dano } = NIVEIS_DA_FENDA[nivel];
+  const { elites, salas: quantas, vida, dano, gente } = NIVEIS_DA_FENDA[nivel];
 
   // --- A ordem: sem repetir sala, e nunca duas seguidas da mesma forma --------------------------------
   const sobram = [...SALAS_DE_CACA];
@@ -128,16 +129,18 @@ export function gerarFenda(semente: number, nivel: NivelDaFenda): MapaPronto {
     paraX = saiEmX ?? entraEmX ?? !paraX;
     const { x, z, comodo: c } = antes;
     const { comprido, largo } = CORREDOR;
+    // No meio de um metro: assim os três metros de corredor saem inteiros na grade
+    const noMeio = (n: number) => Math.floor(n) + 0.5;
     if (paraX) {
       const meio = x + c.largura / 2 + comprido / 2;
-      corredores.push({ x: meio, z, largura: comprido + 2, fundo: largo });
-      portas.push({ x: x + c.largura / 2 + 1.5, z, emX: true });
+      corredores.push({ x: meio, z: noMeio(z), largura: comprido + 2, fundo: largo });
+      portas.push({ x: noMeio(x + c.largura / 2 + 1), z: noMeio(z), emX: true });
       const nx = x + c.largura / 2 + comprido + comodo.largura / 2;
       lugares.push({ x: nx, z: entraEmX === false ? z + comodo.fundo / 2 - 7 : z, comodo, tipo });
     } else {
       const meio = z + c.fundo / 2 + comprido / 2;
-      corredores.push({ x, z: meio, largura: largo, fundo: comprido + 2 });
-      portas.push({ x, z: z + c.fundo / 2 + 1.5, emX: false });
+      corredores.push({ x: noMeio(x), z: meio, largura: largo, fundo: comprido + 2 });
+      portas.push({ x: noMeio(x), z: noMeio(z + c.fundo / 2 + 1), emX: false });
       const nz = z + c.fundo / 2 + comprido + comodo.fundo / 2;
       lugares.push({ x: entraEmX ? x + comodo.largura / 2 - 5 : x, z: nz, comodo, tipo });
     }
@@ -165,7 +168,7 @@ export function gerarFenda(semente: number, nivel: NivelDaFenda): MapaPronto {
     if (comodo.forma !== 'partida') return;
     // O vão do meio, com uma passagem estreita
     pintar('vazio', x, z, 4, comodo.fundo);
-    pintar('tabua', x, z, 4, 3);
+    pintar('tabua', x, z, 4, 4);
   });
 
   const noCentro = (x: number, z: number): [number, number] => [redondar(x - x0 - largura / 2), redondar(z - z0 - fundo / 2)];
@@ -211,7 +214,7 @@ export function gerarFenda(semente: number, nivel: NivelDaFenda): MapaPronto {
     const padrao = [[-0.32, -0.3], [0.32, -0.3], [0.32, 0.3], [-0.32, 0.3]].map(([a, b]) => [a! * comodo.largura, b! * comodo.fundo] as const);
     return {
       nome: comodo.nome, tipo, x: cx, z: cz, meiaLargura: comodo.largura / 2, meiaProfundidade: comodo.fundo / 2,
-      levas: comodo.levas,
+      levas: comodo.levas.map((leva) => Object.fromEntries(Object.entries(leva).map(([tipo, n]) => [tipo, Math.max(1, Math.round(n * gente))]))),
       elites: tipo === 'luta' && i % 2 === 1 ? elites : tipo === 'escolha' ? 1 : 0,
       bocas: (comodo.bocas ?? padrao).map(([dx, dz]) => ({ x: redondar(cx + dx), z: redondar(cz + dz) })),
       portas: i < dasPortas.length ? [dasPortas[i]!] : [],

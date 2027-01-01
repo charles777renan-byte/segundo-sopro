@@ -14,7 +14,7 @@ let simulados = 0;
 
 /** Um jogador de mentira: anda em roda, mira no inimigo mais perto e usa tudo o que tem. Fala com o servidor como o jogo. */
 export async function entrarSimulado({ porta = PORTA, conjunto = 1 as Comandos['conjunto'], cada = 1000 / 60, conta = `simulado-${++simulados}` } = {}): Promise<Simulado> {
-  const sala = await new Client(`http://${ENDERECO}:${porta}`).joinOrCreate(SALA, { conta });
+  const sala = await new Client(`http://${ENDERECO}:${porta}`).joinOrCreate(SALA, { conta, arena: true });
   sala.reconnection.enabled = false;
   let foto: Foto | undefined;
   let fotos = 0;

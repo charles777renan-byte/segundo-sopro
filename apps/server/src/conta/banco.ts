@@ -1,8 +1,8 @@
-import { mkdirSync } from 'node:fs';
+import { existsSync, mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 
-const VERSAO = 1;
+const VERSAO = 2;
 /** Depois disto, ninguém mais repete um pedido antigo. */
 const DIAS_DOS_PEDIDOS = 7;
 
@@ -76,6 +76,24 @@ CREATE TABLE pedidos (
 ) STRICT, WITHOUT ROWID;
 `;
 
+/** O que cada versão acrescentou à anterior. A posição 0 leva da versão 1 à 2. */
+const MUDANCAS = [
+  `
+CREATE TABLE personagens (
+  conta INTEGER PRIMARY KEY REFERENCES contas (id),
+  nome TEXT NOT NULL,
+  -- O nome sem acento, maiúscula nem espaço: dois parecidos demais não passam
+  chave TEXT NOT NULL UNIQUE,
+  aparencia TEXT NOT NULL,
+  origem TEXT NOT NULL,
+  bencao TEXT NOT NULL,
+  titulo TEXT,
+  -- O diário, os Faróis e onde a pessoa parou, em JSON
+  estado TEXT NOT NULL
+) STRICT;
+`,
+];
+
 export const hoje = () => new Date().toISOString().slice(0, 10);
 
 /** Abre o arquivo do progresso, e o cria na primeira vez. `:memory:` não grava nada: é para testes. */
@@ -86,7 +104,13 @@ export function abrirBanco(caminho: string): DatabaseSync {
   banco.exec('PRAGMA journal_mode = WAL; PRAGMA synchronous = NORMAL; PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 2000;');
   const { user_version: versao } = banco.prepare('PRAGMA user_version').get() as { user_version: number };
   if (versao > VERSAO) throw new Error('O progresso salvo é de uma versão mais nova do jogo.');
-  if (versao === 0) banco.exec(`BEGIN IMMEDIATE; ${TABELAS} PRAGMA user_version = ${VERSAO}; COMMIT;`);
+  if (versao < VERSAO) {
+    // Antes de mexer no progresso de alguém, guarda uma cópia inteira ao lado
+    const copia = `${caminho}.versao${versao}`;
+    if (versao > 0 && caminho !== ':memory:' && !existsSync(copia)) banco.prepare('VACUUM INTO ?').run(copia);
+    const falta = versao === 0 ? [TABELAS, ...MUDANCAS] : MUDANCAS.slice(versao - 1);
+    banco.exec(`BEGIN IMMEDIATE; ${falta.join('\n')} PRAGMA user_version = ${VERSAO}; COMMIT;`);
+  }
   banco.prepare('DELETE FROM pedidos WHERE dia < ?').run(new Date(Date.now() - DIAS_DOS_PEDIDOS * 864e5).toISOString().slice(0, 10));
   return banco;
 }

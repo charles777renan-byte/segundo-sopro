@@ -269,7 +269,7 @@ function lerInimigo(l: Leitor): InimigoNaFoto {
 const NUMEROS = [
   'x', 'z', 'raio', 'xAnterior', 'zAnterior', 'velX', 'velZ', 'olharX', 'olharZ', 'miraX', 'miraZ', 'vida', 'sopro',
   'invulneravel', 'muralha', 'instinto', 'preso', 'tempoDaBarreira', 'barreira', 'pocoes', 'recargaDaPocao',
-  'recargaDaTroca', 'esperaDoAviso', 'guardados', 'oleo', 'ensopado', 'pao', 'emCombate',
+  'recargaDaTroca', 'esperaDoAviso', 'guardados', 'oleo', 'ensopado', 'pao', 'emCombate', 'pressa',
 ] as const satisfies readonly (keyof Jogador)[];
 const ATRIBUTOS = Object.keys(atributosBase()) as (keyof Atributos)[];
 const PEDIDOS = ['basico', 'principal', 'suprema', 'peito', 'elmo', 'botas'] as const satisfies readonly (keyof Jogador['pedidos'])[];

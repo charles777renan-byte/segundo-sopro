@@ -33,6 +33,7 @@ import {
   type Pedido,
   type Resposta,
 } from '@segundo-sopro/itens';
+import { chaveDoNome, jornadaNova, type Aparencia, type IdDeBencao, type Jornada, type Personagem, type PersonagemNovo } from '@segundo-sopro/historia';
 import type { IdDeConsumivel } from '@segundo-sopro/sim';
 import { abrirBanco, hoje } from './banco.ts';
 
@@ -44,6 +45,26 @@ export interface Lucro {
   pontos?: Readonly<Record<string, number>>;
   /** Quantos últimos de onda seguidos já caíram sem uma Rara. */
   semRara?: number;
+}
+
+/** Onde alguém parou na história e no mundo. */
+export interface Estado {
+  jornada: Jornada;
+  /** Os mapas com Farol visitado, e o último deles. */
+  farois: string[];
+  farol: string;
+  /** O maior nível de fenda já vencido. */
+  fenda: number;
+  /** Os contratos já pagos do turno atual. */
+  pagos: string[];
+  /** Sem isto, acorda no Farol. */
+  lugar?: { mapa: string; x: number; z: number; conjunto: NumeroDoConjunto };
+}
+export const estadoNovo = (): Estado => ({ jornada: jornadaNova(), farois: ['halmere'], farol: 'halmere', fenda: 0, pagos: [] });
+
+export interface Premio extends Lucro {
+  itens?: readonly ItemNovo[];
+  titulo?: string;
 }
 
 /**
@@ -61,6 +82,11 @@ export interface Contas {
   /** Morrer gasta a durabilidade do conjunto que estava vestido. */
   cair(conta: number, chave: string, conjunto: NumeroDoConjunto): void;
   consumir(conta: number, chave: string, consumivel: IdDeConsumivel): void;
+  /** Vazio para quem ainda não criou o personagem. */
+  personagem(conta: number): { personagem: Personagem; estado: Estado } | undefined;
+  criarPersonagem(conta: number, chave: string, novo: PersonagemNovo): Resposta;
+  /** O diário e o prêmio são gravados juntos: nunca um sem o outro. */
+  guardar(conta: number, chave: string, estado: Estado, premio?: Premio): void;
   /** O que o jogador pediu na bolsa ou na oficina. */
   pedir(conta: number, chave: string, pedido: Pedido): Resposta;
   /** Compara tudo o que existe com o livro. Vazio quer dizer que nada sobrou nem faltou. */
@@ -69,6 +95,7 @@ export interface Contas {
 }
 
 const PERDA_AO_CAIR = 10;
+const CHANCE_DA_MAO_QUENTE = 0.03;
 
 /** O pedido não pode ser atendido. Desfaz a operação inteira. */
 class Recusa extends Error {}
@@ -86,6 +113,15 @@ interface LinhaDeItem {
   durabilidade_maxima: number;
   quebrada: number;
   famosa: string | null;
+}
+
+interface LinhaDePersonagem {
+  nome: string;
+  aparencia: string;
+  origem: string;
+  bencao: string;
+  titulo: string | null;
+  estado: string;
 }
 
 export function abrirContas(caminho: string, sorte: () => number = Math.random): Contas {
@@ -151,8 +187,23 @@ export function abrirContas(caminho: string, sorte: () => number = Math.random):
   }
 
   function pagar(conta: number, motivo: string, { prata, materiais }: Custo): void {
-    for (const [id, quantos] of Object.entries(materiais)) mexerNaPilha(conta, motivo, id, -quantos);
+    const poupou = linhaDoPersonagem(conta)?.bencao === 'mao' && sorte() < CHANCE_DA_MAO_QUENTE;
+    for (const [id, quantos] of Object.entries(materiais)) {
+      if (poupou && MATERIAIS[id]!.tipo === 'deMonstro') mexerNaPilha(conta, motivo, id, 0);
+      else mexerNaPilha(conta, motivo, id, -quantos);
+    }
     mexerNaPrata(conta, motivo, -prata);
+  }
+
+  function darLucro(conta: number, motivo: string, { prata = 0, pilhas = {}, pontos = {}, semRara }: Lucro): void {
+    mexerNaPrata(conta, motivo, prata);
+    for (const [id, quantos] of Object.entries(pilhas)) mexerNaPilha(conta, motivo, id, quantos);
+    for (const [familia, quantos] of Object.entries(pontos)) ensinar(conta, familia, quantos);
+    if (semRara !== undefined) sql('UPDATE contas SET sem_rara = ? WHERE id = ?', semRara, conta);
+  }
+
+  function linhaDoPersonagem(conta: number): LinhaDePersonagem | undefined {
+    return sql<LinhaDePersonagem>('SELECT * FROM personagens WHERE conta = ?', conta)[0];
   }
 
   function ensinar(conta: number, familia: string, pontos: number): void {
@@ -288,6 +339,7 @@ export function abrirContas(caminho: string, sorte: () => number = Math.random):
     );
     for (const { conjunto, lugar, item } of linhas) vestidos[conjunto][lugar] = item;
     const pilhas = sql<{ id: string; quantos: number }>('SELECT id, quantos FROM pilhas WHERE conta = ? AND quantos > 0', conta);
+    const dele = linhaDoPersonagem(conta);
     const maestrias = sql<{ familia: string; pontos: number }>('SELECT familia, pontos FROM maestrias WHERE conta = ?', conta);
     return {
       nome,
@@ -297,6 +349,7 @@ export function abrirContas(caminho: string, sorte: () => number = Math.random):
       pilhas: Object.fromEntries(pilhas.map(({ id, quantos }) => [id, quantos])),
       maestrias: Object.fromEntries(maestrias.map(({ familia, pontos }) => [familia, pontos])),
       consumivel: ehConsumivel(consumivel) ? consumivel : undefined,
+      ...(dele && { raca: (JSON.parse(dele.aparencia) as Aparencia).raca, bencao: dele.bencao }),
     };
   }
 
@@ -323,12 +376,45 @@ export function abrirContas(caminho: string, sorte: () => number = Math.random):
       return { semRara: linha!.sem_rara, primeira: linha!.reliquias === 0 };
     },
 
-    receber(conta, chave, { prata = 0, pilhas = {}, pontos = {}, semRara }) {
+    receber(conta, chave, lucro) {
+      executar(conta, chave, () => darLucro(conta, 'luta', lucro));
+    },
+
+    personagem(conta) {
+      const linha = linhaDoPersonagem(conta);
+      if (!linha) return undefined;
+      const { nome, aparencia, origem, bencao, titulo, estado } = linha;
+      const personagem: Personagem = { nome, aparencia: JSON.parse(aparencia) as Aparencia, origem, bencao: bencao as IdDeBencao };
+      if (titulo !== null) personagem.titulo = titulo;
+      // Um campo que ainda não existia quando foi guardado começa do zero
+      return { personagem, estado: { ...estadoNovo(), ...(JSON.parse(estado) as Estado) } };
+    },
+
+    criarPersonagem(conta, chave, { nome, aparencia, origem, bencao }) {
+      return executar(conta, chave, () => {
+        if (linhaDoPersonagem(conta)) recusar('Você já tem um personagem.');
+        const daChave = chaveDoNome(nome);
+        if (sql('SELECT conta FROM personagens WHERE chave = ?', daChave).length > 0) recusar('Esse nome já é de alguém. Tente outro.');
+        sql(
+          'INSERT INTO personagens (conta, nome, chave, aparencia, origem, bencao, estado) VALUES (?, ?, ?, ?, ?, ?, ?)',
+          conta, nome, daChave, JSON.stringify(aparencia), origem, bencao, JSON.stringify(estadoNovo()),
+        );
+      });
+    },
+
+    guardar(conta, chave, estado, premio) {
+      const guardarEstado = () => sql('UPDATE personagens SET estado = ? WHERE conta = ?', JSON.stringify(estado), conta);
+      // Só o lugar não precisa de chave: repetir dá no mesmo
+      if (!premio) return void guardarEstado();
       executar(conta, chave, () => {
-        mexerNaPrata(conta, 'luta', prata);
-        for (const [id, quantos] of Object.entries(pilhas)) mexerNaPilha(conta, 'luta', id, quantos);
-        for (const [familia, quantos] of Object.entries(pontos)) ensinar(conta, familia, quantos);
-        if (semRara !== undefined) sql('UPDATE contas SET sem_rara = ? WHERE id = ?', semRara, conta);
+        guardarEstado();
+        darLucro(conta, 'missao', premio);
+        // Prêmio de missão nunca se perde, nem com a bolsa cheia
+        (premio.itens ?? []).forEach((item, i) => {
+          criarItem(conta, 'missao', `${conta}:${chave}:${i}`, item);
+          sql('UPDATE contas SET reliquias = reliquias + 1 WHERE id = ?', conta);
+        });
+        if (premio.titulo) sql('UPDATE personagens SET titulo = ? WHERE conta = ?', premio.titulo, conta);
       });
     },
 

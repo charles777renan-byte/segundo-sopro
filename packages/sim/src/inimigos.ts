@@ -83,7 +83,7 @@ export const FICHAS: Record<TipoDeInimigo, FichaDeInimigo> = {
   // Atirador das almas: lágrimas lentas que atravessam paredes
   choro: { vida: 85, raio: 0.45, velocidade: 2.6, peso: 1.2, dano: 14, alcance: 11, preparo: 0.8, recuperacao: 0.6, simultaneos: 3 },
   // Chefe
-  carrasco: { vida: 3900, raio: 1.1, velocidade: 3, peso: 40, dano: 20, alcance: 3.6, preparo: 0.8, recuperacao: 1, simultaneos: 1 },
+  carrasco: { vida: 1900, raio: 1.1, velocidade: 3, peso: 40, dano: 20, alcance: 3.6, preparo: 0.8, recuperacao: 1, simultaneos: 1 },
 };
 export const TIPOS_DE_INIMIGO = Object.keys(FICHAS) as TipoDeInimigo[];
 /** Almas expulsas: passam por dentro dos outros inimigos. */

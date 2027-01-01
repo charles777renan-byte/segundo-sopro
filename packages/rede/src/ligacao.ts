@@ -14,6 +14,16 @@ export const MENSAGEM = {
   conta: 6,
   achados: 7,
   aviso: 8,
+  /** O que se faz com o mundo fora da luta, e a resposta. */
+  interacao: 9,
+  feito: 10,
+  /** Para onde o jogador foi, e como ele está na história. */
+  mapa: 11,
+  situacao: 12,
+  novidade: 13,
+  /** Os números das coletas vazias neste mapa. */
+  coletas: 14,
+  gente: 15,
 } as const;
 
 /** A sala fecha com este código quando a mesma conta abre o jogo em outro lugar. */

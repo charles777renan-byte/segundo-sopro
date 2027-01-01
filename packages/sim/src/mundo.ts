@@ -13,6 +13,7 @@ import { atualizarMapa, criarMapa, type MapaDeDirecoes } from './mapa.ts';
 import { avancarProjeteis, type Projetil } from './projeteis.ts';
 import type { Morto } from './rezadeira.ts';
 import { avancarSalas, criarSalas, type FichaDeSala, type Sala } from './salas.ts';
+import { abrir } from './vizinhanca.ts';
 import { avancarZonas, type Zona } from './zonas.ts';
 
 export interface Mundo {
@@ -83,6 +84,8 @@ export function criarMundo(
     eventos: [],
   };
   mundo.acampamentos.forEach((_, i) => povoar(mundo, i));
+  // A porta de quem já começa limpa, como a entrada, começa aberta
+  for (const { estado, portas } of mundo.salas) if (estado === 'limpa') abrir(arena, portas);
   return mundo;
 }
 

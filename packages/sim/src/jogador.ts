@@ -73,6 +73,8 @@ export interface Jogador extends Corpo {
   pao: number;
   /** Segundos até a luta contar como terminada. */
   emCombate: number;
+  /** Segundos com um pouco mais de velocidade: a Bênção Fome do Abismo. */
+  pressa: number;
   recargaDaPocao: number;
   recargaDaTroca: number;
   /** Conjunto pedido no meio de um golpe: a troca acontece quando ele acaba. */
@@ -80,6 +82,8 @@ export interface Jogador extends Corpo {
   /** Segundos até poder avisar de novo que falta Sopro. */
   esperaDoAviso: number;
 }
+
+const PRESSA = 0.05;
 
 export function criarJogador(id: number, { equipamento, atributos }: Vestido = conjuntosIniciais()[0]): Jogador {
   const ids = Object.keys(HABILIDADES) as IdDeHabilidade[];
@@ -120,6 +124,7 @@ export function criarJogador(id: number, { equipamento, atributos }: Vestido = c
     ensopado: 0,
     pao: 0,
     emCombate: 0,
+    pressa: 0,
     recargaDaPocao: 0,
     recargaDaTroca: 0,
     proximoConjunto: 0,
@@ -197,7 +202,7 @@ function seguirImpulso(jogador: Jogador, impulso: Impulso): void {
 
 function acelerar(jogador: Jogador, { moverX, moverZ }: Comandos): void {
   // Divide só acima de 1: a diagonal não corre mais, e um comando exagerado também não.
-  const folga = jogador.emCombate > 0 ? 1 : jogador.atributos.velocidade;
+  const folga = (jogador.emCombate > 0 ? 1 : jogador.atributos.velocidade) * (jogador.pressa > 0 ? 1 + PRESSA : 1);
   const maxima = VELOCIDADE_DO_JOGADOR * folga * (jogador.acao?.passo ?? 1);
   const escala = maxima / Math.max(1, Math.hypot(moverX, moverZ));
   const alvoX = moverX * escala;

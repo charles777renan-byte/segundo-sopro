@@ -7,6 +7,8 @@ import type { Maestrias } from './maestria.ts';
 /** Lugares na bolsa. Só peças ocupam: material e consumível não. */
 export const LUGARES_NA_BOLSA = 40;
 export const MAXIMO_POR_COMPRA = 99;
+/** Os Kharu andam 5% mais rápido fora de combate. */
+const PASSO_DOS_KHARU = 1.05;
 
 export type NumeroDoConjunto = 1 | 2 | 3;
 /** O número do item em cada lugar. */
@@ -21,6 +23,9 @@ export interface Conta {
   /** Materiais e consumíveis, pelo id. */
   pilhas: Record<string, number>;
   maestrias: Maestrias;
+  /** O povo do personagem: cada um tem um bônus pequeno. */
+  raca?: string;
+  bencao?: string;
   /** O escolhido para a tecla F. */
   consumivel: IdDeConsumivel | undefined;
 }
@@ -91,8 +96,12 @@ export function pecasDoConjunto({ itens, vestidos }: Pick<Conta, 'itens' | 'vest
 }
 
 /** Os três conjuntos, prontos para as regras. */
-export function conjuntosDaConta(conta: Pick<Conta, 'itens' | 'vestidos'>): Conjuntos {
-  const vestido = (n: NumeroDoConjunto): Vestido => forcaDoConjunto(pecasDoConjunto(conta, n));
+export function conjuntosDaConta(conta: Pick<Conta, 'itens' | 'vestidos' | 'raca'>): Conjuntos {
+  const vestido = (n: NumeroDoConjunto): Vestido => {
+    const { equipamento, atributos } = forcaDoConjunto(pecasDoConjunto(conta, n));
+    const velocidade = atributos.velocidade * (conta.raca === 'kharu' ? PASSO_DOS_KHARU : 1);
+    return { equipamento, atributos: { ...atributos, velocidade } };
+  };
   return [vestido(1), vestido(2), vestido(3)];
 }
 

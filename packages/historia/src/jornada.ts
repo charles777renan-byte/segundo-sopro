@@ -21,7 +21,8 @@ export interface Jornada {
 /** O que aconteceu com alguém e pode mexer no diário. */
 export type Fato =
   | { tipo: 'andou'; metros: number }
-  | { tipo: 'falou'; com: string; opcao?: string | undefined }
+  /** Com mais de um assunto com a mesma pessoa, vale um por conversa. */
+  | { tipo: 'falou'; com: string; opcao?: string | undefined; missao?: string | undefined }
   | { tipo: 'chegou'; alvo: string }
   | { tipo: 'limpou'; alvo: string }
   | { tipo: 'usou'; alvo: string }
@@ -82,7 +83,7 @@ function avancarPasso(missao: Missao, passo: Passo, andamento: Andamento, fato: 
     case 'andar':
       return fato.tipo === 'andou' ? contar(fato.metros, passo.quantos) : undefined;
     case 'falar': {
-      if (fato.tipo !== 'falou' || fato.com !== passo.com) return undefined;
+      if (fato.tipo !== 'falou' || fato.com !== passo.com || (fato.missao !== undefined && fato.missao !== missao.id)) return undefined;
       // Com uma pergunta aberta, só a resposta encerra a conversa
       if (passo.opcoes && !passo.opcoes.some(({ id }) => id === fato.opcao)) return undefined;
       return seguinte;
@@ -123,8 +124,8 @@ export interface Conversa {
   falas: string[];
   opcoes: Opcao[];
   servico?: Servico;
-  /** A conversa faz parte de uma missão: terminar de ouvir conta. */
-  deMissao: boolean;
+  /** A missão de que a conversa faz parte: terminar de ouvir conta. */
+  missao?: string;
 }
 
 /** O que alguém tem a dizer agora. O número escolhe entre as falas de um dia comum. */
@@ -132,14 +133,14 @@ export function conversar(jornada: Jornada, com: string, vez = 0): Conversa | un
   const morador = MORADORES.find(({ id }) => id === com);
   if (!morador) return undefined;
   const servico = morador.servico ? { servico: morador.servico } : {};
-  for (const { passo } of emAndamento(jornada)) {
-    if (passo.tipo === 'falar' && passo.com === com) return { com, falas: passo.falas ?? [], opcoes: passo.opcoes ?? [], deMissao: true, ...servico };
+  for (const { missao, passo } of emAndamento(jornada)) {
+    if (passo.tipo === 'falar' && passo.com === com) return { com, falas: passo.falas ?? [], opcoes: passo.opcoes ?? [], missao: missao.id, ...servico };
   }
   const mudou = morador.depois?.findLast(
     ({ missao, escolha }) => jornada.feitas.includes(missao) && (escolha === undefined || jornada.escolhas[missao] === escolha),
   );
   const falas = mudou?.falas ?? morador.falas;
-  return { com, falas: [falas[vez % falas.length]!], opcoes: [], deMissao: false, ...servico };
+  return { com, falas: [falas[vez % falas.length]!], opcoes: [], ...servico };
 }
 
 /** O que se ouve depois de responder a uma pergunta. */

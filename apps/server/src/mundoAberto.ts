@@ -1,0 +1,663 @@
+import { randomInt, randomUUID } from 'node:crypto';
+import {
+  acontecer, contratosDoTurno, conversar, emAndamento, podeUsar, respostaDe, turnoDe, type Fato, type Missao, type Premio as PremioDaMissao,
+} from '@segundo-sopro/historia';
+import {
+  colher, conjuntosDaConta, ehConsumivel, MATERIAIS, nomeDoItem, pecasDoConjunto, reliquiaDaMissao, saqueDoBau, saqueDoChefe, VALOR_DOS_LUGARES,
+  type Achado, type Conta, type ItemNovo, type Pedido, type Resposta,
+} from '@segundo-sopro/itens';
+import { acampamentosDe, arenaDe, gerarFenda, type IdDeMapa, type MapaPronto, type NivelDaFenda } from '@segundo-sopro/mapas';
+import {
+  type ComandoNumerado, type Interacao, type MapaDoServidor, type Modo, type Novidade, type Pessoa, type RespostaDaInteracao, type Situacao,
+} from '@segundo-sopro/rede';
+import {
+  apressarVolta, cabe, CONSUMIVEIS, criarMundo, escolherNaSala, fendaVencida, PASSOS_POR_SEGUNDO, reviver, soproMaximo, surgir, vestir, vidaMaxima,
+  type Evento, type Jogador, type Mundo, type TipoDeInimigo,
+} from '@segundo-sopro/sim';
+import { criarAventuras, type Aventuras } from './aventuras.ts';
+import { estadoNovo, type Contas, type Estado, type Premio } from './conta/contas.ts';
+import { aoLadoDe, ehMapa, LUGARES_DE_CONTRATO, MAPAS } from './mapas.ts';
+import { contarIds, contarPartidas, criarPartida, type Partida } from './partida.ts';
+
+/** O que chega à tela de quem joga. */
+export interface Tela {
+  foto(bytes: Uint8Array): void;
+  mapa(mapa: MapaDoServidor): void;
+  situacao(situacao: Situacao): void;
+  novidade(novidade: Novidade): void;
+  /** Os números das coletas vazias. */
+  coletas(vazias: readonly number[]): void;
+  gente(pessoas: readonly Pessoa[]): void;
+  conta(conta: Conta): void;
+  achados(achados: readonly Achado[]): void;
+  aviso(texto: string): void;
+}
+
+/** Um mapa aberto, uma fenda ou a arena, com a partida que roda nele. */
+interface Lugar {
+  chave: string;
+  id: MapaDoServidor['id'];
+  nivel: number;
+  semente: number;
+  mapa: MapaPronto | undefined;
+  partida: Partida;
+  aventuras: Aventuras;
+  /** Coleta vazia, e o passo em que ela volta. */
+  vazias: Map<number, number>;
+  /** O que precisa acontecer dentro de um passo do mundo. */
+  noPasso: ((mundo: Mundo) => void)[];
+  /** Das fendas: de onde se entrou. */
+  volta: { mapa: IdDeMapa; x: number; z: number } | undefined;
+}
+
+interface Viajante {
+  id: number;
+  conta: number;
+  tela: Tela;
+  lugar: Lugar | undefined;
+  estado: Estado;
+  /** Já pediu para mudar de mapa, e a mudança espera o fim do passo. */
+  indo: boolean;
+  colhendo: { qual: number; ate: number; x: number; z: number } | undefined;
+  /** Passo em que o tempo de uma missão acaba. */
+  prazos: Map<string, number>;
+  /** Metros andados que o diário ainda não contou. */
+  andou: number;
+  conversas: number;
+}
+
+const ALCANCE = { conversa: 3.8, uso: 3.2, coleta: 2.4, farol: 6.5, fenda: 5, lugar: 5.5 };
+/** Mais largo que o da mão: quem abriu a janela pode dar um passo para o lado. */
+const ALCANCE_DA_OFICINA = 9;
+const PORTAL = { aoLongo: 2.6, atraves: 1.3 };
+const PASSOS_DA_COLETA = PASSOS_POR_SEGUNDO;
+const PASSO_MAXIMO_COLHENDO = 0.5;
+const PASSOS_ATE_RENASCER = 150 * PASSOS_POR_SEGUNDO;
+const PASSOS_ENTRE_OLHADAS = 12;
+const PASSOS_ENTRE_GRAVACOES = 20 * PASSOS_POR_SEGUNDO;
+const PRESSA_DA_FOME = 10;
+const DA_GORETE: readonly Pedido['tipo'][] = ['restaurar', 'consertar', 'consertarTudo', 'criar', 'desmanchar'];
+
+/**
+ * Todos os mapas abertos e quem anda neles. Cada mapa é uma partida à parte, e só anda quando há alguém
+ * lá. As regras da luta não sabem de mapas nem de história: aqui o que aconteceu vira portal, diário e prêmio.
+ */
+export function criarMundoAberto(
+  contas: Contas,
+  { sorte = Math.random, semente = () => randomInt(2 ** 31), relogio = Date.now }: { sorte?: () => number; semente?: () => number; relogio?: () => number } = {},
+) {
+  const lugares = new Map<string, Lugar>();
+  const viajantes = new Map<number, Viajante>();
+  const novoId = contarIds();
+  const novoNumero = contarPartidas();
+  let mudancas: (() => void)[] = [];
+  let fendas = 0;
+
+  const em = (lugar: Lugar) => [...viajantes.values()].filter((v) => v.lugar === lugar);
+  const corpo = ({ id, lugar }: Viajante): Jogador | undefined => lugar?.partida.mundo.jogadores.find((j) => j.id === id);
+  const perto = (v: Viajante, alvo: { x: number; z: number } | undefined, alcance: number): boolean => {
+    const eu = corpo(v);
+    return eu !== undefined && alvo !== undefined && eu.vida > 0 && Math.hypot(eu.x - alvo.x, eu.z - alvo.z) <= alcance;
+  };
+
+  // --- Os lugares -------------------------------------------------------------------------------------
+
+  function abrirLugar(chave: string, id: Lugar['id'], dados: Partial<Pick<Lugar, 'nivel' | 'semente' | 'mapa' | 'volta'>> = {}): Lugar {
+    const { mapa, nivel = 0 } = dados;
+    const valor = id === 'fenda' ? VALOR_DOS_LUGARES.fenda[nivel]! : VALOR_DOS_LUGARES.mapa[mapa?.nivel ?? 0]!;
+    const aventuras = criarAventuras(contas, sorte, mapa ? { valor } : {});
+    const lugar: Lugar = { chave, id, nivel, semente: 0, mapa, volta: undefined, aventuras, vazias: new Map(), noPasso: [], partida: undefined!, ...dados };
+    lugar.partida = criarPartida({
+      novoNumero,
+      semente,
+      aoPassar: (mundo) => passou(lugar, mundo),
+      aoRecomecar: aventuras.recomecou,
+      ...(mapa && {
+        lugar: criarMundo(arenaDe(mapa), semente(), {
+          acampamentos: acampamentosDe(mapa), ...(mapa.salas && { salas: mapa.salas }), ...(mapa.forca && { forca: mapa.forca }),
+        }),
+      }),
+    });
+    lugares.set(chave, lugar);
+    return lugar;
+  }
+
+  function lugarDo(mapa: IdDeMapa): Lugar {
+    return lugares.get(mapa) ?? abrirLugar(mapa, mapa, { mapa: MAPAS[mapa], nivel: MAPAS[mapa].nivel });
+  }
+
+  /** Leva alguém a outro lugar, ou põe no primeiro. A fenda vazia some. */
+  function levar(v: Viajante, para: Lugar, x: number, z: number, arrumar?: (jogador: Jogador) => void): void {
+    const de = v.lugar;
+    de?.aventuras.sair(v.id);
+    v.tela.mapa({ partida: para.partida.numero, id: para.id, semente: para.semente, nivel: para.nivel });
+    v.tela.coletas([...para.vazias.keys()]);
+    const conjunto = v.estado.lugar?.conjunto ?? 1;
+    const vindo = de && { de: de.partida.mundo, recebido: de.partida.recebido(v.id) };
+    const { conjuntos, consumivel, guardados } = para.aventuras.preparar(v.conta);
+    // O número é o mesmo em todos os mapas: a sala inteira conhece a pessoa por ele
+    para.partida.entrar(v.tela.foto, { id: v.id, conjuntos, conjunto, consumivel, guardados, x, z, ...(vindo && { vindo }), ...(arrumar && { arrumar }) });
+    de?.partida.sair(v.id);
+    v.lugar = para;
+    Object.assign(v, { indo: false, colhendo: undefined });
+    v.prazos.clear();
+    para.aventuras.entrar(para.partida.mundo, v.id, v.conta, {
+      aoMudar: (conta) => {
+        v.tela.conta(conta);
+        mostrarGente(para);
+      },
+      aoAchar: v.tela.achados,
+      aoAvisar: v.tela.aviso,
+    });
+    if (de) {
+      mostrarGente(de);
+      if (de.id === 'fenda' && em(de).length === 0) lugares.delete(de.chave);
+    }
+    anotarLugar(v);
+  }
+
+  /** Muda de mapa depois que o passo acabar: no meio dele, os outros ainda estão sendo contados. */
+  function mudar(v: Viajante, fazer: () => void): void {
+    if (v.indo) return;
+    v.indo = true;
+    mudancas.push(fazer);
+  }
+
+  function fazerMudancas(): void {
+    while (mudancas.length > 0) {
+      const agora = mudancas;
+      mudancas = [];
+      for (const fazer of agora) fazer();
+    }
+  }
+
+  function aoFarol(v: Viajante): { lugar: Lugar; x: number; z: number } {
+    const lugar = lugarDo(ehMapa(v.estado.farol) ? v.estado.farol : 'halmere');
+    const farol = lugar.mapa!.pontos.find(({ tipo }) => tipo === 'farol')!;
+    return { lugar, ...aoLadoDe(lugar.partida.mundo, farol.x, farol.z) };
+  }
+
+  function comecar(v: Viajante): void {
+    const { lugar: onde } = v.estado;
+    if (onde && ehMapa(onde.mapa)) {
+      const lugar = lugarDo(onde.mapa);
+      // O mapa pode ter mudado desde a última vez
+      if (cabe(lugar.partida.mundo, onde.x, onde.z, 0.45)) return levar(v, lugar, onde.x, onde.z);
+    }
+    const { lugar, x, z } = aoFarol(v);
+    levar(v, lugar, x, z);
+  }
+
+  /** Onde a pessoa vai acordar se sair agora. Nas fendas, é a porta por onde entrou. */
+  function anotarLugar(v: Viajante): void {
+    const eu = corpo(v);
+    if (!eu || !v.lugar || v.lugar.id === 'arena') return;
+    const { volta, id } = v.lugar;
+    const onde = volta ?? { mapa: id as IdDeMapa, x: eu.x, z: eu.z };
+    if (eu.vida > 0) v.estado = { ...v.estado, lugar: { ...onde, conjunto: eu.conjunto } };
+    else {
+      const { lugar: _, ...resto } = v.estado;
+      v.estado = resto;
+    }
+    contas.guardar(v.conta, '', v.estado);
+  }
+
+  // --- O que cada um vê ---------------------------------------------------------------------------------
+
+  function ofertas({ estado }: Viajante): Missao[] {
+    if (!estado.jornada.feitas.includes('assinar')) return [];
+    const aceitos = estado.jornada.contratos.map(({ id }) => id);
+    return contratosDoTurno(turnoDe(relogio()), LUGARES_DE_CONTRATO).filter(({ id }) => !aceitos.includes(id) && !estado.pagos.includes(id));
+  }
+
+  function mostrarSituacao(v: Viajante): void {
+    const { jornada, farois, farol, fenda } = v.estado;
+    v.tela.situacao({ personagem: contas.personagem(v.conta)?.personagem, jornada, farois, farol, fenda, ofertas: ofertas(v) });
+  }
+
+  function mostrarGente(lugar: Lugar): void {
+    const presentes = em(lugar);
+    const pessoas = presentes.map((v): Pessoa => {
+      const conta = contas.ver(v.conta);
+      const dele = contas.personagem(v.conta)?.personagem;
+      const roupa = (n: 1 | 2 | 3) => Object.fromEntries(Object.entries(pecasDoConjunto(conta, n)).map(([onde, item]) => [onde, item.base]));
+      return {
+        id: v.id, nome: dele?.nome ?? '', roupas: [roupa(1), roupa(2), roupa(3)], ...(dele && { aparencia: dele.aparencia }), ...(dele?.titulo && { titulo: dele.titulo }),
+      };
+    });
+    for (const { tela } of presentes) tela.gente(pessoas);
+  }
+
+  // --- A história ---------------------------------------------------------------------------------------
+
+  /** Conta um fato ao diário. O passo novo e o prêmio são gravados juntos antes de aparecer na tela. */
+  function contar(v: Viajante, fato: Fato): void {
+    const { jornada, passos, acabadas } = acontecer(v.estado.jornada, fato);
+    if (jornada === v.estado.jornada) return;
+    const antes = v.estado;
+    v.estado = { ...antes, jornada, pagos: [...antes.pagos, ...acabadas.filter(({ tipo }) => tipo === 'contrato').map(({ id }) => id)].slice(-12) };
+    if (passos.length === 0) return fato.tipo === 'andou' ? undefined : (contas.guardar(v.conta, '', v.estado), mostrarSituacao(v));
+
+    const opcao = fato.tipo === 'falou' ? fato.opcao : undefined;
+    const premio = juntarPremios(v, acabadas.map(({ premio: p }) => p), opcao);
+    try {
+      contas.guardar(v.conta, `historia:${randomUUID()}`, v.estado, premio);
+    } catch (erro) {
+      v.estado = antes;
+      throw erro;
+    }
+    if (acabadas.length > 0) v.lugar?.aventuras.mudou(v.id);
+    for (const { missao, passo } of passos) {
+      const acabou = acabadas.includes(missao);
+      const proximo = missao.passos[missao.passos.indexOf(passo) + 1];
+      v.tela.novidade({
+        missao: missao.nome,
+        ...(passo.tipo !== 'falar' && passo.falas && { falas: passo.falas }),
+        ...(acabou ? { premio: escreverPremio(premio) } : { passo: proximo!.texto }),
+      });
+    }
+    prepararAlvos(v);
+    mostrarSituacao(v);
+    if (acabadas.length > 0 && v.lugar) mostrarGente(v.lugar);
+  }
+
+  function juntarPremios(v: Viajante, premios: readonly PremioDaMissao[], opcao: string | undefined): Premio {
+    const conta = contas.ver(v.conta);
+    const { arma, peito, botas } = pecasDoConjunto(conta, corpo(v)?.conjunto ?? 1);
+    const vestidas = { arma: arma!.base, peito: peito!.base, botas: botas!.base };
+    const pilhas: Record<string, number> = {};
+    const itens: ItemNovo[] = [];
+    const total: Premio = { prata: 0, pilhas, itens };
+    for (const { prata = 0, pilhas: dela = {}, reliquia, titulo } of premios) {
+      total.prata! += prata;
+      for (const [id, quantos] of Object.entries(dela)) pilhas[id] = (pilhas[id] ?? 0) + quantos;
+      if (reliquia) itens.push(reliquiaDaMissao(sorte, reliquia, vestidas, conta.maestrias, opcao));
+      if (titulo) total.titulo = titulo;
+    }
+    return total;
+  }
+
+  function premiar(v: Viajante, missao: string, premio: Premio, extra: Pick<Novidade, 'falas'> = {}): void {
+    contas.guardar(v.conta, `premio:${randomUUID()}`, v.estado, premio);
+    v.lugar?.aventuras.mudou(v.id);
+    v.tela.novidade({ missao, premio: escreverPremio(premio), ...extra });
+  }
+
+  /** Quem precisa limpar um lugar já vazio não espera os quatro minutos. */
+  function prepararAlvos({ estado }: Viajante): void {
+    for (const { passo } of emAndamento(estado.jornada)) {
+      if (passo.tipo !== 'limpar') continue;
+      for (const { mapa, partida } of lugares.values()) {
+        const qual = mapa?.acampamentos.findIndex(({ id }) => id === passo.alvo) ?? -1;
+        if (qual >= 0) apressarVolta(partida.mundo, qual);
+      }
+    }
+  }
+
+  // --- A cada passo de um mundo ---------------------------------------------------------------------------
+
+  function passou(lugar: Lugar, mundo: Mundo): void {
+    for (const fazer of lugar.noPasso.splice(0)) fazer(mundo);
+    lugar.aventuras.passou(mundo);
+    if (!lugar.mapa) return;
+    for (const evento of mundo.eventos) aconteceu(lugar, mundo, evento);
+    let renasceu = false;
+    for (const [qual, quando] of lugar.vazias) if (mundo.passo >= quando) renasceu = lugar.vazias.delete(qual) || renasceu;
+    if (renasceu) mostrarColetas(lugar);
+    for (const v of em(lugar)) {
+      const eu = mundo.jogadores.find((j) => j.id === v.id);
+      if (eu && !v.indo) olhar(v, lugar, mundo, eu);
+    }
+  }
+
+  function aconteceu(lugar: Lugar, mundo: Mundo, evento: Evento): void {
+    switch (evento.tipo) {
+      case 'limpo': {
+        const { id, raio } = lugar.mapa!.acampamentos[evento.acampamento]!;
+        for (const v of em(lugar)) if (perto(v, evento, raio + 30)) contar(v, { tipo: 'limpou', alvo: id });
+        return;
+      }
+      case 'abate': {
+        const v = viajantes.get(evento.jogador);
+        if (!v || !evento.elite) return;
+        const eu = corpo(v);
+        if (eu && contas.personagem(v.conta)?.personagem.bencao === 'fome') eu.pressa = PRESSA_DA_FOME;
+        return contar(v, { tipo: 'elite' });
+      }
+      case 'ferido': {
+        const v = viajantes.get(evento.jogador);
+        if (v) v.colhendo = undefined;
+        return;
+      }
+      case 'sala': {
+        const sala = mundo.salas[evento.qual]!;
+        if (sala.tipo !== 'escolha' || sala.escolha !== 'bau' || evento.estado !== 'limpa') return;
+        for (const v of em(lugar)) premiar(v, 'Baú trancado', doSaque(saqueDoBau(sorte, lugar.nivel as NivelDaFenda)));
+        return;
+      }
+      case 'rendeu': {
+        const nivel = lugar.nivel as NivelDaFenda;
+        for (const v of em(lugar)) {
+          if (!corpo(v) || corpo(v)!.vida <= 0) continue;
+          v.estado = { ...v.estado, fenda: Math.max(v.estado.fenda, nivel) };
+          lugar.aventuras.ensinar(v.id, 60 * nivel);
+          premiar(v, `Fenda de Caça ${'I'.repeat(nivel)} vencida`, doSaque(saqueDoChefe(sorte, nivel)));
+          contar(v, { tipo: 'venceuFenda', nivel });
+          mostrarSituacao(v);
+        }
+      }
+    }
+  }
+
+  function olhar(v: Viajante, lugar: Lugar, mundo: Mundo, eu: Jogador): void {
+    const { passo } = mundo;
+    const mapa = lugar.mapa!;
+    for (const [missao, quando] of v.prazos) {
+      if (passo < quando) continue;
+      v.prazos.delete(missao);
+      const antes = v.estado.jornada;
+      contar(v, { tipo: 'esgotou', missao });
+      if (v.estado.jornada !== antes) v.tela.aviso('O tempo acabou. As velas se apagaram.');
+    }
+    if (eu.vida <= 0) return;
+    const deslocou = Math.hypot(eu.x - eu.xAnterior, eu.z - eu.zAnterior);
+    if (deslocou < 1) v.andou += deslocou;
+
+    if (v.colhendo) {
+      const { qual, ate, x, z } = v.colhendo;
+      if (Math.hypot(eu.x - x, eu.z - z) > PASSO_MAXIMO_COLHENDO || lugar.vazias.has(qual)) v.colhendo = undefined;
+      else if (passo >= ate) acabarDeColher(v, lugar, qual);
+    }
+
+    for (const { para, x, z, eixo, fechado } of mapa.portais) {
+      const [aoLongo, atraves] = eixo === 'x' ? [eu.x - x, eu.z - z] : [eu.z - z, eu.x - x];
+      if (fechado || Math.abs(aoLongo) > PORTAL.aoLongo || Math.abs(atraves) > PORTAL.atraves) continue;
+      if (lugar.volta) return mudar(v, () => sairDaFenda(v, lugar));
+      if (!ehMapa(para)) continue;
+      const chegada = MAPAS[para].portais.find((p) => p.para === mapa.id)!;
+      return mudar(v, () => levar(v, lugarDo(para), chegada.chegadaX, chegada.chegadaZ));
+    }
+
+    if (passo % PASSOS_ENTRE_GRAVACOES === 0) anotarLugar(v);
+    if (passo % PASSOS_ENTRE_OLHADAS !== 0) return;
+    if (v.andou > 0) {
+      contar(v, { tipo: 'andou', metros: v.andou });
+      v.andou = 0;
+    }
+    for (const ponto of mapa.pontos) {
+      if (ponto.tipo === 'farol' && perto(v, ponto, ALCANCE.farol)) visitarFarol(v, mapa.id as IdDeMapa, ponto.nome);
+      if (ponto.tipo === 'lugar' && perto(v, ponto, ALCANCE.lugar)) contar(v, { tipo: 'chegou', alvo: ponto.id });
+    }
+  }
+
+  function visitarFarol(v: Viajante, mapa: IdDeMapa, nome: string): void {
+    const { farois, farol } = v.estado;
+    if (farol === mapa) return;
+    const novo = !farois.includes(mapa);
+    v.estado = { ...v.estado, farol: mapa, farois: novo ? [...farois, mapa] : farois };
+    anotarLugar(v);
+    v.tela.aviso(novo ? `${nome} aceso. Se você cair, volta para cá.` : `${nome}: se você cair, volta para cá.`);
+    mostrarSituacao(v);
+  }
+
+  function mostrarColetas(lugar: Lugar): void {
+    for (const { tela } of em(lugar)) tela.coletas([...lugar.vazias.keys()]);
+  }
+
+  function acabarDeColher(v: Viajante, lugar: Lugar, qual: number): void {
+    v.colhendo = undefined;
+    const { pilhas, oficio, pontos } = colher(sorte, lugar.mapa!.coletas[qual]!.tipo, contas.ver(v.conta).maestrias);
+    contas.receber(v.conta, `coleta:${randomUUID()}`, { pilhas, pontos: { [oficio]: pontos } });
+    lugar.vazias.set(qual, lugar.partida.mundo.passo + PASSOS_ATE_RENASCER);
+    lugar.aventuras.mudou(v.id);
+    mostrarColetas(lugar);
+    v.tela.novidade({ premio: escreverPremio({ pilhas }) });
+  }
+
+  function sairDaFenda(v: Viajante, lugar: Lugar): void {
+    const { mapa, x, z } = lugar.volta!;
+    levar(v, lugarDo(mapa), x, z);
+  }
+
+  // --- O que se pede com a tecla G e com as janelas --------------------------------------------------------
+
+  const nao = (porque: string): RespostaDaInteracao => ({ ok: false, porque });
+
+  function interagir(v: Viajante, pedido: Interacao): RespostaDaInteracao {
+    if (pedido.tipo === 'criar') {
+      if (v.lugar) return nao('Você já tem um personagem.');
+      const resposta = contas.criarPersonagem(v.conta, `personagem:${randomUUID()}`, pedido.personagem);
+      if (!resposta.ok) return resposta;
+      mostrarSituacao(v);
+      comecar(v);
+      return { ok: true };
+    }
+    const { lugar } = v;
+    const eu = corpo(v);
+    if (!lugar?.mapa || !eu) return nao('Isso não existe aqui.');
+    const { mapa } = lugar;
+    const { mundo } = lugar.partida;
+    if (pedido.tipo === 'levantar') {
+      if (eu.vida > 0) return nao('Você está de pé.');
+      const farol = aoFarol(v);
+      if (farol.lugar === lugar) reviver(eu, farol.x, farol.z);
+      else levar(v, farol.lugar, farol.x, farol.z, (jogador) => reviver(jogador, farol.x, farol.z));
+      anotarLugar(v);
+      return { ok: true };
+    }
+    if (eu.vida <= 0) return nao('Você caiu.');
+    switch (pedido.tipo) {
+      case 'falar':
+      case 'ouvi': {
+        const { com } = pedido;
+        // Quem já está na conversa pode ser empurrado um pouco
+        const alcance = ALCANCE.conversa * (pedido.tipo === 'ouvi' ? 2 : 1);
+        if (!perto(v, mapa.moradores.find(({ id }) => id === com), alcance)) return nao('Chegue mais perto.');
+        const conversa = conversar(v.estado.jornada, com, v.conversas);
+        if (!conversa) return nao('Ninguém responde.');
+        if (pedido.tipo === 'falar') {
+          v.conversas++;
+          return { ok: true, conversa };
+        }
+        if (!conversa.missao) return { ok: true };
+        const { opcao } = pedido;
+        const falas = opcao ? respostaDe(v.estado.jornada, com, opcao) : [];
+        if (conversa.missao === 'acordar' && opcao) escolherRoupa(v, mundo, eu, opcao);
+        contar(v, { tipo: 'falou', com, opcao, missao: conversa.missao });
+        return { ok: true, falas };
+      }
+      case 'usar':
+        return usar(v, lugar, mundo, pedido.alvo);
+      case 'colher': {
+        const { qual } = pedido;
+        if (!perto(v, mapa.coletas[qual], ALCANCE.coleta)) return nao('Chegue mais perto.');
+        if (lugar.vazias.has(qual)) return nao('Não sobrou nada aqui.');
+        v.colhendo = { qual, ate: mundo.passo + PASSOS_DA_COLETA, x: eu.x, z: eu.z };
+        return { ok: true };
+      }
+      case 'descansar': {
+        if (!mapa.pontos.some((p) => p.tipo === 'farol' && perto(v, p, ALCANCE.farol))) return nao('Chegue mais perto do Farol.');
+        if (eu.emCombate > 0) return nao('Com alguém atrás de você, não dá para descansar.');
+        Object.assign(eu, { vida: vidaMaxima(eu), sopro: soproMaximo(eu), pocoes: 3 });
+        return { ok: true };
+      }
+      case 'entrarNaFenda': {
+        const { nivel } = pedido;
+        const porta = mapa.pontos.find((p) => p.tipo === 'fenda' && perto(v, p, ALCANCE.fenda));
+        if (!porta) return nao('Não há fenda aqui.');
+        if (nivel > v.estado.fenda + 1) return nao('Vença antes uma fenda do nível anterior.');
+        const dela = semente() | 0;
+        const volta = { mapa: mapa.id as IdDeMapa, x: eu.x, z: eu.z };
+        const fenda = abrirLugar(`fenda-${++fendas}`, 'fenda', { mapa: gerarFenda(dela, nivel), nivel, semente: dela, volta });
+        const { chegadaX, chegadaZ } = fenda.mapa!.portais[0]!;
+        levar(v, fenda, chegadaX, chegadaZ);
+        return { ok: true };
+      }
+      case 'aceitar': {
+        if (!perto(v, mapa.moradores.find(({ id }) => id === 'corva'), ALCANCE_DA_OFICINA)) return nao('Os contratos ficam com Mestra Corva.');
+        const contrato = ofertas(v).find(({ id }) => id === pedido.contrato);
+        if (!contrato) return nao('Esse contrato já não está na mesa.');
+        const { jornada } = v.estado;
+        v.estado = { ...v.estado, jornada: { ...jornada, contratos: [...jornada.contratos, contrato] } };
+        break;
+      }
+      case 'desistir': {
+        const { jornada } = v.estado;
+        const { [pedido.contrato]: _, ...andamento } = jornada.andamento;
+        v.estado = { ...v.estado, jornada: { ...jornada, andamento, contratos: jornada.contratos.filter(({ id }) => id !== pedido.contrato) } };
+      }
+    }
+    contas.guardar(v.conta, '', v.estado);
+    prepararAlvos(v);
+    mostrarSituacao(v);
+    return { ok: true };
+  }
+
+  /** As três roupas da arca já são os três conjuntos: a escolha só diz qual vestir ao acordar. */
+  function escolherRoupa(v: Viajante, mundo: Mundo, eu: Jogador, opcao: string): void {
+    eu.conjunto = opcao === 'arco' ? 2 : opcao === 'cajado' ? 3 : 1;
+    vestir(mundo, v.id, conjuntosDaConta(contas.ver(v.conta)));
+  }
+
+  function usar(v: Viajante, lugar: Lugar, mundo: Mundo, alvo: string): RespostaDaInteracao {
+    const ponto = lugar.mapa!.pontos.find(({ id, tipo }) => id === alvo && tipo === 'uso');
+    if (!perto(v, ponto, ALCANCE.uso)) return nao('Chegue mais perto.');
+    if (lugar.volta) {
+      if (alvo === 'fim') {
+        if (!fendaVencida(mundo)) return nao('Ainda não acabou.');
+        sairDaFenda(v, lugar);
+        return { ok: true };
+      }
+      const qual = mundo.salas.findIndex(({ tipo }) => tipo === 'escolha');
+      const escolha = alvo === 'bau' ? 'bau' : 'fonte';
+      if (mundo.salas[qual]?.escolha) return nao('Você já escolheu.');
+      // A fonte cura na hora: o acontecimento tem de cair dentro de um passo para aparecer
+      lugar.noPasso.push((m) => void escolherNaSala(m, qual, escolha));
+      return { ok: true };
+    }
+    if (!podeUsar(v.estado.jornada, alvo)) return nao('Melhor deixar como está.');
+    const meus = emAndamento(v.estado.jornada).filter(({ passo }) => passo.tipo === 'usar');
+    for (const { missao, passo, andamento } of meus) {
+      if (passo.tipo !== 'usar' || !(passo.alvos ?? [passo.alvo]).includes(alvo)) continue;
+      if (passo.prazo && andamento.feito === 0) v.prazos.set(missao.id, mundo.passo + passo.prazo * PASSOS_POR_SEGUNDO);
+      const { emboscada } = passo;
+      if (emboscada?.alvo === alvo) lugar.noPasso.push((m) => emboscar(m, v, emboscada.inimigos as Partial<Record<TipoDeInimigo, number>>));
+    }
+    contar(v, { tipo: 'usou', alvo });
+    return { ok: true };
+  }
+
+  /** Saem do mato em volta, longe o bastante para dar tempo de ver. */
+  function emboscar(mundo: Mundo, { id }: Viajante, inimigos: Partial<Record<TipoDeInimigo, number>>): void {
+    const eu = mundo.jogadores.find((j) => j.id === id);
+    if (!eu) return;
+    const tipos = Object.entries(inimigos).flatMap(([tipo, quantos]) => new Array<TipoDeInimigo>(quantos).fill(tipo as TipoDeInimigo));
+    tipos.forEach((tipo, i) => {
+      for (let tentativa = 0; tentativa < 30; tentativa++) {
+        const angulo = (i / tipos.length) * Math.PI * 2 + tentativa * 0.7;
+        const longe = 8 - tentativa * 0.12;
+        const [x, z] = [eu.x + Math.cos(angulo) * longe, eu.z + Math.sin(angulo) * longe];
+        if (!cabe(mundo, x, z, 0.6)) continue;
+        surgir(mundo, tipo, x, z, { alvo: id });
+        mundo.eventos.push({ tipo: 'levantou', x, z });
+        return;
+      }
+    });
+  }
+
+  return {
+    /** Põe alguém na sala. Sem personagem, ele espera a criação; na arena de testes não precisa. Responde o número dele. */
+    entrar(conta: number, tela: Tela, { arena = false } = {}): number {
+      const salvo = contas.personagem(conta);
+      const v: Viajante = {
+        id: novoId((n) => viajantes.has(n)), conta, tela, lugar: undefined, estado: salvo?.estado ?? estadoNovo(), indo: false, colhendo: undefined,
+        prazos: new Map(), andou: 0, conversas: 0,
+      };
+      const numero = v.id;
+      viajantes.set(numero, v);
+      mostrarSituacao(v);
+      if (arena) levar(v, lugares.get('arena') ?? abrirLugar('arena', 'arena'), 0, 0);
+      else if (salvo) comecar(v);
+      else tela.conta(contas.ver(conta));
+      return numero;
+    },
+
+    sair(id: number): void {
+      const v = viajantes.get(id);
+      if (!v) return;
+      anotarLugar(v);
+      const { lugar } = v;
+      lugar?.aventuras.sair(id);
+      lugar?.partida.sair(id);
+      viajantes.delete(id);
+      if (!lugar) return;
+      if (lugar.id === 'fenda' && em(lugar).length === 0) lugares.delete(lugar.chave);
+      else mostrarGente(lugar);
+    },
+
+    receber(id: number, comandos: readonly ComandoNumerado[], agora: number): void {
+      const lugar = viajantes.get(id)?.lugar;
+      if (!lugar) return;
+      lugar.partida.receber(id, comandos);
+      lugar.partida.tentar(agora);
+      fazerMudancas();
+    },
+
+    tentar(agora: number): void {
+      for (const lugar of [...lugares.values()]) lugar.partida.tentar(agora);
+      fazerMudancas();
+    },
+
+    descansar(): void {
+      for (const { aventuras } of lugares.values()) aventuras.descansar();
+    },
+
+    recomecar(id: number, modo: Modo): void {
+      viajantes.get(id)?.lugar?.partida.recomecar(id, modo);
+    },
+
+    pedir(id: number, chave: string, pedido: Pedido): Resposta {
+      const v = viajantes.get(id);
+      if (!v?.lugar) return { ok: false, porque: 'Você não está na partida.' };
+      const { mapa, aventuras } = v.lugar;
+      if (mapa) {
+        const com = (quem: string) => perto(v, mapa.moradores.find((m) => m.id === quem), ALCANCE_DA_OFICINA);
+        if (DA_GORETE.includes(pedido.tipo) && !com('gorete')) return { ok: false, porque: 'Isso é com a Gorete, na oficina de Halmere.' };
+        if (pedido.tipo === 'comprar' && !com('gorete') && !com('zita')) return { ok: false, porque: 'Não há ninguém vendendo aqui.' };
+      }
+      const resposta = aventuras.pedir(id, chave, pedido);
+      if (!resposta.ok) return resposta;
+      if (pedido.tipo === 'restaurar') contar(v, { tipo: 'restaurou' });
+      if (pedido.tipo === 'vestir' && contas.ver(v.conta).itens.find((item) => item.id === pedido.item)?.raridade !== 'comum') contar(v, { tipo: 'vestiu' });
+      return resposta;
+    },
+
+    interagir(id: number, pedido: Interacao): RespostaDaInteracao {
+      const v = viajantes.get(id);
+      if (!v) return nao('Você não está na partida.');
+      if (v.indo) return nao('Espere um instante.');
+      return interagir(v, pedido);
+    },
+
+    /** Para provas: o mundo em que alguém está, e como ele está na história. */
+    ver(id: number): { mundo: Mundo; mapa: MapaPronto | undefined; estado: Estado } | undefined {
+      const v = viajantes.get(id);
+      return v?.lugar && { mundo: v.lugar.partida.mundo, mapa: v.lugar.mapa, estado: v.estado };
+    },
+    lugares: () => [...lugares.keys()],
+  };
+}
+export type MundoAberto = ReturnType<typeof criarMundoAberto>;
+
+function doSaque({ prata, materiais, reliquia }: { prata: number; materiais: Record<string, number>; reliquia: ItemNovo | undefined }): Premio {
+  return { prata, pilhas: materiais, itens: reliquia ? [reliquia] : [] };
+}
+
+function escreverPremio({ prata = 0, pilhas = {}, itens = [], titulo }: Premio): string[] {
+  return [
+    ...(prata > 0 ? [`+${prata} de prata`] : []),
+    ...Object.entries(pilhas).map(([id, quantos]) => `+${quantos} ${MATERIAIS[id]?.nome ?? (ehConsumivel(id) ? CONSUMIVEIS[id].nome : id)}`),
+    ...itens.map((item) => `${nomeDoItem(item)}${item.quebrada ? ' (quebrada)' : ''}`),
+    ...(titulo ? [`Título: ${titulo}`] : []),
+  ];
+}

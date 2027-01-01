@@ -4,6 +4,7 @@ import {
   criarMundo,
   DT,
   entrar,
+  mudarDeMundo,
   manterInimigos,
   sair,
   vidaMaxima,
@@ -49,10 +50,24 @@ interface Lugar {
   ultimo: Comandos | undefined;
 }
 
+export interface Chegando extends Partial<Pick<Jogador, 'id' | 'consumivel' | 'guardados' | 'conjunto'>> {
+  conjuntos?: Conjuntos;
+  x?: number;
+  z?: number;
+  /** Quem vem de outro mapa traz a vida, as recargas e a contagem dos comandos. */
+  vindo?: { de: Mundo; recebido: number };
+  /** Um último acerto antes da primeira foto. */
+  arrumar?: (jogador: Jogador) => void;
+}
+
 export interface Partida {
   readonly mundo: Mundo;
+  /** O número que vai nas fotos: muda quando a partida recomeça. */
+  readonly numero: number;
   /** Quem entra já recebe uma foto. Responde o id dele. A bagagem é a roupa e o que ele leva na tecla F. */
-  entrar(enviar: (foto: Uint8Array) => void, bagagem?: Partial<Pick<Jogador, 'consumivel' | 'guardados'>> & { conjuntos?: Conjuntos }): number;
+  entrar(enviar: (foto: Uint8Array) => void, bagagem?: Chegando): number;
+  /** O maior comando já recebido de alguém: quem muda de mapa continua a contagem. */
+  recebido(id: number): number;
   sair(id: number): void;
   receber(id: number, comandos: readonly ComandoNumerado[]): void;
   /** Responde se valeu: com mais gente, só recomeça quando todos caíram. */
@@ -71,6 +86,8 @@ export function criarPartida({
   semente = () => Date.now() | 0,
   aoPassar = () => {},
   aoRecomecar = () => {},
+  lugar,
+  novoNumero = contarPartidas(),
 }: {
   passosPorFoto?: number;
   semente?: () => number;
@@ -78,32 +95,28 @@ export function criarPartida({
   aoPassar?: (mundo: Mundo) => void;
   /** O mundo é outro, com os mesmos jogadores. */
   aoRecomecar?: (mundo: Mundo) => void;
+  /** Um mapa de verdade, no lugar da arena de testes. Ele não recomeça. */
+  lugar?: Mundo;
+  /** Com várias partidas na mesma sala, os números não podem se repetir entre elas. */
+  novoNumero?: () => number;
 } = {}): Partida {
   const lugares = new Map<number, Lugar>();
-  let numero = 0;
+  const novoId = contarIds();
+  let numero = novoNumero();
   let modo: Modo = 0;
-  let mundo = novoMundo();
+  let mundo = lugar ?? novoMundo();
   let eventos: Evento[] = [];
   let desdeAFoto = 0;
   let credito = 0;
   let ultimaVez: number | undefined;
   /** Por quem o mundo está esperando, e desde quando. */
   let espera: { desde: number; por: Lugar[] } | undefined;
-  let ultimoId = 0;
-
   function novoMundo(): Mundo {
     const novo = criarMundo(undefined, semente());
     if (modo === 0) comecarOndas(novo);
     else manterInimigos(novo, modo);
     novo.imortal = modo !== 0;
     return novo;
-  }
-
-  /** O próximo número livre. Dá a volta, para não repetir logo o de quem acabou de sair. */
-  function novoId(): number {
-    do ultimoId = (ultimoId % MAIOR_ID) + 1;
-    while (lugares.has(ultimoId));
-    return ultimoId;
   }
 
   function fotografarTodos(): void {
@@ -142,10 +155,19 @@ export function criarPartida({
       return mundo;
     },
 
-    entrar(enviar, { conjuntos, ...daBolsa } = {}) {
-      const jogador = entrar(mundo, conjuntos ? { id: novoId(), conjuntos } : { id: novoId() });
-      const { id } = Object.assign(jogador, daBolsa);
-      lugares.set(id, { id, enviar, fila: [], recebido: 0, usado: 0, faltas: 0, paciencia: PACIENCIA, ultimo: undefined });
+    get numero() {
+      return numero;
+    },
+
+    recebido: (id) => lugares.get(id)?.recebido ?? 0,
+
+    entrar(enviar, { id: pedido, conjuntos, conjunto = 1, x = 0, z = 0, vindo, arrumar, ...daBolsa } = {}) {
+      const id = pedido ?? novoId((n) => lugares.has(n));
+      if (vindo) mudarDeMundo(vindo.de, mundo, id, x, z);
+      else Object.assign(entrar(mundo, { id, conjunto, x, z, ...(conjuntos && { conjuntos }) }), daBolsa);
+      arrumar?.(mundo.jogadores.find((jogador) => jogador.id === id)!);
+      const recebido = vindo?.recebido ?? 0;
+      lugares.set(id, { id, enviar, fila: [], recebido, usado: recebido, faltas: 0, paciencia: PACIENCIA, ultimo: undefined });
       fotografarTodos();
       return id;
     },
@@ -171,11 +193,12 @@ export function criarPartida({
     },
 
     recomecar(id, escolhido) {
+      if (lugar) return false;
       const presentes = [...lugares.values()].filter((lugar) => lugar.id === id || lugar.faltas < FALTAS_ATE_AUSENTE);
       const dePe = presentes.some((lugar) => mundo.jogadores.some((jogador) => jogador.id === lugar.id && jogador.vida > 0));
       if (!lugares.has(id) || (presentes.length > 1 && dePe)) return false;
       modo = escolhido;
-      numero++;
+      numero = novoNumero();
       const { jogadores: antigos, roupas } = mundo;
       mundo = novoMundo();
       // A roupa e o que ainda faz efeito passam de uma partida para a outra
@@ -223,6 +246,22 @@ export function criarPartida({
       }
     },
   };
+}
+
+/** O próximo número livre. Dá a volta, para não repetir logo o de quem acabou de sair. */
+export function contarIds(): (usado: (id: number) => boolean) => number {
+  let ultimo = 0;
+  return (usado) => {
+    do ultimo = (ultimo % MAIOR_ID) + 1;
+    while (usado(ultimo));
+    return ultimo;
+  };
+}
+
+/** A foto leva o número da partida em um byte. */
+export function contarPartidas(): () => number {
+  let proxima = 0;
+  return () => proxima++ % (MAIOR_ID + 1);
 }
 
 function soMovimento({ moverX, moverZ, miraX, miraZ }: Comandos): Comandos {

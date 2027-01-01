@@ -7,6 +7,7 @@
     ".": "./src/index.ts"
   },
   "dependencies": {
+    "@segundo-sopro/historia": "0.1.0",
     "@segundo-sopro/sim": "0.1.0"
   }
 }

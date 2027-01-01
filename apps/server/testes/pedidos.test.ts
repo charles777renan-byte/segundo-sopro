@@ -33,7 +33,7 @@ afterAll(async () => {
 const esperar = (ms: number) => new Promise((pronto) => setTimeout(pronto, ms));
 
 async function entrar(conta: string) {
-  const sala: Room = await new Client(`http://${ENDERECO}:${PORTA_DE_TESTE}`).joinOrCreate(SALA, { conta });
+  const sala: Room = await new Client(`http://${ENDERECO}:${PORTA_DE_TESTE}`).joinOrCreate(SALA, { conta, arena: true });
   sala.reconnection.enabled = false;
   const respostas = new Map<string, Resposta>();
   const visto: { conta?: Conta } = {};

@@ -61,6 +61,12 @@ export function povoar(mundo: Mundo, qual: number): void {
   }
 }
 
+/** Alguém precisa deste lugar cheio: se está vazio, ele volta assim que ninguém estiver olhando. */
+export function apressarVolta(mundo: Mundo, qual: number): void {
+  const acampamento = mundo.acampamentos[qual];
+  if (acampamento && acampamento.limpoEm > 0) acampamento.limpoEm = mundo.passo - SEGUNDOS_PARA_VOLTAR * PASSOS_POR_SEGUNDO;
+}
+
 function nascerEm(mundo: Mundo, { x, z, raio }: Acampamento, casa: number, tipo: TipoDeInimigo, i: number, quantos: number): Inimigo {
   const corpo = FICHAS[tipo].raio;
   let [ondeX, ondeZ] = [x, z];
