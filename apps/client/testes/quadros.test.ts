@@ -7,6 +7,8 @@ import {
   colunaDoDesertor,
   colunaDoEspantalho,
   colunaDoRato,
+  PASSADA,
+  passoDe,
   quadroDoCaido,
   ROUPA_DA_ARMA,
 } from '../src/quadros.ts';
@@ -73,7 +75,7 @@ describe('quadros do Guardião', () => {
     for (let i = 0; i < 120; i++) {
       avancar(mundo, comandos({ atacar: true, moverX: 1 }));
       const quadro = animar(mundo.jogador, DT);
-      if (i > 0) expect(dentro(quadro, 'golpe0') || dentro(quadro, 'golpe1'), `passo ${i}`).toBe(true);
+      if (i > 0) expect(dentro(quadro, 'golpe0Andando') || dentro(quadro, 'golpe1Andando'), `passo ${i}`).toBe(true);
     }
   });
 
@@ -107,8 +109,88 @@ describe('quadros do Guardião', () => {
       avancar(mundo, comandos({ moverX, moverZ }));
       quadro = animar(mundo.jogador, DT);
     }
-    expect(Math.floor((coluna(quadro) - em('correr')) / 8)).toBe(rumo);
+    expect(Math.floor((coluna(quadro) - em('correr')) / 12)).toBe(rumo);
     expect(Math.floor(quadro / porDirecao)).toBe(0);
+  });
+});
+
+describe('o corpo em movimento', () => {
+  /** O que aparece em cada passo das regras: o nome do movimento, o quadro dele e a direção do corpo. */
+  function assistir(...trechos: [passos: number, comandos: Partial<Comandos>][]) {
+    const mundo = partida();
+    const animar = animarHeroi(guia);
+    return trechos.flatMap(([passos, mudancas]) =>
+      Array.from({ length: passos }, () => {
+        avancar(mundo, comandos(mudancas));
+        const quadro = animar(mundo.jogador, DT);
+        const [nome, [inicio]] = Object.entries(animacoes).find(([, [i0, n]]) => coluna(quadro) >= i0! && coluna(quadro) < i0! + n!)!;
+        return { nome, i: coluna(quadro) - inicio!, linha: Math.floor(quadro / porDirecao), x: mundo.jogador.x, z: mundo.jogador.z };
+      }),
+    );
+  }
+  /** Os nomes na ordem, sem repetir. */
+  const resumo = (vistos: { nome: string }[]) => vistos.map((v) => v.nome).filter((nome, i, todos) => nome !== todos[i - 1]);
+
+  test('sai do lugar com um arranque e para com uma freada', () => {
+    const vistos = assistir([5, {}], [40, { moverZ: 1 }], [30, {}]);
+    expect(resumo(vistos)).toEqual(['parado', 'arranque', 'correr', 'freada', 'parado']);
+    const quadros = (nome: string) => [...new Set(vistos.filter((v) => v.nome === nome).map((v) => v.i))];
+    expect(quadros('arranque')).toEqual([0, 1]);
+    expect(quadros('freada')).toEqual([0, 1, 2]);
+  });
+
+  test('parar responde na hora, e quem volta a andar não espera a freada acabar', () => {
+    const vistos = assistir([40, { moverZ: 1 }], [3, {}], [12, { moverZ: 1 }]);
+    expect(vistos[40]!.nome).toBe('freada');
+    expect(vistos[44]!.nome).not.toBe('freada');
+    expect(vistos.at(-1)!.nome).toBe('correr');
+  });
+
+  test('um passinho de nada não vira uma freada', () => {
+    expect(resumo(assistir([5, {}], [2, { moverZ: 1 }], [10, {}]))).toEqual(['parado', 'arranque', 'parado']);
+  });
+
+  test('uma curva não é uma freada; dar meia-volta é, e termina em um arranque', () => {
+    expect(resumo(assistir([40, { moverZ: 1 }], [20, { moverX: 1 }], [20, { moverX: 1, moverZ: -1 }]))).toEqual(['arranque', 'correr']);
+    expect(resumo(assistir([40, { moverZ: 1 }], [30, { moverZ: -1 }]))).toEqual(['arranque', 'correr', 'freada', 'arranque', 'correr']);
+  });
+
+  test('a passada segue a distância: o mesmo pé pousa a cada 3,2 metros', () => {
+    const vistos = assistir([120, { moverZ: 1 }]).slice(30);
+    const pousos = vistos.filter((v, i) => i > 0 && v.i < 6 && vistos[i - 1]!.i >= 6);
+    expect(pousos.length).toBeGreaterThan(2);
+    for (let i = 1; i < pousos.length; i++) expect(Math.abs(pousos[i]!.z - pousos[i - 1]!.z - PASSADA)).toBeLessThan(0.13);
+  });
+
+  test('ao mudar a mira, o corpo passa pelas direções vizinhas, bem depressa', () => {
+    const vistos = assistir([5, {}], [20, { miraZ: -1000, miraX: 1 }]).map((v) => v.linha);
+    expect(vistos.filter((linha, i) => linha !== vistos[i - 1])).toEqual([0, 1, 2, 3, 4]);
+    expect(vistos.slice(5).indexOf(4)).toBeLessThan(10);
+  });
+
+  test('o golpe sai virado para a mira no mesmo passo', () => {
+    const vistos = assistir([5, {}], [1, { miraZ: -1000, atacar: true }]);
+    expect(vistos.at(-1)).toMatchObject({ nome: 'golpe0', linha: 4 });
+  });
+
+  test('com a mira na divisa entre duas direções, o corpo não treme', () => {
+    const mundo = partida();
+    const animar = animarHeroi(guia);
+    const linhas = new Set<number>();
+    for (let i = 0; i < 60; i++) {
+      const angulo = Math.PI / 8 + (i % 2 ? 0.03 : -0.03);
+      avancar(mundo, comandos({ miraX: Math.sin(angulo) * 1000, miraZ: Math.cos(angulo) * 1000 }));
+      linhas.add(Math.floor(animar(mundo.jogador, DT) / porDirecao));
+    }
+    expect(linhas.size).toBe(1);
+  });
+
+  test('ao virar a mira correndo, as pernas continuam indo para onde ele vai', () => {
+    const vistos = assistir([40, { moverZ: 1 }], [20, { moverZ: 1, miraZ: -1000, miraX: 1 }]).slice(40);
+    for (const { nome, i, linha } of vistos) {
+      expect(nome).toBe('correr');
+      expect((Math.floor(i / 12) + linha) % 8).toBe(0);
+    }
   });
 });
 
@@ -231,6 +313,12 @@ test('com comandos sorteados e trocas de roupa, o quadro sempre existe', () => {
   expect(armas.size).toBe(3);
 });
 
+test('a passada do inimigo segue os metros, e o id desencontra o bando', () => {
+  expect(passoDe('rato', 12, 1.8, 0)).toBeCloseTo(12);
+  expect(passoDe('lobo', 12, 3.1 / 2, 0)).toBeCloseTo(6);
+  expect(new Set([1, 2, 3, 4, 5].map((id) => Math.floor(passoDe('rato', 12, 0, id)))).size).toBe(5);
+});
+
 test('o rato sempre tem um quadro para o que está fazendo', () => {
   const mundo = partida();
   manterInimigos(mundo, 40);
@@ -239,7 +327,7 @@ test('o rato sempre tem um quadro para o que está fazendo', () => {
     avancar(mundo, comandos({}));
     for (const rato of mundo.inimigos) {
       if (rato.tipo !== 'rato') continue;
-      const c = colunaDoRato(rato, i * DT);
+      const c = colunaDoRato(rato, i * DT, i * 0.07);
       const nome = Object.entries(guia.rato.animacoes).find(([, [inicio, n]]) => c >= inicio! && c < inicio! + n!)?.[0];
       expect(nome).toBeDefined();
       vistos.add(nome!);
@@ -265,7 +353,7 @@ describe('espantalho e desertor', () => {
     for (const inimigo of mundo.inimigos) {
       if (inimigo.tipo === 'rato') continue;
       const folha = inimigo.tipo === 'arqueiro' ? 'desertor' : 'espantalho';
-      const coluna = (folha === 'desertor' ? colunaDoDesertor : colunaDoEspantalho)(inimigo, i * DT);
+      const coluna = (folha === 'desertor' ? colunaDoDesertor : colunaDoEspantalho)(inimigo, i * DT, i * 0.05);
       const [nome, q] = movimento(folha, coluna);
       vistos[folha].add(nome);
       const golpe = folha === 'desertor' ? 'soltar' : 'bater';
@@ -284,8 +372,8 @@ describe('espantalho e desertor', () => {
 
   test('atordoados, cambaleiam', () => {
     const inimigo = { ...mundo.inimigos[0]!, estado: 'perseguindo' as const, atordoado: 0.2 };
-    expect(movimento('espantalho', colunaDoEspantalho(inimigo, 0))[0]).toBe('ferido');
-    expect(movimento('desertor', colunaDoDesertor(inimigo, 0))[0]).toBe('ferido');
+    expect(movimento('espantalho', colunaDoEspantalho(inimigo, 0, 0))[0]).toBe('ferido');
+    expect(movimento('desertor', colunaDoDesertor(inimigo, 0, 0))[0]).toBe('ferido');
   });
 
   test.each(['espantalho', 'desertor'] as const)('%s: a queda passa pelos três quadros', (folha) => {

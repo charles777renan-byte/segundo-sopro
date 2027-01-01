@@ -2,7 +2,7 @@ import { GOLPES_DO_CARRASCO } from '@segundo-sopro/sim';
 import type { InimigoNaFoto } from '@segundo-sopro/rede';
 import { quadroDe } from './arte/folha.ts';
 import guia from './arte/imagens/guia.json' with { type: 'json' };
-import { PARADO } from './quadros.ts';
+import { PARADO, passoDe } from './quadros.ts';
 
 // Os inimigos da fase 4: qual quadro mostrar para o que cada um está fazendo.
 
@@ -16,30 +16,31 @@ const ate = (tempo: number, ...viradas: number[]): number => viradas.filter((v) 
 const andando = ({ velX, velZ }: InimigoNaFoto): boolean => Math.hypot(velX, velZ) >= PARADO;
 
 const doLobo = daFolha('lobo');
-export function colunaDoLobo(lobo: InimigoNaFoto, relogio: number): number {
+export function colunaDoLobo(lobo: InimigoNaFoto, relogio: number, andou: number): number {
   const { estado, tempo, id } = lobo;
   if (estado === 'preparando') return doLobo('preparar', ate(tempo, 0.25));
   if (estado === 'atacando') return doLobo('bote', ate(tempo, 0.14));
-  return andando(lobo) ? doLobo('correr', relogio * 17 + id * 2.3) : doLobo('parado', relogio * 4 + id * 1.7);
+  return andando(lobo) ? doLobo('correr', passoDe('lobo', guia.lobo.animacoes.correr[1]!, andou, id)) : doLobo('parado', relogio * 4 + id * 1.7);
 }
 
 const daRezadeira = daFolha('rezadeira');
-export function colunaDaRezadeira(rezadeira: InimigoNaFoto, relogio: number): number {
+export function colunaDaRezadeira(rezadeira: InimigoNaFoto, relogio: number, andou: number): number {
   const { estado, atordoado, id } = rezadeira;
   if (estado === 'cantando') return daRezadeira('cantar', relogio * 5);
   if (atordoado > 0) return daRezadeira('ferido');
-  return andando(rezadeira) ? daRezadeira('andar', relogio * 10 + id * 2.3) : daRezadeira('parado', relogio * 3 + id * 1.7);
+  if (!andando(rezadeira)) return daRezadeira('parado', relogio * 3 + id * 1.7);
+  return daRezadeira('andar', passoDe('rezadeira', guia.rezadeira.animacoes.andar[1]!, andou, id));
 }
 
 const doCapitao = daFolha('capitao');
-export function colunaDoCapitao(capitao: InimigoNaFoto, relogio: number): number {
+export function colunaDoCapitao(capitao: InimigoNaFoto, relogio: number, andou: number): number {
   const { estado, tempo, atordoado } = capitao;
   if (estado === 'tocando') return doCapitao('trompa', ate(tempo, 0.25, 0.5));
   // O sabre sobe e treme no alto até descer
   if (estado === 'preparando') return doCapitao('preparar', tempo < 0.3 ? 0 : tempo < 0.6 ? 1 : 2 + (Math.floor(tempo * 14) % 2));
   if (estado === 'recuperando' && tempo < 0.6) return doCapitao('golpe', ate(tempo, 0.1, 0.35));
   if (atordoado > 0) return doCapitao('ferido');
-  return andando(capitao) ? doCapitao('andar', relogio * 12) : doCapitao('parado', relogio * 3.5);
+  return andando(capitao) ? doCapitao('andar', passoDe('capitao', guia.capitao.animacoes.andar[1]!, andou, capitao.id)) : doCapitao('parado', relogio * 3.5);
 }
 
 const doSussurro = daFolha('sussurro');
@@ -57,7 +58,7 @@ export function colunaDoChoro({ estado, tempo, id }: InimigoNaFoto, relogio: num
 }
 
 const doCarrasco = daFolha('carrasco');
-export function colunaDoCarrasco(carrasco: InimigoNaFoto, relogio: number): number {
+export function colunaDoCarrasco(carrasco: InimigoNaFoto, relogio: number, andou: number): number {
   const { estado, tempo, golpe } = carrasco;
   const { corte, sentenca, cordas } = GOLPES_DO_CARRASCO;
   if (estado === 'rendido') return doCarrasco('ajoelhado', relogio * 2);
@@ -70,7 +71,7 @@ export function colunaDoCarrasco(carrasco: InimigoNaFoto, relogio: number): numb
     if (golpe === corte && tempo < 0.7) return doCarrasco('corte', ate(tempo, 0.1, 0.35));
     if (golpe === sentenca && tempo < 1.3) return doCarrasco('sentenca', ate(tempo, 0.1, 0.5));
   }
-  return andando(carrasco) ? doCarrasco('andar', relogio * 9) : doCarrasco('parado', relogio * 3);
+  return andando(carrasco) ? doCarrasco('andar', passoDe('carrasco', guia.carrasco.animacoes.andar[1]!, andou, carrasco.id)) : doCarrasco('parado', relogio * 3);
 }
 
 /** No ar, batendo no chão e estendido. */
