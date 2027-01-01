@@ -25,8 +25,8 @@ const QUADRO_DO_ROLAMENTO = 0.05;
 const MOMENTOS_ANDANDO = 3;
 
 /**
- * Cada arma tem a folha do conjunto dela: é a arma que diz como o corpo se mexe. Uma mistura de peças
- * aparece com a roupa da arma, até o personagem ser montado em camadas.
+ * Cada arma tem a folha do conjunto dela: é a arma que diz como o corpo se mexe. Enquanto as camadas de
+ * um personagem não chegam, ele aparece com a roupa da arma.
  */
 export const ROUPA_DA_ARMA = {
   espada: 'guardiao',
@@ -120,7 +120,10 @@ export function animarHeroi(guias: GuiasDoHeroi): (jogador: Jogador, segundos: n
     }
     if (impulso) {
       fim = undefined;
-      if (impulso.id !== 'rolamento') return quadro(impulso.velX, impulso.velZ, em('carga', Math.floor(relogio * 12) % 2));
+      // As botas dão o impulso, e a arma, os movimentos: numa mistura, quem não tem o quadro corre depressa
+      const nome = impulso.id === 'rolamento' ? 'rolamento' : 'carga';
+      if (!animacoes[nome]) return quadro(impulso.velX, impulso.velZ, em('correr', Math.floor(relogio * 16) % QUADROS_POR_PASSADA));
+      if (nome === 'carga') return quadro(impulso.velX, impulso.velZ, em('carga', Math.floor(relogio * 12) % 2));
       if (!rolando || impulso.resta > rolando.resta) rolando = { resta: impulso.resta, tempo: 0 };
       rolando.resta = impulso.resta;
       const i = Math.floor(rolando.tempo / QUADRO_DO_ROLAMENTO + 0.01);

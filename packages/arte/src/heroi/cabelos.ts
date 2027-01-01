@@ -33,7 +33,7 @@ function ar(pose: Pose) {
 /** Mechas em ponta, que balançam mais quanto mais soltas. */
 function mechas(m: Modelo, c: Esqueleto, pose: Pose, lista: readonly Mecha[], luz = 0): void {
   const { sopro, deLado, tremor } = ar(pose);
-  for (const [raiz, [x, y, z], grossura, solta = 0.5, fina = 0.12] of lista) {
+  for (const [raiz, [x, y, z], grossura, solta = 0.5, fina = 0.06] of lista) {
     const ponta = ponto(c, [x + (tremor - deLado) * solta, y + (sopro * 0.5 + tremor) * solta, z - sopro * solta]);
     m.cone(CABELO, ponto(c, raiz), ponta, grossura * r, Math.min(fina, grossura) * r, luz);
   }
@@ -43,6 +43,9 @@ function mechas(m: Modelo, c: Esqueleto, pose: Pose, lista: readonly Mecha[], lu
 function touca(m: Modelo, { cabeca: c }: Esqueleto, tamanho = 1, maciez = 0.022): void {
   m.grupo(maciez).ovo(CABELO, mover(c, [0, r * 0.3, -r * 0.14]), [r * tamanho, r * 0.86 * tamanho, r * 0.98 * tamanho]);
 }
+
+/** Pontas de agulha, como no cabelo do herói de sempre. */
+const afiar = (lista: readonly Mecha[]): Mecha[] => lista.map(([a, b, grossura, solta]) => [a, b, grossura, solta, 0.025]);
 
 const espelhar = (lista: readonly Mecha[]): Mecha[] =>
   lista.flatMap(([a, b, ...resto]): Mecha[] => [
@@ -111,7 +114,7 @@ function queda(
       ),
     );
     const anterior = pontos.at(-1)!;
-    const novo = foraDoTronco(som(anterior, vez(direcao, comprimento / partes)), c, 0.17 + raio(k) * 0.8, frente ? 1 : -1);
+    const novo = foraDoTronco(som(anterior, vez(direcao, comprimento / partes)), c, frente ? 0.17 + raio(k) * 0.8 : 0.21 + raio(k) * 0.9, frente ? 1 : -1);
     m.cone(CABELO, anterior, novo, raio(i / partes), raio(k), luz + (i % 2 ? ondas * 0.12 : 0));
     pontos.push(novo);
   }
@@ -176,16 +179,17 @@ const PRESO: readonly Mecha[] = [
 /** Na ordem da lista de cabelos de `docs/conteudo/aparencia.json`. */
 export const CABELOS: Readonly<Record<string, Cabelo>> = {
   raspado: {
-    raiz: (m, { cabeca: c }) => m.grupo(0).ovo(CABELO, mover(c, [0, r * 0.19, -r * 0.1]), [r * 0.9, r * 0.9, r * 0.92]),
+    raiz: (m, { cabeca: c }) => m.grupo(0).ovo(CABELO, mover(c, [0, r * 0.24, -r * 0.17]), [r * 0.89, r * 0.84, r * 0.86], -0.05),
   },
   curtoSimples: {
     raiz(m, c, pose) {
-      touca(m, c, 0.97);
+      touca(m, c, 1);
       mechas(m, c, pose, [
-        [[-0.3, 0.98, 0.3], [-0.62, 0.44, 0.78], 0.24, 0.2],
-        [[0.05, 1, 0.34], [-0.2, 0.5, 0.94], 0.24, 0.2],
-        [[0.4, 0.95, 0.3], [0.3, 0.52, 0.9], 0.24, 0.2],
-        [[0.66, 0.8, 0.2], [0.78, 0.42, 0.62], 0.2, 0.2],
+        [[-0.62, 0.84, 0.22], [-0.86, 0.34, 0.6], 0.24, 0.2],
+        [[-0.3, 0.98, 0.34], [-0.58, 0.42, 0.88], 0.26, 0.2],
+        [[0.05, 1, 0.38], [-0.16, 0.46, 1.02], 0.26, 0.2],
+        [[0.4, 0.95, 0.34], [0.34, 0.48, 0.98], 0.26, 0.2],
+        [[0.66, 0.84, 0.24], [0.84, 0.38, 0.64], 0.24, 0.2],
         ...COSTELETAS_CURTAS,
         ...NUCA,
       ]);
@@ -202,21 +206,21 @@ export const CABELOS: Readonly<Record<string, Cabelo>> = {
   curtoEspetado: {
     raiz(m, c, pose) {
       touca(m, c);
-      mechas(m, c, pose, [...FRANJA_SOLTA, ...COSTELETAS], 0);
+      mechas(m, c, pose, afiar([...FRANJA_SOLTA, ...COSTELETAS]));
     },
     topo(m, c, pose) {
       m.grupo(0.022);
-      mechas(m, c, pose, [
+      mechas(m, c, pose, afiar([
         [[0.1, 0.92, 0.1], [0.62, 1.42, 0.02], 0.4, 1.3],
         [[-0.28, 0.9, 0.05], [-0.46, 1.44, -0.3], 0.42, 1.3],
         [[0.42, 0.8, -0.2], [1.04, 1.02, -0.6], 0.4, 1.3],
         [[0, 0.84, -0.38], [0.16, 1.36, -0.98], 0.44, 1.4],
         [[-0.45, 0.74, -0.25], [-1.06, 1.08, -0.66], 0.38, 1.3],
-      ]);
+      ]));
     },
     atras(m, c, pose) {
       m.grupo(0.022);
-      mechas(m, c, pose, [
+      mechas(m, c, pose, afiar([
         [[-0.6, 0.5, -0.55], [-1.12, 0.66, -1.16], 0.32, 1.4],
         [[0.62, 0.42, -0.6], [1.14, 0.44, -1.22], 0.32, 1.4],
         [[-0.42, 0.05, -0.8], [-0.72, -0.42, -1.36], 0.32, 1.5],
@@ -224,7 +228,7 @@ export const CABELOS: Readonly<Record<string, Cabelo>> = {
         [[0, 0.2, -0.86], [0, -0.18, -1.6], 0.34, 1.5],
         [[-0.2, -0.25, -0.76], [-0.28, -0.98, -1.1], 0.3, 1.5],
         [[0.25, -0.25, -0.76], [0.34, -0.98, -1.1], 0.3, 1.5],
-      ]);
+      ]));
     },
   },
   franjaReta: {
@@ -324,13 +328,13 @@ export const CABELOS: Readonly<Record<string, Cabelo>> = {
   },
   trancasRente: {
     raiz(m, c) {
-      m.grupo(0).ovo(CABELO, mover(c.cabeca, [0, r * 0.2, -r * 0.1]), [r * 0.93, r * 0.9, r * 0.93], -0.16);
+      m.grupo(0).ovo(CABELO, mover(c.cabeca, [0, r * 0.2, -r * 0.1]), [r * 0.91, r * 0.88, r * 0.88], -0.16);
       // Fileiras da testa até a nuca, em cima da risca escura do couro cabeludo
       for (const x of [-0.72, -0.44, -0.15, 0.15, 0.44, 0.72]) {
         m.grupo(0.006);
         const largura = Math.sqrt(1 - x * x);
         for (let i = 0; i < 9; i++) {
-          const a = mis(0.5, 2.9, i / 8);
+          const a = mis(0.72, 2.9, i / 8);
           const p: V3 = [x * r, (0.2 + Math.sin(a) * largura * 0.94) * r, (-0.1 + Math.cos(a) * largura * 0.97) * r];
           m.ovo(CABELO, mover(c.cabeca, p), [0.125 * r, 0.125 * r, 0.15 * r], i % 2 ? 0.1 : 0);
         }
@@ -363,13 +367,13 @@ export const CABELOS: Readonly<Record<string, Cabelo>> = {
     },
     topo(m, c, pose) {
       m.grupo(0.03);
-      mechas(m, c, pose, [[[0, 0.85, -0.5], [0, 1.16, -0.94], 0.5, 0, 0.24]]);
+      mechas(m, c, pose, [[[0, 0.75, -0.6], [0, 0.92, -1.02], 0.5, 0, 0.24]]);
       // Sobe antes de cair: é o que o deixa diferente do rabo baixo de qualquer lado
       m.grupo(0.03);
       const { sopro } = ar(pose);
-      m.cone(CABELO, ponto(c, [0, 1.16, -0.94]), ponto(c, [0, 1.34 + sopro * 0.4, -1.42]), 0.26 * r, 0.38 * r);
-      queda(m, c, pose, [0, 1.34 + sopro * 0.4, -1.42], 0.52, [0.38, 0.06]);
-      elastico(m, c, [0, 1.18, -0.96], 0.25);
+      m.cone(CABELO, ponto(c, [0, 0.92, -1.02]), ponto(c, [0, 1.1 + sopro * 0.4, -1.46]), 0.26 * r, 0.38 * r);
+      queda(m, c, pose, [0, 1.1 + sopro * 0.4, -1.46], 0.52, [0.38, 0.06]);
+      elastico(m, c, [0, 0.94, -1.04], 0.26);
     },
   },
   coque: {
@@ -379,10 +383,10 @@ export const CABELOS: Readonly<Record<string, Cabelo>> = {
     },
     topo(m, c) {
       m.grupo(0.012)
-        .ovo(CABELO, mover(c.cabeca, [0, r * 1.2, -r * 0.82]), [r * 0.52, r * 0.46, r * 0.5])
-        .ovo(CABELO, mover(c.cabeca, [r * 0.14, r * 1.32, -r * 0.84]), [r * 0.4, r * 0.38, r * 0.4], 0.1);
-      m.grupo(0).cone(COURO, ponto(c, [-0.18, 0.86, -0.58]), ponto(c, [0.18, 0.86, -0.58]), 0.34 * r, 0.34 * r);
-      m.grupo(0).cone(CABELO, ponto(c, [0.3, 1.45, -1.1]), ponto(c, [0.62, 1.62, -1.3]), 0.1 * r, 0.02 * r);
+        .ovo(CABELO, mover(c.cabeca, [0, r * 1.0, -r * 0.98]), [r * 0.5, r * 0.46, r * 0.46])
+        .ovo(CABELO, mover(c.cabeca, [r * 0.14, r * 1.12, -r * 1.02]), [r * 0.4, r * 0.38, r * 0.4], 0.1);
+      m.grupo(0).cone(COURO, ponto(c, [-0.16, 0.72, -0.76]), ponto(c, [0.16, 0.72, -0.76]), 0.34 * r, 0.34 * r);
+      m.grupo(0).cone(CABELO, ponto(c, [0.3, 1.25, -1.26]), ponto(c, [0.62, 1.42, -1.46]), 0.1 * r, 0.02 * r);
     },
   },
   duasTrancas: {
@@ -393,7 +397,7 @@ export const CABELOS: Readonly<Record<string, Cabelo>> = {
     atras(m, c, pose) {
       for (const s of [-1, 1]) {
         m.grupo(0.02).cone(CABELO, ponto(c, [s * 0.8, 0.1, -0.3]), ponto(c, [s * 1.0, -0.42, 0.02]), 0.34 * r, 0.24 * r);
-        tranca(m, c, pose, [s * 1.0, -0.4, 0.05], 0.42, 0.27, { frente: true, abre: s * 0.12, fase: s * 0.06 });
+        tranca(m, c, pose, [s * 1.0, -0.4, 0.05], 0.42, 0.23, { frente: true, abre: s * 0.12, fase: s * 0.06 });
       }
     },
   },
@@ -458,14 +462,14 @@ export const CABELOS: Readonly<Record<string, Cabelo>> = {
     },
   },
   moicano: {
-    raiz: (m, { cabeca: c }) => m.grupo(0).ovo(CABELO, mover(c, [0, r * 0.19, -r * 0.1]), [r * 0.89, r * 0.89, r * 0.91], -0.1),
+    raiz: (m, { cabeca: c }) => m.grupo(0).ovo(CABELO, mover(c, [0, r * 0.24, -r * 0.17]), [r * 0.89, r * 0.84, r * 0.86], -0.22),
     topo(m, c, pose) {
       m.grupo(0.012);
       mechas(m, c, pose, [
-        [[0, 0.92, 0.5], [0, 1.5, 0.92], 0.3, 0.5, 0.06],
-        [[0, 1, 0.24], [0, 1.82, 0.42], 0.32, 0.6, 0.06],
-        [[0, 1, -0.1], [0, 1.94, -0.12], 0.34, 0.7, 0.06],
-        [[0, 0.94, -0.45], [0, 1.78, -0.76], 0.34, 0.7, 0.06],
+        [[0, 0.88, 0.5], [0.04, 1.3, 0.86], 0.36, 0.5, 0.1],
+        [[0, 0.96, 0.24], [-0.05, 1.58, 0.4], 0.4, 0.6, 0.12],
+        [[0, 0.96, -0.1], [0.05, 1.68, -0.14], 0.42, 0.7, 0.12],
+        [[0, 0.9, -0.45], [-0.04, 1.54, -0.74], 0.4, 0.7, 0.12],
       ]);
     },
     atras(m, c, pose) {

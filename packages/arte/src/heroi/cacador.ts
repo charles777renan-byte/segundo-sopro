@@ -22,7 +22,8 @@ export function botasDoCacador(m: Modelo, c: Esqueleto): void {
 /** Túnica verde, colete de couro, capa curta e a aljava nas costas. */
 export function gibaoDoCacador(m: Modelo, c: Esqueleto, pose: Pose): void {
   gibaoDeBaixo(m, c, pose);
-  gibaoDeCima(m, c, pose);
+  gibaoDeCima(m, c);
+  pontasDoGibao(m, c, pose);
   aljava(m, c);
 }
 
@@ -43,12 +44,12 @@ export function gibaoDeBaixo(m: Modelo, { quadril, lombar }: Esqueleto, pose: Po
   m.grupo(0).caixa(COURO, mover(quadril, [-0.15, 0.03, 0.03]), [0.035, 0.05, 0.05], 0.02);
 }
 
-export function gibaoDeCima(m: Modelo, c: Esqueleto, pose: Pose): void {
-  const { lombar, peito } = c;
+export function gibaoDeCima(m: Modelo, c: Esqueleto): void {
+  const { peito } = c;
   m.grupo(0.06)
     .ovo(GIBAO, mover(peito, [0, 0.05, 0.005]), [0.17, 0.18, 0.12])
-    .ovo(GIBAO, mover(lombar, [0, 0.13, 0]), [0.135, 0.1, 0.105]);
-  m.grupo(0).cone(COURO, em(peito, [-0.13, 0.16, 0.08]), em(lombar, [0.12, 0.07, 0.09]), 0.022, 0.022);
+    .ovo(GIBAO, mover(peito, [0, -0.09, 0]), [0.135, 0.1, 0.105]);
+  m.grupo(0).cone(COURO, em(peito, [-0.13, 0.16, 0.08]), em(peito, [0.12, -0.15, 0.09]), 0.022, 0.022);
 
   for (const [L] of LADOS) {
     const [ombro, cotovelo, mao] = [c[`omb${L}`], c[`cot${L}`], c[`mao${L}`]];
@@ -64,6 +65,10 @@ export function gibaoDeCima(m: Modelo, c: Esqueleto, pose: Pose): void {
     .ovo(CREME, mover(peito, [0, 0.15, -0.01]), [0.225, 0.085, 0.15])
     .ovo(CREME, { ...tombar(peito, -0.7), o: som(c.ombE, rumo(peito, [0.015, 0.0, 0])) }, [0.09, 0.06, 0.095])
     .ovo(CREME, { ...tombar(peito, 0.7), o: som(c.ombD, rumo(peito, [-0.015, 0.0, 0])) }, [0.09, 0.06, 0.095]);
+}
+
+/** As duas pontas da capa curta, que voam com o vento. */
+export function pontasDoGibao(m: Modelo, { peito }: Esqueleto, pose: Pose): void {
   for (const s of [-1, 1]) {
     const ponta = virar(mover(peito, [s * 0.09, 0.13, -0.13]), s * 0.3);
     m.grupo(0.03);
@@ -72,8 +77,8 @@ export function gibaoDeCima(m: Modelo, c: Esqueleto, pose: Pose): void {
 }
 
 /** Com capa, a aljava fica por fora dela. */
-export function aljava(m: Modelo, { peito, lombar }: Esqueleto, porFora = 0): void {
-  const [boca, fundo] = [em(peito, [-0.13, 0.2, -0.21 - porFora]), em(lombar, [0.09, 0.03, -0.21 - porFora])];
+export function aljava(m: Modelo, { peito }: Esqueleto, porFora = 0): void {
+  const [boca, fundo] = [em(peito, [-0.13, 0.2, -0.21 - porFora]), em(peito, [0.09, -0.19, -0.21 - porFora])];
   const paraCima = sub(boca, fundo);
   m.grupo(0.02).cone(COURO, fundo, boca, 0.05, 0.066);
   m.grupo(0).cone(LATAO, boca, som(boca, vez(paraCima, 0.07)), 0.074, 0.074);

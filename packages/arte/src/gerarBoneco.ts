@@ -6,7 +6,7 @@ import { deflateSync } from 'node:zlib';
 import type { TipoDeArma } from '@segundo-sopro/sim';
 import { escreverCamada, type ParteDesenhada } from './boneco/arquivo.ts';
 import { CAMADAS, PARA_COMPARAR, type Camada } from './boneco/camadas.ts';
-import { desenharParte, DIRECOES, emendarDirecoes, MOVIMENTOS, posesDe } from './boneco/desenharParte.ts';
+import { desenharParte, mirandoAndando, DIRECOES, emendarDirecoes, MOVIMENTOS, posesDe } from './boneco/desenharParte.ts';
 import { PASSO } from './boneco/encaixe.ts';
 import { PALETA } from './boneco/paleta.ts';
 
@@ -33,7 +33,7 @@ else {
   parentPort!.on('message', ({ arma, camada, parte, direcao }: Tarefa) => {
     const dela = poses.get(arma) ?? posesDe(arma);
     poses.set(arma, dela);
-    parentPort!.postMessage(desenharParte(TODAS[camada]!.partes[parte]!, dela, direcao));
+    parentPort!.postMessage(desenharParte(TODAS[camada]!.partes[parte]!, dela, direcao, mirandoAndando(arma)));
   });
 }
 
@@ -46,6 +46,8 @@ async function gerarTudo(pedidos: readonly string[]): Promise<void> {
   const sobra = nomes.find((n) => !n.endsWith('*') && !TODAS[n]);
   if (sobra || escolhidas.length === 0) throw new Error(`Não conheço "${sobra ?? nomes.join(' ')}". Existem: ${Object.keys(TODAS).join(', ')}`);
 
+  mkdirSync(SAIDA, { recursive: true });
+  gravarGuia();
   const trabalhos = (soArmas.length ? soArmas : TIPOS_DE_ARMA).flatMap((arma) =>
     escolhidas.filter((nome) => (TODAS[nome]!.arma ?? arma) === arma).map((camada) => ({ arma, camada })),
   );
@@ -68,7 +70,6 @@ async function gerarTudo(pedidos: readonly string[]): Promise<void> {
     dela.prontas = [];
   });
   if (!process.env['BONECO_COMPARAR']) limpar();
-  gravarGuia();
   console.log(`Pronto em ${((performance.now() - comeco) / 1000).toFixed(0)} s`);
 }
 

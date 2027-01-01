@@ -7,7 +7,7 @@ import { montar } from '../heroi/esqueleto.ts';
 import type { Movimentos, Pose } from '../heroi/poses.ts';
 import { Modelo } from '../modelo.ts';
 import { escalar, type V3 } from '../vetores.ts';
-import type { ImagemDaParte, ParteDesenhada } from './arquivo.ts';
+import { prever, type ImagemDaParte, type ParteDesenhada } from './arquivo.ts';
 import type { Parte } from './camadas.ts';
 import { cameraDe, centrar, diferenca, lugarDe, PASSO, prenderAosPixels, type Camera, type Lugar } from './encaixe.ts';
 import { numerar, PALETA } from './paleta.ts';
@@ -19,6 +19,10 @@ export const DIRECOES = 8;
 const TOLERANCIA = 0.013;
 /** O que só faz sombra pode mudar mais: ninguém vê de onde a sombra veio. */
 const TOLERANCIA_DA_SOMBRA = 0.06;
+/** A de um pano solto em quem mira andando. */
+const TOLERANCIA_ANDANDO = 0.04;
+/** Mirando andando, cada passo tem três quadros: um para cada momento dos braços. */
+const QUADROS_POR_PASSO = 3;
 /** Passos que os olhos ficam à frente do rosto: aparecem por cima da franja, mas não de um elmo. */
 const OLHOS_A_FRENTE = 5;
 
@@ -27,19 +31,40 @@ export function posesDe(arma: TipoDeArma): Pose[] {
   return Object.values(MOVIMENTOS[arma]).flatMap(({ quadros, pose }) => Array.from({ length: quadros }, (_, i) => pose(i)));
 }
 
+/** Os quadros em que se mira andando: o primeiro e o que vem depois do último. Com a espada, não há. */
+export function mirandoAndando(arma: TipoDeArma): readonly [number, number] {
+  let inicio = 0;
+  for (const [nome, { quadros }] of Object.entries(MOVIMENTOS[arma])) {
+    if (nome.endsWith('Andando')) return [inicio, inicio + quadros];
+    inicio += quadros;
+  }
+  return [0, 0];
+}
+
 interface Forma {
   modelo: Modelo;
   sombras: Modelo | undefined;
 }
 
 /** Desenha uma parte em todos os quadros de uma direção, uma vez para cada forma diferente. */
-export function desenharParte({ ancora, desenhar: vestir, sombras }: Parte, poses: readonly Pose[], direcao: number): ParteDesenhada {
+export function desenharParte(
+  { ancora, desenhar: vestir, sombras, tolerancia = TOLERANCIA, solta = false }: Parte,
+  poses: readonly Pose[],
+  direcao: number,
+  [deAndando, ateAndando]: readonly [number, number] = [0, 0],
+): ParteDesenhada {
   const giro = (direcao * Math.PI * 2) / DIRECOES;
   const camera = cameraDe(giro);
   const formas: Forma[] = [];
-  const quadros = poses.map((pose) => {
+  const numeros: number[] = [];
+  const quadros = poses.map((pose, i) => {
     const corpo = prenderAosPixels(montar(pose), camera);
     const origem: V3 = ancora === 'chao' ? [0, 0, 0] : corpo[ancora].o;
+    const aoLado = solta && i >= deAndando && i < ateAndando;
+    if (aoLado && Math.floor((i - deAndando) / QUADROS_POR_PASSO) % 2 === 1) {
+      numeros.push(numeros[i - QUADROS_POR_PASSO]!);
+      return { imagem: numeros[i], ...lugarDe(origem, camera) };
+    }
     const cheio = new Modelo();
     vestir(cheio, corpo, pose);
     let doEscuro: Modelo | undefined;
@@ -49,9 +74,10 @@ export function desenharParte({ ancora, desenhar: vestir, sombras }: Parte, pose
       doEscuro = centrar(doEscuro, origem);
     }
     const forma = { modelo: centrar(cheio, origem), sombras: doEscuro };
-    return { imagem: numeroDa(forma, formas), ...lugarDe(origem, camera) };
+    numeros.push(numeroDa(forma, formas, aoLado ? TOLERANCIA_ANDANDO : tolerancia));
+    return { imagem: numeros[i], ...lugarDe(origem, camera) };
   });
-  const imagens = formas.map((forma) => desenharForma(forma, giro, camera));
+  const imagens = formas.map((forma) => desenharForma(forma, giro, camera, solta));
   // Uma parte toda escondida não vira imagem vazia
   return { imagens: imagens.map((i) => i ?? VAZIA), quadros };
 }
@@ -59,8 +85,8 @@ export function desenharParte({ ancora, desenhar: vestir, sombras }: Parte, pose
 const VAZIA: ImagemDaParte = { largura: 1, altura: 1, x: 0, y: 0, cores: new Uint8Array(1), profundidades: new Int8Array(1) };
 
 /** A forma conhecida mais parecida, ou uma nova. */
-function numeroDa(forma: Forma, formas: Forma[]): number {
-  let melhor = { i: -1, distancia: TOLERANCIA };
+function numeroDa(forma: Forma, formas: Forma[], tolerancia: number): number {
+  let melhor = { i: -1, distancia: tolerancia };
   formas.forEach((f, i) => {
     const distancia = diferenca(f.modelo, forma.modelo, melhor.distancia);
     if (distancia >= melhor.distancia) return;
@@ -84,7 +110,7 @@ function areaDe({ pecas }: Modelo, { direita, cima }: Camera): Area {
   return { largura: ancoraX + Math.ceil(caixa.x1), altura: ancoraY + Math.ceil(caixa.y1), ancoraX, ancoraY };
 }
 
-function desenharForma({ modelo, sombras }: Forma, giro: number, camera: Camera): ImagemDaParte | undefined {
+function desenharForma({ modelo, sombras }: Forma, giro: number, camera: Camera, solta: boolean): ImagemDaParte | undefined {
   const area = areaDe(modelo, camera);
   const comNumeros = new Modelo();
   const { pecas, carimbos } = numerar(modelo);
@@ -119,7 +145,19 @@ function desenharForma({ modelo, sombras }: Forma, giro: number, camera: Camera)
       imagem.profundidades[y * largura + x] = Math.round(perto[de]! / PASSO) + (doRosto ? OLHOS_A_FRENTE : 0);
     }
   }
+  if (solta) alisar(imagem);
   return imagem;
+}
+
+/** Num pano, um passo de profundidade a mais ou a menos não aparece, e sem ele o arquivo fica bem menor. */
+function alisar({ largura, cores, profundidades }: ImagemDaParte): void {
+  let anterior = 0;
+  cores.forEach((cor, o) => {
+    if (!cor) return;
+    const esperada = prever(o, largura, cores, profundidades, anterior);
+    if (Math.abs(esperada - profundidades[o]!) <= 1) profundidades[o] = esperada;
+    anterior = profundidades[o]!;
+  });
 }
 
 /** Cola as direções uma depois da outra, como na folha. */

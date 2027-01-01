@@ -1,0 +1,982 @@
+{
+ "passo": 0.025,
+ "paleta": {
+  "cores": [
+   0,
+   2041670,
+   3425132,
+   6717099,
+   11124958,
+   15266815,
+   16777215,
+   9719823,
+   12741142,
+   15768102,
+   16762954,
+   16773288,
+   2299184,
+   3810114,
+   6633554,
+   10706010,
+   14522988,
+   16767392,
+   1644073,
+   2498872,
+   3814482,
+   5590384,
+   8024466,
+   1054778,
+   1647695,
+   2505082,
+   3825328,
+   6986976,
+   11918591,
+   2757664,
+   4399403,
+   7354932,
+   11034691,
+   14457446,
+   5915192,
+   10257520,
+   13877152,
+   15984587,
+   16776690,
+   3018790,
+   4921912,
+   8006220,
+   11028586,
+   3348495,
+   5319452,
+   8736813,
+   12156228,
+   15514230,
+   5974811,
+   9062946,
+   13403952,
+   16172110,
+   16773803,
+   4661328,
+   7420024,
+   11298474,
+   14524624,
+   4143971,
+   9078963,
+   12829922,
+   15790331,
+   16777215,
+   2889490,
+   4860444,
+   8145450,
+   11565632,
+   14659692,
+   1320223,
+   1849389,
+   2840382,
+   4883024,
+   8631144,
+   13624732,
+   8009282,
+   11887194,
+   15178362,
+   16566946,
+   16771536,
+   1904438,
+   2692173,
+   4531066,
+   7028400,
+   10187484,
+   14072575,
+   739929,
+   1408136,
+   2866356,
+   8319190,
+   15007734,
+   6040634,
+   9194062,
+   12153695,
+   13604984,
+   14463889,
+   1905172,
+   3350561,
+   5715505,
+   8344900,
+   11041886,
+   3873308,
+   6565674,
+   10113594,
+   13337690,
+   15776138,
+   16770756,
+   1382431,
+   2238522,
+   3555414,
+   5266548,
+   7766938,
+   4930099,
+   9140067,
+   12298122,
+   14733486,
+   16314584,
+   2892864,
+   4668002,
+   7166860,
+   9929908,
+   12760022,
+   2758417,
+   4532509,
+   6898220,
+   9396544,
+   12225116,
+   14727818,
+   2299184,
+   3810114,
+   6633554,
+   10706010,
+   14522988,
+   16767392,
+   2299184,
+   3810114,
+   6633554,
+   10706010,
+   14522988,
+   16767392,
+   2299184,
+   3810114,
+   6633554,
+   10706010,
+   14522988,
+   16767392,
+   2299184,
+   3810114,
+   6633554,
+   10706010,
+   14522988,
+   16767392,
+   4204570,
+   7030313,
+   10252352,
+   13212768,
+   15584144,
+   2298411,
+   16777215,
+   1611688,
+   7336156,
+   11032399
+  ],
+  "linhas": [
+   0,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   7,
+   7,
+   7,
+   7,
+   7,
+   12,
+   12,
+   12,
+   12,
+   12,
+   12,
+   18,
+   18,
+   18,
+   18,
+   18,
+   23,
+   23,
+   23,
+   23,
+   23,
+   23,
+   29,
+   29,
+   29,
+   29,
+   29,
+   34,
+   34,
+   34,
+   34,
+   34,
+   39,
+   39,
+   39,
+   39,
+   43,
+   43,
+   43,
+   43,
+   43,
+   48,
+   48,
+   48,
+   48,
+   48,
+   53,
+   53,
+   53,
+   53,
+   57,
+   57,
+   57,
+   57,
+   57,
+   62,
+   62,
+   62,
+   62,
+   62,
+   67,
+   67,
+   67,
+   67,
+   67,
+   67,
+   73,
+   73,
+   73,
+   73,
+   73,
+   78,
+   78,
+   78,
+   78,
+   78,
+   78,
+   84,
+   84,
+   84,
+   84,
+   84,
+   89,
+   89,
+   89,
+   89,
+   89,
+   94,
+   94,
+   94,
+   94,
+   94,
+   99,
+   99,
+   99,
+   99,
+   99,
+   99,
+   105,
+   105,
+   105,
+   105,
+   105,
+   110,
+   110,
+   110,
+   110,
+   110,
+   115,
+   115,
+   115,
+   115,
+   115,
+   120,
+   120,
+   120,
+   120,
+   120,
+   120,
+   126,
+   126,
+   126,
+   126,
+   126,
+   126,
+   132,
+   132,
+   132,
+   132,
+   132,
+   132,
+   138,
+   138,
+   138,
+   138,
+   138,
+   138,
+   144,
+   144,
+   144,
+   144,
+   144,
+   144,
+   150,
+   150,
+   150,
+   150,
+   150,
+   73,
+   73,
+   73,
+   73,
+   73
+  ],
+  "materiais": {
+   "ACO": [
+    1,
+    6
+   ],
+   "BRASA": [
+    7,
+    5
+   ],
+   "CABELO": [
+    12,
+    6
+   ],
+   "CALCA": [
+    18,
+    5
+   ],
+   "CASACO": [
+    23,
+    6
+   ],
+   "COURO": [
+    29,
+    5
+   ],
+   "CREME": [
+    34,
+    5
+   ],
+   "FORRO": [
+    39,
+    4
+   ],
+   "GIBAO": [
+    43,
+    5
+   ],
+   "LATAO": [
+    48,
+    5
+   ],
+   "LILAS": [
+    53,
+    4
+   ],
+   "LINHO": [
+    57,
+    5
+   ],
+   "MADEIRA": [
+    62,
+    5
+   ],
+   "MUSGO": [
+    67,
+    6
+   ],
+   "PELE": [
+    73,
+    5
+   ],
+   "ROXO": [
+    78,
+    6
+   ],
+   "SOPRO": [
+    84,
+    5
+   ],
+   "BARBA_RALA": [
+    89,
+    5
+   ],
+   "CARVALHO": [
+    94,
+    5
+   ],
+   "COBRE": [
+    99,
+    6
+   ],
+   "COURO_ESCURO": [
+    105,
+    5
+   ],
+   "LINHO_CRU": [
+    110,
+    5
+   ],
+   "MALVA": [
+    115,
+    5
+   ],
+   "PELE_CRUA": [
+    120,
+    6
+   ],
+   "PELO": [
+    126,
+    6
+   ],
+   "PELO_ANEL": [
+    132,
+    6
+   ],
+   "PELO_PINTA": [
+    138,
+    6
+   ],
+   "PELO_PONTA": [
+    144,
+    6
+   ],
+   "PINHO": [
+    150,
+    5
+   ]
+  },
+  "rosto": [
+   155,
+   159
+  ]
+ },
+ "movimentos": {
+  "espada": {
+   "direcoes": 8,
+   "porDirecao": 97,
+   "animacoes": {
+    "parado": [
+     0,
+     8
+    ],
+    "correr": [
+     8,
+     64
+    ],
+    "golpe0": [
+     72,
+     5
+    ],
+    "recolher0": [
+     77,
+     2
+    ],
+    "golpe1": [
+     79,
+     5
+    ],
+    "recolher1": [
+     84,
+     2
+    ],
+    "corte": [
+     86,
+     5
+    ],
+    "recolherCorte": [
+     91,
+     2
+    ],
+    "danca": [
+     93,
+     2
+    ],
+    "carga": [
+     95,
+     2
+    ]
+   }
+  },
+  "arco": {
+   "direcoes": 8,
+   "porDirecao": 284,
+   "animacoes": {
+    "parado": [
+     0,
+     8
+    ],
+    "correr": [
+     8,
+     64
+    ],
+    "tiro": [
+     72,
+     5
+    ],
+    "recolherTiro": [
+     77,
+     2
+    ],
+    "tiroAndando": [
+     79,
+     192
+    ],
+    "temporal": [
+     271,
+     5
+    ],
+    "recolherTemporal": [
+     276,
+     2
+    ],
+    "rolamento": [
+     278,
+     6
+    ]
+   }
+  },
+  "cajado": {
+   "direcoes": 8,
+   "porDirecao": 278,
+   "animacoes": {
+    "parado": [
+     0,
+     8
+    ],
+    "correr": [
+     8,
+     64
+    ],
+    "magia": [
+     72,
+     5
+    ],
+    "recolherMagia": [
+     77,
+     2
+    ],
+    "magiaAndando": [
+     79,
+     192
+    ],
+    "chamas": [
+     271,
+     5
+    ],
+    "recolherChamas": [
+     276,
+     2
+    ]
+   }
+  }
+ },
+ "camadas": {
+  "corpo": {
+   "partes": [
+    "pernas",
+    "rosto"
+   ]
+  },
+  "orelhasHumanas": {
+   "partes": [
+    "tudo"
+   ]
+  },
+  "cachecol": {
+   "partes": [
+    "tudo"
+   ]
+  },
+  "cachecolSobreACapa": {
+   "partes": [
+    "tudo"
+   ]
+  },
+  "cacadorPeito2-aljava": {
+   "partes": [
+    "tudo"
+   ]
+  },
+  "cacadorPeito2-aljavaComCapa": {
+   "partes": [
+    "tudo"
+   ]
+  },
+  "descalco": {
+   "partes": [
+    "tudo"
+   ]
+  },
+  "cabelo-raspado": {
+   "partes": [
+    "raiz"
+   ]
+  },
+  "cabelo-curtoSimples": {
+   "partes": [
+    "raiz",
+    "topo"
+   ]
+  },
+  "cabelo-curtoEspetado": {
+   "partes": [
+    "raiz",
+    "topo",
+    "atras"
+   ]
+  },
+  "cabelo-franjaReta": {
+   "partes": [
+    "raiz",
+    "atras"
+   ]
+  },
+  "cabelo-franjaDeLado": {
+   "partes": [
+    "raiz",
+    "topo"
+   ]
+  },
+  "cabelo-tigela": {
+   "partes": [
+    "raiz",
+    "atras"
+   ]
+  },
+  "cabelo-onduladoCurto": {
+   "partes": [
+    "raiz",
+    "topo",
+    "atras"
+   ]
+  },
+  "cabelo-cacheadoCheio": {
+   "partes": [
+    "raiz",
+    "topo",
+    "atras"
+   ]
+  },
+  "cabelo-crespoRedondo": {
+   "partes": [
+    "raiz",
+    "topo",
+    "atras"
+   ]
+  },
+  "cabelo-trancasRente": {
+   "partes": [
+    "raiz",
+    "atras"
+   ]
+  },
+  "cabelo-raboBaixo": {
+   "partes": [
+    "raiz",
+    "atras"
+   ]
+  },
+  "cabelo-raboAlto": {
+   "partes": [
+    "raiz",
+    "topo"
+   ]
+  },
+  "cabelo-coque": {
+   "partes": [
+    "raiz",
+    "topo"
+   ]
+  },
+  "cabelo-duasTrancas": {
+   "partes": [
+    "raiz",
+    "atras"
+   ]
+  },
+  "cabelo-longoLiso": {
+   "partes": [
+    "raiz",
+    "atras"
+   ]
+  },
+  "cabelo-longoOndulado": {
+   "partes": [
+    "raiz",
+    "atras"
+   ]
+  },
+  "cabelo-longoMeiaPresa": {
+   "partes": [
+    "raiz",
+    "topo",
+    "atras"
+   ]
+  },
+  "cabelo-moicano": {
+   "partes": [
+    "raiz",
+    "topo",
+    "atras"
+   ]
+  },
+  "barba-porFazer": {
+   "partes": [
+    "tudo"
+   ]
+  },
+  "barba-bigode": {
+   "partes": [
+    "tudo"
+   ]
+  },
+  "barba-cavanhaque": {
+   "partes": [
+    "tudo"
+   ]
+  },
+  "barba-cheia": {
+   "partes": [
+    "tudo"
+   ]
+  },
+  "barba-longa": {
+   "partes": [
+    "tudo"
+   ]
+  },
+  "kharu-orelhas-lobo": {
+   "partes": [
+    "tudo"
+   ]
+  },
+  "kharu-orelhas-onca": {
+   "partes": [
+    "tudo"
+   ]
+  },
+  "kharu-orelhas-lebre": {
+   "partes": [
+    "tudo"
+   ]
+  },
+  "kharu-orelhas-raposa": {
+   "partes": [
+    "tudo"
+   ]
+  },
+  "kharu-cauda-cheia": {
+   "partes": [
+    "tudo"
+   ]
+  },
+  "kharu-cauda-fina": {
+   "partes": [
+    "tudo"
+   ]
+  },
+  "kharu-cauda-curta": {
+   "partes": [
+    "tudo"
+   ]
+  },
+  "camisa": {
+   "partes": [
+    "cima"
+   ]
+  },
+  "guardiaoPeito1": {
+   "partes": [
+    "baixo",
+    "cima"
+   ]
+  },
+  "guardiaoPeito2": {
+   "partes": [
+    "baixo",
+    "cima"
+   ]
+  },
+  "cacadorPeito1": {
+   "partes": [
+    "baixo",
+    "cima"
+   ]
+  },
+  "cacadorPeito2": {
+   "partes": [
+    "baixo",
+    "cima",
+    "pontas"
+   ]
+  },
+  "arcanistaPeito1": {
+   "partes": [
+    "baixo",
+    "cima"
+   ]
+  },
+  "arcanistaPeito2": {
+   "partes": [
+    "baixo",
+    "cima"
+   ]
+  },
+  "camisa-largo": {
+   "partes": [
+    "cima"
+   ]
+  },
+  "guardiaoPeito1-largo": {
+   "partes": [
+    "baixo",
+    "cima"
+   ]
+  },
+  "guardiaoPeito2-largo": {
+   "partes": [
+    "baixo",
+    "cima"
+   ]
+  },
+  "cacadorPeito1-largo": {
+   "partes": [
+    "baixo",
+    "cima"
+   ]
+  },
+  "cacadorPeito2-largo": {
+   "partes": [
+    "baixo",
+    "cima",
+    "pontas"
+   ]
+  },
+  "arcanistaPeito1-largo": {
+   "partes": [
+    "baixo",
+    "cima"
+   ]
+  },
+  "arcanistaPeito2-largo": {
+   "partes": [
+    "baixo",
+    "cima"
+   ]
+  },
+  "guardiaoElmo1": {
+   "partes": [
+    "tudo"
+   ]
+  },
+  "guardiaoElmo2": {
+   "partes": [
+    "tudo"
+   ]
+  },
+  "cacadorElmo1": {
+   "partes": [
+    "tudo"
+   ]
+  },
+  "cacadorElmo2": {
+   "partes": [
+    "tudo"
+   ]
+  },
+  "arcanistaElmo1": {
+   "partes": [
+    "tudo"
+   ]
+  },
+  "arcanistaElmo2": {
+   "partes": [
+    "tudo"
+   ]
+  },
+  "guardiaoBotas1": {
+   "partes": [
+    "tudo"
+   ]
+  },
+  "guardiaoBotas2": {
+   "partes": [
+    "tudo"
+   ]
+  },
+  "cacadorBotas1": {
+   "partes": [
+    "tudo"
+   ]
+  },
+  "cacadorBotas2": {
+   "partes": [
+    "tudo"
+   ]
+  },
+  "arcanistaBotas1": {
+   "partes": [
+    "tudo"
+   ]
+  },
+  "arcanistaBotas2": {
+   "partes": [
+    "tudo"
+   ]
+  },
+  "capaDeViagem1": {
+   "partes": [
+    "tudo"
+   ]
+  },
+  "capaDeViagem2": {
+   "partes": [
+    "tudo"
+   ]
+  },
+  "capaDeRonda1": {
+   "partes": [
+    "tudo"
+   ]
+  },
+  "capaDeRonda2": {
+   "partes": [
+    "tudo"
+   ]
+  },
+  "espadaLonga1": {
+   "arma": "espada",
+   "partes": [
+    "tudo"
+   ]
+  },
+  "espadaLonga2": {
+   "arma": "espada",
+   "partes": [
+    "tudo"
+   ]
+  },
+  "arco1": {
+   "arma": "arco",
+   "partes": [
+    "tudo"
+   ]
+  },
+  "arco2": {
+   "arma": "arco",
+   "partes": [
+    "tudo"
+   ]
+  },
+  "cajadoDeBrasa1": {
+   "arma": "cajado",
+   "partes": [
+    "tudo"
+   ]
+  },
+  "cajadoDeBrasa2": {
+   "arma": "cajado",
+   "partes": [
+    "tudo"
+   ]
+  }
+ }
+}

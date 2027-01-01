@@ -42,12 +42,12 @@ function triangular(altura: number, base: number, abre: number): Vestir {
 
 const redondas: Vestir = (m, c) => {
   for (const s of [-1, 1]) {
-    const orelha = tombar(mover(c.cabeca, [s * 0.72 * r, 1.02 * r, -0.12 * r]), -s * 0.5);
-    m.grupo(0.01).ovo(PELO, orelha, [0.34 * r, 0.36 * r, 0.15 * r]);
+    const orelha = tombar(mover(c.cabeca, [s * 0.76 * r, 1.16 * r, -0.12 * r]), -s * 0.55);
+    m.grupo(0.01).ovo(PELO, orelha, [0.38 * r, 0.42 * r, 0.15 * r]);
     m.grupo(0).ovo(PELE, mover(orelha, [0, -0.02 * r, 0.1 * r]), [0.19 * r, 0.21 * r, 0.1 * r], -0.12);
     // A mancha clara ou escura atrás da orelha das onças
     m.grupo(0).ovo(PELO_PINTA, mover(orelha, [0, 0.04 * r, -0.1 * r]), [0.17 * r, 0.16 * r, 0.1 * r]);
-    m.grupo(0.01).ovo(PELO_PONTA, mover(orelha, [0, 0.26 * r, 0]), [0.22 * r, 0.14 * r, 0.14 * r]);
+    m.grupo(0.01).ovo(PELO_PONTA, mover(orelha, [0, 0.31 * r, 0]), [0.24 * r, 0.14 * r, 0.14 * r]);
   }
 };
 
@@ -72,7 +72,7 @@ const longas: Vestir = (m, c, pose) => {
 
 /** Na ordem da lista de orelhas de `docs/conteudo/aparencia.json`. */
 export const ORELHAS: Readonly<Record<string, Vestir>> = {
-  lobo: triangular(0.92, 0.5, 0.2),
+  lobo: triangular(1.06, 0.54, 0.24),
   onca: redondas,
   lebre: longas,
   raposa(m, c, pose) {

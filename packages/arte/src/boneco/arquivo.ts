@@ -10,9 +10,9 @@
 //     imagem           2 bytes por quadro; o zero é nenhuma
 //     x, y, z          2 bytes por quadro: onde a âncora está
 //     cores            1 byte por pixel de cada imagem; o zero é vazio
-//     profundidades    1 byte por pixel cheio: a diferença para o vizinho da esquerda, ou para o de cima
+//     profundidades    1 byte por pixel cheio: a diferença para o que `prever` espera
 
-export const VERSAO = 1;
+export const VERSAO = 2;
 
 /** Um desenho recortado no menor retângulo. */
 export interface ImagemDaParte {
@@ -31,6 +31,21 @@ export interface ParteDesenhada {
   imagens: readonly ImagemDaParte[];
   /** Em cada quadro, qual imagem e onde fica a âncora. Sem imagem, a parte não aparece. */
   quadros: readonly { imagem: number | undefined; x: number; y: number; z: number }[];
+}
+
+/**
+ * A profundidade que os vizinhos já lidos fazem esperar: o plano que passa pelo da esquerda, o de cima e o
+ * do canto, sem passar dos dois primeiros. `anterior` é a do último pixel cheio.
+ */
+export function prever(o: number, largura: number, cores: Uint8Array, fundos: Int8Array, anterior: number): number {
+  const temEsquerda = o % largura > 0;
+  const temCima = o >= largura;
+  const esquerda = temEsquerda && cores[o - 1]! > 0 ? fundos[o - 1]! : undefined;
+  const cima = temCima && cores[o - largura]! > 0 ? fundos[o - largura]! : undefined;
+  if (esquerda === undefined || cima === undefined) return esquerda ?? cima ?? anterior;
+  if (!temEsquerda || !temCima || !cores[o - largura - 1]) return esquerda;
+  const plano = esquerda + cima - fundos[o - largura - 1]!;
+  return Math.max(Math.min(esquerda, cima), Math.min(Math.max(esquerda, cima), plano));
 }
 
 export function escreverCamada(partes: readonly ParteDesenhada[]): Uint8Array<ArrayBuffer> {
@@ -52,10 +67,7 @@ export function escreverCamada(partes: readonly ParteDesenhada[]): Uint8Array<Ar
       let anterior = 0;
       cores.forEach((cor, o) => {
         if (!cor) return;
-        const esquerda = o % largura > 0 && cores[o - 1]! > 0;
-        const deCima = o >= largura && cores[o - largura]! > 0;
-        const esperada = esquerda ? profundidades[o - 1]! : deCima ? profundidades[o - largura]! : anterior;
-        bytes.push((profundidades[o]! - esperada) & 255);
+        bytes.push((profundidades[o]! - prever(o, largura, cores, profundidades, anterior)) & 255);
         anterior = profundidades[o]!;
       });
     }

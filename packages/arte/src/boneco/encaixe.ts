@@ -34,9 +34,12 @@ export function lugarDe(p: V3, { direita, cima, olho }: Camera): Lugar {
   return { x: redondo(escalar(p, direita) * ESCALA), y: redondo(-escalar(p, cima) * ESCALA), z: redondo(escalar(p, olho) / PASSO) };
 }
 
+/** Na dúvida entre dois pixels, a cabeça fica no de cima: um a menos e o cachecol esconde a boca. */
+const SUBIR_A_CABECA = 0.35;
+
 /** Quanto andar para o ponto cair exatamente em um pixel. */
-function ajuste(p: V3, camera: Camera): V3 {
-  const { x, y, z } = lugarDe(p, camera);
+function ajuste(p: V3, camera: Camera, subir = 0): V3 {
+  const { x, y, z } = lugarDe(som(p, vez(camera.cima, subir / ESCALA)), camera);
   const alvo = som(som(vez(camera.direita, x / ESCALA), vez(camera.cima, -y / ESCALA)), vez(camera.olho, z * PASSO));
   return sub(alvo, p);
 }
@@ -46,7 +49,7 @@ const levar = (b: Base, d: V3): Base => ({ ...b, o: som(b.o, d) });
 /** O peito leva junto braços e armas; a cabeça se acerta sozinha, a menos de um pixel dali. */
 export function prenderAosPixels(c: Esqueleto, camera: Camera): Esqueleto {
   const d = ajuste(c.peito.o, camera);
-  const daCabeca = som(d, ajuste(som(c.cabeca.o, d), camera));
+  const daCabeca = som(d, ajuste(som(c.cabeca.o, d), camera, SUBIR_A_CABECA));
   return {
     ...c,
     peito: levar(c.peito, d),

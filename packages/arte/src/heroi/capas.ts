@@ -52,9 +52,9 @@ export const capaDeLa: Vestir = (m, c, pose) => {
 export const capaDePele: Vestir = (m, c, pose) => {
   const { peito } = c;
   m.grupo(0.1);
-  for (const [x, giro, comprimento] of [[-0.15, -0.4, 0.4], [0, 0, 0.52], [0.15, 0.4, 0.4]] as const) {
+  for (const [x, giro, comprimento] of [[-0.16, -0.4, 0.5], [0, 0, 0.66], [0.16, 0.4, 0.5]] as const) {
     const comeco = virar(mover(peito, [x, 0.18, -0.2 + Math.abs(x) * 0.2]), giro);
-    aba(m, PELE_CRUA, comeco, [0.24, 0.09], comprimento, 4, pose, { fase: x * 0.3, abre: x * 1.4, grosso: 0.036, solta: 0.7 });
+    aba(m, PELE_CRUA, comeco, [0.28, 0.15], comprimento, 4, pose, { fase: x * 0.3, abre: x * 1.4, grosso: 0.036, solta: 0.7 });
   }
   // Gola de pelo: tufos em volta dos ombros
   m.grupo(0.02);

@@ -15,8 +15,8 @@ export const PELO_PONTA = pelo();
 /** Barba por fazer: no jogo, fica entre a cor da pele e a do cabelo. */
 export const BARBA_RALA = material('#5c2c3a', '#8c4a4e #b9735f #cf9878 #dcb391', { leve: 0.75, luz: 0.12 });
 
-export const LINHO_CRU = material('#4b3a33', '#7d6a58 #ab967a #d3c19d #efe3c4');
-export const PELE_CRUA = material('#2f1d16', '#4c3226 #74513a #9c7553 #c7a37a #e6cda6', { grao: [0.16, 60, 38, 60] });
+export const LINHO_CRU = material('#4b3a33', '#8b7763 #bba78a #e0d0ae #f8f0d8');
+export const PELE_CRUA = material('#2a1711', '#45291d #69422c #8f6140 #ba8a5c #e0ba8a', { grao: [0.16, 60, 38, 60] });
 export const COBRE = material('#3b1a1c', '#642f2a #9a523a #cb845a #f0b98a #ffe6c4', { metal: 0.35 });
 export const PINHO = material('#40281a', '#6b4629 #9c7040 #c99c60 #edcb90');
 export const CARVALHO = material('#1d1214', '#332021 #573631 #7f5544 #a87c5e');

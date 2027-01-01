@@ -16,11 +16,11 @@ export const coleteDeTrilha: Record<'cima' | 'baixo', Vestir> = {
     // Duas metades de pele que não se fecham
     for (const s of [-1, 1]) {
       m.grupo(0.05)
-        .ovo(PELE_CRUA, mover(peito, [s * 0.082, 0.05, -0.012]), [0.096, 0.175, 0.128])
+        .ovo(PELE_CRUA, mover(peito, [s * 0.082, 0.05, -0.01]), [0.1, 0.18, 0.134])
         .ovo(PELE_CRUA, mover(peito, [s * 0.072, -0.14, -0.008]), [0.084, 0.1, 0.118]);
       // Gola de pelo por cima dos ombros
-      m.grupo(0.03).cone(CREME, em(peito, [s * 0.06, 0.21, -0.09]), em(peito, [s * 0.13, 0.17, 0.05]), 0.055, 0.05)
-        .cone(CREME, em(peito, [s * 0.13, 0.17, 0.05]), em(peito, [s * 0.07, 0.07, 0.115]), 0.05, 0.026);
+      m.grupo(0.03).cone(GIBAO, em(peito, [s * 0.06, 0.21, -0.09]), em(peito, [s * 0.13, 0.17, 0.05]), 0.06, 0.055)
+        .cone(GIBAO, em(peito, [s * 0.13, 0.17, 0.05]), em(peito, [s * 0.07, 0.07, 0.115]), 0.05, 0.026);
     }
     m.grupo(0).cone(COURO, em(peito, [-0.05, 0.02, 0.13]), em(peito, [0.05, 0.02, 0.13]), 0.012, 0.012);
     for (const [L] of LADOS) {

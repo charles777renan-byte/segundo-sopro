@@ -11,7 +11,7 @@ import {
   laminaDaRonda,
 } from '../heroi/armasDeGrau.ts';
 import { BARBAS } from '../heroi/barbas.ts';
-import { aljava, botasDoCacador, capuzDoCacador, gibaoDeBaixo, gibaoDeCima } from '../heroi/cacador.ts';
+import { aljava, botasDoCacador, capuzDoCacador, gibaoDeBaixo, gibaoDeCima, pontasDoGibao } from '../heroi/cacador.ts';
 import { botasDeTrilha, coleteDeTrilha, gorroDeTrilha } from '../heroi/cacadorDeGrau.ts';
 import { CABELOS } from '../heroi/cabelos.ts';
 import { cachecolSobreACapa, capaDeCouro, capaDeLa, capaDeLinho, capaDePele } from '../heroi/capas.ts';
@@ -34,6 +34,13 @@ export interface Parte {
   desenhar: Vestir;
   /** O que faz sombra nela sem aparecer. */
   sombras?: Vestir;
+  /** Até onde a forma pode mudar, em metros, e ainda usar o mesmo desenho. */
+  tolerancia?: number;
+  /**
+   * Pano ou cabelo que só balança, preso ao peito ou à cabeça. Nos quadros de quem mira andando, que são
+   * a maior parte do arquivo, ele se mexe a cada dois passos: o corpo todo já está se mexendo.
+   */
+  solta?: boolean;
 }
 
 /** Uma imagem que o jogo baixa inteira, feita de partes que ele pode usar ou não. */
@@ -44,6 +51,8 @@ export interface Camada {
 }
 
 const r = CORPO.cabeca;
+/** Pano ao vento pode errar por quase um pixel: ninguém percebe, e a imagem fica bem mais leve. */
+const PANO = 0.024;
 
 // ---------- Quem faz sombra em quem
 const cranio: Vestir = (m, c, pose) => rosto(m, c, pose);
@@ -54,6 +63,8 @@ const rostoComPescoco: Vestir = (m, c, pose) => {
 };
 const cabeloDeSombra: Vestir = (m, { cabeca: c }) => m.grupo(0).ovo(CABELO, mover(c, [0, r * 0.36, -r * 0.16]), [r * 0.98, r * 0.84, r * 0.98]);
 const tronco: Vestir = (m, { peito }) => m.grupo(0).ovo(CASACO, mover(peito, [0, 0.04, 0]), [0.15, 0.18, 0.1]);
+/** O tronco visto de baixo: não depende de para onde os ombros viram, e a saia se repete em mais quadros. */
+const troncoSemGiro: Vestir = (m, { lombar }) => m.grupo(0).ovo(CASACO, mover(lombar, [0, 0.26, 0]), [0.14, 0.18, 0.11]);
 const bacia: Vestir = (m, { quadril }) => m.grupo(0).ovo(CASACO, mover(quadril, [0, 0.05, 0]), [0.13, 0.12, 0.1]);
 const juntos =
   (...pecas: readonly Vestir[]): Vestir =>
@@ -65,12 +76,12 @@ const juntos =
 const naCabeca = (desenhar: Vestir, sombras: Vestir = cranio): Camada => ({ partes: { tudo: { ancora: 'cabeca', desenhar, sombras } } });
 const nosPes = (desenhar: Vestir): Camada => ({ partes: { tudo: { ancora: 'chao', desenhar } } });
 const naMao = (arma: TipoDeArma, desenhar: Vestir): Camada => ({ arma, partes: { tudo: { ancora: 'peito', desenhar } } });
-const capa = (desenhar: Vestir): Camada => ({ partes: { tudo: { ancora: 'peito', desenhar, sombras: juntos(cranio, tronco) } } });
+const capa = (desenhar: Vestir): Camada => ({ partes: { tudo: { ancora: 'peito', desenhar, sombras: juntos(cranio, tronco), tolerancia: PANO, solta: true } } });
 
 function peito({ cima, baixo }: Record<'cima' | 'baixo', Vestir>, aMais: Camada['partes'] = {}): Camada {
   return {
     partes: {
-      baixo: { ancora: 'chao', desenhar: baixo, sombras: juntos(tronco, calca) },
+      baixo: { ancora: 'chao', desenhar: baixo, sombras: juntos(troncoSemGiro, calca), tolerancia: PANO },
       cima: { ancora: 'peito', desenhar: cima, sombras: cranio },
       ...aMais,
     },
@@ -84,10 +95,7 @@ const PEITOS: Readonly<Record<string, Camada>> = {
   cacadorPeito1: peito(coleteDeTrilha),
   cacadorPeito2: peito(
     { cima: gibaoDeCima, baixo: gibaoDeBaixo },
-    {
-      aljava: { ancora: 'peito', desenhar: (m, c) => aljava(m, c), sombras: cranio },
-      aljavaComCapa: { ancora: 'peito', desenhar: (m, c) => aljava(m, c, 0.07), sombras: cranio },
-    },
+    { pontas: { ancora: 'peito', desenhar: pontasDoGibao, tolerancia: PANO, solta: true } },
   ),
   arcanistaPeito1: peito(tunicaDeAprendiz),
   arcanistaPeito2: peito({ cima: tunicaDeCima, baixo: tunicaDeBaixo }),
@@ -110,22 +118,18 @@ export const CAMADAS: Readonly<Record<string, Camada>> = Object.fromEntries([
     },
   ],
   ['orelhasHumanas', naCabeca(orelhasHumanas, cabeloDeSombra)],
-  [
-    'cachecol',
-    {
-      partes: {
-        solto: { ancora: 'peito', desenhar: cachecol, sombras: juntos(cranio, tronco) },
-        sobreACapa: { ancora: 'peito', desenhar: cachecolSobreACapa, sombras: juntos(cranio, tronco) },
-      },
-    },
-  ],
+  ['cachecol', capa(cachecol)],
+  ['cachecolSobreACapa', capa(cachecolSobreACapa)],
+  // A aljava do Gibão de Névoa fica à parte porque muda de lugar com a capa
+  ['cacadorPeito2-aljava', { partes: { tudo: { ancora: 'peito', desenhar: (m, c) => aljava(m, c), sombras: cranio } } }],
+  ['cacadorPeito2-aljavaComCapa', { partes: { tudo: { ancora: 'peito', desenhar: (m, c) => aljava(m, c, 0.07), sombras: cranio } } }],
   ['descalco', nosPes(descalco)],
   ...comPrefixo(
     'cabelo-',
     mapear(CABELOS, ({ raiz, topo, atras }) => ({
       partes: Object.fromEntries(
         Object.entries({ raiz, topo, atras }).flatMap(([nome, desenhar]): [string, Parte][] =>
-          desenhar ? [[nome, { ancora: 'cabeca', desenhar, sombras: cranio }]] : [],
+          desenhar ? [[nome, { ancora: 'cabeca', desenhar, sombras: cranio, ...(nome === 'atras' ? { solta: true } : {}) }]] : [],
         ),
       ),
     })),
