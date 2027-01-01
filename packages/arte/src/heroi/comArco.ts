@@ -1,4 +1,25 @@
-import { andar, misturar, mirar, mirarAndando, pose, VOLTA, type Cima, type Movimentos, type Pose } from './poses.ts';
+import type { V3 } from '../vetores.ts';
+import {
+  andar,
+  arrancar,
+  CORRIDA,
+  firmar,
+  frear,
+  mirar,
+  mirarAndando,
+  misturar,
+  nosRumos,
+  PASSOS_DA_CORRIDA,
+  pose,
+  QUADROS_DA_FREADA,
+  QUADROS_DO_ARRANQUE,
+  TROTE,
+  VOLTA,
+  type Cima,
+  type Maos,
+  type Movimentos,
+  type Pose,
+} from './poses.ts';
 
 /** Atento, de lado para a mira, com o arco baixo na mão esquerda. */
 function parado(f: number): Pose {
@@ -23,13 +44,23 @@ function parado(f: number): Pose {
   });
 }
 
-const correr = (rumo: number, f: number): Pose =>
-  andar(rumo, f, (c) => ({
-    maoE: [0.32, -0.3 + 0.04 * c, 0.02 + 0.14 * c],
-    maoD: [-0.24 + 0.04 * c, -0.24 + 0.1 * Math.abs(c), 0.06 - 0.3 * c],
-    arma: [0.12, 0.3 + 0.08 * c, 0.95],
-    frente: [0.55, -0.8, 0.2],
-  }));
+const correndo: Maos = (c) => ({
+  maoE: [0.33, -0.36, 0.04 + 0.07 * c],
+  maoD: [-0.24 - 0.03 * c, -0.22 - 0.1 * c, 0.1 - 0.26 * c],
+});
+/** O arco vai ao lado do corpo, apontado para a frente, e quase não balança. */
+const AO_LADO = { arma: [0.14, 0.3, 0.94], frente: [0.55, -0.8, 0.2] } satisfies Record<string, V3>;
+const correr = (rumo: number, f: number): Pose => firmar(andar(CORRIDA, rumo, f, correndo), AO_LADO);
+/** Mais devagar, sem voo: é a passada do desertor. */
+export const trotar = (f: number): Pose => firmar(andar(TROTE, 0, f, correndo), AO_LADO);
+const sair = (rumo: number, i: number): Pose => firmar(arrancar(rumo, i, correndo), AO_LADO);
+function parar(rumo: number, i: number): Pose {
+  const p = frear(rumo, i, () => ({ maoE: [0.32, -0.3, 0.24], maoD: [-0.38, -0.22, 0.12] }), GUARDA);
+  return firmar(p, { arma: [0.22 + 0.04 * i, 0.42 + 0.1 * i, 0.84 - 0.1 * i], frente: [0.5, -0.7, 0.4 + 0.1 * i] });
+}
+
+/** Com o peito de lado, andar para a esquerda é andar de costas. */
+const GIRO_DAS_PERNAS = -0.5;
 
 /** Encaixa a flecha, puxa até o rosto, solta, e a mão já volta para a aljava. */
 const TIRO: readonly Cima[] = [
@@ -163,11 +194,13 @@ const recolher = (fim: Pose, i: number): Pose => misturar(fim, GUARDA, i === 0 ?
 /** Os movimentos do Caçador, na ordem da folha. */
 export const COM_ARCO = {
   parado: { quadros: 8, pose: (i) => parado(i / 8) },
-  correr: { quadros: 64, pose: (i) => correr(Math.floor(i / 8), (i % 8) / 8) },
+  correr: nosRumos(PASSOS_DA_CORRIDA, (rumo, i) => correr(rumo, i / PASSOS_DA_CORRIDA)),
+  arranque: nosRumos(QUADROS_DO_ARRANQUE, sair),
+  freada: nosRumos(QUADROS_DA_FREADA, parar),
   tiro: { quadros: 5, pose: tiro },
   recolherTiro: { quadros: 2, pose: (i) => recolher(tiro(4), i) },
   /** Oito rumos, oito passos e, em cada passo: encaixando, puxando e soltando. */
-  tiroAndando: { quadros: 192, pose: (i) => mirarAndando(i, TIRO) },
+  tiroAndando: { quadros: 192, pose: (i) => mirarAndando(i, TIRO, GIRO_DAS_PERNAS) },
   temporal: { quadros: 5, pose: temporal },
   recolherTemporal: { quadros: 2, pose: (i) => recolher(temporal(4), i) },
   rolamento: { quadros: ROLANDO.length, pose: (i) => ROLANDO[i]! },

@@ -62,7 +62,7 @@ export function montarCom(k: Medidas, p: Pose): Esqueleto {
     juntas[`cot${L}`] = braco.meio;
     juntas[`mao${L}`] = braco.fim;
   }
-  const arma = apontar(juntas.maoD, rumo(peito, p.arma), rumo(peito, [1, 0, 0]));
+  const arma = apontar(juntas.maoD, rumo(peito, p.arma), rumo(peito, p.gume));
   const corpo = { quadril, lombar, peito, cabeca, pescoco, arma, arco: arma, ...juntas };
   return p.cambalhota ? deitar(corpo, p.cambalhota, k) : corpo;
 }

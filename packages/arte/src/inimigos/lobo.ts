@@ -1,3 +1,4 @@
+import { pisada, type Galope } from '../galope.ts';
 import { hex, material, trocasDe, type Material } from '../material.ts';
 import { Modelo } from '../modelo.ts';
 import { base, dobrar, em, inclinar, mis, misV, mover, rumo, som, tombar, uni, vez, virar, type Base, type V3 } from '../vetores.ts';
@@ -118,16 +119,15 @@ function desenharCabeca(m: Modelo, cabeca: Base, boca: number): void {
   }
 }
 
-/** Na primeira metade a pata empurra o chão para trás; na outra, volta pelo ar. */
-function pisada(t: number, galope: number): { y: number; z: number } {
-  return { y: Math.max(0, -Math.sin(VOLTA * t)) * 0.26 * galope, z: 0.5 * Math.cos(VOLTA * t) * galope };
-}
+export const GALOPE_DO_LOBO: Galope = { metros: 3.1, apoio: 0.2, alto: 0.24 };
+/** O meio do passo das patas da frente e de trás, em metros: não segue o balanço do tronco. */
+const PASSO = { frente: 0.36, tras: -0.42 };
 
 function pataDaFrente(m: Modelo, peito: Base, s: 1 | -1, p: PoseDoLobo): void {
   const ombro = em(peito, [s * 0.09, -0.04, 0.05]);
-  const { y, z } = pisada(p.passo + 0.045 * s, p.galope);
-  const parada = p.galope ? 0 : 0.06 * s;
-  const noChao: V3 = [ombro[0] * 1.05, 0.045 + y, ombro[2] + 0.02 + z + parada];
+  const { y, z } = pisada(GALOPE_DO_LOBO, p.passo + 0.045 * s);
+  const parada = 0.06 * s;
+  const noChao: V3 = p.galope ? [ombro[0] * 1.05, 0.045 + y, PASSO.frente + z] : [ombro[0] * 1.05, 0.045, ombro[2] + 0.02 + parada];
   const noAr = em(peito, [s * 0.1, p.frente[0] - 0.04 * s, p.frente[1] + 0.05 * s]);
   const alvo = misV(noChao, noAr, p.solto);
   const { meio, fim } = dobrar(ombro, alvo, 0.34, 0.37, rumo(peito, [0, 0, -1]));
@@ -139,9 +139,9 @@ function pataDaFrente(m: Modelo, peito: Base, s: 1 | -1, p: PoseDoLobo): void {
 
 function pataDeTras(m: Modelo, anca: Base, s: 1 | -1, p: PoseDoLobo): void {
   const quadril = em(anca, [s * 0.08, -0.02, -0.03]);
-  const { y, z } = pisada(p.passo + 0.52 + 0.045 * s, p.galope);
-  const parada = p.galope ? 0 : -0.07 * s;
-  const noChao: V3 = [quadril[0] * 1.1, 0.045 + y, quadril[2] - 0.1 + z + parada];
+  const { y, z } = pisada(GALOPE_DO_LOBO, p.passo + 0.5 + 0.045 * s);
+  const parada = -0.07 * s;
+  const noChao: V3 = p.galope ? [quadril[0] * 1.1, 0.045 + y, PASSO.tras + z] : [quadril[0] * 1.1, 0.045, quadril[2] - 0.1 + parada];
   const noAr = em(anca, [s * 0.09, p.tras[0] + 0.04 * s, p.tras[1] - 0.05 * s]);
   const alvo = misV(noChao, noAr, p.solto);
   // O jarrete fica atrás e acima do pé: é o que dá o desenho de lobo

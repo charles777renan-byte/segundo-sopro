@@ -3,8 +3,14 @@ import { COM_ARCO } from '../src/heroi/comArco.ts';
 import { COM_CAJADO } from '../src/heroi/comCajado.ts';
 import { COM_ESPADA } from '../src/heroi/comEspada.ts';
 import { CORPO, montar } from '../src/heroi/esqueleto.ts';
-import type { Movimento, Pose } from '../src/heroi/poses.ts';
-import { sub, tam, type V3 } from '../src/vetores.ts';
+import { CORRIDA, TROTE, type Movimento, type Passada, type Pose } from '../src/heroi/poses.ts';
+import { em, escalar, sub, tam, type V3 } from '../src/vetores.ts';
+import { GALOPE_DO_RATO } from '../src/rato.ts';
+import { PULO_DO_ESPANTALHO } from '../src/espantalho.ts';
+import { ARRASTO } from '../src/inimigos/carrasco.poses.ts';
+import { MARCHA } from '../src/inimigos/capitao.poses.ts';
+import { GALOPE_DO_LOBO } from '../src/inimigos/lobo.ts';
+import { DE_COSTAS, DE_COSTAS_COM_ARCO, PASSADA, PASSADA_ATACANDO, PASSADA_DO_INIMIGO } from '../../../apps/client/src/quadros.ts';
 
 const ARMAS = { espada: COM_ESPADA, arco: COM_ARCO, cajado: COM_CAJADO };
 const TODAS = Object.entries(ARMAS).flatMap(([arma, movimentos]) =>
@@ -27,33 +33,69 @@ describe('pés', () => {
     }
   });
 
-  const passadas: [string, (rumo: number, q: number) => Pose][] = [
-    ['correndo com a espada', (rumo, q) => COM_ESPADA.correr.pose(rumo * 8 + q)],
-    ['correndo com o arco', (rumo, q) => COM_ARCO.correr.pose(rumo * 8 + q)],
-    ['correndo com o cajado', (rumo, q) => COM_CAJADO.correr.pose(rumo * 8 + q)],
-    ['atirando e andando', (rumo, q) => COM_ARCO.tiroAndando.pose((rumo * 8 + q) * 3 + 1)],
-    ['lançando fogo e andando', (rumo, q) => COM_CAJADO.magiaAndando.pose((rumo * 8 + q) * 3 + 2)],
+  const passadas: [string, Passada, number, (rumo: number, q: number) => Pose][] = [
+    ['correndo com a espada', CORRIDA, 12, (rumo, q) => COM_ESPADA.correr.pose(rumo * 12 + q)],
+    ['correndo com o arco', CORRIDA, 12, (rumo, q) => COM_ARCO.correr.pose(rumo * 12 + q)],
+    ['correndo com o cajado', CORRIDA, 12, (rumo, q) => COM_CAJADO.correr.pose(rumo * 12 + q)],
+    ['atirando e andando', TROTE, 8, (rumo, q) => COM_ARCO.tiroAndando.pose((rumo * 8 + q) * 3 + 1)],
+    ['lançando fogo e andando', TROTE, 8, (rumo, q) => COM_CAJADO.magiaAndando.pose((rumo * 8 + q) * 3 + 2)],
   ];
-  test.each(passadas)('%s, o pé apoiado fica para trás nos oito rumos', (_nome, passo) => {
+  test.each(passadas)('%s, o pé apoiado fica no mesmo lugar do chão nos oito rumos', (_nome, { metros }, quantos, passo) => {
     for (const rumo of OITO) {
-      const [x, z] = [Math.sin((rumo * Math.PI) / 4), Math.cos((rumo * Math.PI) / 4)];
+      // O que o corpo avança de um quadro para o outro
+      const [x, z] = [Math.sin((rumo * Math.PI) / 4), Math.cos((rumo * Math.PI) / 4)].map((v) => (v * metros) / quantos);
       let apoios = 0;
-      for (const q of OITO) {
+      for (let q = 0; q < quantos; q++) {
         const agora = montar(passo(rumo, q));
-        const depois = montar(passo(rumo, (q + 1) % 8));
-        for (const pe of ['torE', 'torD'] as const) {
-          const [a, d] = [agora[pe], depois[pe]];
-          if (a[1] > CORPO.tornozelo + 0.03 || d[1] > CORPO.tornozelo + 0.03) continue;
-          apoios++;
-          expect((d[0] - a[0]) * x + (d[2] - a[2]) * z, `rumo ${rumo}, quadro ${q}`).toBeLessThan(0);
+        const depois = montar(passo(rumo, (q + 1) % quantos));
+        for (const pe of ['peE', 'peD'] as const) {
+          // A ponta e o calcanhar da sola
+          for (const ponto of [0.13, -0.05]) {
+            const [a, d] = [agora, depois].map((corpo) => em(corpo[pe], [0, -0.045, ponto])) as [V3, V3];
+            if (a[1] > 0.05 || d[1] > 0.05) continue;
+            apoios++;
+            expect(Math.hypot(d[0] - a[0] + x!, d[2] - a[2] + z!), `rumo ${rumo}, quadro ${q}`).toBeLessThan(0.035);
+          }
         }
       }
-      expect(apoios).toBeGreaterThanOrEqual(2);
+      expect(apoios).toBeGreaterThanOrEqual(4);
     }
+  });
+
+  test('correndo, há um voo entre um pé e o outro, e o corpo sobe e desce', () => {
+    const corpos = Array.from({ length: 12 }, (_, q) => montar(COM_ESPADA.correr.pose(q)));
+    const noAr = corpos.filter(({ torE, torD }) => Math.min(torE[1], torD[1]) > CORPO.tornozelo + 0.1);
+    expect(noAr.length).toBeGreaterThanOrEqual(2);
+    const alturas = corpos.map((c) => c.quadril.o[1]);
+    expect(Math.max(...alturas) - Math.min(...alturas)).toBeGreaterThan(0.09);
+  });
+
+  test('o cliente anda os mesmos metros que as folhas, e sabe quando as pernas vão de costas', () => {
+    expect([PASSADA, PASSADA_ATACANDO]).toEqual([CORRIDA.metros, TROTE.metros]);
+    expect(PASSADA_DO_INIMIGO).toMatchObject({
+      rato: GALOPE_DO_RATO.metros,
+      lobo: GALOPE_DO_LOBO.metros,
+      espantalho: PULO_DO_ESPANTALHO.metros,
+      arqueiro: TROTE.metros,
+    });
+    // As poses são escritas no tamanho do herói, e estes dois são maiores
+    expect(PASSADA_DO_INIMIGO.capitao).toBeCloseTo(MARCHA.metros * 1.22, 1);
+    expect(PASSADA_DO_INIMIGO.carrasco).toBeCloseTo(ARRASTO.metros * 1.7, 1);
+    const deCostas = (pose: (rumo: number) => Pose) => OITO.filter((rumo) => Math.abs(pose(rumo).rumo - pose(rumo).movimento) > 0.1);
+    expect(deCostas((rumo) => COM_ESPADA.correr.pose(rumo * 12))).toEqual(DE_COSTAS);
+    expect(deCostas((rumo) => COM_CAJADO.magiaAndando.pose(rumo * 24 + 2))).toEqual(DE_COSTAS);
+    expect(deCostas((rumo) => COM_ARCO.tiroAndando.pose(rumo * 24))).toEqual(DE_COSTAS_COM_ARCO);
   });
 });
 
 describe('espada', () => {
+  test('correndo, a lâmina quase não balança', () => {
+    for (const rumo of OITO) {
+      const laminas = Array.from({ length: 12 }, (_, q) => montar(COM_ESPADA.correr.pose(rumo * 12 + q)).arma.y);
+      for (const a of laminas) for (const b of laminas) expect(Math.acos(Math.min(1, escalar(a, b)))).toBeLessThan(0.15);
+    }
+  });
+
   test.each(['golpe0', 'golpe1', 'corte'] as const)('%s: no quadro do acerto, a lâmina está na frente', (nome) => {
     expect(Math.abs(graus(montar(COM_ESPADA[nome].pose(2)).arma.y))).toBeLessThan(65);
   });

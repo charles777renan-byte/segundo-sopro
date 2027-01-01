@@ -164,7 +164,7 @@ describe('criarBonecos', () => {
     bonecos.preparar(visual());
     const primeira = await bonecos.esperar(visual());
     expect(bonecos.pedir(visual())).toBe(primeira);
-    expect(primeira.porDirecao).toBe(97);
+    expect(primeira.porDirecao).toBe(guia.movimentos.espada.porDirecao);
     const morena = bonecos.pedir(visual({}, { pele: 6 }))!;
     expect(morena.indices).toBe(primeira.indices);
     expect(morena.paletas).not.toEqual(primeira.paletas);

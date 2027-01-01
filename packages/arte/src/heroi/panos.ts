@@ -6,7 +6,14 @@ import type { Pose } from './poses.ts';
 const VOLTA = Math.PI * 2;
 
 /** O que mexe um pano. Serve para qualquer personagem, não só para o herói. */
-export type Ar = Pick<Pose, 'movimento' | 'vento' | 'lado' | 'onda'>;
+export type Ar = Pick<Pose, 'movimento' | 'vento' | 'lado' | 'onda'> & Partial<Pick<Pose, 'pulo'>>;
+
+/** Quanto a ponta de um pano fica acima ou abaixo de onde estaria: ela segue o corpo com atraso, e mais longe, mais. */
+export function peso({ pulo }: Partial<Pick<Pose, 'pulo'>>, k: number): number {
+  if (!pulo) return 0;
+  const [forca, momento] = pulo;
+  return 0.2 * forca * k * (Math.cos(VOLTA * (momento - 0.28 * k)) - Math.cos(VOLTA * momento));
+}
 
 /** Para onde o ar leva o pano e o lado dele. Nunca para dentro do corpo quando se anda de costas. */
 export function ventoDe({ movimento }: Pick<Ar, 'movimento'>, maisParaFrente: number): { atras: V3; lado: V3 } {
@@ -39,7 +46,7 @@ export function fita(
     const onda = VOLTA * (pose.onda - k * 0.75 + fase);
     const forca = Math.min(1, pose.vento * (0.75 + 0.35 * k));
     const deLado = pose.lado * 0.5 * k + 0.35 * k * Math.sin(onda) + recuo * 0.5;
-    const deAltura = -(1.05 - forca) + 0.32 * k * Math.cos(onda) * (0.3 + forca);
+    const deAltura = -(1.05 - forca) + 0.32 * k * Math.cos(onda) * (0.3 + forca) + peso(pose, k);
     const direcao = uni(som(som(vez(atras, 0.15 + forca), vez(lado, deLado)), [0, deAltura, 0]));
     const b = som(a, vez(direcao, comprimento / partes));
     modelo.cone(material, a, b, mis(grosso, fino, i / partes), mis(grosso, fino, k), luz);
@@ -71,7 +78,7 @@ export function aba(
         som(rumo(comeco, [abre, 0, 0]), vez(lado, deLado)),
         som(vez(uni(atras), 0.1 + forca * 0.95 + 0.16 * k * Math.cos(onda)), [
           0,
-          -(1.12 - forca) + 0.22 * k * Math.sin(onda) * (0.25 + forca),
+          -(1.12 - forca) + 0.22 * k * Math.sin(onda) * (0.25 + forca) + peso(pose, k) * 1.3,
           0,
         ]),
       ),

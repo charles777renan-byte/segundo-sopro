@@ -2,7 +2,7 @@ import type { V3 } from '../vetores.ts';
 
 export const ANIMACOES_DA_REZADEIRA = {
   parado: 4,
-  andar: 8,
+  andar: 12,
   /** Braços erguidos e o rosário no ar, em laço, enquanto levanta um morto. */
   cantar: 4,
   ferido: 1,
@@ -65,9 +65,9 @@ export function poseDaRezadeira(animacao: AnimacaoDaRezadeira, i: number): PoseD
       // Passo miúdo e arrastado: ela balança de um lado para o outro
       return {
         ...CALMA,
-        altura: 0.83 + 0.018 * Math.cos(2 * VOLTA * f),
-        curva: 0.72,
-        tombo: 0.085 * s,
+        altura: 0.825 + 0.028 * Math.cos(2 * VOLTA * (f - 0.25)),
+        curva: 0.72 + 0.04 * Math.cos(2 * VOLTA * (f - 0.05)),
+        tombo: 0.1 * s,
         maoDaVela: [0.2, -0.12 + 0.02 * c, 0.44],
         maoDoRosario: [-0.26, -0.24, 0.34 + 0.07 * c],
         chama: 1 + 0.15 * Math.sin(2 * VOLTA * f),

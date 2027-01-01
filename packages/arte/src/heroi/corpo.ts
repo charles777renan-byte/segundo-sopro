@@ -3,7 +3,7 @@ import type { Modelo } from '../modelo.ts';
 import { em, inclinar, misV, mover, rumo, uni, type V3 } from '../vetores.ts';
 import { CORPO, type Esqueleto } from './esqueleto.ts';
 import { CABELO, CALCA, PELE, SOPRO } from './materiais.ts';
-import { fita } from './panos.ts';
+import { fita, peso } from './panos.ts';
 import type { Pose } from './poses.ts';
 
 /** Cada lado do corpo e para onde ele fica em x. */
@@ -86,11 +86,12 @@ export function cabeca(m: Modelo, corpo: Esqueleto, pose: Pose, cabelo = CABELO_
   const sopro = pose.vento * 0.28 * Math.max(0, Math.cos(pose.movimento));
   const deLado = pose.vento * 0.2 * Math.sin(pose.movimento);
   const tremor = 0.06 * Math.sin(Math.PI * 2 * pose.onda);
+  const cai = 0.4 * peso(pose, 1);
   m.grupo(0.022).ovo(CABELO, mover(c, [0, r * 0.3, -r * 0.14]), [r, r * 0.86, r * 0.98]);
   for (const [raiz, [x, y, z], grossura, solta] of cabelo.flatMap((parte): readonly Mecha[] => MECHAS[parte])) {
     const ponta = h(
       x + (tremor - deLado) * solta,
-      y + (sopro * 0.5 + tremor) * solta,
+      y + (sopro * 0.5 + tremor + cai) * solta,
       z - sopro * solta,
     );
     m.cone(CABELO, h(...raiz), ponta, grossura * r, 0.025 * r);

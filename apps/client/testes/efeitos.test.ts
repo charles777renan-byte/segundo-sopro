@@ -11,6 +11,7 @@ import {
 import type { Folha } from '../src/arte/folha.ts';
 import { criarPassos } from '../src/passos.ts';
 import { paraChao, PIXELS_POR_METRO_DE_ALTURA } from '../src/projecao.ts';
+import { PASSADA } from '../src/quadros.ts';
 
 const ALTURA_DO_RASTRO = 0.85 * PIXELS_POR_METRO_DE_ALTURA;
 
@@ -110,7 +111,7 @@ describe('poeira dos pés', () => {
 
   test('correndo, uma nuvem por pé que toca o chão', () => {
     const { passos, metros, arrasto } = contar(2, { moverX: 1 });
-    expect(Math.abs(passos - metros / 1.15)).toBeLessThanOrEqual(1);
+    expect(Math.abs(passos - metros / (PASSADA / 2))).toBeLessThanOrEqual(1);
     expect(arrasto).toBe(0);
   });
 

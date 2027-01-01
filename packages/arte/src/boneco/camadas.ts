@@ -41,6 +41,8 @@ export interface Parte {
    * a maior parte do arquivo, ele se mexe a cada dois passos: o corpo todo já está se mexendo.
    */
   solta?: boolean;
+  /** Pano largo: um passo de profundidade a mais ou a menos não aparece, e sem ele o arquivo fica menor. */
+  lisa?: boolean;
 }
 
 /** Uma imagem que o jogo baixa inteira, feita de partes que ele pode usar ou não. */
@@ -75,13 +77,13 @@ const juntos =
 // ---------- Moldes
 const naCabeca = (desenhar: Vestir, sombras: Vestir = cranio): Camada => ({ partes: { tudo: { ancora: 'cabeca', desenhar, sombras } } });
 const nosPes = (desenhar: Vestir): Camada => ({ partes: { tudo: { ancora: 'chao', desenhar } } });
-const naMao = (arma: TipoDeArma, desenhar: Vestir): Camada => ({ arma, partes: { tudo: { ancora: 'peito', desenhar } } });
+const naMao = (arma: TipoDeArma, desenhar: Vestir, solta = false): Camada => ({ arma, partes: { tudo: { ancora: 'peito', desenhar, solta } } });
 const capa = (desenhar: Vestir): Camada => ({ partes: { tudo: { ancora: 'peito', desenhar, sombras: juntos(cranio, tronco), tolerancia: PANO, solta: true } } });
 
 function peito({ cima, baixo }: Record<'cima' | 'baixo', Vestir>, aMais: Camada['partes'] = {}): Camada {
   return {
     partes: {
-      baixo: { ancora: 'chao', desenhar: baixo, sombras: juntos(troncoSemGiro, calca), tolerancia: PANO },
+      baixo: { ancora: 'chao', desenhar: baixo, sombras: juntos(troncoSemGiro, calca), tolerancia: PANO, lisa: true },
       cima: { ancora: 'peito', desenhar: cima, sombras: cranio },
       ...aMais,
     },
@@ -144,7 +146,7 @@ export const CAMADAS: Readonly<Record<string, Camada>> = Object.fromEntries([
   ['guardiaoElmo2', naCabeca(elmoDaMuralha)],
   ['cacadorElmo1', naCabeca(gorroDeTrilha)],
   ['cacadorElmo2', naCabeca(capuzDoCacador)],
-  ['arcanistaElmo1', { partes: { tudo: { ancora: 'cabeca', desenhar: capuzDeAprendiz, sombras: cranio } } }],
+  ['arcanistaElmo1', { partes: { tudo: { ancora: 'cabeca', desenhar: capuzDeAprendiz, sombras: cranio, tolerancia: PANO, solta: true } } }],
   ['arcanistaElmo2', naCabeca(chapeuDoArcanista)],
   ['guardiaoBotas1', nosPes(botasDoGuardiao)],
   ['guardiaoBotas2', nosPes(grevasDaMuralha)],
@@ -161,7 +163,7 @@ export const CAMADAS: Readonly<Record<string, Camada>> = Object.fromEntries([
   ['arco1', naMao('arco', arcoDePastor)],
   ['arco2', naMao('arco', arcoDaTorre)],
   ['cajadoDeBrasa1', naMao('cajado', cajadoDeLareira)],
-  ['cajadoDeBrasa2', naMao('cajado', cajadoDoIncendiario)],
+  ['cajadoDeBrasa2', naMao('cajado', cajadoDoIncendiario, true)],
 ] satisfies [string, Camada][]);
 
 /** O herói de antes das camadas. Não vão para o jogo: servem para comparar a montagem com a folha antiga. */

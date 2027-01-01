@@ -451,7 +451,7 @@
  "movimentos": {
   "espada": {
    "direcoes": 8,
-   "porDirecao": 97,
+   "porDirecao": 249,
    "animacoes": {
     "parado": [
      0,
@@ -459,45 +459,61 @@
     ],
     "correr": [
      8,
-     64
+     96
+    ],
+    "arranque": [
+     104,
+     16
+    ],
+    "freada": [
+     120,
+     24
     ],
     "golpe0": [
-     72,
+     144,
      5
     ],
     "recolher0": [
-     77,
+     149,
      2
     ],
     "golpe1": [
-     79,
+     151,
      5
     ],
     "recolher1": [
-     84,
+     156,
      2
     ],
+    "golpe0Andando": [
+     158,
+     40
+    ],
+    "golpe1Andando": [
+     198,
+     40
+    ],
     "corte": [
-     86,
+     238,
      5
     ],
     "recolherCorte": [
-     91,
+     243,
      2
     ],
     "danca": [
-     93,
+     245,
      2
     ],
     "carga": [
-     95,
+     247,
      2
     ]
    }
   },
   "arco": {
    "direcoes": 8,
-   "porDirecao": 284,
+   "porDirecao": 356,
    "animacoes": {
     "parado": [
      0,
@@ -505,37 +521,45 @@
     ],
     "correr": [
      8,
-     64
+     96
+    ],
+    "arranque": [
+     104,
+     16
+    ],
+    "freada": [
+     120,
+     24
     ],
     "tiro": [
-     72,
+     144,
      5
     ],
     "recolherTiro": [
-     77,
+     149,
      2
     ],
     "tiroAndando": [
-     79,
+     151,
      192
     ],
     "temporal": [
-     271,
+     343,
      5
     ],
     "recolherTemporal": [
-     276,
+     348,
      2
     ],
     "rolamento": [
-     278,
+     350,
      6
     ]
    }
   },
   "cajado": {
    "direcoes": 8,
-   "porDirecao": 278,
+   "porDirecao": 350,
    "animacoes": {
     "parado": [
      0,
@@ -543,26 +567,34 @@
     ],
     "correr": [
      8,
-     64
+     96
+    ],
+    "arranque": [
+     104,
+     16
+    ],
+    "freada": [
+     120,
+     24
     ],
     "magia": [
-     72,
+     144,
      5
     ],
     "recolherMagia": [
-     77,
+     149,
      2
     ],
     "magiaAndando": [
-     79,
+     151,
      192
     ],
     "chamas": [
-     271,
+     343,
      5
     ],
     "recolherChamas": [
-     276,
+     348,
      2
     ]
    }

@@ -69,12 +69,12 @@
  "arcanista": {
   "larguraDoQuadro": 98,
   "alturaDoQuadro": 79,
-  "colunas": 43,
-  "linhas": 52,
+  "colunas": 48,
+  "linhas": 59,
   "ancoraX": 49,
   "ancoraY": 69,
   "direcoes": 8,
-  "porDirecao": 278,
+  "porDirecao": 350,
   "animacoes": {
    "parado": [
     0,
@@ -82,26 +82,34 @@
    ],
    "correr": [
     8,
-    64
+    96
+   ],
+   "arranque": [
+    104,
+    16
+   ],
+   "freada": [
+    120,
+    24
    ],
    "magia": [
-    72,
+    144,
     5
    ],
    "recolherMagia": [
-    77,
+    149,
     2
    ],
    "magiaAndando": [
-    79,
+    151,
     192
    ],
    "chamas": [
-    271,
+    343,
     5
    ],
    "recolherChamas": [
-    276,
+    348,
     2
    ]
   },
@@ -210,12 +218,12 @@
  "cacador": {
   "larguraDoQuadro": 96,
   "alturaDoQuadro": 90,
-  "colunas": 47,
-  "linhas": 49,
+  "colunas": 52,
+  "linhas": 55,
   "ancoraX": 48,
   "ancoraY": 71,
   "direcoes": 8,
-  "porDirecao": 284,
+  "porDirecao": 356,
   "animacoes": {
    "parado": [
     0,
@@ -223,30 +231,38 @@
    ],
    "correr": [
     8,
-    64
+    96
+   ],
+   "arranque": [
+    104,
+    16
+   ],
+   "freada": [
+    120,
+    24
    ],
    "tiro": [
-    72,
+    144,
     5
    ],
    "recolherTiro": [
-    77,
+    149,
     2
    ],
    "tiroAndando": [
-    79,
+    151,
     192
    ],
    "temporal": [
-    271,
+    343,
     5
    ],
    "recolherTemporal": [
-    276,
+    348,
     2
    ],
    "rolamento": [
-    278,
+    350,
     6
    ]
   },
@@ -255,12 +271,12 @@
  "capitao": {
   "larguraDoQuadro": 156,
   "alturaDoQuadro": 132,
-  "colunas": 14,
-  "linhas": 15,
+  "colunas": 15,
+  "linhas": 16,
   "ancoraX": 78,
   "ancoraY": 96,
   "direcoes": 8,
-  "porDirecao": 26,
+  "porDirecao": 30,
   "animacoes": {
    "parado": [
     0,
@@ -268,26 +284,26 @@
    ],
    "andar": [
     4,
-    8
+    12
    ],
    "preparar": [
-    12,
+    16,
     4
    ],
    "golpe": [
-    16,
+    20,
     3
    ],
    "trompa": [
-    19,
+    23,
     3
    ],
    "ferido": [
-    22,
+    26,
     1
    ],
    "caido": [
-    23,
+    27,
     3
    ]
   },
@@ -296,12 +312,12 @@
  "carrasco": {
   "larguraDoQuadro": 236,
   "alturaDoQuadro": 228,
-  "colunas": 17,
-  "linhas": 17,
+  "colunas": 18,
+  "linhas": 18,
   "ancoraX": 118,
   "ancoraY": 161,
   "direcoes": 8,
-  "porDirecao": 35,
+  "porDirecao": 39,
   "animacoes": {
    "parado": [
     0,
@@ -309,38 +325,38 @@
    ],
    "andar": [
     4,
-    8
+    12
    ],
    "prepararCorte": [
-    12,
+    16,
     2
    ],
    "corte": [
-    14,
+    18,
     3
    ],
    "prepararSentenca": [
-    17,
+    21,
     4
    ],
    "sentenca": [
-    21,
+    25,
     3
    ],
    "cordas": [
-    24,
+    28,
     3
    ],
    "plateia": [
-    27,
+    31,
     3
    ],
    "ajoelhado": [
-    30,
+    34,
     2
    ],
    "caido": [
-    32,
+    36,
     3
    ]
   },
@@ -612,12 +628,12 @@
  "desertor": {
   "larguraDoQuadro": 86,
   "alturaDoQuadro": 89,
-  "colunas": 14,
-  "linhas": 12,
+  "colunas": 15,
+  "linhas": 14,
   "ancoraX": 43,
   "ancoraY": 69,
   "direcoes": 8,
-  "porDirecao": 21,
+  "porDirecao": 25,
   "animacoes": {
    "parado": [
     0,
@@ -625,22 +641,22 @@
    ],
    "correr": [
     4,
-    8
+    12
    ],
    "mirar": [
-    12,
+    16,
     2
    ],
    "soltar": [
-    14,
+    18,
     3
    ],
    "ferido": [
-    17,
+    21,
     1
    ],
    "caido": [
-    18,
+    22,
     3
    ]
   },
@@ -804,12 +820,12 @@
  "espantalho": {
   "larguraDoQuadro": 160,
   "alturaDoQuadro": 124,
-  "colunas": 12,
-  "linhas": 16,
+  "colunas": 13,
+  "linhas": 17,
   "ancoraX": 80,
   "ancoraY": 88,
   "direcoes": 8,
-  "porDirecao": 23,
+  "porDirecao": 27,
   "animacoes": {
    "parado": [
     0,
@@ -817,22 +833,22 @@
    ],
    "andar": [
     4,
-    8
+    12
    ],
    "preparar": [
-    12,
+    16,
     4
    ],
    "bater": [
-    16,
+    20,
     3
    ],
    "ferido": [
-    19,
+    23,
     1
    ],
    "caido": [
-    20,
+    24,
     3
    ]
   },
@@ -877,9 +893,9 @@
     2300439,
     13478516,
     15262814,
-    7236126,
-    14467208,
     1380380,
+    14467208,
+    7236126,
     15651740
    ],
    [
@@ -922,9 +938,9 @@
     2300439,
     13478516,
     15262814,
-    7236126,
-    14467208,
     1380380,
+    14467208,
+    7236126,
     15651740
    ]
   ]
@@ -990,13 +1006,13 @@
  },
  "guardiao": {
   "larguraDoQuadro": 116,
-  "alturaDoQuadro": 90,
-  "colunas": 25,
-  "linhas": 32,
+  "alturaDoQuadro": 93,
+  "colunas": 40,
+  "linhas": 50,
   "ancoraX": 58,
   "ancoraY": 74,
   "direcoes": 8,
-  "porDirecao": 97,
+  "porDirecao": 249,
   "animacoes": {
    "parado": [
     0,
@@ -1004,38 +1020,54 @@
    ],
    "correr": [
     8,
-    64
+    96
+   ],
+   "arranque": [
+    104,
+    16
+   ],
+   "freada": [
+    120,
+    24
    ],
    "golpe0": [
-    72,
+    144,
     5
    ],
    "recolher0": [
-    77,
+    149,
     2
    ],
    "golpe1": [
-    79,
+    151,
     5
    ],
    "recolher1": [
-    84,
+    156,
     2
    ],
+   "golpe0Andando": [
+    158,
+    40
+   ],
+   "golpe1Andando": [
+    198,
+    40
+   ],
    "corte": [
-    86,
+    238,
     5
    ],
    "recolherCorte": [
-    91,
+    243,
     2
    ],
    "danca": [
-    93,
+    245,
     2
    ],
    "carga": [
-    95,
+    247,
     2
    ]
   },
@@ -1243,12 +1275,12 @@
  "lobo": {
   "larguraDoQuadro": 112,
   "alturaDoQuadro": 109,
-  "colunas": 13,
-  "linhas": 12,
+  "colunas": 14,
+  "linhas": 14,
   "ancoraX": 56,
   "ancoraY": 80,
   "direcoes": 8,
-  "porDirecao": 19,
+  "porDirecao": 23,
   "animacoes": {
    "parado": [
     0,
@@ -1256,18 +1288,18 @@
    ],
    "correr": [
     4,
-    8
+    12
    ],
    "preparar": [
-    12,
+    16,
     2
    ],
    "bote": [
-    14,
+    18,
     2
    ],
    "caido": [
-    16,
+    20,
     3
    ]
   },
@@ -1866,12 +1898,12 @@
  "rato": {
   "larguraDoQuadro": 84,
   "alturaDoQuadro": 55,
-  "colunas": 10,
-  "linhas": 16,
+  "colunas": 11,
+  "linhas": 17,
   "ancoraX": 42,
   "ancoraY": 41,
   "direcoes": 8,
-  "porDirecao": 19,
+  "porDirecao": 23,
   "animacoes": {
    "parado": [
     0,
@@ -1879,18 +1911,18 @@
    ],
    "correr": [
     4,
-    8
+    12
    ],
    "preparar": [
-    12,
+    16,
     2
    ],
    "bote": [
-    14,
+    18,
     2
    ],
    "caido": [
-    16,
+    20,
     3
    ]
   },
@@ -2078,12 +2110,12 @@
  "rezadeira": {
   "larguraDoQuadro": 72,
   "alturaDoQuadro": 95,
-  "colunas": 15,
-  "linhas": 11,
+  "colunas": 16,
+  "linhas": 12,
   "ancoraX": 36,
   "ancoraY": 77,
   "direcoes": 8,
-  "porDirecao": 20,
+  "porDirecao": 24,
   "animacoes": {
    "parado": [
     0,
@@ -2091,18 +2123,18 @@
    ],
    "andar": [
     4,
-    8
+    12
    ],
    "cantar": [
-    12,
+    16,
     4
    ],
    "ferido": [
-    16,
+    20,
     1
    ],
    "caido": [
-    17,
+    21,
     3
    ]
   },

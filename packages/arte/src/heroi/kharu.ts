@@ -3,7 +3,7 @@ import { em, inclinar, mis, misV, mover, rumo, som, tombar, uni, vez, virar, typ
 import { CORPO, type Esqueleto } from './esqueleto.ts';
 import { PELE } from './materiais.ts';
 import { PELO, PELO_ANEL, PELO_PINTA, PELO_PONTA } from './materiaisDoBoneco.ts';
-import { ventoDe } from './panos.ts';
+import { peso, ventoDe } from './panos.ts';
 import type { Vestir } from './peca.ts';
 import type { Pose } from './poses.ts';
 
@@ -103,7 +103,7 @@ function caminho({ quadril }: Esqueleto, pose: Pose, { comprimento, partes, sobe
     const balanco = (0.22 + 0.5 * k) * Math.sin(onda) * (0.55 + 0.25 * corre) + pose.lado * 0.15;
     // Sai para trás, cai com o peso e vira na ponta
     const altura = k < 0.3 ? 0.05 : mis(-0.95, sobe * 1.5 - 0.35, (k - 0.3) / 0.7) * (1 - corre * 0.55) + corre * 0.12;
-    const para = uni(som(som(vez(costas, k < 0.3 ? 1 : 0.55), vez(atras, 0.35 + corre * 0.9)), som(vez(lado, balanco), [0, altura, 0])));
+    const para = uni(som(som(vez(costas, k < 0.3 ? 1 : 0.55), vez(atras, 0.35 + corre * 0.9)), som(vez(lado, balanco), [0, altura + peso(pose, k) * 1.4, 0])));
     const p = som(pontos.at(-1)!, vez(para, comprimento / partes));
     pontos.push([p[0], Math.max(0.07, p[1]), p[2]]);
   }

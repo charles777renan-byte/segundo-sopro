@@ -9,6 +9,7 @@ import { quadroDe } from './arte/folha.ts';
 import { desenharSombra } from './arte/sombra.ts';
 import { linhaDaDirecao } from './direcao.ts';
 import type { Marcas } from './marcas.ts';
+import { Passadas } from './passadas.ts';
 import { paraTela, PIXELS_POR_METRO_DE_ALTURA } from './projecao.ts';
 import { caidoDe, colunaDaRezadeira, colunaDoCapitao, colunaDoCarrasco, colunaDoChoro, colunaDoLobo, colunaDoSussurro } from './quadrosDeInimigos.ts';
 import { colunaDoDesertor, colunaDoEspantalho, colunaDoRato, DIRECOES, quadroDoCaido } from './quadros.ts';
@@ -41,8 +42,8 @@ interface Aparencia {
   variantes: number;
   /** Quadro de quem caiu há tantos segundos. */
   caido(tempo: number): number;
-  /** Qual quadro mostrar para o que ele está fazendo. */
-  coluna(inimigo: InimigoNaFoto, relogio: number): number;
+  /** Qual quadro mostrar para o que ele está fazendo, depois de andar tantos metros. */
+  coluna(inimigo: InimigoNaFoto, relogio: number, andou: number): number;
 }
 
 interface Caido {
@@ -109,6 +110,7 @@ export function criarInimigos(arte: Pick<
   /** Onde cada um foi desenhado por último: o aviso de que alguém caiu não diz a cor dele. */
   let vistos: { tipo: TipoDeInimigo; x: number; z: number; variante: number }[] = [];
   let relogio = 0;
+  const passadas = new Passadas();
 
   function varianteDeQuemCaiu(tipo: TipoDeInimigo, x: number, z: number): number {
     let [perto, variante] = [Infinity, 0];
@@ -153,11 +155,11 @@ export function criarInimigos(arte: Pick<
         const aparencia = aparencias[inimigo.tipo];
         const x = inimigo.xAnterior + (inimigo.x - inimigo.xAnterior) * fracao;
         const z = inimigo.zAnterior + (inimigo.z - inimigo.zAnterior) * fracao;
-        const linha = linhaDaDirecao(inimigo.olharX, inimigo.olharZ, DIRECOES);
+        const { andou, linha = 0 } = passadas.seguir(inimigo, x, z, DIRECOES, segundos);
         const variante = inimigo.id % aparencia.variantes;
         vistos.push({ tipo: inimigo.tipo, x, z, variante });
         const clarao = inimigo.clarao > 0 ? FORCA_DO_CLARAO : 0;
-        const tela = por(aparencia, { x, z, linha, variante }, aparencia.coluna(inimigo, relogio), clarao);
+        const tela = por(aparencia, { x, z, linha, variante }, aparencia.coluna(inimigo, relogio, andou), clarao);
         if (inimigo.queimando > 0) {
           chamas.por(tela.x, tela.y + 1, quadroDe(arte.labaredas, 'baixa', relogio * 15 + inimigo.id), tela.y + 0.5);
         }
@@ -180,6 +182,8 @@ export function criarInimigos(arte: Pick<
         const cheio = Math.ceil((inimigo.vida / vidaMaxima) * (QUADROS_DA_BARRA - 1));
         barras.por(tela.x, topo, cheio, CAMADA_DOS_NUMEROS - 1);
       }
+
+      passadas.esquecerQuemSaiu(vista.inimigos.length);
 
       for (const caido of caidos) {
         caido.tempo += segundos;

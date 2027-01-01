@@ -7,7 +7,7 @@ import { base, dobrar, em, inclinar, mis, misV, mover, rumo, som, tombar, uni, v
 export const ANIMACOES_DO_ESPANTALHO = {
   parado: 4,
   /** Um pulo inteiro na perna de pau. */
-  andar: 8,
+  andar: 12,
   /** Ergue os braços e, lá em cima, treme. É o aviso da batida. */
   preparar: 4,
   /** O primeiro é o do impacto. */
@@ -38,8 +38,13 @@ const OCO = material('#07050a', '#07050a #0d0a12 #15101c');
 const LUZ = material('#6e6a1e', '#b5b03a #e8e45e #fbfab4', { luz: 0.3, leve: 1 });
 const CORES_DO_ROSTO = { Y: hex('#f4f07a'), W: hex('#ffffe0'), P: hex('#1c1210') };
 
+/** Metros que ele avança em um pulo, e a parte do pulo em que a ponta do poste fica fincada no chão. */
+export const PULO_DO_ESPANTALHO = { metros: 1.6, apoio: 0.38 };
+
 interface Pose {
   salto: number;
+  /** Onde a ponta do poste pisa, à frente do meio do corpo. */
+  ponta: number;
   /** Positivo pende para a frente. */
   inclinado: number;
   tombo: number;
@@ -58,6 +63,7 @@ const ar = (mudancas: Partial<Ar> = {}): Ar => ({ movimento: 0, vento: 0.2, lado
 function poseDo(animacao: Exclude<AnimacaoDoEspantalho, 'caido'> | 'solto', i: number): Pose {
   const pendurado: Pose = {
     salto: 0,
+    ponta: 0,
     inclinado: 0.06,
     tombo: 0.03,
     giro: 0,
@@ -73,19 +79,29 @@ function poseDo(animacao: Exclude<AnimacaoDoEspantalho, 'caido'> | 'solto', i: n
       return { ...pendurado, tombo: 0.03 + 0.012 * s, pescoco: 0.22 + 0.03 * s, ar: ar({ lado: 0.3 * s, onda: i / 4 }) };
     }
     case 'andar': {
-      const f = i / 8;
-      const noAr = Math.max(0, Math.sin(VOLTA * (f - 0.12)));
-      const c = Math.cos(VOLTA * f);
+      // Pula no poste: finca a ponta à frente, passa por cima dela e se lança de novo
+      const f = i / ANIMACOES_DO_ESPANTALHO.andar;
+      const { metros, apoio } = PULO_DO_ESPANTALHO;
+      const meio = (metros * apoio) / 2;
+      const noChao = f < apoio;
+      const k = noChao ? f / apoio : (f - apoio) / (1 - apoio);
+      const noAr = noChao ? 0 : Math.sin(Math.PI * k);
+      const volta = (1 - Math.cos(Math.PI * k)) / 2;
+      const ponta = noChao ? mis(meio, -meio, k) : mis(-meio, meio, volta);
+      // O corpo chega afundando e sai esticado; os braços e o pano chegam depois
+      const peso = noChao ? Math.sin(Math.PI * Math.min(1, k * 1.25)) : 0;
+      const atraso = Math.cos(VOLTA * (f - apoio - 0.42));
       return {
         ...pendurado,
-        salto: 0.26 * noAr,
-        inclinado: 0.18 + 0.14 * c,
-        tombo: 0.07 * Math.sin(VOLTA * f),
-        giro: 0.12 * Math.sin(VOLTA * f),
-        pescoco: 0.15 + 0.16 * Math.sin(VOLTA * (f + 0.2)),
-        garra: [1.24, 0.02 + 0.2 * noAr, -0.16 + 0.1 * c],
-        torto: 0.1 * Math.sin(VOLTA * (f + 0.1)),
-        ar: ar({ vento: 0.65, lado: 0.2 * c, onda: f }),
+        salto: 0.3 * noAr,
+        ponta,
+        inclinado: 0.1 - ponta * 0.95 + 0.06 * peso,
+        tombo: 0.05 * Math.sin(VOLTA * f),
+        giro: 0.1 * Math.sin(VOLTA * (f + 0.1)),
+        pescoco: 0.15 + 0.14 * Math.sin(VOLTA * (f + 0.15)),
+        garra: [1.24 - 0.04 * peso, 0.06 - 0.2 * atraso, -0.14 - 0.08 * atraso],
+        torto: 0.08 * Math.sin(VOLTA * (f + 0.1)),
+        ar: ar({ vento: 0.6, lado: 0.15 * Math.cos(VOLTA * f), onda: f, pulo: [1.6, f - apoio - 0.31] }),
       };
     }
     case 'preparar': {
@@ -146,7 +162,7 @@ interface Ossos {
 }
 
 function montar(pose: Pose): Ossos {
-  const poste = tombar(inclinar(base([0, pose.salto, 0]), pose.inclinado), pose.tombo);
+  const poste = tombar(inclinar(base([0, pose.salto, pose.ponta]), pose.inclinado), pose.tombo);
   // Curvado demais, o poste dobra na cintura: só o casaco desce
   const cintura = inclinar(mover(poste, [0, 0.78, 0]), pose.inclinado * 0.35);
   const peito = virar(mover(cintura, [0, 0.36, 0]), pose.giro);
