@@ -56,6 +56,7 @@ export function criarCriacao(elemento: HTMLElement, aoCriar: (personagem: Person
   let criando = false;
   let folha: FolhaAnimada | undefined;
   let pedido: Visual | undefined;
+  let buscando = false;
   const boneco = no('canvas', { classe: 'figurino' });
   let zoom = 1;
   const rosto = no('div', { classe: 'retrato' });
@@ -67,21 +68,28 @@ export function criarCriacao(elemento: HTMLElement, aoCriar: (personagem: Person
     if (folha) desenharBoneco(boneco, folha, { direcao, quadro: (agora / 1000) * RITMO, zoom });
   }
 
+  /** Monta um corpo por vez. Quem clica depressa só espera pelo último, não por todos. */
+  async function buscar(): Promise<void> {
+    if (buscando) return;
+    buscando = true;
+    try {
+      for (let feito: Visual | undefined; pedido && pedido !== feito; ) {
+        feito = pedido;
+        folha = await bonecosDoJogo().esperar(feito);
+      }
+    } catch {
+      erro = 'O personagem não carregou. Recarregue a página.';
+      desenhar();
+    } finally {
+      buscando = false;
+    }
+  }
+
   function montar(): void {
     const pecas = roupas[roupa];
     if (!pecas) return;
-    const visual: Visual = { aparencia: aparencia as Visual['aparencia'], pecas, mostrarElmo: false };
-    pedido = visual;
-    void bonecosDoJogo().esperar(visual).then(
-      (pronta) => {
-        // Quem clica depressa pediu outro no meio do caminho
-        if (pedido === visual) folha = pronta;
-      },
-      () => {
-        erro = 'O personagem não carregou. Recarregue a página.';
-        desenhar();
-      },
-    );
+    pedido = { aparencia: aparencia as Visual['aparencia'], pecas, mostrarElmo: false };
+    void buscar();
     rosto.replaceChildren(...[retrato(aparencia, pecas)].filter((canvas) => canvas !== undefined));
   }
 

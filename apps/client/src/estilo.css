@@ -1814,6 +1814,12 @@ body:has(#dialogo:not([hidden])) :is(#habilidades, #agir, #ajuda, #canto, #vozes
 #criacao .passos {
   display: flex;
   gap: 8px;
+  /* Sempre à vista, mesmo com a lista maior que a janela */
+  position: sticky;
+  bottom: -28px;
+  margin: 0 -8px -28px;
+  padding: 14px 8px 28px;
+  background: linear-gradient(transparent, #14121b 14px);
 }
 
 @media (max-width: 760px) {
