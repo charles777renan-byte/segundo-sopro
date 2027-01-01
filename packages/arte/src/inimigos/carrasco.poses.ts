@@ -58,6 +58,7 @@ export const ARRASTO: Passada = {
   metros: 1.6,
   apoio: 0.5,
   pouso: 0.38,
+  abertura: 0.065,
   impulso: 0.55,
   ar: [
     [0.6, -0.34, 0.1, 0.65],
@@ -65,7 +66,7 @@ export const ARRASTO: Passada = {
     [0.85, 0.24, 0.12, 0],
     [0.94, 0.38, 0.05, -0.2],
   ],
-  altura: [-0.055, 0.03, 0.3],
+  altura: [-0.055, 0.03, 0.3, 0.05],
 };
 
 export const CARRASCO = {

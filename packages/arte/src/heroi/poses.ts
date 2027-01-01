@@ -18,6 +18,8 @@ export interface Pose {
   peD: Pe;
   maoE: V3;
   maoD: V3;
+  /** Quanto os cotovelos abrem para os lados. Correndo, eles vão para trás, junto do corpo. */
+  cotovelos: number;
   /** Para onde aponta a lâmina, o cajado ou a ponta de cima do arco, nos eixos do peito. */
   arma: V3;
   /** O lado do gume, nos eixos do peito. */
@@ -71,6 +73,7 @@ const DE_PE: Pose = {
   peD: [-0.2, 0, -0.17, 0],
   maoE: [0.27, -0.33, 0.16],
   maoD: [-0.33, -0.36, 0.14],
+  cotovelos: 0.75,
   arma: [-0.15, -0.42, 0.9],
   gume: [1, 0, 0],
   frente: [0, 0, 1],
@@ -95,28 +98,31 @@ export interface Passada {
   apoio: number;
   /** Onde o pé pousa, em metros à frente do quadril. */
   pouso: number;
+  /** E quanto para o lado. Em uma linha só, de frente parece que a pessoa pula em uma perna. */
+  abertura: number;
   /** Quanto o calcanhar já levantou quando o pé sai do chão. */
   impulso: number;
   /** O pé no ar: joelho dobrado atrás, coxa alta na frente e a perna que se abre para pousar. */
   ar: readonly Chave[];
-  /** Altura do quadril: no meio do vaivém, quanto ele sobe e desce, e o momento mais alto. */
-  altura: readonly [meio: number, balanco: number, topo: number];
+  /** Altura do quadril: no meio do vaivém, quanto ele sobe e desce, e os momentos mais alto e mais baixo. */
+  altura: readonly [meio: number, balanco: number, topo: number, fundo: number];
 }
 
 export const CORRIDA: Passada = {
-  metros: 3.2,
-  apoio: 0.255,
-  pouso: 0.3,
+  metros: 3.8,
+  apoio: 0.2,
+  pouso: 0.25,
+  abertura: 0.14,
   impulso: 0.95,
   ar: [
-    [0.34, -0.46, 0.3, 1.35],
-    [0.43, -0.32, 0.43, 1.5],
-    [0.55, -0.02, 0.43, 1.0],
-    [0.67, 0.3, 0.38, 0.3],
-    [0.8, 0.47, 0.24, -0.2],
-    [0.92, 0.42, 0.06, -0.3],
+    [0.28, -0.53, 0.26, 1.3],
+    [0.37, -0.42, 0.45, 1.55],
+    [0.5, -0.1, 0.5, 1.15],
+    [0.63, 0.24, 0.45, 0.45],
+    [0.77, 0.42, 0.33, -0.05],
+    [0.9, 0.36, 0.12, -0.25],
   ],
-  altura: [-0.02, 0.058, 0.35],
+  altura: [-0.05, 0.07, 0.29, 0.07],
 };
 
 /** Mais curta e sem voo: é a de quem ataca andando, mais devagar. */
@@ -124,6 +130,7 @@ export const TROTE: Passada = {
   metros: 2.3,
   apoio: 0.36,
   pouso: 0.34,
+  abertura: 0.14,
   impulso: 0.75,
   ar: [
     [0.47, -0.38, 0.22, 1.05],
@@ -131,7 +138,7 @@ export const TROTE: Passada = {
     [0.72, 0.18, 0.22, 0.3],
     [0.88, 0.41, 0.09, -0.2],
   ],
-  altura: [-0.055, 0.03, 0.42],
+  altura: [-0.055, 0.03, 0.42, 0.17],
 };
 
 /** Do tornozelo à ponta e ao calcanhar da bota, com o pé reto. */
@@ -172,7 +179,7 @@ function pontosDe(passada: Passada): readonly Chave[] {
 /** Onde está um pé em cada momento do ciclo. */
 export function peNaPassada(passada: Passada, t: number, lado: number): Pe {
   const u = ((t % 1) + 1) % 1;
-  const x = lado * 0.065;
+  const x = lado * passada.abertura;
   if (u <= passada.apoio) {
     const [z, y, angulo] = noChao(passada, u);
     return [x, y, z, angulo];
@@ -191,6 +198,13 @@ export function peNaPassada(passada: Passada, t: number, lado: number): Pe {
     return (2 * k3 - 3 * k2 + 1) * p1[c] + (k3 - 2 * k2 + k) * m1 + (3 * k2 - 2 * k3) * p2[c] + (k3 - k2) * m2;
   };
   return [x, Math.max(0, valor(2)), valor(1), valor(3)];
+}
+
+/** De -1 a 1, duas vezes por ciclo: o corpo sobe de um salto e cai mais devagar. */
+function vaivem(t: number, topo: number, fundo: number): number {
+  const u = (((t - fundo) % 0.5) + 0.5) % 0.5;
+  const subida = topo - fundo;
+  return u < subida ? -Math.cos((Math.PI * u) / subida) : Math.cos((Math.PI * (u - subida)) / (0.5 - subida));
 }
 
 /** As mãos, com o balanço de -1 a 1: no 1, o pé direito pousa e a mão esquerda está na frente. */
@@ -213,9 +227,9 @@ export function andar(passada: Passada, rumo: number, f: number, maos: Maos, gir
   // Os ombros e as mãos chegam um pouco depois das pernas
   const c = Math.cos(VOLTA * (passo - 0.03));
   const s = Math.sin(VOLTA * passo);
-  const [meio, balanco, topo] = passada.altura;
+  const [meio, balanco, topo, fundo] = passada.altura;
   const alto = recuando ? 1 - topo : topo;
-  const sobe = Math.cos(2 * VOLTA * (f - alto));
+  const sobe = vaivem(passo, topo, fundo);
   const amplo = recuando ? 0.7 : 1;
   return pose({
     quadril: [0, meio + balanco * sobe, 0],

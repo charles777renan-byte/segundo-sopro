@@ -38,6 +38,7 @@ export const MARCHA: Passada = {
   metros: 2.2,
   apoio: 0.36,
   pouso: 0.34,
+  abertura: 0.065,
   impulso: 0.6,
   ar: [
     [0.48, -0.36, 0.15, 0.85],
@@ -45,7 +46,7 @@ export const MARCHA: Passada = {
     [0.74, 0.2, 0.17, 0.15],
     [0.89, 0.4, 0.08, -0.2],
   ],
-  altura: [-0.06, 0.034, 0.4],
+  altura: [-0.06, 0.034, 0.4, 0.15],
 };
 
 export const CAPITAO = {

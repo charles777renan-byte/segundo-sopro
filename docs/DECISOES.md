@@ -4,6 +4,18 @@ O que foi decidido depois do GDD, da mais nova para a mais antiga. Se este arqui
 
 ## 1º de janeiro de 2027
 
+### O corpo olha para onde anda
+
+O Charles, por voz: "ele está andando muito estranho [...] não mudou muito". O vídeo do jogo mostrou por quê, e a corrida foi refeita no ramo `corrida`.
+
+- **O corpo segue o caminho, e não o mouse.** Antes ele corria de costas e de lado, a toda velocidade, sempre que o mouse ficava do outro lado. Só olha para a mira quando ataca e por meio segundo depois, para não girar entre um clique e outro. Parado, fica como estava. As regras não mudam: o ataque continua saindo para o mouse.
+- **Cada pé pisa do seu lado.** Os dois pisavam na mesma linha, e de frente parecia um pulo em uma perna só.
+- **O pé cai debaixo do corpo,** com o joelho dobrado, e não esticado lá na frente.
+- **Passada de 3,8 metros** (eram 3,2): um ciclo dura perto de meio segundo, como nas referências de pixel art (480 a 640 milésimos). Antes eram 430.
+- **O corpo sobe de um salto e cai mais devagar,** em vez de um vaivém igual.
+- **Braços junto do corpo,** cotovelos para trás. A espada vai para trás, e não aberta para o lado.
+- Referências: guias de corrida do SLYNYRD (Pixelblog 8, 55, 58 e 60) e da Adobe. Só a técnica; nenhum desenho foi copiado.
+
 ### O jogo continua sem engine, com luz, clima e movimento novos
 
 O Charles perguntou o que uma engine própria para jogos traria. A resposta foi ficar como está: o que ele quer (visual) dá para fazer aqui, e o jogo continua abrindo por um link. Ele pediu: "quero luz e clima melhores, e também quero que arrume as animações de movimento dos personagens". Ele jogou, gostou e autorizou juntar ao `main` no mesmo dia.

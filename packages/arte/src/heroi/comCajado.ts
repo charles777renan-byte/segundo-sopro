@@ -43,8 +43,9 @@ function parado(f: number): Pose {
 }
 
 const correndo: Maos = (c) => ({
-  maoD: [-0.33, -0.32, 0.04 - 0.05 * c],
-  maoE: [0.24 - 0.03 * c, -0.22 + 0.1 * c, 0.1 + 0.26 * c],
+  maoD: [-0.29, -0.34, 0.02 - 0.1 * c],
+  maoE: [0.22 - 0.08 * c, -0.24 + 0.1 * c, 0.08 + 0.27 * c],
+  cotovelos: 0.35,
 });
 /** O cajado vai deitado para trás, com a brasa no alto. */
 const DEITADO: V3 = [-0.25, 0.6, -0.76];

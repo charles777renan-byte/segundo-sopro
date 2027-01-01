@@ -102,13 +102,14 @@ describe('quadros do Guardião', () => {
     ['para trás', 0, -1, 4],
     ['para trás e à direita', -1, -1, 5],
     ['para a direita', -1, 0, 6],
-  ])('andando %s, usa o rumo certo do passo', (_nome, moverX, moverZ, rumo) => {
+  ])('logo depois de um ataque, andando %s, usa o rumo certo do passo', (_nome, moverX, moverZ, rumo) => {
     const mundo = partida();
     const animar = animarHeroi(guia);
     let quadro = 0;
-    for (let i = 0; i < 30; i++) {
-      avancar(mundo, comandos({ moverX, moverZ }));
+    for (let i = 0, soltos = 0; soltos < 10; i++) {
+      avancar(mundo, comandos({ moverX, moverZ, atacar: i < 5 }));
       quadro = animar(mundo.jogador, DT);
+      soltos = mundo.jogador.acao || i < 5 ? 0 : soltos + 1;
     }
     expect(Math.floor((coluna(quadro) - em('correr')) / 12)).toBe(rumo);
     expect(Math.floor(quadro / porDirecao)).toBe(0);
@@ -200,17 +201,46 @@ describe('o corpo em movimento', () => {
     expect(resumo(assistir([40, { moverZ: 1 }], [30, { moverZ: -1 }]))).toEqual(['arranque', 'correr', 'freada', 'arranque', 'correr']);
   });
 
-  test('a passada segue a distância: o mesmo pé pousa a cada 3,2 metros', () => {
-    const vistos = assistir([120, { moverZ: 1 }]).slice(30);
+  test('a passada segue a distância: o mesmo pé pousa a cada ciclo', () => {
+    // Recua primeiro, para não chegar ao muro
+    const vistos = assistir([60, { moverZ: -1 }], [170, { moverZ: 1 }]).slice(100);
     const pousos = vistos.filter((v, i) => i > 0 && v.i < 6 && vistos[i - 1]!.i >= 6);
     expect(pousos.length).toBeGreaterThan(2);
     for (let i = 1; i < pousos.length; i++) expect(Math.abs(pousos[i]!.z - pousos[i - 1]!.z - PASSADA)).toBeLessThan(0.13);
   });
 
-  test('ao mudar a mira, o corpo passa pelas direções vizinhas, bem depressa', () => {
-    const vistos = assistir([5, {}], [20, { miraZ: -1000, miraX: 1 }]).map((v) => v.linha);
-    expect(vistos.filter((linha, i) => linha !== vistos[i - 1])).toEqual([0, 1, 2, 3, 4]);
-    expect(vistos.slice(5).indexOf(4)).toBeLessThan(10);
+  test('ao mudar de caminho, o corpo passa pelas direções vizinhas, bem depressa', () => {
+    const vistos = assistir([20, { moverZ: 1 }], [20, { moverX: 1 }]).map((v) => v.linha);
+    expect(vistos.filter((linha, i) => linha !== vistos[i - 1])).toEqual([0, 1, 2]);
+    expect(vistos.slice(20).indexOf(2)).toBeLessThan(10);
+  });
+
+  test('correndo, o corpo olha para onde vai, e não para o mouse', () => {
+    // O mouse fica parado em +z enquanto a pessoa corre para os quatro lados
+    const vistos = assistir([30, { moverZ: -1 }], [30, { moverX: 1 }], [30, { moverZ: 1 }], [30, { moverX: -1 }]);
+    expect([29, 59, 89, 119].map((i) => vistos[i]!.linha)).toEqual([4, 2, 0, 6]);
+    // Terminada a curva, as pernas vão sempre de frente
+    for (const fim of [30, 60, 90, 120]) {
+      for (const { nome, i } of vistos.slice(fim - 8, fim)) {
+        expect(nome).toBe('correr');
+        expect(i).toBeLessThan(animacoes.correr[1]! / 8);
+      }
+    }
+  });
+
+  test('quem para continua olhando para onde ia, mesmo com o mouse do outro lado', () => {
+    const vistos = assistir([30, { moverZ: -1 }], [60, {}]);
+    expect(new Set(vistos.slice(20).map((v) => v.linha))).toEqual(new Set([4]));
+    expect(vistos.at(-1)!.nome).toBe('parado');
+  });
+
+  test('atacando e correndo para longe, olha para a mira; depois da luta, volta a olhar o caminho', () => {
+    const vistos = assistir([30, { moverZ: -1 }], [40, { moverZ: -1, atacar: true }], [90, { moverZ: -1 }]);
+    expect(new Set(vistos.slice(31, 70).map((v) => v.linha))).toEqual(new Set([0]));
+    // Entre um clique e outro, o corpo não fica girando
+    const solto = vistos.findIndex((v, i) => i > 70 && v.nome === 'correr');
+    expect(new Set(vistos.slice(solto, solto + 20).map((v) => v.linha))).toEqual(new Set([0]));
+    expect(vistos.at(-1)).toMatchObject({ nome: 'correr', linha: 4 });
   });
 
   test('o golpe sai virado para a mira no mesmo passo', () => {

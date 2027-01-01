@@ -45,8 +45,9 @@ function parado(f: number): Pose {
 }
 
 const correndo: Maos = (c) => ({
-  maoE: [0.33, -0.36, 0.04 + 0.07 * c],
-  maoD: [-0.24 - 0.03 * c, -0.22 - 0.1 * c, 0.1 - 0.26 * c],
+  maoE: [0.29, -0.38, 0.04 + 0.1 * c],
+  maoD: [-0.22 - 0.08 * c, -0.24 - 0.1 * c, 0.08 - 0.27 * c],
+  cotovelos: 0.3,
 });
 /** O arco vai ao lado do corpo, apontado para a frente, e quase não balança. */
 const AO_LADO = { arma: [0.14, 0.3, 0.94], frente: [0.55, -0.8, 0.2] } satisfies Record<string, V3>;

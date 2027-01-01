@@ -91,7 +91,7 @@ export function montar(pose: Pose): Esqueleto {
 
     const ombro = em(peito, [s * c.ombro, c.tronco * 0.5 - 0.05, 0]);
     const alvo = em({ ...peito, o: ombros }, mao);
-    const braco = dobrar(ombro, alvo, c.braco, c.antebraco, rumo(peito, [s * 0.75, -0.75, -0.7]));
+    const braco = dobrar(ombro, alvo, c.braco, c.antebraco, rumo(peito, [s * pose.cotovelos, -0.75, -0.7]));
     juntas[`omb${L}`] = ombro;
     juntas[`cot${L}`] = braco.meio;
     juntas[`mao${L}`] = braco.fim;

@@ -7,7 +7,7 @@ import { linhaDaDirecao, virarAosPoucos, virarNaHora, type Virada } from './dire
 
 export const DIRECOES = 8;
 /** Metros percorridos em um ciclo completo de passada: o pé de apoio não escorrega. */
-export const PASSADA = 3.2;
+export const PASSADA = 3.8;
 /** Atacando e andando, o passo é mais curto. */
 export const PASSADA_ATACANDO = 2.3;
 /** Os rumos em que as pernas andam de costas: o ciclo delas corre ao contrário. */
@@ -32,6 +32,9 @@ export const GIRO_DA_DANCA = (Math.PI * 6) / 1.4;
 const DEPOIS_DO_ACERTO = [0.16, 0.42] as const;
 /** O corpo ainda segura o fim do golpe por um instante e só então guarda a espada. */
 const RECOLHER = { segura: 0.05, porQuadro: 0.07 };
+
+/** Segundos em que o corpo ainda olha para a mira depois de um ataque: entre um clique e outro, ele não fica girando. */
+const ATENTO = 0.5;
 
 /** O rolamento dura 0,3 segundo e tem seis quadros. */
 const QUADRO_DO_ROLAMENTO = 0.05;
@@ -129,6 +132,9 @@ export function animarHeroi(guias: GuiasDoHeroi): (jogador: Jogador, segundos: n
   let marcha = criarMarcha();
   /** Para onde ele ia, como linha da folha: a freada ainda é para lá, mesmo que o corpo vire. */
   let caminho = 0;
+  /** Para onde o corpo quer olhar: o caminho, ou a mira de quem acabou de atacar. Parado, fica como estava. */
+  let rosto: { x: number; z: number } | undefined;
+  let atento = 0;
   /** O golpe que acabou de terminar e há quanto tempo. */
   let fim: (Ataque & { tempo: number }) | undefined;
   /** Quanto falta do rolamento, para reconhecer um novo, e há quanto tempo ele começou. */
@@ -146,7 +152,7 @@ export function animarHeroi(guias: GuiasDoHeroi): (jogador: Jogador, segundos: n
     }
     // Roupa nova ou partida nova: o golpe de antes não tem mais nada a ver
     if (jogador !== quem || equipamento.arma !== vestida) fim = undefined;
-    if (jogador !== quem) [virada, marcha] = [{ linha: undefined, espera: 0 }, criarMarcha()];
+    if (jogador !== quem) [virada, marcha, rosto, atento] = [{ linha: undefined, espera: 0 }, criarMarcha(), undefined, 0];
     quem = jogador;
     vestida = equipamento.arma;
     relogio += segundos;
@@ -171,6 +177,10 @@ export function animarHeroi(guias: GuiasDoHeroi): (jogador: Jogador, segundos: n
       return rumo * quantos + Math.floor(ciclo * quantos);
     };
     marcha.ler(velX, velZ);
+    atento = acao ? ATENTO : Math.max(0, atento - segundos);
+    if (acao || atento > 0 || !rosto) rosto = { x: olharX, z: olharZ };
+    else if (impulso) rosto = { x: impulso.velX, z: impulso.velZ };
+    else if (andando && marcha.parando === undefined) rosto = { x: velX, z: velZ };
 
     if (acao?.id === 'danca') {
       fim = undefined;
@@ -213,7 +223,7 @@ export function animarHeroi(guias: GuiasDoHeroi): (jogador: Jogador, segundos: n
     }
 
     rolando = undefined;
-    const linha = virarAosPoucos(virada, olharX, olharZ, DIRECOES, segundos);
+    const linha = virarAosPoucos(virada, rosto.x, rosto.z, DIRECOES, segundos);
     if (andando && marcha.parando === undefined) {
       fim = undefined;
       const rumo = rumoDe(linha);

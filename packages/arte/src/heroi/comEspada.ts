@@ -38,11 +38,12 @@ function parado(f: number): Pose {
 }
 
 const correndo: Maos = (c) => ({
-  maoD: [-0.36, -0.4, -0.04 - 0.05 * c],
-  maoE: [0.24 - 0.04 * c, -0.22 + 0.1 * c, 0.1 + 0.26 * c],
+  maoD: [-0.27, -0.42 + 0.03 * c, -0.05 - 0.14 * c],
+  maoE: [0.22 - 0.08 * c, -0.24 + 0.1 * c, 0.08 + 0.27 * c],
+  cotovelos: 0.3,
 });
 /** A lâmina vem atrás, baixa, e quase não balança. */
-const ATRAS: V3 = [-0.56, -0.5, -0.74];
+const ATRAS: V3 = [-0.26, -0.42, -0.87];
 const correr = (rumo: number, f: number): Pose =>
   firmar(andar(CORRIDA, rumo, f, correndo), { arma: [ATRAS[0], ATRAS[1] + 0.04 * Math.sin(2 * VOLTA * f), ATRAS[2]] });
 const sair = (rumo: number, i: number): Pose => firmar(arrancar(rumo, i, correndo), { arma: i ? ATRAS : [-0.5, -0.5, -0.1] });
