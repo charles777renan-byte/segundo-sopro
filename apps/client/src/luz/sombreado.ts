@@ -121,7 +121,7 @@ export const RECEBE_LUZ = /* glsl */ `
     soma *= max(min(pico, max(tom.r, max(tom.g, tom.b))), dobra) / pico;
     // Sem lampião, o olho vê a noite em prata e azul: o amarelo da copa não pode virar cáqui
     float cinza = dot(cor, vec3(0.3, 0.55, 0.15));
-    vec3 fria = mix(cor, cinza * vec3(0.78, 0.98, 1.22), uLua * 0.42 / (1.0 + forca * 3.0));
+    vec3 fria = mix(cor, cinza * vec3(0.82, 0.98, 1.18), uLua * 0.38 * (1.0 - realce * 2.0) / (1.0 + forca * 3.0));
     vec3 pronta = fria * soma;
     pronta = mix(pronta, cor * vec3(1.06, 1.03, 1.0), emite * uAceso);
 
@@ -130,7 +130,7 @@ export const RECEBE_LUZ = /* glsl */ `
       // Rente ao chão. Quem se mexe aparece mais do que ela: um rato não pode sumir aí dentro
       float teto = 20.0 + 38.0 * densa;
       float quanto = uNevoa.a * (0.16 + 0.84 * densa) * (1.0 - smoothstep(teto * 0.25, teto, altura));
-      quanto = clamp(floor(quanto * 6.0 + 0.5 + ordem * 0.6) / 6.0, 0.0, 1.0) * (0.7 - realce * 1.7);
+      quanto = clamp(floor(quanto * 6.0 + 0.5 + ordem * 0.6) / 6.0, 0.0, 1.0) * (0.7 - realce * 0.95);
       // À noite ela é funda, e perto de um lampião vira mel: branca, ela brilharia mais que a própria chama
       float perto = uAceso * min(1.0, forca * sobe);
       vec3 bruma = uNevoa.rgb * mix(uTomClaro, uTomEscuro, 0.5 * uAceso) * mix(0.86, 1.0, aberto) * (1.0 - 0.62 * perto) + lampada * vec3(0.52, 0.46, 0.4);

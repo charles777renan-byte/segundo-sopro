@@ -41,7 +41,7 @@ export function horaEm(agora: number): number {
 /** A tarde da arte, como ela foi desenhada. É a referência: nada muda. */
 export const TOM_DE_DIA: Readonly<TomDaCena> = { claro: [1, 1, 1], escuro: [1, 1, 1], aceso: 0, sol: 1 };
 
-const NOITE: TomDaCena = { claro: [0.5, 0.61, 0.95], escuro: [0.29, 0.35, 0.66], aceso: 1, sol: 0.42 };
+const NOITE: TomDaCena = { claro: [0.51, 0.61, 0.93], escuro: [0.3, 0.35, 0.65], aceso: 1, sol: 0.42 };
 
 /** As cores de cada hora. Entre duas, vale a mistura. */
 const HORAS: readonly (readonly [hora: number, tom: Readonly<TomDaCena>])[] = [

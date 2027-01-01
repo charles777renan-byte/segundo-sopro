@@ -25,6 +25,8 @@ export interface Tela {
   desenhar(): void;
   /** O que se prepara na placa de vídeo antes de cada quadro, como o mapa de luz. */
   antesDeDesenhar(passo: (renderizador: WebGLRenderer) => void): void;
+  /** O que está na placa de vídeo agora. Serve para achar o que não foi devolvido ao trocar de mapa. */
+  naPlaca(): { geometrias: number; texturas: number; programas: number };
 }
 
 export function criarTela(elemento: HTMLCanvasElement): Tela {
@@ -95,5 +97,6 @@ export function criarTela(elemento: HTMLCanvasElement): Tela {
       renderizador.render(cena, camera);
     },
     antesDeDesenhar: (passo) => void (preparar = passo),
+    naPlaca: () => ({ geometrias: renderizador.info.memory.geometries, texturas: renderizador.info.memory.textures, programas: renderizador.info.programs?.length ?? 0 }),
   };
 }

@@ -206,7 +206,7 @@ interface Opcoes {
 }
 
 /** Quem se mexe aparece um pouco mais que o cenário: à noite, é o que não pode se perder. */
-const REALCE = { personagem: 0.2, cenario: 0 } as const;
+const REALCE = { personagem: 0.36, cenario: 0 } as const;
 
 export interface Texturas {
   folha: Texture;
