@@ -72,9 +72,10 @@ export function criarProjeteis(arte: Pick<Arte, 'flechas' | 'bolasDeFogo' | 'lag
         } else if (tipo === 'lagrima') {
           lagrimas.por(tela.x, y + Math.sin(relogio * 6 + id) * 2, quadroDe(arte.lagrima, 'voando', relogio * 8 + id), tela.y);
         } else if (tipo === 'onda') {
-          // A Lâmina de Sopro é só um risco largo de Sopro: o desenho dela é feito de partículas
+          efeitos.lamina(x, z, velX, velZ);
+          // E deixa um rastro de Sopro
           const longe = Math.hypot(velX, velZ) || 1;
-          for (const lado of [-0.8, -0.4, 0, 0.4, 0.8]) {
+          for (const lado of [-0.7, 0, 0.7]) {
             const recuo = Math.abs(lado) * 0.5;
             efeitos.brilho(segundos * 45, x + (velZ * lado - velX * recuo) / longe, z - (velX * lado + velZ * recuo) / longe, 0.5);
           }

@@ -158,12 +158,17 @@ export interface Efeitos {
   faiscas(quantas: number, x: number, z: number, altura: number, espalha: number): void;
   /** O mesmo, com a cor do Sopro e paradas no ar. */
   brilho(quantas: number, x: number, z: number, altura: number): void;
+  /** A Lâmina de Sopro neste quadro: o arco do corte, solto da espada. */
+  lamina(x: number, z: number, velX: number, velZ: number): void;
   atualizar(jogador: Jogador, segundos: number, marcas: Marcas): void;
 }
 
+/** O quadro em que o arco está inteiro. */
+const QUADRO_DA_LAMINA = 2;
+
 /** Só aparência: nada daqui muda o jogo, então pode usar sorteio comum. */
 export function criarEfeitos(arte: Pick<Arte, 'explosao'>): Efeitos {
-  const cortesPequenos = new LoteDeSprites(desenharCortes(ESPADA_LONGA.alcance, ESPADA_LONGA.abertura), 8, { porCima: 1 });
+  const cortesPequenos = new LoteDeSprites(desenharCortes(ESPADA_LONGA.alcance, ESPADA_LONGA.abertura), 20, { porCima: 1 });
   const cortesGrandes = new LoteDeSprites(desenharCortes(CORTE_GRANDE.alcance, CORTE_GRANDE.abertura), 8, { porCima: 1 });
   const loteDeParticulas = new LoteDeSprites(desenharParticulas(), MAXIMO_DE_PARTICULAS, { porCima: 4 });
   const loteDeAlgarismos = new LoteDeSprites(desenharAlgarismos(), MAXIMO_DE_ALGARISMOS, { porCima: 6 });
@@ -179,6 +184,7 @@ export function criarEfeitos(arte: Pick<Arte, 'explosao'>): Efeitos {
   const contarPassos = criarPassos();
 
   let cortes: Corte[] = [];
+  let laminas: { x: number; z: number; dirX: number; dirZ: number }[] = [];
   let particulas: Particula[] = [];
   let numeros: Numero[] = [];
   let ondas: Onda[] = [];
@@ -405,6 +411,10 @@ export function criarEfeitos(arte: Pick<Arte, 'explosao'>): Efeitos {
       const inteiras = Math.floor(quantas) + (Math.random() < quantas % 1 ? 1 : 0);
       if (inteiras > 0) espirrar(inteiras, { x, z }, SOPRO, { forca: 0.4, subida: 0.5, altura, gravidade: 0, duracao: 0.25 });
     },
+    lamina(x, z, velX, velZ) {
+      const longe = Math.hypot(velX, velZ) || 1;
+      laminas.push({ x, z, dirX: velX / longe, dirZ: velZ / longe });
+    },
     atualizar(jogador, segundos, marcas) {
       const { x: noX, z: noZ, velX, velZ, impulso } = jogador;
       const { passos, arrasto } = contarPassos(jogador, segundos);
@@ -435,6 +445,12 @@ export function criarEfeitos(arte: Pick<Arte, 'explosao'>): Efeitos {
         // Golpe para baixo passa na frente do jogador; para cima, passa atrás dele
         (corte.grande ? cortesGrandes : cortesPequenos).por(x, y, coluna, corte.paraBaixo ? y + 60 : y - 1);
       }
+      for (const { x, z, dirX, dirZ } of laminas) {
+        // O arco é desenhado em volta de quem corta: aqui esse centro anda atrás da lâmina
+        const tela = paraTela(x - dirX * ESPADA_LONGA.alcance * 0.85, z - dirZ * ESPADA_LONGA.alcance * 0.85);
+        cortesPequenos.por(tela.x, tela.y, linhaDaDirecao(dirX, dirZ, DIRECOES_DO_CORTE) * QUADROS_DO_CORTE * 2 + QUADRO_DA_LAMINA, tela.y + 60);
+      }
+      laminas = [];
       cortes = cortes.filter((c) => c.tempo < DURACAO_DO_CORTE);
       cortesPequenos.enviar();
       cortesGrandes.enviar();

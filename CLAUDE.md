@@ -7,7 +7,11 @@ MMO RPG isekai de navegador, em pixel art 2D isométrica. Responda sempre em por
 
 ## Fase 4A, Halmere: pronta e no `main`
 
-O Charles jogou, gostou e autorizou juntar ao `main` em 1º/1/2027, com as fases 2 e 3 incluídas. Cidade, três mapas de caça, Fenda de Caça, criação de personagem, Ato 1, coleta e contratos. O que foi decidido: `docs/DECISOES.md`, em 1º de janeiro de 2027. Sem árvore de builds (ramo `builds`, design por aprovar), mercado, grupo e chat. **Não avance para a fase 5 sem a aprovação do Charles.** Trabalho novo vai em um ramo próprio; o `main` só muda depois de ele jogar e gostar.
+O Charles jogou, gostou e autorizou juntar ao `main` em 1º/1/2027, com as fases 2 e 3 incluídas. Cidade, três mapas de caça, Fenda de Caça, criação de personagem, Ato 1, coleta e contratos. O que foi decidido: `docs/DECISOES.md`, em 1º de janeiro de 2027. Sem mercado, grupo e chat. **Não avance para a fase 5 sem a aprovação do Charles.** Trabalho novo vai em um ramo próprio; o `main` só muda depois de ele jogar e gostar.
+
+## Árvore de builds: em construção, no ramo `arvore`
+
+Regras, entalhes e salvamento prontos. A tela espera o Charles escolher o visual: **não a construa antes disso**. O design: `docs/superpowers/specs/2026-12-31-sistema-de-builds-design.md`.
 
 ## Fase 3, itens: pronta e no `main`
 
@@ -62,12 +66,17 @@ Passos:
   - `bando.ts`: afasta quem está sobreposto. `chegada.ts`: as ondas da arena de teste.
   - `equipamento.ts`: peças, conjuntos e a ficha de cada habilidade (custo, recarga, cargas). `acoes.ts`: o que cada uma faz.
   - `atributos.ts`: o que a roupa muda em quem veste. `vestir(mundo, id, conjuntos)` troca as peças. `consumiveis.ts`: os da tecla F.
+  - `build.ts` e `ficha.ts`: o que a árvore muda em quem luta. Toda regra pergunta à ficha (`ficha.tem`, `ficha.somas`), e nenhuma conhece a árvore. `Forca` é a foto de quem golpeou: flechas, áreas e ecos a levam com eles.
+  - `estados.ts`: Queimando, Abalado, Preso e o que acontece quando se juntam.
   - `dano.ts`: quem fere quem, crítico e Queimando. `projeteis.ts`: flechas e fogo. `zonas.ts`: áreas que ficam no chão.
   - `mundo.eventos`: o que aconteceu no último passo. O cliente usa para efeitos; as regras não dependem disso.
   - Sorteio só com `sortear(mundo)`, nunca `Math.random()`: a mesma semente repete a mesma partida.
 - `packages/itens`: o catálogo e as contas dos itens. Não guarda nada e não sabe de rede.
   - `catalogo/*.json`: peças, atributos, materiais, consumíveis e o texto das habilidades. `catalogo.ts` confere tudo ao abrir e recusa id repetido ou campo errado, dizendo onde.
   - `forca.ts`: **o único lugar** que transforma peças em números. `item.ts`: o que é um item e o sorteio de relíquias. `saque.ts`: o que cada inimigo deixa. `oficina.ts`: custos. `maestria.ts`: níveis de 1 a 100.
+- `packages/arvore`: a árvore de builds em dados. Não guarda nada e não sabe de rede.
+  - `pontos.ts`: os 150 pontos e o que cada um muda. `textos.ts`: o que o Charles pode reescrever. `escolhas.ts`: o que dá para pegar e devolver. `entalhes.ts` e `feitos.ts`: os entalhes e o que rende pontos. `conta.ts`: o que se guarda, os pedidos e os custos.
+  - Mudou ou tirou um ponto? Aumente `VERSAO_DA_ARVORE`: o que sumiu volta para a pessoa gastar.
 - `packages/mapas`: as receitas dos mapas, o gerador e quem confere se dá para chegar a tudo. `prontos/*.json` é o resultado; não edite à mão. `fenda.ts` monta a Fenda de Caça a partir de uma semente: o servidor manda só a semente, e o navegador monta a mesma.
 - `packages/historia`: diário, conversas, contratos e criação de personagem. `textos/*.json` são os textos que o Charles pode mudar. `jornada.ts` são contas puras: recebe um fato e responde o diário novo.
 - `packages/rede`: o que viaja entre o navegador e o servidor, em bytes. `comandos.ts` não confia em nada do que lê. `fotos.ts`: o mundo em um passo. Campo novo no jogador ou evento novo sem lugar aqui não compila.

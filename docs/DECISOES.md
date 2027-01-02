@@ -2,6 +2,20 @@
 
 O que foi decidido depois do GDD, da mais nova para a mais antiga. Se este arquivo e o `GDD.md` discordarem, vale este.
 
+## 2 de janeiro de 2027
+
+### Árvore de builds: as regras e o salvamento, no ramo `arvore`
+
+Feito pela sessão da nuvem. **Falta a tela**, que espera o Charles escolher o visual entre três amostras (`packages/arte/estudos/arvore`). Sem ela, ninguém pega pontos jogando: quem não tem build luta exatamente como antes.
+
+- **Quem já joga recebe os pontos do que já fez**, e o progresso antigo passa sozinho para o formato novo, com cópia guardada.
+- **Mexer na árvore pede a cidade ou um Farol, fora de luta.** Restaurar e moer entalhe é com a Gorete.
+- **Devolver pontos é grátis nas primeiras 10 horas** e por 14 dias depois que a árvore mudar. Depois custa 40 de prata por ponto.
+- **Restaurar um entalhe custa 60 de prata e 4 Ecos fracos.** O repetido vira 2 de pó, que paga os Ecos do próximo.
+- **Entalhe partido vai direto para a bolsa** e só cai depois do primeiro Fruto. Os que faltam saem mais.
+- **Três plantas salvas.** Cada uma tem o próprio tronco e os próprios entalhes; os galhos das armas são os mesmos em todas.
+- **Limites para a luta não sair do controle:** crítico até 60%, recarga nunca abaixo da metade, e uma reação não gera outra.
+
 ## 1º de janeiro de 2027
 
 ### Árvore de builds aprovada
