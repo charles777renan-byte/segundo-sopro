@@ -62,16 +62,25 @@ describe('pés', () => {
     }
   });
 
-  test('correndo, há um voo entre um pé e o outro, e o corpo sobe e desce', () => {
-    const corpos = Array.from({ length: 12 }, (_, q) => montar(COM_ESPADA.correr.pose(q)));
+  test.each(Object.entries(ARMAS))('correndo com %s, quase sempre há um pé no chão, e o corpo vai firme e quase reto', (_arma, { correr }) => {
+    const poses = Array.from({ length: 12 }, (_, q) => correr.pose(q));
+    const corpos = poses.map(montar);
     const noAr = corpos.filter(({ torE, torD }) => Math.min(torE[1], torD[1]) > CORPO.tornozelo + 0.1);
-    expect(noAr.length).toBeGreaterThanOrEqual(2);
+    expect(noAr.length).toBeLessThanOrEqual(2);
     const alturas = corpos.map((c) => c.quadril.o[1]);
-    expect(Math.max(...alturas) - Math.min(...alturas)).toBeGreaterThan(0.09);
+    const sobe = Math.max(...alturas) - Math.min(...alturas);
+    expect(sobe).toBeGreaterThan(0.03);
+    expect(sobe).toBeLessThan(0.07);
+    for (const { inclinacao } of poses) expect(inclinacao).toBeLessThan(0.25);
+    // O pé que volta para a frente passa na altura do joelho, e não lá em cima
+    for (const { torE, torD } of corpos) expect(Math.max(torE[1], torD[1])).toBeLessThan(CORPO.tornozelo + CORPO.canela);
   });
 
   test('o cliente anda os mesmos metros que as folhas, e sabe quando as pernas vão de costas', () => {
-    expect([PASSADA, PASSADA_ATACANDO]).toEqual([CORRIDA.metros, TROTE.metros]);
+    expect(PASSADA_ATACANDO).toBe(TROTE.metros);
+    // Correndo, ele avança um pouco mais do que a perna desenhada alcança: sem isso, as pernas girariam depressa demais
+    expect(PASSADA / CORRIDA.metros).toBeGreaterThan(1);
+    expect(PASSADA / CORRIDA.metros).toBeLessThan(1.35);
     expect(PASSADA_DO_INIMIGO).toMatchObject({
       rato: GALOPE_DO_RATO.metros,
       lobo: GALOPE_DO_LOBO.metros,
@@ -89,6 +98,10 @@ describe('pés', () => {
 });
 
 describe('espada', () => {
+  test('correndo, a lâmina vai erguida', () => {
+    for (const rumo of OITO) expect(montar(COM_ESPADA.correr.pose(rumo * 12)).arma.y[1]).toBeGreaterThan(0.55);
+  });
+
   test('correndo, a lâmina quase não balança', () => {
     for (const rumo of OITO) {
       const laminas = Array.from({ length: 12 }, (_, q) => montar(COM_ESPADA.correr.pose(rumo * 12 + q)).arma.y);

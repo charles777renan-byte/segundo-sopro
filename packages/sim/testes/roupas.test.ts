@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import {
-  atributosBase, CONJUNTOS, conjuntosIniciais, CONSUMIVEIS, custoDe, entrar, criarMundo, HABILIDADES, surgir, vestir, vidaMaxima,
+  atributosBase, CONJUNTOS, conjuntosIniciais, CONSUMIVEIS, custoDe, entrar, criarMundo, HABILIDADES, surgir, VELOCIDADE_DO_JOGADOR, vestir, vidaMaxima,
   type Atributos, type Conjuntos, type Inimigo,
 } from '../src/index.ts';
 import { CAMPO_ABERTO, contar, criarPartida, passar, type Partida } from './apoio.ts';
@@ -69,10 +69,10 @@ describe('atributos das peças', () => {
   test('a velocidade extra só vale longe da luta', () => {
     const mundo = com({ velocidade: 1.5 });
     passar(mundo, 0.5, { moverX: 1 });
-    expect(mundo.jogador.velX).toBeCloseTo(10.5);
+    expect(mundo.jogador.velX).toBeCloseTo(VELOCIDADE_DO_JOGADOR * 1.5);
     mundo.jogador.emCombate = 1;
     passar(mundo, 0.5, { moverX: 1 });
-    expect(mundo.jogador.velX).toBeCloseTo(7);
+    expect(mundo.jogador.velX).toBeCloseTo(VELOCIDADE_DO_JOGADOR);
   });
   test('a área alcança mais longe', () => {
     const longe = (area: number) => {

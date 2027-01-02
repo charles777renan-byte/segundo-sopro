@@ -19,7 +19,7 @@ export { ALCANCE_DO_BOTE } from './lobo.ts';
 export { atualizarMapa, criarMapa } from './mapa.ts';
 export { MODIFICADORES, TODOS_OS_MODIFICADORES, type Modificador } from './modificadores.ts';
 export * from './mundo.ts';
-export { atirar, RAIO_DA_EXPLOSAO, type Projetil, type TipoDeProjetil } from './projeteis.ts';
+export { atirar, RAIO_DA_EXPLOSAO, type Projetil, type TipoDeProjetil, VELOCIDADE_DA_LAGRIMA } from './projeteis.ts';
 export * from './relogio.ts';
 export { CANTO } from './rezadeira.ts';
 export { escolherNaSala, fendaVencida, type FichaDeSala, type Leva, type Sala } from './salas.ts';

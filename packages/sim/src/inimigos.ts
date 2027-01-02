@@ -40,7 +40,7 @@ export const FICHAS: Record<TipoDeInimigo, FichaDeInimigo> = {
   rato: {
     vida: 22,
     raio: 0.38,
-    velocidade: 5,
+    velocidade: 3.4,
     peso: 1,
     dano: 6,
     alcance: 1.8,
@@ -52,11 +52,11 @@ export const FICHAS: Record<TipoDeInimigo, FichaDeInimigo> = {
   espantalho: {
     vida: 120,
     raio: 0.62,
-    velocidade: 2.1,
+    velocidade: 1.45,
     peso: 6,
     dano: 26,
     alcance: 2.3,
-    preparo: 0.95,
+    preparo: 1.1,
     recuperacao: 1.1,
     simultaneos: 3,
   },
@@ -64,7 +64,7 @@ export const FICHAS: Record<TipoDeInimigo, FichaDeInimigo> = {
   arqueiro: {
     vida: 30,
     raio: 0.42,
-    velocidade: 3.6,
+    velocidade: 2.45,
     peso: 1.3,
     dano: 11,
     alcance: 10.5,
@@ -73,17 +73,17 @@ export const FICHAS: Record<TipoDeInimigo, FichaDeInimigo> = {
     simultaneos: 4,
   },
   // Conjurador: não bate, levanta quem caiu
-  rezadeira: { vida: 100, raio: 0.45, velocidade: 3.1, peso: 1.4, dano: 0, alcance: 14, preparo: 0, recuperacao: 0.6, simultaneos: 9 },
+  rezadeira: { vida: 100, raio: 0.45, velocidade: 2.1, peso: 1.4, dano: 0, alcance: 14, preparo: 0, recuperacao: 0.6, simultaneos: 9 },
   // Emboscador: vem em trio, um pela frente e dois pelos lados
-  lobo: { vida: 72, raio: 0.5, velocidade: 6.4, peso: 1.6, dano: 14, alcance: 5, preparo: 0.6, recuperacao: 0.8, simultaneos: 3 },
+  lobo: { vida: 72, raio: 0.5, velocidade: 4.35, peso: 1.6, dano: 14, alcance: 5, preparo: 0.6, recuperacao: 0.8, simultaneos: 3 },
   // Líder: chama reforços com a trompa
-  capitao: { vida: 660, raio: 0.65, velocidade: 4.2, peso: 7, dano: 24, alcance: 3, preparo: 1, recuperacao: 0.9, simultaneos: 1 },
+  capitao: { vida: 660, raio: 0.65, velocidade: 2.85, peso: 7, dano: 24, alcance: 3, preparo: 1.2, recuperacao: 0.9, simultaneos: 1 },
   // Enxame das almas: atravessa os outros
-  sussurro: { vida: 24, raio: 0.36, velocidade: 4.7, peso: 0.9, dano: 5, alcance: 1.8, preparo: 0.35, recuperacao: 0.7, simultaneos: 4 },
+  sussurro: { vida: 24, raio: 0.36, velocidade: 3.2, peso: 0.9, dano: 5, alcance: 1.8, preparo: 0.35, recuperacao: 0.7, simultaneos: 4 },
   // Atirador das almas: lágrimas lentas que atravessam paredes
-  choro: { vida: 85, raio: 0.45, velocidade: 2.6, peso: 1.2, dano: 14, alcance: 11, preparo: 0.8, recuperacao: 0.6, simultaneos: 3 },
+  choro: { vida: 85, raio: 0.45, velocidade: 1.75, peso: 1.2, dano: 14, alcance: 11, preparo: 0.8, recuperacao: 0.6, simultaneos: 3 },
   // Chefe
-  carrasco: { vida: 1900, raio: 1.1, velocidade: 3, peso: 40, dano: 20, alcance: 3.6, preparo: 0.8, recuperacao: 1, simultaneos: 1 },
+  carrasco: { vida: 1900, raio: 1.1, velocidade: 2.05, peso: 40, dano: 20, alcance: 3.6, preparo: 0.95, recuperacao: 1, simultaneos: 1 },
 };
 export const TIPOS_DE_INIMIGO = Object.keys(FICHAS) as TipoDeInimigo[];
 /** Almas expulsas: passam por dentro dos outros inimigos. */

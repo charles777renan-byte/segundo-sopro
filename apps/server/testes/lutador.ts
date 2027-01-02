@@ -1,7 +1,7 @@
 import type { Foto, InimigoNaFoto } from '@segundo-sopro/rede';
 import {
   ALCANCE_DO_BOTE, CORTE_DO_CARRASCO, custoDe, DT, estaAberto, FICHAS, habilidadeDoBotao, RAIO_DA_EXPLOSAO, RAIO_DA_VINGANCA, RAIO_DAS_CORDAS, RAIO_DO_IMPACTO,
-  RAIO_DO_SABRE, RAIO_DO_TEMPORAL, soproMaximo, vidaMaxima, type Arena, type Botao, type Comandos, type IdDeHabilidade, type Jogador, type TipoDeInimigo,
+  RAIO_DO_SABRE, RAIO_DO_TEMPORAL, soproMaximo, VELOCIDADE_DA_LAGRIMA, VELOCIDADE_DO_JOGADOR, vidaMaxima, type Arena, type Botao, type Comandos, type IdDeHabilidade, type Jogador, type TipoDeInimigo,
 } from '@segundo-sopro/sim';
 import { caminhoAte, espacoEm, metrosAte, retaLivre, seVe, type Ponto } from './caminhante.ts';
 
@@ -25,7 +25,7 @@ export const PERICIAS = {
   bom: { reacao: 0.2, atencao: 0.95, mira: 0.15, ideias: 6, rumos: 3 },
 } as const satisfies Record<string, Pericia>;
 
-const ANDAR = 7;
+const ANDAR = VELOCIDADE_DO_JOGADOR;
 /** Parte da velocidade que sobra para quem ataca sem parar. */
 const ANDAR_ATACANDO = 0.62;
 const VISTA = 14;
@@ -107,7 +107,7 @@ export function criarLutador({ sorte = Math.random, pericia = PERICIAS.mediano }
       // As linhas seguem quem foge até quase o fim: antes de travarem, sair do lugar não adianta
       if (i.tipo === 'lobo' && falta < 0.3) por(falta + longe / 13, 14, faixa(i.x, i.z, i.olharX, i.olharZ, ALCANCE_DO_BOTE, 1.15));
       if (i.tipo === 'arqueiro' && falta < 0.3) por(falta + longe / 13, 11, faixa(i.x, i.z, i.olharX, i.olharZ, 20, 0.75));
-      if (i.tipo === 'choro' && falta < 0.25) por(falta + longe / 5.5, 14, faixa(i.x, i.z, i.olharX, i.olharZ, 12, 0.95));
+      if (i.tipo === 'choro' && falta < 0.25) por(falta + longe / VELOCIDADE_DA_LAGRIMA, 14, faixa(i.x, i.z, i.olharX, i.olharZ, 12, 0.95));
     }
     for (const p of projeteis) {
       if (p.dono !== 0) continue;

@@ -2,12 +2,12 @@ import { expect, test } from 'vitest';
 import { comecarOndas, type Comandos } from '../src/index.ts';
 import { avancar, criarPartida, PARADO, type Partida } from './apoio.ts';
 
-// Gravado em 31/12/2026, antes de as regras aceitarem mais de um jogador. Com um só, a mesma
+// Gravado em 1º/1/2027, com a corrida 32% mais lenta. Com um jogador só, a mesma
 // semente tem de repetir a mesma partida. Se uma regra mudar de propósito, grave de novo.
 const GRAVADAS: Record<1 | 2 | 3, string> = {
-  1: '925016670 onda 3 abatidos 62 vida 59',
-  2: '2278645112 onda 2 abatidos 15 vida 0',
-  3: '3179123014 onda 3 abatidos 40 vida 58',
+  1: '4156176851 onda 2 abatidos 36 vida 0',
+  2: '4197320342 onda 2 abatidos 22 vida 0',
+  3: '2330085268 onda 3 abatidos 60 vida 0',
 };
 
 /** Um piloto que não olha para o mundo: só o passo decide o que ele aperta. */

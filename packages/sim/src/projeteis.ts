@@ -7,7 +7,7 @@ import { obstaculosPerto } from './vizinhanca.ts';
 
 export type TipoDeProjetil = 'flecha' | 'flechaDividida' | 'brasa' | 'esfera' | 'lagrima';
 
-export const VELOCIDADE_DA_LAGRIMA = 5.5;
+export const VELOCIDADE_DA_LAGRIMA = 3.75;
 export const ALCANCE_DA_LAGRIMA = 12;
 /** Estes atravessam paredes. */
 const FANTASMAS: ReadonlySet<TipoDeProjetil> = new Set(['lagrima']);

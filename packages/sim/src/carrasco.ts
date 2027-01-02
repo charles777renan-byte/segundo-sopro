@@ -7,7 +7,7 @@ import { apagarAmeacas, marcarCordas, marcarCorte, marcarSentenca } from './zona
 
 /** O que ele prepara, pelo número guardado em `golpe`. */
 export const GOLPES_DO_CARRASCO = { corte: 0, sentenca: 1, cordas: 2, plateia: 3 } as const;
-const PREPARO = [0.8, 3, 1, 1.2] as const;
+const PREPARO = [0.95, 3, 1.2, 1.2] as const;
 const RECUPERACAO = [0.9, 1.6, 0.8, 0.6] as const;
 const LONGE_PARA_AS_CORDAS = 5.5;
 const INTERVALO_DA_PLATEIA = 30;

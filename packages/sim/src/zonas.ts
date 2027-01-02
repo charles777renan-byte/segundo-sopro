@@ -16,9 +16,9 @@ const QUEIMADURA: Golpe = { dano: 7, empurrao: 3, queima: true, repetido: true }
 export type TipoDeAmeaca = 'vinganca' | 'corte' | 'sentenca' | 'cordas';
 export const AMEACAS: Record<TipoDeAmeaca, { duracao: number; dano: number }> = {
   vinganca: { duracao: 2, dano: 24 },
-  corte: { duracao: 0.8, dano: 20 },
+  corte: { duracao: 0.95, dano: 20 },
   sentenca: { duracao: 3, dano: 70 },
-  cordas: { duracao: 1, dano: 10 },
+  cordas: { duracao: 1.2, dano: 10 },
 };
 export const RAIO_DA_VINGANCA = 2.6;
 export const RAIO_DAS_CORDAS = 2;

@@ -1,6 +1,7 @@
 import {
   andar,
   arrancar,
+  correr as aCorrida,
   CORRIDA,
   firmar,
   frear,
@@ -38,19 +39,18 @@ function parado(f: number): Pose {
 }
 
 const correndo: Maos = (c) => ({
-  maoD: [-0.27, -0.42 + 0.03 * c, -0.05 - 0.14 * c],
-  maoE: [0.22 - 0.08 * c, -0.24 + 0.1 * c, 0.08 + 0.27 * c],
-  cotovelos: 0.3,
+  maoD: [-0.42, -0.28 + 0.02 * c, 0.2 - 0.05 * c],
+  maoE: [0.23 - 0.05 * c, -0.29 + 0.05 * c, 0.07 + 0.17 * c],
+  cotovelos: 0.45,
 });
-/** A lâmina vem atrás, baixa, e quase não balança. */
-const ATRAS: V3 = [-0.26, -0.42, -0.87];
-const correr = (rumo: number, f: number): Pose =>
-  firmar(andar(CORRIDA, rumo, f, correndo), { arma: [ATRAS[0], ATRAS[1] + 0.04 * Math.sin(2 * VOLTA * f), ATRAS[2]] });
-const sair = (rumo: number, i: number): Pose => firmar(arrancar(rumo, i, correndo), { arma: i ? ATRAS : [-0.5, -0.5, -0.1] });
+/** A lâmina vai erguida e um pouco para trás, com o braço dobrado: assim aparece inteira de todos os lados. */
+const ERGUIDA: V3 = [-0.5, 0.7, -0.5];
+const correr = (rumo: number, f: number): Pose => firmar(aCorrida(rumo, f, correndo), { arma: ERGUIDA });
+const sair = (rumo: number, i: number): Pose => firmar(arrancar(rumo, i, correndo), { arma: i ? ERGUIDA : [-0.5, 0.35, 0.6] });
 function parar(rumo: number, i: number): Pose {
-  const p = frear(rumo, i, () => ({ maoE: [0.36, -0.2, 0.2], maoD: [-0.4, -0.34, 0.06 + 0.06 * i] }), GUARDA);
-  // A ponta passa por fora e chega à frente, onde a guarda a espera
-  return i === 2 ? p : firmar(p, { arma: i ? [-0.8, -0.45, 0.45] : [-0.85, -0.45, -0.3] });
+  const p = frear(rumo, i, () => ({ maoE: [0.36, -0.2, 0.2], maoD: [-0.4, -0.32, 0.1 + 0.04 * i] }), GUARDA);
+  // A lâmina desce pela frente até onde a guarda a espera
+  return i === 2 ? p : firmar(p, { arma: i ? [-0.4, 0.15, 0.9] : [-0.5, 0.75, 0.3] });
 }
 
 // ---------- Golpes. Dois quadros de preparo, o acerto no terceiro, e o corpo segura no fim.

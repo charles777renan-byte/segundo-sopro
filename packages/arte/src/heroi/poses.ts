@@ -108,21 +108,21 @@ export interface Passada {
   altura: readonly [meio: number, balanco: number, topo: number, fundo: number];
 }
 
+/** Um pé quase sempre no chão, e o calcanhar não passa da altura do joelho: corrida de quem leva peso. */
 export const CORRIDA: Passada = {
-  metros: 3.8,
-  apoio: 0.2,
-  pouso: 0.25,
-  abertura: 0.14,
-  impulso: 0.95,
+  metros: 2.3,
+  apoio: 0.4,
+  pouso: 0.34,
+  abertura: 0.11,
+  impulso: 0.9,
   ar: [
-    [0.28, -0.53, 0.26, 1.3],
-    [0.37, -0.42, 0.45, 1.55],
-    [0.5, -0.1, 0.5, 1.15],
-    [0.63, 0.24, 0.45, 0.45],
-    [0.77, 0.42, 0.33, -0.05],
-    [0.9, 0.36, 0.12, -0.25],
+    [0.5, -0.5, 0.33, 1.45],
+    [0.6, -0.24, 0.36, 1.3],
+    [0.72, 0.12, 0.27, 0.6],
+    [0.84, 0.38, 0.17, 0.05],
+    [0.94, 0.42, 0.06, -0.2],
   ],
-  altura: [-0.05, 0.07, 0.29, 0.07],
+  altura: [-0.055, 0.028, 0.42, 0.15],
 };
 
 /** Mais curta e sem voo: é a de quem ataca andando, mais devagar. */
@@ -251,6 +251,19 @@ export function andar(passada: Passada, rumo: number, f: number, maos: Maos, gir
   });
 }
 
+/** A corrida: o passo é largo, mas o tronco vai quase reto, os ombros giram pouco e a cabeça fica firme. */
+export function correr(rumo: number, f: number, maos: Maos): Pose {
+  const p = andar(CORRIDA, rumo, f, maos);
+  return {
+    ...p,
+    inclinacao: p.inclinacao * 0.5 - 0.01,
+    tombo: p.tombo * 0.7,
+    giroDoPeito: p.giroDoPeito * 0.7,
+    giroDaCabeca: p.giroDaCabeca * 0.6,
+    vento: 0.7,
+  };
+}
+
 /** Quadros de sair do lugar e de parar, em cada rumo. */
 export const QUADROS_DO_ARRANQUE = 2;
 export const QUADROS_DA_FREADA = 3;
@@ -278,11 +291,11 @@ export function arrancar(rumo: number, i: number, maos: Maos): Pose {
   return pose({
     ...comum,
     quadril: [0, i ? -0.06 : -0.15, i ? 0.06 : 0.04],
-    inclinacao: (i ? 0.6 : 0.46) - 0.2 * deLado,
+    inclinacao: (i ? 0.38 : 0.34) - 0.1 * deLado,
     giroDoQuadril: i ? -0.15 : 0,
     giroDoPeito: i ? 0.25 : 0,
     giroDaCabeca: i ? -0.1 : 0,
-    peE: i ? [0.08, 0.32, 0.34, 0.1] : [0.1, 0.13, 0.1, 0.55],
+    peE: i ? [0.09, 0.22, 0.34, 0.1] : [0.1, 0.13, 0.1, 0.55],
     peD: i ? pe(-0.08, -0.46, 0.95) : pe(-0.12, -0.26, 0.45),
     vento: i ? 0.85 : 0.45,
     pulo: [0.8, 0.2],

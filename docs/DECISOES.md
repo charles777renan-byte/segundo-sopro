@@ -4,6 +4,20 @@ O que foi decidido depois do GDD, da mais nova para a mais antiga. Se este arqui
 
 ## 1º de janeiro de 2027
 
+### A corrida no jeito de Path of Exile 2, 32% mais lenta
+
+O Charles: "estou achando feio as passadas do personagem", "essa espada também está muito estranha" e "veja gameplays de POE2 [...] quero que replique". Vimos dois vídeos quadro a quadro e ele escolheu a velocidade: "32% mais lenta". É a técnica do movimento; nenhum desenho foi copiado.
+
+- **O que se viu lá:** um passo a cada 0,32 segundo, quase sempre um pé no chão, tronco quase reto, cabeça firme, cotovelos dobrados e a arma erguida.
+- **A corrida nova** (`CORRIDA` e `correr` em `packages/arte/src/heroi/poses.ts`) vale para espada, arco e cajado. Ela substitui a passada de 3,8 metros descrita abaixo.
+- **O pé desliza um pouco, de propósito.** A perna desenhada alcança 2,3 metros por ciclo e o corpo avança 3 (`PASSADA`). Sem isso, as pernas girariam depressa demais.
+- **A espada vai erguida e um pouco para trás.** Foi a única inclinação, de seis, em que ela aparece bem de todos os lados. A espada das folhas ficou mais curta, larga na base e afinando até a ponta.
+- **Velocidade: de 7 para 4,76 metros por segundo.** Os Kharu, com o bônus deles, chegam a 5.
+- **Os inimigos também andam 32% mais devagar,** e a lágrima do Choro voa no mesmo ritmo: fugir continua igual.
+- **Avisos que se evitam andando duram mais,** pelo tempo a mais de sair deles: espantalho 1,1 s, sabre do capitão 1,2 s, corte do carrasco 0,95 s e cordas 1,2 s. O teste `ritmo.test.ts` guarda isso.
+- **Rolamento, Carga, botes e flechas não mudaram:** esquivar passa a valer mais do que correr.
+- **Medido com o robô que joga o Ato 1** (espada e arco, três sementes cada): de 0 a 1 queda antes, nenhuma agora; de 24 para 29 minutos.
+
 ### O corpo olha para onde anda
 
 O Charles, por voz: "ele está andando muito estranho [...] não mudou muito". O vídeo do jogo mostrou por quê, e a corrida foi refeita no ramo `corrida`.
@@ -15,7 +29,6 @@ O Charles, por voz: "ele está andando muito estranho [...] não mudou muito". O
 - **O corpo sobe de um salto e cai mais devagar,** em vez de um vaivém igual.
 - **Braços junto do corpo,** cotovelos para trás. A espada vai para trás, e não aberta para o lado.
 - **O personagem não treme mais na tela.** Câmera e personagem arredondavam a posição cada um por si, e o boneco ia e voltava um pixel enquanto corria. Agora a câmera se alinha a partir dele (`apps/client/src/foco.ts`).
-- **As passadas ainda não agradaram:** "estou achando feio as passadas". Ele vai escolher entre passo curto, trote calmo e corrida baixa.
 - Referências: guias de corrida do SLYNYRD (Pixelblog 8, 55, 58 e 60) e da Adobe. Só a técnica; nenhum desenho foi copiado.
 
 ### O jogo continua sem engine, com luz, clima e movimento novos

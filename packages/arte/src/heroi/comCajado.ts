@@ -1,8 +1,7 @@
 import type { V3 } from '../vetores.ts';
 import {
-  andar,
   arrancar,
-  CORRIDA,
+  correr as aCorrida,
   firmar,
   frear,
   mirar,
@@ -43,13 +42,13 @@ function parado(f: number): Pose {
 }
 
 const correndo: Maos = (c) => ({
-  maoD: [-0.29, -0.34, 0.02 - 0.1 * c],
-  maoE: [0.22 - 0.08 * c, -0.24 + 0.1 * c, 0.08 + 0.27 * c],
-  cotovelos: 0.35,
+  maoD: [-0.34, -0.3 + 0.02 * c, 0.1 - 0.05 * c],
+  maoE: [0.23 - 0.05 * c, -0.29 + 0.05 * c, 0.07 + 0.17 * c],
+  cotovelos: 0.45,
 });
 /** O cajado vai deitado para trás, com a brasa no alto. */
 const DEITADO: V3 = [-0.25, 0.6, -0.76];
-const correr = (rumo: number, f: number): Pose => firmar(andar(CORRIDA, rumo, f, correndo), { arma: DEITADO });
+const correr = (rumo: number, f: number): Pose => firmar(aCorrida(rumo, f, correndo), { arma: DEITADO });
 const sair = (rumo: number, i: number): Pose => firmar(arrancar(rumo, i, correndo), { arma: i ? DEITADO : [-0.15, 0.85, -0.5] });
 function parar(rumo: number, i: number): Pose {
   const p = frear(rumo, i, () => ({ maoD: [-0.34, -0.22, 0.14 + 0.06 * i], maoE: [0.32, -0.22, 0.2] }), GUARDA);

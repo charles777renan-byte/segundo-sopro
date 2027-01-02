@@ -6,21 +6,21 @@ import { linhaDaDirecao, virarAosPoucos, virarNaHora, type Virada } from './dire
 // Escolhe o quadro certo para o que as regras dizem que está acontecendo. Nada daqui muda o jogo.
 
 export const DIRECOES = 8;
-/** Metros percorridos em um ciclo completo de passada: o pé de apoio não escorrega. */
-export const PASSADA = 3.8;
+/** Metros percorridos em um ciclo da corrida: um passo a cada 0,3 segundo. É um pouco mais do que a perna desenhada alcança. */
+export const PASSADA = 3;
 /** Atacando e andando, o passo é mais curto. */
 export const PASSADA_ATACANDO = 2.3;
 /** Os rumos em que as pernas andam de costas: o ciclo delas corre ao contrário. */
 export const DE_COSTAS: readonly number[] = [3, 4, 5];
 export const DE_COSTAS_COM_ARCO: readonly number[] = [2, 3, 4, 5];
 /** Metros até o segundo quadro do arranque e até a corrida, e o momento dela em que as pernas seguem dali. */
-const ARRANQUE = { empurra: 0.1, corre: 0.42, ciclo: 0.28, cicloDeCostas: 0.52 };
+const ARRANQUE = { empurra: 0.1, corre: 0.42, ciclo: 0.36, cicloDeCostas: 0.52 };
 /** Segundos em que cada quadro da freada aparece. */
 const FREADA = [0.05, 0.06, 0.07] as const;
 /** Parando ou voltando, a velocidade muda quase toda contra o caminho; em uma curva, não. */
 const CONTRA_O_CAMINHO = -0.97;
 /** Metros por segundo. Quem só deu um passinho não precisa frear. */
-const RAPIDO_PARA_FREAR = 3;
+const RAPIDO_PARA_FREAR = 2.5;
 /** Uma mudança menor que esta no passo não é uma freada. */
 const QUASE_IGUAL = 0.88;
 const DURACAO_DO_RESPIRO = 1.2;

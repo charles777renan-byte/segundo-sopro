@@ -20,6 +20,7 @@ O servidor só atende o próprio computador. Para testar, use outro arquivo de p
 
 ## Regras
 
+- **O trabalho pesado é aqui, e não no computador do Charles:** gerar desenhos, a conferência inteira e os robôs que jogam.
 - Responda ao Charles em português do Brasil, com linguagem simples.
 - Trabalho novo vai em um ramo próprio. O `main` só muda depois de ele jogar e dizer que gostou.
 - Teste no navegador e diga o que não conseguiu verificar.
@@ -30,6 +31,15 @@ O servidor só atende o próprio computador. Para testar, use outro arquivo de p
 
 ## Pendente em 1º de janeiro de 2027
 
-- **Ramo `corrida`:** o corpo olha para onde anda, e a corrida foi refeita. Testado, mas o Charles ainda não aprovou. Falta ver o cajado correndo no jogo, e uma revisão por quem não escreveu.
-- **Árvore de builds:** o design existe em um ramo que ficou só no computador dele, e espera a aprovação.
+- **Ramo `corrida`:** a corrida no jeito de PoE2, 32% mais lenta, com os inimigos no mesmo ritmo (ver `DECISOES.md`). **O código está pronto, e os desenhos não:** as imagens do ramo ainda são as da corrida antiga. Para gerar o que falta, nesta ordem, na raiz do projeto:
+
+  ```
+  npm ci
+  npm run arte -- guardiao cacador arcanista desertor icones
+  npm run boneco
+  npm run conferir
+  ```
+
+  `icones` entra porque a espada mudou de desenho. Depois: correr no jogo com as três armas, para os oito lados, e uma revisão por quem não escreveu. O Charles ainda não jogou; só junte ao `main` quando ele gostar.
+- **Árvore de builds:** aprovada. O design está no ramo `builds`.
 - **Som e música:** o jogo ainda é mudo. Foi sugerido a ele, que ainda não respondeu.

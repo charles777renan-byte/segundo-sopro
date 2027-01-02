@@ -5,15 +5,17 @@ import type { Esqueleto } from './esqueleto.ts';
 import { ACO, BRASA, COURO, LATAO, LINHO, MADEIRA, SOPRO } from './materiais.ts';
 import type { Pose } from './poses.ts';
 
+/** Lâmina larga que afina até a ponta, e guarda caída para os lados. */
 export function espadaLonga(m: Modelo, arma: Base): void {
-  const [comprimento, largura, guarda] = [0.92, 0.058, 0.13];
   m.grupo(0)
-    .cone(COURO, em(arma, [0, -0.1, 0]), em(arma, [0, 0.07, 0]), 0.024, 0.022)
-    .ovo(LATAO, mover(arma, [0, -0.12, 0]), [0.035, 0.035, 0.035]);
-  m.grupo(0).cone(LATAO, em(arma, [-guarda, 0.085, 0]), em(arma, [guarda, 0.085, 0]), 0.026, 0.026);
+    .cone(COURO, em(arma, [0, -0.09, 0]), em(arma, [0, 0.06, 0]), 0.025, 0.024)
+    .ovo(LATAO, mover(arma, [0, -0.115, 0]), [0.038, 0.038, 0.038]);
   m.grupo(0)
-    .caixa(ACO, mover(arma, [0, 0.08 + comprimento * 0.46, 0]), [largura, comprimento * 0.46, 0.022], 0.012)
-    .cone(ACO, em(arma, [0, 0.08 + comprimento * 0.88, 0]), em(arma, [0, 0.08 + comprimento, 0]), largura * 0.8, 0.01);
+    .cone(LATAO, em(arma, [-0.12, 0.055, 0]), em(arma, [0, 0.08, 0]), 0.022, 0.034)
+    .cone(LATAO, em(arma, [0, 0.08, 0]), em(arma, [0.12, 0.055, 0]), 0.034, 0.022);
+  m.grupo(0)
+    .caixa(ACO, mover(arma, [0, 0.38, 0]), [0.064, 0.29, 0.022], 0.014)
+    .cone(ACO, em(arma, [0, 0.64, 0]), em(arma, [0, 0.86, 0]), 0.06, 0.008);
 }
 
 /** Metade de cima do arco, da empunhadura à ponta: altura e recuo, em metros. A de baixo é igual. */

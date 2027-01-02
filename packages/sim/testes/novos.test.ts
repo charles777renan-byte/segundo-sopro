@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { ALCANCE_DO_BOTE, atirar, CANTO, FICHAS, promover, RAIO_DO_SABRE, surgir, type Arena, type Inimigo } from '../src/index.ts';
+import { ALCANCE_DO_BOTE, atirar, CANTO, FICHAS, promover, RAIO_DO_SABRE, surgir, VELOCIDADE_DA_LAGRIMA, type Arena, type Inimigo } from '../src/index.ts';
 import { ferirInimigo } from '../src/dano.ts';
 import { avancar, CAMPO_ABERTO, contar, criarPartida, PARADO, type Partida, passar } from './apoio.ts';
 
@@ -133,12 +133,12 @@ describe('as almas', () => {
     const muro: Arena = { ...CAMPO_ABERTO, obstaculos: [{ tipo: 'parede', x: 0, z: 5, meiaLargura: 4, meiaProfundidade: 1 }] };
     const mundo = criarPartida(muro);
     Object.assign(mundo.jogador, { x: 0, z: 1 });
-    atirar(mundo, 'lagrima', 0, { x: 0, z: 10, olharX: 0, olharZ: -1 }, { velocidade: 5.5, dano: 14 });
-    passar(mundo, 2);
+    atirar(mundo, 'lagrima', 0, { x: 0, z: 10, olharX: 0, olharZ: -1 }, { velocidade: VELOCIDADE_DA_LAGRIMA, dano: 14 });
+    passar(mundo, 3);
     expect(mundo.jogador.vida).toBe(86);
 
     Object.assign(mundo.jogador, { x: 0, z: -6 });
-    atirar(mundo, 'lagrima', 0, { x: 0, z: 10, olharX: 0, olharZ: -1 }, { velocidade: 5.5, dano: 14 });
+    atirar(mundo, 'lagrima', 0, { x: 0, z: 10, olharX: 0, olharZ: -1 }, { velocidade: VELOCIDADE_DA_LAGRIMA, dano: 14 });
     passar(mundo, 4);
     expect(mundo.jogador.vida).toBe(86);
     expect(mundo.projeteis).toHaveLength(0);
