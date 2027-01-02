@@ -1,6 +1,20 @@
 import { defineConfig, type Plugin } from 'vite';
 
-/** Junta tudo em um arquivo só, para abrir a arena dos poderes sem o servidor do jogo. */
+/** As cinco telas usam um boneco só, o da espada: todas as camadas juntas têm 35 MB. */
+const soOGuardiao = (): Plugin => ({
+  name: 'so-o-guardiao',
+  enforce: 'pre',
+  transform(codigo, id) {
+    if (!id.endsWith('/boneco/index.ts')) return undefined;
+    const novo = codigo
+      .replace("'../arte/boneco/*/*.bin'", "'../arte/boneco/espada/{barba*,cabelo*,kharu*,corpo,orelhasHumanas,espadaLonga1,guardiaoPeito1*,guardiaoBotas1,cachecol}.bin'")
+      .replace("new Worker(new URL('./trabalhador.ts', import.meta.url), { type: 'module' })", 'undefined as unknown as Worker');
+    if (!novo.includes('guardiaoPeito1') || novo.includes('new Worker')) throw new Error('boneco/index.ts mudou: acerte vite.poderes.config.ts');
+    return novo;
+  },
+});
+
+/** Junta tudo em um arquivo só, para abrir a página sem o servidor do jogo. */
 const umArquivoSo = (): Plugin => ({
   name: 'um-arquivo-so',
   enforce: 'post',
@@ -23,14 +37,18 @@ const umArquivoSo = (): Plugin => ({
   },
 });
 
-export default defineConfig({
-  plugins: [umArquivoSo()],
-  build: {
-    target: 'es2023',
-    outDir: 'dist-poderes',
-    assetsInlineLimit: () => true,
-    modulePreload: false,
-    chunkSizeWarningLimit: 30000,
-    rollupOptions: { input: 'poderes.html' },
-  },
+/** A arena dos poderes ou a amostra das cinco telas. */
+export default defineConfig(({ mode }) => {
+  const pagina = mode === 'telas' ? 'telas' : 'poderes';
+  return {
+    plugins: [...(pagina === 'telas' ? [soOGuardiao()] : []), umArquivoSo()],
+    build: {
+      target: 'es2023',
+      outDir: `dist-${pagina}`,
+      assetsInlineLimit: () => true,
+      modulePreload: false,
+      chunkSizeWarningLimit: 30000,
+      rollupOptions: { input: `${pagina}.html` },
+    },
+  };
 });

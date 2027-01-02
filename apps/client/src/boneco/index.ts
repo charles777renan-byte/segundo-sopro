@@ -100,6 +100,8 @@ export function criarBonecos(juntar: Juntador = criarTrabalhador(), enderecos: R
 
 let doJogo: Bonecos | undefined;
 /** O mesmo para todos: o herói, os outros e a janela da bolsa dividem o que já foi montado. */
+/** Uma amostra em um arquivo só junta as camadas sem Worker. */
+export const usarBonecos = (bonecos: Bonecos): void => void (doJogo = bonecos);
 export const bonecosDoJogo = (): Bonecos => (doJogo ??= criarBonecos());
 
 /** A junção em outro processador: a página não para enquanto ela roda. */

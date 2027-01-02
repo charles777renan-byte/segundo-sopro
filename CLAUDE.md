@@ -19,7 +19,7 @@ O Charles mandou levar os 12 ao combate: quatro à escolha (direito, E, R, C) e 
 
 ## Interface nova: no jogo, no ramo `interface-nova`
 
-O Charles achou a interface "bem crua", viu a amostra e mandou: "Construir interface nova". Prontas: letra que cresce com a tela, janelas de pedra, opções (Esc), tela de luta, bolsa com personagem e poderes. Padrão dele: Vida em cima da barra e bolsa no centro. **O `main` espera ele jogar esta versão e gostar.** Oficina, mapa, diário, queda e criação seguem com o desenho antigo, e a amostra delas vem antes de construir. O levantamento: `docs/INTERFACE-LEVANTAMENTO.md`; as regras: `docs/DECISOES.md`, em 2 de janeiro de 2027.
+O Charles achou a interface "bem crua", viu a amostra e mandou: "Construir interface nova". Prontas: letra que cresce com a tela, janelas de pedra, opções (Esc), tela de luta, bolsa com personagem e poderes. Padrão dele: Vida em cima da barra e bolsa no centro. **O `main` espera ele jogar esta versão e gostar.** Oficina, mapa, diário, queda e criação seguem com o desenho antigo, e a amostra delas vem antes de construir. No ramo `telas-amostra` há uma amostra dessas cinco, à espera dele: `apps/client/telas.html` e `apps/client/src/telas/`, e ela não entra no jogo. O levantamento: `docs/INTERFACE-LEVANTAMENTO.md`; as regras: `docs/DECISOES.md`, em 2 de janeiro de 2027.
 
 ## Fase 3, itens: pronta e no `main`
 
@@ -66,6 +66,8 @@ Passos:
 | `npm run carga` | Mede o servidor com dois jogadores simulados e 150 inimigos, em uns 40 segundos |
 | `npm test` | Roda os testes uma vez |
 | `npm run arte` | Desenha de novo as imagens do estilo Anime. `npm run arte -- rato` faz só o rato. Tudo leva uns 5 minutos |
+| http://localhost:5173/telas.html | A amostra das cinco telas que faltam |
+| `npm run telas` | Junta essa amostra em um arquivo só, em `apps/client/dist-telas` |
 | `npm run arte:janelas` | Desenha de novo a pedra das janelas, o menu, os materiais e os sinais da bolsa, em um segundo |
 | `npm run teia` | Desenha de novo a mesa da teia. Rode depois de mudar o lugar de um ponto |
 | `npm run tipos` | Confere os tipos do TypeScript |

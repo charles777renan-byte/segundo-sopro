@@ -35,6 +35,15 @@ A Clássica fica. Isto é refinar e completar. A primeira amostra está no ramo 
 4. **Poderes.**
 5. Oficina e loja, mapa, diário, queda e criação.
 
+## A amostra das cinco que faltam, no ramo `telas-amostra`
+
+Oficina e loja, mapa, diário, queda e criação, com a de hoje a um clique. O que o jogo ainda precisa para elas:
+
+- **Queda:** hoje o golpe não diz quem bateu. As regras precisam contar isso para a tela mostrar.
+- **Mapa:** guardar a marca da pessoa e o que ela escondeu.
+- **Diário:** guardar que missões ela segue. Hoje são sempre as três primeiras.
+- **Oficina:** "comprar o que falta e restaurar" são dois pedidos em seguida. No jogo vira um só, para nunca parar no meio.
+
 ## O que ainda é simples
 
 - A seta de melhora conta quantos números sobem e quantos descem, sem pesar qual importa mais. Ela não compara armas nem armaduras de linhas diferentes.

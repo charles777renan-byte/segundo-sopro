@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>As cinco telas que faltam, Segundo Sopro</title>
+    <meta name="claude:search" content="Amostra clicável de cinco telas de um RPG de ação em pixel art: oficina e loja, mapa, diário, queda e criação de personagem. Um botão alterna entre a tela de hoje e a nova, com os mesmos dados." />
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="/src/estilo.css" />
+    <link rel="stylesheet" href="/src/telas/telas.css" />
+  </head>
+  <body>
+    <div id="fundo"></div>
+    <div id="passagem" aria-hidden="true"></div>
+    <div id="nomes" aria-hidden="true"></div>
+    <div id="perigo" hidden></div>
+    <section id="luta" aria-label="Personagem">
+      <div id="voce" class="quadro">
+        <div id="vida" class="medidor" role="meter" aria-label="Vida" aria-valuemin="0">
+          <canvas class="numeros"></canvas>
+        </div>
+        <div id="sopro" class="medidor" role="meter" aria-label="Sopro" aria-valuemin="0">
+          <canvas class="numeros"></canvas>
+        </div>
+        <div class="moldura"></div>
+        <p class="nome"></p>
+        <div class="retrato"></div>
+      </div>
+      <div id="alvo" class="quadro" hidden>
+        <div id="vida-do-alvo" class="medidor" role="meter" aria-label="Vida do alvo" aria-valuemin="0">
+          <canvas class="numeros"></canvas>
+        </div>
+        <div class="moldura"></div>
+        <p class="nome"></p>
+        <p class="sobre"></p>
+        <div class="retrato"></div>
+      </div>
+      <div id="mapa">
+        <canvas aria-hidden="true"></canvas>
+        <svg class="seta" viewBox="-6 -6 12 12" aria-hidden="true"><path d="M5 0-4-4-2 0-4 4Z" /></svg>
+        <div class="aro"></div>
+        <p class="nome"></p>
+        <p id="onda"></p>
+      </div>
+      <ol id="habilidades" aria-label="Habilidades"></ol>
+    </section>
+    <ol id="missoes" aria-label="Missões"></ol>
+    <p id="agir" hidden><kbd>G</kbd> <span></span></p>
+    <p id="vozes" role="status" hidden></p>
+    <div id="faixa" role="status" hidden></div>
+    <div id="dica" role="tooltip" hidden></div>
+    <p id="anuncio" role="status"></p>
+    <div id="canto">
+      <dl id="painel" aria-label="Desempenho"></dl>
+      <div id="modos" role="group" aria-label="Inimigos">
+        <button type="button" value="0" aria-pressed="true">Ondas</button>
+        <button type="button" value="50" aria-pressed="false">50</button>
+        <button type="button" value="150" aria-pressed="false">150</button>
+        <button type="button" value="300" aria-pressed="false">300</button>
+      </div>
+    </div>
+    <ol id="recados" role="log" aria-label="Avisos"></ol>
+    <section id="janela" aria-label="Oficina e loja" hidden>
+      <header>
+        <div role="tablist">
+          <button type="button" role="tab" data-aba="restaurar">Restaurar</button>
+          <button type="button" role="tab" data-aba="criar">Criar</button>
+          <button type="button" role="tab" data-aba="loja">Loja</button>
+        </div>
+        <p class="prata"></p>
+        <button type="button" class="fechar">Fechar <kbd>Esc</kbd></button>
+      </header>
+      <p class="recado" role="status"></p>
+      <div class="corpo"></div>
+    </section>
+    <section id="quadro" class="folha" hidden></section>
+    <section id="mapa-grande" class="folha" aria-label="Mapa" hidden></section>
+    <section id="dialogo" aria-label="Conversa" aria-live="polite" hidden></section>
+    <section id="criacao" aria-label="Criação de personagem" hidden></section>
+    <div id="telas"></div>
+    <div id="amostra"></div>
+    <div id="achou" role="status" hidden></div>
+    <dialog id="queda" aria-labelledby="queda-titulo">
+      <h1 id="queda-titulo">Você caiu</h1>
+      <p id="queda-resumo"></p>
+      <button id="recomecar" autofocus>Levantar de novo <kbd>Enter</kbd></button>
+    </dialog>
+    <p id="ligacao" role="status" hidden>O servidor do jogo não está respondendo. Tentando de novo…</p>
+    <p id="carregando" role="status">Carregando…</p>
+    <script type="module" src="/src/telas/pagina.ts"></script>
+  </body>
+</html>
