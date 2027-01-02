@@ -103,7 +103,7 @@ export function pintarMesa(tema: Tema): Pano {
     }
   }
   // Os emblemas vêm depois de juntar as cores parecidas: são pequenos, e perderiam a deles
-  const pronto = reduzir(pano);
+  const pronto = reduzir(pano, 6, 215);
   for (const [regiao, a] of fatias) {
     const [mx, my] = [Math.round(MEIO + Math.cos(a) * (RAIO - 12)), Math.round(MEIO + Math.sin(a) * (RAIO - 12))];
     pronto.pintar((x, y) => {

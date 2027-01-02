@@ -46,12 +46,12 @@ export function entre(a: number, b: number, t: number): number {
   return (c(16) << 16) | (c(8) << 8) | c(0);
 }
 /** Menos cores, para caber na paleta de 255. */
-export function reduzir(pano: Pano, degrau = 6): Pano {
+export function reduzir(pano: Pano, degrau = 6, maximo = 255): Pano {
   const contar = new Map<number, number>();
   for (const cor of pano.cores) if (cor >= 0) contar.set(cor, (contar.get(cor) ?? 0) + 1);
-  if (contar.size <= 255) return pano;
+  if (contar.size <= maximo) return pano;
   const usadas = [...contar].sort((a, b) => b[1] - a[1]).map(([c]) => c);
-  const fixas = usadas.slice(0, 255);
+  const fixas = usadas.slice(0, maximo);
   const perto = new Map<number, number>();
   for (const cor of usadas) {
     let [melhor, menor] = [fixas[0]!, Infinity];
