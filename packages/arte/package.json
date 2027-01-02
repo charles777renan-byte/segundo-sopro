@@ -12,5 +12,8 @@
   },
   "dependencies": {
     "@segundo-sopro/sim": "0.1.0"
+  },
+  "devDependencies": {
+    "@segundo-sopro/arvore": "0.1.0"
   }
 }
