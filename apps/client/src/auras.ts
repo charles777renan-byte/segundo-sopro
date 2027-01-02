@@ -22,7 +22,7 @@ export interface Auras {
 /** O que envolve o jogador enquanto uma proteção ou um reforço dura. */
 export function criarAuras(arte: Pick<Arte, 'escudos' | 'barreira'>): Auras {
   const escudos = new LoteDeSprites(arte.escudos, ESCUDOS);
-  const bolha = new LoteDeSprites(arte.barreira, 1);
+  const bolha = new LoteDeSprites(arte.barreira, 1, { luz: 'propria' });
   const grupo = new Group();
   // A silhueta mostra os escudos mesmo no meio do bando
   grupo.add(escudos.malha, escudos.criarSilhueta('#b4c2cf'), bolha.malha);

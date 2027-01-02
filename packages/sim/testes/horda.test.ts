@@ -1,38 +1,26 @@
 import { describe, expect, test } from 'vitest';
-import {
-  atirar,
-  avancar,
-  comecarOndas,
-  comporOnda,
-  criarMundo,
-  FICHAS,
-  LIMITE_DE_ATIVOS,
-  manterInimigos,
-  surgir,
-  type Mundo,
-  type TipoDeInimigo,
-} from '../src/index.ts';
-import { CAMPO_ABERTO, contar, PARADO, passar } from './apoio.ts';
+import { atirar, comecarOndas, comporOnda, FICHAS, LIMITE_DE_ATIVOS, manterInimigos, surgir, type TipoDeInimigo } from '../src/index.ts';
+import { avancar, CAMPO_ABERTO, contar, criarPartida, PARADO, type Partida, passar } from './apoio.ts';
 
-function imortal(mundo: Mundo): Mundo {
+function imortal(mundo: Partida): Partida {
   mundo.imortal = true;
   return mundo;
 }
 
-function tiposDe({ inimigos }: Mundo): Set<TipoDeInimigo> {
+function tiposDe({ inimigos }: Partida): Set<TipoDeInimigo> {
   return new Set(inimigos.map((i) => i.tipo));
 }
 
 describe('bando', () => {
   test('dois inimigos no mesmo lugar se afastam', () => {
-    const mundo = criarMundo(CAMPO_ABERTO);
+    const mundo = criarPartida(CAMPO_ABERTO);
     const [a, b] = [surgir(mundo, 'rato', 10, 10), surgir(mundo, 'rato', 10, 10)];
     passar(mundo, 0.5);
     expect(Math.hypot(a.x - b.x, a.z - b.z)).toBeGreaterThan(FICHAS.rato.raio * 1.5);
   });
 
   test('sessenta ratos em volta do jogador não viram um ponto só', () => {
-    const mundo = imortal(criarMundo(CAMPO_ABERTO));
+    const mundo = imortal(criarPartida(CAMPO_ABERTO));
     for (let i = 0; i < 60; i++) surgir(mundo, 'rato', -10 + (i % 10), 8 + Math.floor(i / 10));
     passar(mundo, 5);
     const { inimigos } = mundo;
@@ -47,7 +35,7 @@ describe('bando', () => {
   });
 
   test('só alguns atacam ao mesmo tempo, por maior que seja o bando', () => {
-    const mundo = imortal(criarMundo(CAMPO_ABERTO));
+    const mundo = imortal(criarPartida(CAMPO_ABERTO));
     for (let i = 0; i < 60; i++) surgir(mundo, 'rato', Math.cos(i) * 5, Math.sin(i) * 5);
     let maior = 0;
     for (let i = 0; i < 600; i++) {
@@ -60,8 +48,8 @@ describe('bando', () => {
 });
 
 describe('espantalho oco', () => {
-  function preparado(): Mundo {
-    const mundo = criarMundo(CAMPO_ABERTO);
+  function preparado(): Partida {
+    const mundo = criarPartida(CAMPO_ABERTO);
     surgir(mundo, 'espantalho', 0, 4);
     for (let i = 0; i < 600 && mundo.inimigos[0]!.estado !== 'preparando'; i++) avancar(mundo, PARADO);
     expect(mundo.inimigos[0]!.estado).toBe('preparando');
@@ -97,7 +85,7 @@ describe('espantalho oco', () => {
 
   test('anda mais rápido quando o jogador lhe dá as costas', () => {
     const andado = (miraZ: number) => {
-      const mundo = criarMundo(CAMPO_ABERTO);
+      const mundo = criarPartida(CAMPO_ABERTO);
       const espantalho = surgir(mundo, 'espantalho', 0, 15);
       passar(mundo, 2, { miraZ });
       return 15 - espantalho.z;
@@ -107,8 +95,8 @@ describe('espantalho oco', () => {
 });
 
 describe('desertor arqueiro', () => {
-  function comArqueiro(z: number): Mundo {
-    const mundo = criarMundo(CAMPO_ABERTO);
+  function comArqueiro(z: number): Partida {
+    const mundo = criarPartida(CAMPO_ABERTO);
     surgir(mundo, 'arqueiro', 0, z);
     return mundo;
   }
@@ -142,26 +130,26 @@ describe('desertor arqueiro', () => {
   });
 
   test('um muro para a flecha', () => {
-    const mundo = criarMundo({
+    const mundo = criarPartida({
       ...CAMPO_ABERTO,
       obstaculos: [{ tipo: 'parede', x: 0, z: 3.5, meiaLargura: 3, meiaProfundidade: 0.5 }],
     });
     const arqueiro = surgir(mundo, 'arqueiro', 0, 8);
     Object.assign(arqueiro, { olharX: 0, olharZ: -1, atordoado: 1000 });
-    atirar(mundo, 'flecha', arqueiro, { velocidade: 13, dano: 5 });
+    atirar(mundo, 'flecha', 0, arqueiro, { velocidade: 13, dano: 5 });
     expect(contar(passar(mundo, 2), 'ferido')).toBe(0);
     expect(mundo.projeteis).toHaveLength(0);
   });
 });
 
 describe('ondas', () => {
-  function limpar(mundo: Mundo): void {
+  function limpar(mundo: Partida): void {
     mundo.inimigos.length = 0;
     mundo.chegada.fila.length = 0;
   }
 
   test('a primeira chega sozinha, e a seguinte só depois que ela acaba', () => {
-    const mundo = imortal(criarMundo());
+    const mundo = imortal(criarPartida());
     comecarOndas(mundo);
     expect(contar(passar(mundo, 20), 'onda')).toBe(1);
     expect(mundo.chegada.onda).toBe(1);
@@ -171,7 +159,7 @@ describe('ondas', () => {
   });
 
   test('o descanso é inteiro mesmo se o último inimigo cai assim que chega', () => {
-    const mundo = imortal(criarMundo());
+    const mundo = imortal(criarPartida());
     comecarOndas(mundo);
     while (mundo.chegada.onda === 0 || mundo.chegada.fila.length > 0) avancar(mundo, PARADO);
     mundo.inimigos.length = 0;
@@ -191,7 +179,7 @@ describe('ondas', () => {
   });
 
   test('nunca há mais ativos que o limite', () => {
-    const mundo = imortal(criarMundo());
+    const mundo = imortal(criarPartida());
     comecarOndas(mundo);
     mundo.chegada.onda = 14;
     let maior = 0;
@@ -204,7 +192,7 @@ describe('ondas', () => {
   });
 
   test('todos os inimigos da onda chegam', () => {
-    const mundo = imortal(criarMundo());
+    const mundo = imortal(criarPartida());
     comecarOndas(mundo);
     passar(mundo, 20);
     expect(mundo.inimigos).toHaveLength(comporOnda(1).length);
@@ -213,7 +201,7 @@ describe('ondas', () => {
 
 describe('quantidade constante, para testar desempenho', () => {
   test.each([50, 150, 300])('chega a %i inimigos com os três papéis', (quantos) => {
-    const mundo = imortal(criarMundo());
+    const mundo = imortal(criarPartida());
     manterInimigos(mundo, quantos);
     passar(mundo, 12);
     expect(mundo.inimigos).toHaveLength(quantos);
@@ -221,7 +209,7 @@ describe('quantidade constante, para testar desempenho', () => {
   });
 
   test('repõe quem caiu', () => {
-    const mundo = imortal(criarMundo());
+    const mundo = imortal(criarPartida());
     manterInimigos(mundo, 20);
     passar(mundo, 3);
     mundo.inimigos.length = 10;
@@ -230,14 +218,14 @@ describe('quantidade constante, para testar desempenho', () => {
   });
 
   test('sem pedir, ninguém aparece', () => {
-    const mundo = criarMundo();
+    const mundo = criarPartida();
     passar(mundo, 5);
     expect(mundo.inimigos).toHaveLength(0);
   });
 
   test('chegam pela beirada, longe do jogador', () => {
     for (let semente = 1; semente <= 30; semente++) {
-      const mundo = criarMundo(undefined, semente);
+      const mundo = criarPartida(undefined, semente);
       manterInimigos(mundo, 1);
       Object.assign(mundo.jogador, { x: 18, z: -20 });
       while (mundo.inimigos.length === 0) avancar(mundo, PARADO);
@@ -249,7 +237,7 @@ describe('quantidade constante, para testar desempenho', () => {
   });
 
   test('com o jogador imortal, os golpes contam mas a vida não cai', () => {
-    const mundo = imortal(criarMundo(CAMPO_ABERTO));
+    const mundo = imortal(criarPartida(CAMPO_ABERTO));
     surgir(mundo, 'rato', 0, 3);
     expect(contar(passar(mundo, 4), 'ferido')).toBeGreaterThan(0);
     expect(mundo.jogador.vida).toBe(100);
@@ -258,7 +246,7 @@ describe('quantidade constante, para testar desempenho', () => {
 
 describe('poção', () => {
   test('recupera vida e gasta uma dose', () => {
-    const mundo = criarMundo(CAMPO_ABERTO);
+    const mundo = criarPartida(CAMPO_ABERTO);
     mundo.jogador.vida = 30;
     const antes = mundo.jogador.pocoes;
     passar(mundo, 0.1, { beber: true });
@@ -267,28 +255,28 @@ describe('poção', () => {
   });
 
   test('não passa da vida máxima', () => {
-    const mundo = criarMundo(CAMPO_ABERTO);
+    const mundo = criarPartida(CAMPO_ABERTO);
     mundo.jogador.vida = 95;
     passar(mundo, 0.1, { beber: true });
     expect(mundo.jogador.vida).toBe(100);
   });
 
   test('com a vida cheia, não é desperdiçada', () => {
-    const mundo = criarMundo(CAMPO_ABERTO);
+    const mundo = criarPartida(CAMPO_ABERTO);
     const antes = mundo.jogador.pocoes;
     passar(mundo, 0.1, { beber: true });
     expect(mundo.jogador.pocoes).toBe(antes);
   });
 
   test('sem dose, não faz nada', () => {
-    const mundo = criarMundo(CAMPO_ABERTO);
+    const mundo = criarPartida(CAMPO_ABERTO);
     Object.assign(mundo.jogador, { vida: 30, pocoes: 0 });
     passar(mundo, 0.1, { beber: true });
     expect(mundo.jogador.vida).toBe(30);
   });
 
   test('cada onda vencida devolve uma dose', () => {
-    const mundo = imortal(criarMundo());
+    const mundo = imortal(criarPartida());
     comecarOndas(mundo);
     mundo.jogador.pocoes = 0;
     passar(mundo, 20);
@@ -300,7 +288,7 @@ describe('poção', () => {
 
 test('a mesma semente dá a mesma partida', () => {
   const jogar = (semente: number) => {
-    const mundo = imortal(criarMundo(undefined, semente));
+    const mundo = imortal(criarPartida(undefined, semente));
     comecarOndas(mundo);
     mundo.chegada.onda = 3;
     passar(mundo, 15, { atacar: true, moverX: 0.2 });

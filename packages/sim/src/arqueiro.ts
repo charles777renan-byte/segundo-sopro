@@ -15,7 +15,7 @@ export const VELOCIDADE_DA_FLECHA = 13;
 
 /** Mantém distância, mira com um aviso no chão e atira. */
 export function agirComoArqueiro(arqueiro: Inimigo, mundo: Mundo, visao: Visao): void {
-  const { jogador } = mundo;
+  const { jogador } = visao;
   const ficha = FICHAS.arqueiro;
 
   switch (arqueiro.estado) {
@@ -34,11 +34,12 @@ export function agirComoArqueiro(arqueiro: Inimigo, mundo: Mundo, visao: Visao):
       frear(arqueiro);
       if (arqueiro.tempo < ficha.preparo - TRAVA_DA_MIRA) olharPara(arqueiro, jogador.x, jogador.z);
       if (arqueiro.tempo < ficha.preparo) return;
-      atirar(mundo, 'flecha', arqueiro, { velocidade: VELOCIDADE_DA_FLECHA, dano: ficha.dano });
+      atirar(mundo, 'flecha', 0, arqueiro, { velocidade: VELOCIDADE_DA_FLECHA, dano: ficha.dano * arqueiro.forca });
       return mudarDeEstado(arqueiro, 'recuperando');
 
     case 'atacando':
     case 'recuperando':
+    default:
       frear(arqueiro);
       if (arqueiro.tempo < ficha.recuperacao) return;
       arqueiro.recarga = 0.8 + sortear(mundo) * 1.4;

@@ -1,14 +1,21 @@
 import { VAO_DA_VIDA } from '@segundo-sopro/arte/interface';
-import { FICHAS, SOPRO_MAXIMO, VIDA_DO_JOGADOR, type Jogador, type TipoDeArma, type TipoDeInimigo } from '@segundo-sopro/sim';
+import { NOMES_DE_ELITE } from '@segundo-sopro/historia';
+import { MODIFICADORES, soproMaximo, vidaMaxima, type Jogador, type TipoDeArma, type TipoDeInimigo } from '@segundo-sopro/sim';
+import { nomeDaRoupa } from '../bolsa/textos.ts';
 import type { Alvo } from './alvo.ts';
 import { fraseDoMedidor, seguirRastro, VIDA_BAIXA } from './medidor.ts';
 import { criarMedida, escrever, marcar, type EscreverNumeros } from './pecas.ts';
 
-const CONJUNTOS: Record<TipoDeArma, string> = { espada: 'Guardião', arco: 'Caçador', cajado: 'Arcanista' };
 const INIMIGOS: Record<TipoDeInimigo, string> = {
   rato: 'Rato de celeiro',
-  espantalho: 'Espantalho',
+  espantalho: 'Espantalho oco',
   arqueiro: 'Desertor',
+  rezadeira: 'Rezadeira de Brumal',
+  lobo: 'Lobo da névoa',
+  capitao: 'Capitão sem bandeira',
+  sussurro: 'Sussurro',
+  choro: 'Choro distante',
+  carrasco: 'Carrasco de Halmere',
 };
 
 const achar = (seletor: string) => document.querySelector<HTMLElement>(seletor)!;
@@ -43,19 +50,28 @@ export function criarQuadroDoJogador(retratos: Record<string, string>, escreverN
   const [mostrarVida, mostrarSopro] = [criarBarra(vida, escreverNumeros), criarBarra(sopro, escreverNumeros)];
   const rastros = { vida: 1, sopro: 1 };
   let arma: TipoDeArma | undefined;
+  let comoSeChama: string | undefined;
+  let rosto: string | undefined;
 
   return {
+    /** O nome e o rosto de quem joga. Sem eles, os da roupa. */
+    identificar(chamado: string | undefined, imagem: string | undefined) {
+      comoSeChama = chamado;
+      rosto = imagem;
+      arma = undefined;
+    },
     atualizar(jogador: Jogador, segundos: number) {
-      const parte = jogador.vida / VIDA_DO_JOGADOR;
+      const [vidaCheia, soproCheio] = [vidaMaxima(jogador), soproMaximo(jogador)];
+      const parte = jogador.vida / vidaCheia;
       rastros.vida = seguirRastro(rastros.vida, parte, segundos);
-      rastros.sopro = seguirRastro(rastros.sopro, jogador.sopro / SOPRO_MAXIMO, segundos);
-      mostrarVida(jogador.vida, VIDA_DO_JOGADOR, rastros.vida, jogador.barreira);
-      mostrarSopro(jogador.sopro, SOPRO_MAXIMO, rastros.sopro);
+      rastros.sopro = seguirRastro(rastros.sopro, jogador.sopro / soproCheio, segundos);
+      mostrarVida(jogador.vida, vidaCheia, rastros.vida, jogador.barreira);
+      mostrarSopro(jogador.sopro, soproCheio, rastros.sopro);
       marcar(vida, 'data-baixa', parte < VIDA_BAIXA);
+      escrever(nome, comoSeChama ?? nomeDaRoupa(jogador.equipamento));
       if (jogador.equipamento.arma === arma) return;
       arma = jogador.equipamento.arma;
-      nome.textContent = CONJUNTOS[arma];
-      retrato.style.backgroundImage = retratos[arma]!;
+      retrato.style.backgroundImage = rosto ?? retratos[arma]!;
     },
     /** O Sopro pisca quando não dá para usar o que foi pedido. */
     faltouSopro: () => void sopro.animate([{ filter: 'brightness(2.2)' }, { filter: 'none' }], { duration: 350 }),
@@ -65,18 +81,20 @@ export function criarQuadroDoJogador(retratos: Record<string, string>, escreverN
 /** O inimigo perto da mira. */
 export function criarQuadroDoAlvo(retratos: Record<string, string>, escreverNumeros: EscreverNumeros) {
   const quadro = achar('#alvo');
-  const [nome, retrato] = ['#alvo .nome', '#alvo .retrato'].map(achar) as [HTMLElement, HTMLElement];
+  const [nome, sobre, retrato] = ['#alvo .nome', '#alvo .sobre', '#alvo .retrato'].map(achar) as [HTMLElement, HTMLElement, HTMLElement];
   const mostrarVida = criarBarra(achar('#vida-do-alvo'), escreverNumeros);
-  let tipo: TipoDeInimigo | undefined;
+  let quem: number | undefined;
 
   return {
     atualizar(alvo: Alvo | undefined) {
       marcar(quadro, 'hidden', !alvo);
       if (!alvo) return;
-      mostrarVida(alvo.vida, FICHAS[alvo.inimigo.tipo].vida, alvo.rastro);
-      if (alvo.inimigo.tipo === tipo) return;
-      tipo = alvo.inimigo.tipo;
-      escrever(nome, INIMIGOS[tipo]);
+      mostrarVida(alvo.vida, Math.round(alvo.inimigo.vidaMaxima), alvo.rastro);
+      const { id, tipo, elite, modificadores } = alvo.inimigo;
+      if (id === quem) return;
+      quem = id;
+      escrever(nome, elite ? NOMES_DE_ELITE[id % NOMES_DE_ELITE.length]! : INIMIGOS[tipo]);
+      escrever(sobre, modificadores.map((m) => MODIFICADORES[m].nome).join(', '));
       retrato.style.backgroundImage = retratos[tipo]!;
     },
   };

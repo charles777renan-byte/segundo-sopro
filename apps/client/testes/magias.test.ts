@@ -1,6 +1,7 @@
 import type { InstancedBufferGeometry, Mesh } from 'three';
 import { describe, expect, test } from 'vitest';
-import { CONJUNTOS, criarMundo, HABILIDADES } from '@segundo-sopro/sim';
+import { CONJUNTOS, HABILIDADES } from '@segundo-sopro/sim';
+import { criarPartida } from '../../../packages/sim/testes/apoio.ts';
 import { CORES_DO_FOGO } from '../src/arte/efeitos.ts';
 import { pixelsDoQuadro, quadroDe } from '../src/arte/folha.ts';
 import guia from '../src/arte/imagens/guia.json' with { type: 'json' };
@@ -44,7 +45,7 @@ test('toda ação da barra tem um ícone na imagem', () => {
 });
 
 test('a explosão aparece no instante do golpe e some em menos de meio segundo', () => {
-  const { jogador } = criarMundo(undefined, 1);
+  const { jogador } = criarPartida(undefined, 1);
   const efeitos = criarEfeitos({ explosao: folhaVazia('explosao') });
   const malha = efeitos.grupo.getObjectByName('explosoes') as Mesh<InstancedBufferGeometry>;
   const passar = (segundos: number) => {

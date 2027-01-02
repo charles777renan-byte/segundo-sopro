@@ -1,0 +1,413 @@
+{
+ "_leia": "Ato 1 e a vida em Halmere. Textos são primeira versão: campanha, tom e nomes são decisão do Charles, segundo o GDD.",
+ "npcs": [
+  {
+   "id": "antigo",
+   "nome": "O Antigo",
+   "onde": "relíquias",
+   "quem": "A alma que vivia no seu corpo",
+   "quer": "Ser lembrado pelo nome",
+   "esconde": "Ainda não decidiu se quer voltar",
+   "servico": null,
+   "falas": [
+    "Essa mão é minha. Você segura errado.",
+    "Não fale com ela com a minha voz.",
+    "Eu também fui embora sem me despedir."
+   ]
+  },
+  {
+   "id": "odalia",
+   "nome": "Irmã Odália",
+   "onde": "Farol de Halmere",
+   "quem": "Sacerdotisa do Farol, seu primeiro rosto no mundo",
+   "quer": "O seu perdão",
+   "esconde": "Conduziu o ritual que expulsou o Antigo",
+   "servico": "Farol: ponto de retorno e Memórias",
+   "falas": [
+    "Respire. O corpo lembra como se faz.",
+    "Você voltou. Todos voltam. É para isso que o Farol serve.",
+    "Não me agradeça. Por favor."
+   ]
+  },
+  {
+   "id": "lia",
+   "nome": "Lia Moreno",
+   "onde": "Farol e Mercado",
+   "quem": "Retornada que chegou no mesmo dia que você",
+   "quer": "Voltar para a Terra, onde deixou um filho",
+   "esconde": "Está esquecendo o rosto dele",
+   "servico": null,
+   "falas": [
+    "Você também lembra do barulho do ônibus?",
+    "Ele tem sete anos. Tinha. Tem.",
+    "Anoto tudo. Ontem achei uma página que não lembro de ter escrito."
+   ]
+  },
+  {
+   "id": "corva",
+   "nome": "Mestra Corva",
+   "onde": "Salão dos Andarilhos",
+   "quem": "Chefe da Guilda dos Andarilhos",
+   "quer": "Que seus aventureiros voltem vivos",
+   "esconde": "Sabe por que as fendas abrem perto das sedes",
+   "servico": "Contratos",
+   "falas": [
+    "Contrato bom é o que você volta para receber.",
+    "Entrou, contou as saídas, brigou. Nessa ordem.",
+    "Mais uma fenda perto daqui. Coincidência. Assine."
+   ]
+  },
+  {
+   "id": "bento",
+   "nome": "Bento Moinho",
+   "onde": "Fazenda de Bento",
+   "quem": "Fazendeiro",
+   "quer": "Salvar a colheita",
+   "esconde": "Enterra ferramentas para afastar os mortos, e funciona",
+   "servico": "Colheita",
+   "falas": [
+    "O trigo está bonito. É esse o problema.",
+    "Se achar uma enxada enterrada, deixe onde está."
+   ]
+  },
+  {
+   "id": "isaure",
+   "nome": "Rainha Isaure",
+   "onde": "Portão da Rainha",
+   "quem": "Governa Valdória sozinha",
+   "quer": "Um herdeiro reconhecido",
+   "esconde": "O príncipe voltou da morte com a alma de um estranho",
+   "servico": null,
+   "falas": [
+    "(vista de longe) Levem-no pela porta de trás."
+   ]
+  },
+  {
+   "id": "mariel",
+   "nome": "Mariel",
+   "onde": "Casa do Antigo",
+   "quem": "Filha adulta do caçador; enterrou o pai no mês passado",
+   "quer": "Saber se resta algo dele",
+   "esconde": "Foi ela quem chamou a Igreja",
+   "servico": "Couro",
+   "falas": [
+    "Você está com as botas dele.",
+    "Meu pai não olhava para mim assim. Não olhava.",
+    "Diga o nome do cachorro. Só isso."
+   ]
+  },
+  {
+   "id": "ontem",
+   "nome": "Seu Ontem",
+   "onde": "Mercado",
+   "quem": "Velho que reconhece todo mundo, vivo ou morto",
+   "quer": "Companhia",
+   "esconde": "Tem razão mais vezes do que devia",
+   "servico": null,
+   "falas": [
+    "Caçador! Você me deve um coelho.",
+    "Não morreu? Que falta de educação."
+   ]
+  },
+  {
+   "id": "tobias",
+   "nome": "Tobias Quina",
+   "onde": "Mercado",
+   "quem": "Leiloeiro",
+   "quer": "Uma venda que fique na história",
+   "esconde": "Compra tudo o que vem do Campo das Forcas",
+   "servico": "Mercado",
+   "falas": [
+    "Quem dá mais? Quem dá qualquer coisa?",
+    "Preço sugerido é conselho. Eu cobro pela venda, não pelo conselho."
+   ]
+  },
+  {
+   "id": "dalia",
+   "nome": "Dália Tranca",
+   "onde": "Banco",
+   "quem": "Banqueira",
+   "quer": "Que ninguém abra o cofre 9",
+   "esconde": "O cofre 9 está no nome do Antigo",
+   "servico": "Banco",
+   "falas": [
+    "Assine como você assina agora, não como ele assinava."
+   ]
+  },
+  {
+   "id": "gorete",
+   "nome": "Gorete Fuligem",
+   "onde": "Oficina",
+   "quem": "Mestra da oficina",
+   "quer": "Um aprendiz que dure o inverno",
+   "esconde": "Ouve as relíquias enquanto conserta",
+   "servico": "Restauração, criação e reparo",
+   "falas": [
+    "Ela está quebrada, não morta. Passe para cá.",
+    "Tem gente dentro disso. Sempre tem."
+   ]
+  },
+  {
+   "id": "pilar",
+   "nome": "Sargento Pilar",
+   "onde": "Pátio de treino",
+   "quem": "Treinador de armas",
+   "quer": "Que alguém aprenda antes de apanhar",
+   "esconde": "Desertou e voltou; ninguém sabe",
+   "servico": "Troca de habilidades e boneco de treino",
+   "falas": [
+    "Você luta com a roupa. Então troque de roupa.",
+    "De novo. Com o outro pé."
+   ]
+  },
+  {
+   "id": "anselmo",
+   "nome": "Anselmo Linha",
+   "onde": "Mercado",
+   "quem": "Alfaiate de aparência",
+   "quer": "Vestir a Rainha uma vez",
+   "esconde": "Reconhece os corpos pelas medidas",
+   "servico": "Aparência e tinturas",
+   "falas": [
+    "Ombro caído para a esquerda. Já costurei para esse ombro."
+   ]
+  },
+  {
+   "id": "zita",
+   "nome": "Zita Miúda",
+   "onde": "Mercado",
+   "quem": "Dona da venda",
+   "quer": "Vender fiado e receber",
+   "esconde": "Dá comida aos desertores",
+   "servico": "Loja: madeira, poções e ferramentas",
+   "falas": [
+    "Leva dois. Um para agora e um para quando der errado."
+   ]
+  },
+  {
+   "id": "pipa",
+   "nome": "Pipa",
+   "onde": "Portão e ruas",
+   "quem": "Arauto de doze anos",
+   "quer": "Dar uma notícia boa",
+   "esconde": "Sabe ler menos do que diz",
+   "servico": "Notícias do servidor",
+   "falas": [
+    "Atenção, atenção! O preço do ferro subiu! Isso é bom? Alguém sabe se é bom?"
+   ]
+  }
+ ],
+ "ato1": [
+  {
+   "id": "acordar",
+   "nome": "O corpo emprestado",
+   "de": "odalia",
+   "mapa": "halmere",
+   "objetivos": [
+    "Levantar",
+    "Andar até a luz",
+    "Falar com Irmã Odália"
+   ],
+   "texto": "Você acorda no Farol com as mãos de outra pessoa. Odália sabe o seu nome novo antes de você dizer.",
+   "ensina": "Andar, mirar e conversar",
+   "premio": "Um conjunto Comum da linha que escolher e uma das três armas"
+  },
+  {
+   "id": "coelho",
+   "nome": "Você me deve um coelho",
+   "de": "ontem",
+   "mapa": "halmere",
+   "objetivos": [
+    "Atravessar o mercado",
+    "Ouvir Seu Ontem",
+    "Achar a Casa do Antigo"
+   ],
+   "texto": "Três pessoas cumprimentam você na rua. Uma delas chora.",
+   "ensina": "Mapa e marcadores",
+   "premio": "40 de prata"
+  },
+  {
+   "id": "trigo",
+   "nome": "O trigo está bonito",
+   "de": "bento",
+   "mapa": "trigais",
+   "objetivos": [
+    "Limpar o Celeiro do norte",
+    "Limpar a Encruzilhada dos espantalhos",
+    "Voltar a Bento"
+   ],
+   "texto": "A colheita apodrece por dentro, e os espantalhos mudaram de lugar.",
+   "ensina": "Arma, elmo, peito e botas; avisos no chão",
+   "premio": "Primeira relíquia, sempre Incomum e da sua arma"
+  },
+  {
+   "id": "dentro",
+   "nome": "Tem gente dentro disso",
+   "de": "gorete",
+   "mapa": "halmere",
+   "objetivos": [
+    "Levar a relíquia a Gorete",
+    "Juntar 6 de Cobre e 2 Presas pequenas",
+    "Restaurar",
+    "Vestir"
+   ],
+   "texto": "Quando o metal esquenta, uma voz diz: essa mão é minha.",
+   "ensina": "Coleta, restauração e troca de equipamento",
+   "premio": "A relíquia restaurada"
+  },
+  {
+   "id": "assinar",
+   "nome": "Entrou, contou as saídas",
+   "de": "corva",
+   "mapa": "moinhos",
+   "objetivos": [
+    "Aceitar um contrato",
+    "Vencer uma Fenda de Caça de nível 1"
+   ],
+   "texto": "Corva entrega um contrato em branco. As fendas abrem sempre a poucos passos das sedes dela.",
+   "ensina": "Contratos, fendas e grupo",
+   "premio": "Selo de Fenda 2 e 120 de prata"
+  },
+  {
+   "id": "cofre",
+   "nome": "Cofre 9",
+   "de": "dalia",
+   "mapa": "bosque",
+   "objetivos": [
+    "Achar a chave no Posto dos desertores",
+    "Abrir o cofre com Dália"
+   ],
+   "texto": "No cofre há uma carta do caçador para a filha, sem abrir.",
+   "ensina": "Mercado e banco",
+   "premio": "Relíquia com nome: Arco da Filha, se você usa arco, ou uma equivalente"
+  },
+  {
+   "id": "nome",
+   "nome": "O nome do cachorro",
+   "de": "mariel",
+   "mapa": "halmere",
+   "objetivos": [
+    "Falar com Mariel",
+    "Escolher"
+   ],
+   "texto": "Ela faz uma pergunta que só o pai saberia responder. O Antigo sabe. E fala baixo.",
+   "ensina": "Escolha com consequência",
+   "premio": "A escolha marca as falas de seis pessoas da cidade"
+  },
+  {
+   "id": "carrasco",
+   "nome": "Quem foi o último",
+   "de": "corva",
+   "mapa": "trigais",
+   "objetivos": [
+    "Chegar ao fundo de uma Fenda de nível 3",
+    "Vencer o Carrasco de Halmere"
+   ],
+   "texto": "O Carrasco para de lutar no fim e faz uma pergunta. Atrás dele há corpos em fila, e todos respiram.",
+   "ensina": "O chefe e as fendas acima de 1",
+   "premio": "Uma Rara à escolha entre três, e o título \"Quem ficou\""
+  }
+ ],
+ "escolha": {
+  "missao": "nome",
+  "pergunta": "Contar a verdade à família dele ou fingir ser ele?",
+  "opcoes": [
+   {
+    "id": "verdade",
+    "nome": "Contar a verdade",
+    "efeito": "Mariel deixa você ficar com o arco e fecha a porta. Ela passa a vender couro mais barato aos sábados, sem explicar. O Antigo fica calado por três missões."
+   },
+   {
+    "id": "fingir",
+    "nome": "Fingir ser ele",
+    "efeito": "Mariel põe um prato a mais na mesa. A casa vira lugar de descanso. O Antigo fala mais, e nem sempre para ajudar."
+   }
+  ],
+  "regra": "As duas dão o mesmo valor em prata e item. O que muda é quem fala com você e como."
+ },
+ "missoesRegionais": [
+  {
+   "nome": "O velório do vivo",
+   "mapa": "vila",
+   "onda": "4B",
+   "resumo": "Uma família enterra alguém que voltou como Retornado, e ele assiste. Convencer a família, o Retornado ou ninguém."
+  },
+  {
+   "nome": "Ferramenta enterrada",
+   "mapa": "trigais",
+   "onda": "4A",
+   "resumo": "Seguir as enxadas enterradas de Bento e descobrir o que elas seguram."
+  },
+  {
+   "nome": "O moinho que gira",
+   "mapa": "moinhos",
+   "onda": "4A",
+   "resumo": "Parar um moinho sem vento. Lá dentro, um Sussurro repete uma receita de pão."
+  },
+  {
+   "nome": "Três velas",
+   "mapa": "bosque",
+   "onda": "4A",
+   "resumo": "Acender três velas na mata antes que os lobos apaguem a primeira."
+  },
+  {
+   "nome": "Farol menor",
+   "mapa": "ribeira",
+   "onda": "4B",
+   "resumo": "Defender um farol pequeno por uma noite. A noite chega mais cedo."
+  },
+  {
+   "nome": "O que a pedreira guarda",
+   "mapa": "pedreira",
+   "onda": "4B",
+   "resumo": "A água baixou e apareceu uma porta. Os desertores já sabiam."
+  }
+ ],
+ "contratos": {
+  "acoes": [
+   "Caçar",
+   "Recuperar",
+   "Investigar",
+   "Defender"
+  ],
+  "alvos": [
+   "Um elite com nome",
+   "Uma relíquia de família",
+   "Um desaparecimento",
+   "Um Farol menor"
+  ],
+  "lugares": [
+   "Acampamento",
+   "Ruína",
+   "Vila",
+   "Ponte",
+   "Fenda instável"
+  ],
+  "complicacoes": [
+   "Outro jogador recebeu o mesmo contrato",
+   "O item fala com você",
+   "O cliente mentiu",
+   "A noite chega mais cedo",
+   "O tempo é contado"
+  ],
+  "regra": "Na fase 4 entram quatro das seis ações do GDD. Escoltar e Entregar dependem de transporte, que é da fase 5. Três contratos por vez, trocados a cada 6 horas.",
+  "nomesDeElite": [
+   "Beiço de Prego",
+   "A Governanta",
+   "Meia-Trompa",
+   "Dente de Leite",
+   "O Contador",
+   "Mão na Cerca",
+   "Tia Palha",
+   "O Penúltimo"
+  ]
+ },
+ "frasesDosSussurros": [
+  "A panela ficou no fogo.",
+  "Vira à esquerda depois da ponte.",
+  "Era para ser só até domingo.",
+  "Alguém pega a menina na escola?",
+  "Eu não terminei a frase.",
+  "Está frio aí também?"
+ ]
+}

@@ -1,0 +1,210 @@
+[
+  {"id": "acordar", "nome": "O corpo emprestado", "tipo": "ato1", "depoisDe": [], "mapa": "halmere",
+    "texto": "Você acorda no Farol com as mãos de outra pessoa.",
+    "passos": [
+      {"texto": "Levante e ande com W A S D", "tipo": "andar", "quantos": 6},
+      {"texto": "Fale com Irmã Odália, ao lado da chama (tecla G)", "tipo": "falar", "com": "odalia", "falas": [
+        "Devagar. O corpo lembra como se faz; você só precisa não atrapalhar.",
+        "voce: Estas mãos não são minhas.",
+        "Não. Eram de um caçador daqui. Ele morreu no mês passado, e o Farol trouxe você.",
+        "{nome}. É assim que você se chama agora, não é? O Farol me contou antes de você acordar.",
+        "antigo: ...",
+        "Ele guardava três jogos de roupa na arca, um para cada tipo de briga. Pegue um. Os outros continuam lá, nas teclas 1, 2 e 3."
+      ], "opcoes": [
+        {"id": "espada", "texto": "A espada e o ferro"},
+        {"id": "arco", "texto": "O arco e o couro"},
+        {"id": "cajado", "texto": "O cajado e o manto"}
+      ]}
+    ],
+    "premio": {"prata": 20}},
+  {"id": "coelho", "nome": "Você me deve um coelho", "tipo": "ato1", "depoisDe": ["acordar"], "mapa": "halmere",
+    "texto": "Três pessoas cumprimentam você na rua. Uma delas chora.",
+    "passos": [
+      {"texto": "Atravesse o mercado e ouça Seu Ontem", "tipo": "falar", "com": "ontem", "falas": [
+        "Caçador! Você me deve um coelho.",
+        "voce: O senhor me conhece?",
+        "Conheço essas botas, esse ombro torto e essa mania de chegar atrasado. Você, não.",
+        "Sua casa é ali para baixo, passando a rua do poço. A porta range. Ela sempre rangeu para avisar a menina."
+      ]},
+      {"texto": "Ache a Casa do Antigo", "tipo": "chegar", "alvo": "casaDoAntigo", "falas": [
+        "antigo: Essa mão é minha. Você segura errado.",
+        "voce: Quem falou?",
+        "antigo: Quem morava aqui."
+      ]}
+    ],
+    "premio": {"prata": 40}},
+  {"id": "trigo", "nome": "O trigo está bonito", "tipo": "ato1", "depoisDe": ["coelho"], "mapa": "trigais",
+    "texto": "A colheita apodrece por dentro, e os espantalhos mudaram de lugar.",
+    "passos": [
+      {"texto": "Saia pelo portão do leste e fale com Bento, na fazenda", "tipo": "falar", "com": "bento", "falas": [
+        "O trigo está bonito. É esse o problema. Trigo de outubro não devia estar bonito em dezembro.",
+        "Os ratos tomaram o celeiro do norte. Isso eu entendo. O que eu não entendo são os espantalhos.",
+        "Eu não pus nenhum na encruzilhada. Ontem havia dois.",
+        "Se aparecer um círculo no chão, saia de cima. O resto você aprende apanhando."
+      ]},
+      {"texto": "Limpe o Celeiro do norte", "tipo": "limpar", "alvo": "celeiroNorte"},
+      {"texto": "Limpe a Encruzilhada dos espantalhos", "tipo": "limpar", "alvo": "encruzilhadaEspantalhos"},
+      {"texto": "Volte a Bento", "tipo": "falar", "com": "bento", "falas": [
+        "Então é palha por fora e o que por dentro? Não, não me conte.",
+        "Achei isto arando. Está quebrada, mas é coisa boa. Minha mulher não quis dentro de casa: disse que ela resmunga.",
+        "Leve para a Gorete, na oficina de Halmere. Ela conversa com essas coisas."
+      ]}
+    ],
+    "premio": {"prata": 30, "reliquia": "daArma"}},
+  {"id": "dentro", "nome": "Tem gente dentro disso", "tipo": "ato1", "depoisDe": ["trigo"], "mapa": "halmere",
+    "texto": "Quando o metal esquenta, uma voz diz: essa mão é minha.",
+    "passos": [
+      {"texto": "Leve a relíquia a Gorete, na oficina", "tipo": "falar", "com": "gorete", "falas": [
+        "Ela está quebrada, não morta. Passe para cá.",
+        "Falta material e faltam dentes de rato, para o encaixe. Cobre tem nas pedras dos trigais: colha com a tecla G. Presa, você sabe de quem.",
+        "Traga, e eu ensino. Não vou fazer por você: meus aprendizes que só olharam não duraram o inverno."
+      ]},
+      {"texto": "Junte o material e restaure a relíquia na oficina", "tipo": "restaurar", "quantos": 1},
+      {"texto": "Vista a relíquia (tecla B)", "tipo": "vestir", "quantos": 1},
+      {"texto": "Conte a Gorete o que você ouviu", "tipo": "falar", "com": "gorete", "falas": [
+        "voce: Ela falou. Quando o metal esquentou.",
+        "Falam. Tem gente dentro disso. Sempre tem.",
+        "antigo: Ela sabe. Ela sempre soube, e cobrava o mesmo preço.",
+        "Não conte a ninguém do Farol. Eles fazem aquela cara de quem já sabia."
+      ]}
+    ],
+    "premio": {"prata": 60}},
+  {"id": "assinar", "nome": "Entrou, contou as saídas", "tipo": "ato1", "depoisDe": ["dentro"], "mapa": "halmere",
+    "texto": "Corva entrega um contrato em branco. As fendas abrem sempre a poucos passos das sedes dela.",
+    "passos": [
+      {"texto": "Fale com Mestra Corva, no Salão dos Andarilhos", "tipo": "falar", "com": "corva", "falas": [
+        "Você anda, bate e volta. Serve.",
+        "Abriu uma fenda nos trigais, no meio da estrada. Entre, limpe as salas, derrube quem estiver no fundo.",
+        "Regra da casa: entrou, contou as saídas, brigou. Nessa ordem.",
+        "voce: O contrato está em branco.",
+        "Está. Assine embaixo."
+      ]},
+      {"texto": "Vença uma Fenda de Caça de nível 1", "tipo": "fenda", "nivel": 1},
+      {"texto": "Receba com Corva", "tipo": "falar", "com": "corva", "falas": [
+        "Voltou inteiro. Já é melhor que o último.",
+        "Ele largou o machado e perguntou alguma coisa? Eles sempre perguntam. Não responda.",
+        "Seu selo sobe. Da próxima vez, mais fundo."
+      ]}
+    ],
+    "premio": {"prata": 120}},
+  {"id": "cofre", "nome": "Cofre 9", "tipo": "ato1", "depoisDe": ["assinar"], "mapa": "bosque",
+    "texto": "No cofre há uma carta do caçador para a filha, sem abrir.",
+    "passos": [
+      {"texto": "Fale com Dália Tranca, no banco", "tipo": "falar", "com": "dalia", "falas": [
+        "Assine como você assina agora, não como ele assinava. ...Hum.",
+        "Existe um cofre no nome dele. O 9. Eu preferia que ninguém abrisse.",
+        "A chave não está comigo. Os desertores levaram uma caixa dele no bosque, há um mês. Ficam em um posto, a oeste."
+      ]},
+      {"texto": "Ache a chave no Posto dos desertores, no Bosque da Divisa", "tipo": "usar", "alvo": "chave", "falas": [
+        "antigo: Essa caixa era para estar enterrada.",
+        "antigo: Não leia a carta. Ela não é sua. Nem minha, eu acho."
+      ]},
+      {"texto": "Abra o cofre com Dália", "tipo": "falar", "com": "dalia", "falas": [
+        "Uma arma e uma carta. Só isso? Passei um mês sem dormir por uma carta.",
+        "Está endereçada à filha. Lacrada. Eu não abri. Eu quis, mas não abri.",
+        "A arma é sua. Acho. Quem é que decide essas coisas?"
+      ]}
+    ],
+    "premio": {"prata": 80, "reliquia": "famosaDaArma"}},
+  {"id": "nome", "nome": "O nome do cachorro", "tipo": "ato1", "depoisDe": ["cofre"], "mapa": "halmere",
+    "texto": "Ela faz uma pergunta que só o pai saberia responder. O Antigo sabe. E fala baixo.",
+    "passos": [
+      {"texto": "Leve a carta a Mariel, na Casa do Antigo", "tipo": "falar", "com": "mariel", "falas": [
+        "Você está com as botas dele.",
+        "Essa é a letra dele. Onde você achou?",
+        "Não. Espera. Antes de eu abrir: diga o nome do cachorro. Só isso.",
+        "antigo: Trovão. Ele tinha medo de chuva.",
+        "antigo: Não fale com ela com a minha voz."
+      ], "opcoes": [
+        {"id": "verdade", "texto": "Contar a verdade: eu não sou ele"},
+        {"id": "fingir", "texto": "Fingir ser ele: \"Trovão\""}
+      ], "respostas": {
+        "verdade": ["Eu sei. Eu soube na hora em que você entrou.", "Fui eu que chamei a Igreja. Achei que eles iam trazer ele de volta.", "Fique com o arco. Fique com as botas. Agora vá embora, por favor.", "antigo: Obrigado. ...Não fale comigo por um tempo."],
+        "fingir": ["Trovão. Ele tinha medo de chuva.", "Eu sabia. Eu sabia que restava alguma coisa.", "Senta. Eu ponho mais um prato.", "antigo: Você mente bem. Eu também mentia para ela. Continue."]
+      }}
+    ],
+    "premio": {"prata": 150}},
+  {"id": "carrasco", "nome": "Quem foi o último", "tipo": "ato1", "depoisDe": ["nome"], "mapa": "trigais",
+    "texto": "Atrás dele há corpos em fila, e todos respiram.",
+    "passos": [
+      {"texto": "Fale com Mestra Corva", "tipo": "falar", "com": "corva", "falas": [
+        "O homem do machado. Ele foi o carrasco desta cidade, até o dia em que se recusou a continuar.",
+        "Ninguém sabe o que ele guarda no fundo. Quem desceu até lá só lembra da pergunta.",
+        "Duas vezes mais fundo do que você já foi. Leve poção."
+      ]},
+      {"texto": "Vença uma Fenda de Caça de nível 2", "tipo": "fenda", "nivel": 2},
+      {"texto": "Vença o Carrasco no fundo de uma Fenda de nível 3", "tipo": "fenda", "nivel": 3, "falas": [
+        "carrasco: Chega. Chega.",
+        "carrasco: Me diga só uma coisa. Quem foi o último?",
+        "Atrás dele há corpos em fila, deitados, vestidos para o enterro. Todos respiram.",
+        "antigo: Conta. Conta quantos.",
+        "voce: Eu parei no trinta.",
+        "carrasco: Então alguém ficou. Alguém sempre fica."
+      ]},
+      {"texto": "Conte a Corva o que havia no fundo", "tipo": "falar", "com": "corva", "falas": [
+        "Respirando. Tem certeza?",
+        "Cada um desses é um corpo sem dono. Ou com o dono esperando a vez.",
+        "Escolha um. Estavam nas mãos deles. Melhor com você do que com a Igreja."
+      ], "opcoes": [
+        {"id": "arma", "texto": "A arma"},
+        {"id": "peito", "texto": "O peito"},
+        {"id": "botas", "texto": "As botas"}
+      ]}
+    ],
+    "premio": {"prata": 200, "reliquia": "raraEscolhida", "titulo": "Quem ficou"}},
+
+  {"id": "ferramenta", "nome": "Ferramenta enterrada", "tipo": "regional", "depoisDe": ["trigo"], "mapa": "trigais",
+    "texto": "Bento enterra ferramentas para afastar os mortos. E funciona.",
+    "passos": [
+      {"texto": "Pergunte a Bento sobre as enxadas", "tipo": "falar", "com": "bento", "falas": [
+        "Você viu as enxadas, então. Três. Meu avô enterrou a primeira.",
+        "Veja se continuam no lugar. Não puxe. Só olhe."
+      ]},
+      {"texto": "Olhe as três enxadas enterradas", "tipo": "usar", "alvos": ["enxada1", "enxada2", "enxada3"], "emboscada": {"alvo": "enxada3", "inimigos": {"sussurro": 7}}, "falas": [
+        "O cabo está quente, e a terra em volta sobe e desce. Devagar. Como quem dorme.",
+        "antigo: Não é para afastar os mortos. É para eles não levantarem."
+      ]},
+      {"texto": "Conte a Bento", "tipo": "falar", "com": "bento", "falas": [
+        "Quente, é? ...Está bem. Está tudo no lugar, então.",
+        "Não, eu não sei quem são. Sei que o trigo cresce melhor em cima."
+      ]}
+    ],
+    "premio": {"prata": 90, "pilhas": {"linho": 6, "cobre": 6}}},
+  {"id": "receita", "nome": "O moinho que gira", "tipo": "regional", "depoisDe": ["dentro"], "mapa": "moinhos",
+    "texto": "Um moinho gira sem vento. Lá dentro, alguém repete uma receita de pão.",
+    "passos": [
+      {"texto": "Fale com Zita Miúda, no mercado", "tipo": "falar", "com": "zita", "falas": [
+        "Você vai para os moinhos? Tem um que não para. Nem sem vento.",
+        "O moleiro dali fazia o melhor pão de Halmere. Morreu sem contar a receita, o desgraçado.",
+        "Pare aquela coisa. O barulho chega até aqui de madrugada."
+      ]},
+      {"texto": "Limpe o Moinho que gira, nos Moinhos Quebrados", "tipo": "limpar", "alvo": "moinhoGira"},
+      {"texto": "Puxe a alavanca do moinho", "tipo": "usar", "alvo": "alavanca", "falas": [
+        "As pás param. No silêncio, uma voz continua, baixinho, contando medidas.",
+        "sussurro: Três de farinha. Uma de água morna. E uma pitada de sal a mais do que você acha certo.",
+        "sussurro: Três de farinha..."
+      ]},
+      {"texto": "Leve a receita a Zita", "tipo": "falar", "com": "zita", "falas": [
+        "Uma pitada a mais... Era isso. Era só isso.",
+        "Toma. A primeira fornada é sua."
+      ]}
+    ],
+    "premio": {"prata": 90, "pilhas": {"paoDeSal": 3}}},
+  {"id": "velas", "nome": "Três velas", "tipo": "regional", "depoisDe": ["assinar"], "mapa": "bosque",
+    "texto": "Acender três velas na mata antes que os lobos apaguem a primeira.",
+    "passos": [
+      {"texto": "Fale com Irmã Odália", "tipo": "falar", "com": "odalia", "falas": [
+        "Há três velas no bosque, perto da estrada. Quem se perde na névoa volta por elas.",
+        "Apagaram. Acenda as três, uma logo depois da outra. Os lobos não gostam de luz, e vão tentar."
+      ]},
+      {"texto": "Acenda as três velas em 60 segundos", "tipo": "usar", "alvos": ["vela1", "vela2", "vela3"], "prazo": 60, "emboscada": {"alvo": "vela1", "inimigos": {"lobo": 3}}, "falas": [
+        "As três chamas se inclinam para o mesmo lado, e não há vento.",
+        "antigo: Ela me pediu a mesma coisa, uma vez. Eu disse que ia depois."
+      ]},
+      {"texto": "Volte a Odália", "tipo": "falar", "com": "odalia", "falas": [
+        "Acenderam. Então alguém ainda pode voltar.",
+        "Obrigada. Foi... Eu devia ter ido eu mesma."
+      ]}
+    ],
+    "premio": {"prata": 110, "pilhas": {"ecoFraco": 5, "pocaoVermelha": 2}}}
+]

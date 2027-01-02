@@ -96,7 +96,7 @@ export function montar(pose: Pose): Esqueleto {
     juntas[`cot${L}`] = braco.meio;
     juntas[`mao${L}`] = braco.fim;
   }
-  const arma = apontar(juntas.maoD, rumo(peito, pose.arma), rumo(peito, [1, 0, 0]));
+  const arma = apontar(juntas.maoD, rumo(peito, pose.arma), rumo(peito, pose.gume));
   const [eixo, frente] = [rumo(peito, pose.arma), rumo(peito, pose.frente)];
   const arco = apontar(juntas.maoE, eixo, cruzar(eixo, frente));
   const corpo = { quadril, lombar, peito, cabeca, pescoco, arma, arco, ...juntas };

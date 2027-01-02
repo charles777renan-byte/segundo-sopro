@@ -1,3 +1,4 @@
+import { pisada, type Galope } from './galope.ts';
 import { hex, material, trocasDe, type Material } from './material.ts';
 import { Modelo } from './modelo.ts';
 import {
@@ -19,11 +20,13 @@ import {
 
 export const ANIMACOES_DO_RATO = {
   parado: 4,
-  correr: 8,
+  correr: 12,
   preparar: 2,
   bote: 2,
   caido: 3,
 } as const;
+/** A pata vai pouco para trás e volta depressa pelo ar. */
+export const GALOPE_DO_RATO: Galope = { metros: 1.8, apoio: 0.24, alto: 0.12 };
 export type AnimacaoDoRato = keyof typeof ANIMACOES_DO_RATO;
 
 const VOLTA = Math.PI * 2;
@@ -64,7 +67,6 @@ interface Pose {
 function poseDo(animacao: AnimacaoDoRato, i: number): Pose {
   const f = i / ANIMACOES_DO_RATO[animacao];
   const s = Math.sin(VOLTA * f);
-  const c = Math.cos(VOLTA * f);
   const calma: Pose = {
     passo: 0,
     galope: 0,
@@ -86,10 +88,11 @@ function poseDo(animacao: AnimacaoDoRato, i: number): Pose {
         ...calma,
         passo: f,
         galope: 1,
-        altura: 0.25 + 0.05 * Math.max(0, Math.sin(VOLTA * (f + 0.1))),
-        inclinado: 0.16 * s,
-        estica: 1 + 0.1 * c,
-        cabeca: 0.25 - 0.22 * s,
+        // Dois voos por ciclo: esticado, antes de a frente pousar, e encolhido, antes de a traseira pousar
+        altura: 0.26 + 0.03 * Math.cos(2 * VOLTA * (f - 0.4)),
+        inclinado: 0.2 * Math.sin(VOLTA * (f + 0.02)),
+        estica: 1 + 0.14 * Math.cos(VOLTA * (f + 0.06)),
+        cabeca: 0.25 - 0.24 * s,
       };
     case 'preparar':
       // Encolhe para trás e mostra os dentes: é o aviso do bote
@@ -174,11 +177,10 @@ function pata(m: Modelo, tronco: Base, s: number, atraso: number, polo: V3, pose
   const daFrente = polo[2] < 0;
   const raiz = em(tronco, [s * 0.1, -0.06, 0]);
   const t = pose.passo + atraso;
-  const noChao: V3 = [
-    raiz[0] * 1.25,
-    0.035 + Math.max(0, Math.sin(VOLTA * t)) * 0.13 * pose.galope,
-    raiz[2] + 0.02 + 0.2 * Math.cos(VOLTA * t) * pose.galope,
-  ];
+  const { y, z } = pisada(GALOPE_DO_RATO, t);
+  // O ponto de apoio não segue o balanço do tronco
+  const meio0 = pose.galope ? Math.sign(raiz[2]) * 0.18 : raiz[2];
+  const noChao: V3 = [raiz[0] * 1.25, 0.035 + y * pose.galope, meio0 + 0.02 + z * pose.galope];
   // Sem apoio, as da frente se esticam para a frente e as de trás para trás
   const noAr = em(tronco, [s * 0.14, -0.2, daFrente ? 0.2 : -0.2]);
   const alvo = som(vez(noChao, 1 - pose.solto), vez(noAr, pose.solto));

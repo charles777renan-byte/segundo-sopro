@@ -1,0 +1,14 @@
+{
+  "name": "@segundo-sopro/mapas",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./prontos/*": "./prontos/*"
+  },
+  "dependencies": {
+    "@segundo-sopro/arte": "0.1.0",
+    "@segundo-sopro/sim": "0.1.0"
+  }
+}

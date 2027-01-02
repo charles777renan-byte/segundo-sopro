@@ -10,7 +10,7 @@ const SEGUNDOS_POR_QUADRO_DO_VENTO = 0.24;
 
 /** Fora da arena, onde ninguém anda. Metros a partir do centro. */
 const ARVORES = [[-27, -21], [-28.5, -27], [-19, -28], [-4, -27.5], [9, -29], [22, -27.5], [28.5, -20], [-28, -5], [-28.5, 12], [-27, 24], [29, 4]] as const;
-const POSTES = [[-25.2, -12], [3.6, -25.2], [-25.2, 2.6], [17, -25.2], [-25.2, 19]] as const;
+export const POSTES = [[-25.2, -12], [3.6, -25.2], [-25.2, 2.6], [17, -25.2], [-25.2, 19]] as const;
 
 interface Ladrilho {
   x: number;
@@ -26,7 +26,7 @@ export interface Cenario {
 export function criarCenario(arena: Arena, arte: Arte): Cenario {
   const grupo = new Group();
   const montar = (folha: Arte[keyof Arte], ladrilhos: readonly Ladrilho[], camada?: number): LoteDeSprites => {
-    const lote = new LoteDeSprites(folha, ladrilhos.length);
+    const lote = new LoteDeSprites(folha, ladrilhos.length, { luz: 'cenario' });
     espalhar(lote, ladrilhos, camada);
     grupo.add(lote.malha);
     return lote;

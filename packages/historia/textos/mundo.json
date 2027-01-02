@@ -1,0 +1,30 @@
+{
+  "abertura": [
+    "Era uma terça-feira comum, e chovia.",
+    "Você lembra do farol do ônibus, e depois de não lembrar de nada.",
+    "Então alguém chamou, com um nome que não era o seu."
+  ],
+  "origens": [
+    {"id": "cacador", "nome": "Caçador de aldeia", "texto": "Um homem de poucas palavras, que morreu no mês passado. Deixou uma filha adulta, que enterrou o pai e quer saber se resta algo dele."}
+  ],
+  "bencaos": [
+    {"id": "olho", "nome": "Olho do Avaliador", "texto": "Você vê o valor máximo possível de cada atributo de uma relíquia."},
+    {"id": "mao", "nome": "Mão Quente", "texto": "3% de chance de não gastar o material de monstro ao criar ou restaurar."},
+    {"id": "fome", "nome": "Fome do Abismo", "texto": "Matar um inimigo de elite dá 5% de velocidade por 10 segundos."}
+  ],
+  "sussurros": [
+    "A panela ficou no fogo.",
+    "Vira à esquerda depois da ponte.",
+    "Era para ser só até domingo.",
+    "Alguém pega a menina na escola?",
+    "Eu não terminei a frase.",
+    "Está frio aí também?"
+  ],
+  "elites": ["Beiço de Prego", "A Governanta", "Meia-Trompa", "Dente de Leite", "O Contador", "Mão na Cerca", "Tia Palha", "O Penúltimo"],
+  "contratos": {
+    "cacar": ["Viram {elite} perto de {lugar}. Traga a notícia de que ninguém mais vai ver.", "Há uma recompensa por {elite}. O cliente pediu para não perguntar o motivo."],
+    "recuperar": ["Uma família perdeu uma arca em {lugar}. Quer a arca. Disse que o resto não importa.", "O cliente jura que o que está em {lugar} é dele. Todos juram."],
+    "investigar": ["Alguém sumiu em {lugar}. Vá ver. Não precisa trazer.", "Dizem que de noite se ouve cantoria em {lugar}. Descubra quem canta."],
+    "defender": ["O {farol} precisa da estrada limpa até amanhã.", "Se {lugar} crescer mais, o {farol} apaga. Limpe a volta dele."]
+  }
+}

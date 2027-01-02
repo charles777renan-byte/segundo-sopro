@@ -3,7 +3,7 @@ import type { Modelo } from '../modelo.ts';
 import { em, inclinar, misV, mover, rumo, uni, type V3 } from '../vetores.ts';
 import { CORPO, type Esqueleto } from './esqueleto.ts';
 import { CABELO, CALCA, PELE, SOPRO } from './materiais.ts';
-import { fita } from './panos.ts';
+import { fita, peso } from './panos.ts';
 import type { Pose } from './poses.ts';
 
 /** Cada lado do corpo e para onde ele fica em x. */
@@ -66,7 +66,7 @@ const MECHAS = {
 type Parte = keyof typeof MECHAS;
 export const CABELO_INTEIRO: readonly Parte[] = ['franja', 'costeletas', 'topo', 'atras'];
 
-const CORES_DO_OLHO = {
+export const CORES_DO_OLHO = {
   E: hex('#23122b'),
   B: hex('#ffffff'),
   C: hex('#1897a8'),
@@ -75,28 +75,41 @@ const CORES_DO_OLHO = {
 };
 
 /** O elmo diz que partes do cabelo aparecem por fora dele. */
-export function cabeca(m: Modelo, { peito, pescoco, cabeca: c }: Esqueleto, pose: Pose, cabelo = CABELO_INTEIRO): void {
+export function cabeca(m: Modelo, corpo: Esqueleto, pose: Pose, cabelo = CABELO_INTEIRO): void {
+  const { peito, pescoco, cabeca: c } = corpo;
   const r = CORPO.cabeca;
   const h = (x: number, y: number, z: number) => em(c, [x * r, y * r, z * r]);
   m.grupo(0).cone(PELE, em(peito, [0, 0.2, 0]), pescoco, 0.05, 0.05);
-  m.grupo(0.05)
-    .ovo(PELE, mover(c, [0, r * 0.08, 0]), [r * 0.86, r * 0.92, r * 0.9])
-    .cone(PELE, h(0, -0.28, 0.22), h(0, -0.72, 0.46), r * 0.6, r * 0.2);
-  for (const s of [-1, 1]) m.grupo(0.02).ovo(PELE, mover(c, [s * r * 0.86, -r * 0.18, -r * 0.02]), [0.022, 0.042, 0.034]);
+  rosto(m, corpo);
+  orelhasHumanas(m, corpo);
 
   const sopro = pose.vento * 0.28 * Math.max(0, Math.cos(pose.movimento));
   const deLado = pose.vento * 0.2 * Math.sin(pose.movimento);
   const tremor = 0.06 * Math.sin(Math.PI * 2 * pose.onda);
+  const cai = 0.4 * peso(pose, 1);
   m.grupo(0.022).ovo(CABELO, mover(c, [0, r * 0.3, -r * 0.14]), [r, r * 0.86, r * 0.98]);
   for (const [raiz, [x, y, z], grossura, solta] of cabelo.flatMap((parte): readonly Mecha[] => MECHAS[parte])) {
     const ponta = h(
       x + (tremor - deLado) * solta,
-      y + (sopro * 0.5 + tremor) * solta,
+      y + (sopro * 0.5 + tremor + cai) * solta,
       z - sopro * solta,
     );
     m.cone(CABELO, h(...raiz), ponta, grossura * r, 0.025 * r);
   }
+}
 
+export function orelhasHumanas(m: Modelo, { cabeca: c }: Esqueleto): void {
+  const r = CORPO.cabeca;
+  for (const s of [-1, 1]) m.grupo(0.02).ovo(PELE, mover(c, [s * r * 0.86, -r * 0.18, -r * 0.02]), [0.022, 0.042, 0.034]);
+}
+
+/** A cabeça sem cabelo nem orelhas, com olhos e boca. */
+export function rosto(m: Modelo, { cabeca: c }: Esqueleto, _pose?: Pose): void {
+  const r = CORPO.cabeca;
+  const h = (x: number, y: number, z: number) => em(c, [x * r, y * r, z * r]);
+  m.grupo(0.05)
+    .ovo(PELE, mover(c, [0, r * 0.08, 0]), [r * 0.86, r * 0.92, r * 0.9])
+    .cone(PELE, h(0, -0.28, 0.22), h(0, -0.72, 0.46), r * 0.6, r * 0.2);
   for (const s of [-1, 1]) {
     m.carimbo({
       p: h(s * 0.4, -0.2, 0.84),

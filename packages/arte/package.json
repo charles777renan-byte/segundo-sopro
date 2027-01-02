@@ -7,7 +7,8 @@
     "./fatias": "./src/cenario/fatias.ts",
     "./guia": "./src/guia.ts",
     "./interface": "./src/interface/medidas.ts",
-    "./png": "./src/png.ts"
+    "./png": "./src/png.ts",
+    "./predios": "./src/cenario/predios.ts"
   },
   "dependencies": {
     "@segundo-sopro/sim": "0.1.0"

@@ -1,0 +1,883 @@
+{
+ "_leia": "Campos de Halmere. Larguras em metros; pontos em % do mapa, com 0,0 no canto de cima. Na 4A só abrem os mapas da 4A; os portais para a 4B aparecem fechados por uma barricada.",
+ "regiao": "Campos de Halmere",
+ "velocidadeDeReferencia": "6 m por segundo a pé",
+ "mapas": [
+  {
+   "id": "halmere",
+   "nome": "Halmere, a capital",
+   "onda": "4A",
+   "nivel": 0,
+   "largura": 180,
+   "altura": 150,
+   "grade": [
+    1,
+    1
+   ],
+   "ideia": "Cidade murada no alto de uma colina, com o Farol no centro. Sem inimigos.",
+   "portais": [
+    {
+     "para": "trigais",
+     "x": 97,
+     "y": 50,
+     "fechadoNa4A": false
+    },
+    {
+     "para": "moinhos",
+     "x": 50,
+     "y": 97,
+     "fechadoNa4A": false
+    },
+    {
+     "para": "bosque",
+     "x": 3,
+     "y": 50,
+     "fechadoNa4A": false
+    },
+    {
+     "para": "ribeira",
+     "x": 50,
+     "y": 3,
+     "fechadoNa4A": true
+    }
+   ],
+   "acampamentos": [],
+   "coletas": [],
+   "pontos": [
+    {
+     "nome": "Farol de Halmere",
+     "x": 50,
+     "y": 42
+    },
+    {
+     "nome": "Mercado",
+     "x": 66,
+     "y": 58
+    },
+    {
+     "nome": "Oficina",
+     "x": 74,
+     "y": 38
+    },
+    {
+     "nome": "Banco",
+     "x": 60,
+     "y": 66
+    },
+    {
+     "nome": "Salão dos Andarilhos",
+     "x": 34,
+     "y": 58
+    },
+    {
+     "nome": "Pátio de treino",
+     "x": 26,
+     "y": 40
+    },
+    {
+     "nome": "Portão da Rainha",
+     "x": 50,
+     "y": 16
+    },
+    {
+     "nome": "Casa do Antigo",
+     "x": 38,
+     "y": 78
+    }
+   ],
+   "zona": "Refúgio",
+   "inimigosAtivos": 0
+  },
+  {
+   "id": "trigais",
+   "nome": "Trigais do Rei",
+   "onda": "4A",
+   "nivel": 1,
+   "largura": 320,
+   "altura": 240,
+   "grade": [
+    2,
+    1
+   ],
+   "ideia": "Trigo alto até onde a vista alcança, riscado por estradas. O primeiro mapa de caça.",
+   "portais": [
+    {
+     "para": "halmere",
+     "x": 3,
+     "y": 50,
+     "fechadoNa4A": false
+    },
+    {
+     "para": "pedreira",
+     "x": 97,
+     "y": 30,
+     "fechadoNa4A": true
+    },
+    {
+     "para": "moinhos",
+     "x": 30,
+     "y": 97,
+     "fechadoNa4A": false
+    }
+   ],
+   "acampamentos": [
+    {
+     "x": 22,
+     "y": 24,
+     "nome": "Celeiro do norte",
+     "inimigos": {
+      "rato": 16
+     },
+     "elite": 0
+    },
+    {
+     "x": 44,
+     "y": 60,
+     "nome": "Encruzilhada dos espantalhos",
+     "inimigos": {
+      "rato": 14,
+      "espantalho": 2
+     },
+     "elite": 0
+    },
+    {
+     "x": 66,
+     "y": 26,
+     "nome": "Carroça parada",
+     "inimigos": {
+      "rato": 12,
+      "desertor": 4
+     },
+     "elite": 0
+    },
+    {
+     "x": 80,
+     "y": 66,
+     "nome": "Paiol tomado",
+     "inimigos": {
+      "desertor": 6,
+      "espantalho": 2,
+      "rato": 10
+     },
+     "elite": 1,
+     "elitePossivel": "capitao"
+    },
+    {
+     "x": 48,
+     "y": 88,
+     "nome": "Vala",
+     "inimigos": {
+      "rato": 18,
+      "espantalho": 1
+     },
+     "elite": 0
+    },
+    {
+     "x": 90,
+     "y": 48,
+     "nome": "Trigo que fala",
+     "inimigos": {
+      "sussurro": 14
+     },
+     "elite": 0
+    }
+   ],
+   "coletas": {
+    "Linho": 14,
+    "Ervas": 8,
+    "Cobre": 4
+   },
+   "pontos": [
+    {
+     "nome": "Farol da Estrada",
+     "x": 10,
+     "y": 50
+    },
+    {
+     "nome": "Fazenda de Bento",
+     "x": 20,
+     "y": 74
+    },
+    {
+     "nome": "Fenda de Caça",
+     "x": 74,
+     "y": 46
+    }
+   ],
+   "zona": "Refúgio",
+   "inimigosAtivos": 100
+  },
+  {
+   "id": "moinhos",
+   "nome": "Moinhos Quebrados",
+   "onda": "4A",
+   "nivel": 2,
+   "largura": 300,
+   "altura": 260,
+   "grade": [
+    1,
+    2
+   ],
+   "ideia": "Doze moinhos numa encosta de vento. Metade ainda gira sem ninguém dentro.",
+   "portais": [
+    {
+     "para": "halmere",
+     "x": 50,
+     "y": 3,
+     "fechadoNa4A": false
+    },
+    {
+     "para": "trigais",
+     "x": 97,
+     "y": 18,
+     "fechadoNa4A": false
+    },
+    {
+     "para": "vila",
+     "x": 3,
+     "y": 60,
+     "fechadoNa4A": true
+    },
+    {
+     "para": "forcas",
+     "x": 60,
+     "y": 97,
+     "fechadoNa4A": true
+    }
+   ],
+   "acampamentos": [
+    {
+     "x": 22,
+     "y": 30,
+     "nome": "Moinho sem pás",
+     "inimigos": {
+      "espantalho": 5,
+      "rato": 14
+     },
+     "elite": 0
+    },
+    {
+     "x": 48,
+     "y": 46,
+     "nome": "Roda de reza",
+     "inimigos": {
+      "rezadeira": 2,
+      "rato": 16,
+      "espantalho": 1
+     },
+     "elite": 0
+    },
+    {
+     "x": 76,
+     "y": 40,
+     "nome": "Barricada do alto",
+     "inimigos": {
+      "desertor": 7,
+      "rato": 8
+     },
+     "elite": 0
+    },
+    {
+     "x": 30,
+     "y": 78,
+     "nome": "Moinho que gira",
+     "inimigos": {
+      "sussurro": 16,
+      "choro": 3
+     },
+     "elite": 0
+    },
+    {
+     "x": 72,
+     "y": 74,
+     "nome": "Pátio de moagem",
+     "inimigos": {
+      "rezadeira": 1,
+      "espantalho": 4,
+      "desertor": 4
+     },
+     "elite": 1,
+     "elitePossivel": "capitao"
+    },
+    {
+     "x": 88,
+     "y": 86,
+     "nome": "Porão",
+     "inimigos": {
+      "sussurro": 12,
+      "choro": 2
+     },
+     "elite": 0
+    }
+   ],
+   "coletas": {
+    "Linho": 8,
+    "Lã": 6,
+    "Ervas": 8,
+    "Ferro": 4
+   },
+   "pontos": [
+    {
+     "nome": "Farol do Vento",
+     "x": 50,
+     "y": 16
+    },
+    {
+     "nome": "Moinho de Bento",
+     "x": 62,
+     "y": 58
+    },
+    {
+     "nome": "Fenda de Caça",
+     "x": 18,
+     "y": 54
+    }
+   ],
+   "zona": "Refúgio",
+   "inimigosAtivos": 96
+  },
+  {
+   "id": "bosque",
+   "nome": "Bosque da Divisa",
+   "onda": "4A",
+   "nivel": 3,
+   "largura": 300,
+   "altura": 280,
+   "grade": [
+    0,
+    1
+   ],
+   "ideia": "A mata que separa Halmere de Brumal. A névoa entra pelo oeste e fica mais grossa a cada passo.",
+   "portais": [
+    {
+     "para": "halmere",
+     "x": 97,
+     "y": 50,
+     "fechadoNa4A": false
+    },
+    {
+     "para": "vila",
+     "x": 60,
+     "y": 97,
+     "fechadoNa4A": true
+    },
+    {
+     "para": "ribeira",
+     "x": 70,
+     "y": 3,
+     "fechadoNa4A": true
+    }
+   ],
+   "acampamentos": [
+    {
+     "x": 76,
+     "y": 28,
+     "nome": "Toca rasa",
+     "inimigos": {
+      "lobo": 6
+     },
+     "elite": 0
+    },
+    {
+     "x": 56,
+     "y": 54,
+     "nome": "Clareira das velas",
+     "inimigos": {
+      "lobo": 6,
+      "rezadeira": 2
+     },
+     "elite": 0
+    },
+    {
+     "x": 34,
+     "y": 30,
+     "nome": "Posto dos desertores",
+     "inimigos": {
+      "desertor": 8,
+      "espantalho": 2
+     },
+     "elite": 1,
+     "elitePossivel": "capitao"
+    },
+    {
+     "x": 26,
+     "y": 66,
+     "nome": "Capela de galhos",
+     "inimigos": {
+      "rezadeira": 2,
+      "sussurro": 18
+     },
+     "elite": 0
+    },
+    {
+     "x": 54,
+     "y": 80,
+     "nome": "Trilha dos três",
+     "inimigos": {
+      "lobo": 9
+     },
+     "elite": 0
+    },
+    {
+     "x": 12,
+     "y": 44,
+     "nome": "Tenda do Capitão",
+     "inimigos": {
+      "desertor": 6,
+      "lobo": 3
+     },
+     "elite": 1,
+     "elitePossivel": "capitao"
+    }
+   ],
+   "coletas": {
+    "Ervas": 14,
+    "Ferro": 6,
+    "Lã": 4
+   },
+   "pontos": [
+    {
+     "nome": "Farol da Divisa",
+     "x": 88,
+     "y": 50
+    },
+    {
+     "nome": "Porta trancada",
+     "x": 8,
+     "y": 14
+    },
+    {
+     "nome": "Fenda de Caça",
+     "x": 40,
+     "y": 46
+    }
+   ],
+   "zona": "Refúgio",
+   "inimigosAtivos": 64
+  },
+  {
+   "id": "vila",
+   "nome": "Vila do Velório",
+   "onda": "4B",
+   "nivel": 2,
+   "largura": 220,
+   "altura": 200,
+   "grade": [
+    0,
+    2
+   ],
+   "ideia": "Trinta casas e um caixão que ninguém fecha. Metade da vila é segura de dia.",
+   "portais": [
+    {
+     "para": "moinhos",
+     "x": 97,
+     "y": 55,
+     "fechadoNa4A": true
+    },
+    {
+     "para": "bosque",
+     "x": 50,
+     "y": 3,
+     "fechadoNa4A": true
+    },
+    {
+     "para": "forcas",
+     "x": 90,
+     "y": 97,
+     "fechadoNa4A": true
+    }
+   ],
+   "acampamentos": [
+    {
+     "x": 24,
+     "y": 76,
+     "nome": "Cemitério novo",
+     "inimigos": {
+      "sussurro": 18
+     },
+     "elite": 0
+    },
+    {
+     "x": 78,
+     "y": 82,
+     "nome": "Casa dos espelhos",
+     "inimigos": {
+      "sussurro": 10,
+      "choro": 4
+     },
+     "elite": 1,
+     "elitePossivel": "um dos presentes, com modificador"
+    },
+    {
+     "x": 20,
+     "y": 28,
+     "nome": "Celeiro da viúva",
+     "inimigos": {
+      "rato": 16,
+      "espantalho": 2
+     },
+     "elite": 0
+    }
+   ],
+   "coletas": {
+    "Ervas": 10,
+    "Linho": 6
+   },
+   "pontos": [
+    {
+     "nome": "Farol Apagado",
+     "x": 52,
+     "y": 48
+    },
+    {
+     "nome": "Casa da família",
+     "x": 40,
+     "y": 40
+    },
+    {
+     "nome": "Salão do velório",
+     "x": 62,
+     "y": 34
+    }
+   ],
+   "zona": "Refúgio",
+   "inimigosAtivos": 51
+  },
+  {
+   "id": "pedreira",
+   "nome": "Pedreira Baixa",
+   "onda": "4B",
+   "nivel": 2,
+   "largura": 260,
+   "altura": 220,
+   "grade": [
+    3,
+    1
+   ],
+   "ideia": "Degraus de pedra clara descendo até uma água parada. O melhor cobre e ferro da região.",
+   "portais": [
+    {
+     "para": "trigais",
+     "x": 3,
+     "y": 40,
+     "fechadoNa4A": true
+    },
+    {
+     "para": "forcas",
+     "x": 40,
+     "y": 97,
+     "fechadoNa4A": true
+    }
+   ],
+   "acampamentos": [
+    {
+     "x": 30,
+     "y": 28,
+     "nome": "Guindaste",
+     "inimigos": {
+      "desertor": 8,
+      "espantalho": 1
+     },
+     "elite": 0
+    },
+    {
+     "x": 62,
+     "y": 34,
+     "nome": "Fila de pedra",
+     "inimigos": {
+      "espantalho": 6
+     },
+     "elite": 0
+    },
+    {
+     "x": 78,
+     "y": 64,
+     "nome": "Mina escorada",
+     "inimigos": {
+      "desertor": 7,
+      "rezadeira": 1,
+      "rato": 10
+     },
+     "elite": 1,
+     "elitePossivel": "capitao"
+    },
+    {
+     "x": 46,
+     "y": 72,
+     "nome": "Fundo d’água",
+     "inimigos": {
+      "rato": 24
+     },
+     "elite": 0
+    }
+   ],
+   "coletas": {
+    "Cobre": 18,
+    "Ferro": 14
+   },
+   "pontos": [
+    {
+     "nome": "Farol da Pedreira",
+     "x": 14,
+     "y": 42
+    },
+    {
+     "nome": "Forno velho",
+     "x": 52,
+     "y": 14
+    },
+    {
+     "nome": "Fenda de Caça",
+     "x": 88,
+     "y": 26
+    }
+   ],
+   "zona": "Refúgio",
+   "inimigosAtivos": 58
+  },
+  {
+   "id": "ribeira",
+   "nome": "Ribeira dos Faróis",
+   "onda": "4B",
+   "nivel": 1,
+   "largura": 340,
+   "altura": 180,
+   "grade": [
+    1,
+    0
+   ],
+   "ideia": "O rio que dá a volta em Halmere, com três faróis pequenos. Lugar calmo, de coleta e história.",
+   "portais": [
+    {
+     "para": "halmere",
+     "x": 50,
+     "y": 97,
+     "fechadoNa4A": true
+    },
+    {
+     "para": "bosque",
+     "x": 6,
+     "y": 97,
+     "fechadoNa4A": true
+    }
+   ],
+   "acampamentos": [
+    {
+     "x": 18,
+     "y": 34,
+     "nome": "Prainha",
+     "inimigos": {
+      "lobo": 6
+     },
+     "elite": 0
+    },
+    {
+     "x": 48,
+     "y": 30,
+     "nome": "Balsa afundada",
+     "inimigos": {
+      "rato": 14,
+      "desertor": 3
+     },
+     "elite": 0
+    },
+    {
+     "x": 80,
+     "y": 40,
+     "nome": "Farol do meio",
+     "inimigos": {
+      "sussurro": 14,
+      "rezadeira": 1
+     },
+     "elite": 1,
+     "elitePossivel": "um dos presentes, com modificador"
+    }
+   ],
+   "coletas": {
+    "Ervas": 16,
+    "Linho": 10,
+    "Lã": 6
+   },
+   "pontos": [
+    {
+     "nome": "Farol da Ribeira",
+     "x": 50,
+     "y": 78
+    },
+    {
+     "nome": "Ponte de tábuas",
+     "x": 30,
+     "y": 60
+    },
+    {
+     "nome": "Farol menor",
+     "x": 86,
+     "y": 24
+    }
+   ],
+   "zona": "Refúgio",
+   "inimigosAtivos": 39
+  },
+  {
+   "id": "forcas",
+   "nome": "Campo das Forcas",
+   "onda": "4B",
+   "nivel": 3,
+   "largura": 280,
+   "altura": 260,
+   "grade": [
+    2,
+    2
+   ],
+   "ideia": "Onde o Carrasco trabalhava. Quarenta postes, nenhum corpo. O lugar mais difícil do Refúgio.",
+   "portais": [
+    {
+     "para": "moinhos",
+     "x": 20,
+     "y": 3,
+     "fechadoNa4A": true
+    },
+    {
+     "para": "vila",
+     "x": 3,
+     "y": 40,
+     "fechadoNa4A": true
+    },
+    {
+     "para": "pedreira",
+     "x": 90,
+     "y": 3,
+     "fechadoNa4A": true
+    }
+   ],
+   "acampamentos": [
+    {
+     "x": 24,
+     "y": 34,
+     "nome": "Primeira fileira",
+     "inimigos": {
+      "sussurro": 20,
+      "choro": 3
+     },
+     "elite": 0
+    },
+    {
+     "x": 52,
+     "y": 28,
+     "nome": "Acampamento sem fogo",
+     "inimigos": {
+      "desertor": 8,
+      "rezadeira": 2
+     },
+     "elite": 0
+    },
+    {
+     "x": 78,
+     "y": 36,
+     "nome": "Fileira torta",
+     "inimigos": {
+      "espantalho": 6,
+      "choro": 3
+     },
+     "elite": 1,
+     "elitePossivel": "um dos presentes, com modificador"
+    },
+    {
+     "x": 34,
+     "y": 70,
+     "nome": "Cova comprida",
+     "inimigos": {
+      "rezadeira": 2,
+      "sussurro": 18,
+      "espantalho": 2
+     },
+     "elite": 0
+    },
+    {
+     "x": 74,
+     "y": 72,
+     "nome": "Tribunal ao ar livre",
+     "inimigos": {
+      "desertor": 8,
+      "espantalho": 3,
+      "lobo": 6
+     },
+     "elite": 1,
+     "elitePossivel": "capitao"
+    }
+   ],
+   "coletas": {
+    "Ferro": 8,
+    "Ervas": 8
+   },
+   "pontos": [
+    {
+     "nome": "Farol dos Condenados",
+     "x": 12,
+     "y": 14
+    },
+    {
+     "nome": "Cepo",
+     "x": 54,
+     "y": 52
+    },
+    {
+     "nome": "Fenda do Carrasco",
+     "x": 54,
+     "y": 86
+    }
+   ],
+   "zona": "Refúgio",
+   "inimigosAtivos": 83
+  }
+ ],
+ "vazios": "Entre um acampamento e outro há sempre algo para ver em até 10 segundos de caminhada: ruína, bicho, plantação, viajante ou coleta.",
+ "renascer": "Acampamento limpo volta em 4 minutos, nunca com um jogador a menos de 30 m.",
+ "pecas": {
+  "meta": "cerca de 40 peças para a região, reaproveitadas nas fendas",
+  "lista": [
+   "trigo alto",
+   "trigo cortado",
+   "estrada de terra",
+   "cerca",
+   "muro baixo",
+   "muro alto",
+   "portão",
+   "casa pequena",
+   "casa grande",
+   "celeiro",
+   "moinho",
+   "pá de moinho caída",
+   "carroça",
+   "barril",
+   "caixote",
+   "fardo",
+   "poço",
+   "ponte",
+   "barco",
+   "cais",
+   "pedra clara",
+   "degrau de pedreira",
+   "guindaste",
+   "entrada de mina",
+   "árvore",
+   "árvore morta",
+   "toco",
+   "arbusto",
+   "névoa",
+   "vela no chão",
+   "capela",
+   "lápide",
+   "caixão",
+   "poste de forca",
+   "cepo",
+   "barricada",
+   "tenda",
+   "fogueira",
+   "farol pequeno",
+   "Farol grande",
+   "portal",
+   "fenda"
+  ]
+ }
+}

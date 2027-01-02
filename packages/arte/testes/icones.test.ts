@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { CONJUNTOS, HABILIDADES } from '@segundo-sopro/sim';
+import { CONJUNTOS, CONSUMIVEIS, HABILIDADES } from '@segundo-sopro/sim';
 import { FOLHAS } from '../src/folhas.ts';
 
 const folha = FOLHAS.icones!;
@@ -7,9 +7,10 @@ const nomes = Object.keys(folha.animacoes);
 const desenhos = new Map(nomes.map((nome) => [nome, folha.desenhar(nome, 0, 0)]));
 
 describe('ícones', () => {
-  test('toda ação da barra tem o seu', () => {
-    const acoes = [...Object.keys(HABILIDADES), ...CONJUNTOS.map((c) => c.arma), 'pocao'];
-    expect([...nomes].sort()).toEqual(acoes.sort());
+  test('toda ação da barra e toda peça da bolsa têm o seu', () => {
+    const acoes = [...Object.keys(HABILIDADES), ...CONJUNTOS.map((c) => c.arma), 'pocao', ...Object.keys(CONSUMIVEIS)];
+    const pecas = ['elmo', 'peito', 'botas'].flatMap((p) => CONJUNTOS.map((c) => `${p}-${c.peito}`));
+    expect([...nomes].sort()).toEqual([...acoes, ...pecas, 'capa', 'anel', 'amuleto'].sort());
   });
 
   test('enchem o quadrado inteiro, sem buraco', () => {

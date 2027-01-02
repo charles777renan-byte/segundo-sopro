@@ -12,11 +12,21 @@ export interface Tela {
   cena: Scene;
   /** Leva a câmera até perto do ponto (em pixels de arte). */
   seguir(x: number, y: number, segundos: number): void;
+  /** Muda de lugar sem deslizar. */
+  irPara(x: number, y: number): void;
+  /** O pedaço da cena que aparece agora, em pixels de arte. */
+  quadro(): { x: number; y: number; largura: number; altura: number };
   /** Sacode a câmera. A força é em pixels de arte e some em um instante. */
   tremer(forca: number): void;
   /** Ponto da cena, em pixels de arte, que está sob uma posição do mouse na página. */
   sobOMouse(paginaX: number, paginaY: number): { x: number; y: number };
+  /** O contrário: onde fica na página um ponto da cena. */
+  naPagina(x: number, y: number): { x: number; y: number };
   desenhar(): void;
+  /** O que se prepara na placa de vídeo antes de cada quadro, como o mapa de luz. */
+  antesDeDesenhar(passo: (renderizador: WebGLRenderer) => void): void;
+  /** O que está na placa de vídeo agora. Serve para achar o que não foi devolvido ao trocar de mapa. */
+  naPlaca(): { geometrias: number; texturas: number; programas: number };
 }
 
 export function criarTela(elemento: HTMLCanvasElement): Tela {
@@ -29,6 +39,7 @@ export function criarTela(elemento: HTMLCanvasElement): Tela {
   const camera = new OrthographicCamera(0, 1, 0, -1, 0, 20000);
   camera.position.z = 10000;
 
+  let preparar: ((renderizador: WebGLRenderer) => void) | undefined;
   let focoX = 0;
   let focoY = 0;
   let tremor = 0;
@@ -66,6 +77,13 @@ export function criarTela(elemento: HTMLCanvasElement): Tela {
       tremor = tremor < 0.2 ? 0 : tremor * Math.exp(-DURACAO_INVERSA_DO_TREMOR * segundos);
       posicionar();
     },
+    irPara(x, y) {
+      focoX = x;
+      focoY = y;
+      tremor = 0;
+      posicionar();
+    },
+    quadro: () => ({ x: camera.position.x, y: -camera.position.y, largura, altura }),
     tremer: (forca) => (tremor = Math.max(tremor, forca)),
     sobOMouse(paginaX, paginaY) {
       return {
@@ -73,6 +91,12 @@ export function criarTela(elemento: HTMLCanvasElement): Tela {
         y: -camera.position.y + (paginaY / innerHeight) * altura,
       };
     },
-    desenhar: () => renderizador.render(cena, camera),
+    naPagina: (x, y) => ({ x: ((x - camera.position.x) / largura) * innerWidth, y: ((y + camera.position.y) / altura) * innerHeight }),
+    desenhar() {
+      preparar?.(renderizador);
+      renderizador.render(cena, camera);
+    },
+    antesDeDesenhar: (passo) => void (preparar = passo),
+    naPlaca: () => ({ geometrias: renderizador.info.memory.geometries, texturas: renderizador.info.memory.textures, programas: renderizador.info.programs?.length ?? 0 }),
   };
 }

@@ -11,9 +11,12 @@ import {
   ShaderMaterial,
   Texture,
   Vector2,
+  Vector3,
   type IUniform,
 } from 'three';
 import type { Folha, FolhaComPaleta } from './arte/folha.ts';
+import { emissaoDe } from './luz/emissao.ts';
+import { LUZ, RECEBE_LUZ } from './luz/sombreado.ts';
 
 /** Camadas de profundidade. Entre elas, quem está mais para baixo na tela cobre quem está atrás. */
 export const CAMADA_DO_CHAO = -8000;
@@ -25,8 +28,11 @@ const ORDEM_DA_SILHUETA = 10;
 /** Quantos pixels da tela valem um pixel de arte. Um valor só, dividido por todos os materiais. */
 export const uEscala: IUniform<number> = { value: 3 };
 
+/** Onde está quem joga: x e y do meio do corpo e a profundidade dele, em pixels de arte. */
+export const uFuro: IUniform<Vector3> = { value: new Vector3(0, 0, 1e6) };
+
 const VERTICES = /* glsl */ `
-  attribute vec3 aLugar;
+  attribute vec4 aLugar; // x, y, profundidade e quanto o pé da parede desce a cada pixel para a direita
   attribute float aQuadro;
   attribute float aClarao;
   attribute float aVariante;
@@ -37,6 +43,14 @@ const VERTICES = /* glsl */ `
   varying vec2 vUv;
   varying float vClarao;
   varying float vVariante;
+  #ifdef ABRE
+    varying vec3 vPonto;
+    varying float vAltura;
+  #endif
+  #ifdef NO_MUNDO
+    varying vec3 vPe;
+    varying vec2 vCasa;
+  #endif
 
   void main() {
     vClarao = aClarao;
@@ -44,6 +58,16 @@ const VERTICES = /* glsl */ `
     // Prende o sprite aos pixels da tela, para a arte nunca sair torta ou borrada
     vec2 lugar = floor(aLugar.xy * uEscala + 0.5) / uEscala;
     vec2 ponto = lugar - uAncora + position.xy * uTamanho;
+    #ifdef ABRE
+      vPonto = vec3(ponto, aLugar.z);
+      vAltura = lugar.y - ponto.y;
+    #endif
+    #ifdef NO_MUNDO
+      // A profundidade de um sprite em pé é o y do pé dele: é de lá que vem a luz
+      float doMeio = ponto.x - lugar.x + uAncora.x - uTamanho.x * 0.5;
+      vPe = vec3(ponto, aLugar.z + doMeio * aLugar.w);
+      vCasa = position.xy * uTamanho;
+    #endif
     vec2 celula = vec2(mod(aQuadro, uGrade.x), floor(aQuadro / uGrade.x));
     vUv = (celula + position.xy) / uGrade;
     gl_Position = projectionMatrix * viewMatrix * vec4(ponto.x, -ponto.y, aLugar.z, 1.0);
@@ -68,12 +92,65 @@ const COR_DO_PIXEL = /* glsl */ `
   #endif
 `;
 
+/** A cor do pixel debaixo da luz de agora. O alfa da paleta diz quanto a cor tem luz própria. */
+const NA_LUZ = /* glsl */ `
+  #ifdef NO_MUNDO
+    uniform float uRealce;
+    varying vec3 vPe;
+    varying vec2 vCasa;
+    ${RECEBE_LUZ}
+    vec4 naLuz(vec4 cor) {
+      #ifdef COM_PALETA
+        float emite = (1.0 - cor.a) * 1.275;
+        cor.a = 1.0;
+      #else
+        float emite = 0.0;
+      #endif
+      vec3 lampada;
+      // Abaixo do chão não há ninguém em pé: é uma imagem deitada
+      bool deitado = vPe.z < ${(CAMADA_DAS_SOMBRAS + 1).toFixed(1)};
+      vec2 pe = deitado ? vPe.xy : vPe.xz;
+      cor.rgb = iluminar(cor.rgb, emite, pe, deitado ? 0.0 : max(0.0, vPe.z - vPe.y), deitado ? vPe.xy : vCasa, uRealce, lampada);
+      return cor;
+    }
+  #else
+    vec4 naLuz(vec4 cor) {
+      #ifdef COM_PALETA
+        cor.a = 1.0;
+      #endif
+      return cor;
+    }
+  #endif
+`;
+
 const PIXELS = /* glsl */ `
   ${COR_DO_PIXEL}
+  ${NA_LUZ}
   varying float vClarao;
+  #ifdef ABRE
+    uniform vec3 uFuro;
+    varying vec3 vPonto;
+    varying float vAltura;
+    /**
+     * Perto de quem joga, o que está na frente abre uma janela: poucos pixels no meio, mais na beirada.
+     * O que é baixo não esconde ninguém, e fica inteiro.
+     */
+    bool aberto() {
+      if (vPonto.z < uFuro.z + 3.0 || vAltura < 44.0) return false;
+      float longe = length((vPonto.xy - uFuro.xy) * vec2(1.0, 1.15));
+      if (longe > 84.0) return false;
+      vec2 casa = mod(floor(vPonto.xy), 2.0);
+      float ordem = casa.x + casa.y * 2.0;
+      return longe < 66.0 ? ordem > 0.5 : longe < 75.0 ? ordem > 1.5 : ordem > 2.5;
+    }
+  #endif
   void main() {
     vec4 cor = corDoPixel();
     if (cor.a < 0.1) discard;
+    #ifdef ABRE
+      if (aberto()) discard;
+    #endif
+    cor = naLuz(cor);
     gl_FragColor = vec4(mix(cor.rgb, vec3(1.0), vClarao), cor.a);
   }
 `;
@@ -89,13 +166,26 @@ const PIXELS_DO_VULTO = /* glsl */ `
   }
 `;
 
+/** A mancha embaixo de quem anda: sem sol ela quase some. */
+const PIXELS_DA_SOMBRA = /* glsl */ `
+  ${COR_DO_PIXEL}
+  uniform float uSol;
+  uniform vec3 uTomEscuro;
+  void main() {
+    vec4 cor = corDoPixel();
+    if (cor.a < 0.1) discard;
+    gl_FragColor = vec4(cor.rgb * uTomEscuro, cor.a * (0.35 + 0.65 * uSol));
+  }
+`;
+
 const PIXELS_DA_SILHUETA = /* glsl */ `
   ${COR_DO_PIXEL}
+  ${NA_LUZ}
   uniform vec3 uCor;
   void main() {
     vec4 cor = corDoPixel();
     if (cor.a < 0.1) discard;
-    gl_FragColor = vec4(mix(cor.rgb, uCor, 0.3), 0.82);
+    gl_FragColor = vec4(mix(naLuz(cor).rgb, uCor, 0.3), 0.82);
   }
 `;
 
@@ -106,11 +196,30 @@ interface Opcoes {
   /** Aproveita as imagens de outro lote, em vez de enviar outra cópia para a placa de vídeo. */
   texturas?: Texturas;
   vulto?: string;
+  /** Árvores e prédios: o que está na frente de quem joga abre uma janela em volta dele. */
+  abre?: boolean;
+  /**
+   * Como ele recebe a hora do dia, os lampiões e a névoa. Sem dizer, vale o de sempre: pessoas e bichos
+   * recebem com um realce, as plantas de coleta com um menor, e o que é desenhado por cima de tudo (números, barras, sinais) fica com a cor cheia.
+   */
+  luz?: 'personagem' | 'coleta' | 'cenario' | 'propria';
 }
 
-interface Texturas {
+/** Quem se mexe aparece um pouco mais que o cenário: à noite, é o que não pode se perder. */
+const REALCE = { personagem: 0.36, coleta: 0.3, cenario: 0 } as const;
+
+export interface Texturas {
   folha: Texture;
   paleta?: Texture;
+}
+
+const enviadas = new WeakMap<Folha | FolhaComPaleta, Texturas>();
+
+/** Cada folha vai para a placa de vídeo uma vez só, mesmo que vários lotes a usem. */
+export function texturasDe(folha: Folha | FolhaComPaleta): Texturas {
+  const prontas = enviadas.get(folha) ?? enviarTexturas(folha);
+  enviadas.set(folha, prontas);
+  return prontas;
 }
 
 function enviarTexturas(folha: Folha | FolhaComPaleta): Texturas {
@@ -121,9 +230,10 @@ function enviarTexturas(folha: Folha | FolhaComPaleta): Texturas {
   };
   if (!('paletas' in folha)) return prontas({ folha: new DataTexture(folha.pixels, folha.largura, folha.altura) });
   const cores = new Uint8Array(256 * folha.paletas.length * 4);
-  folha.paletas.forEach((paleta, linha) =>
-    paleta.forEach((c, i) => cores.set([c >> 16, (c >> 8) & 255, c & 255, 255], (linha * 256 + i) * 4)),
-  );
+  folha.paletas.forEach((paleta, linha) => {
+    const acende = emissaoDe(paleta);
+    paleta.forEach((c, i) => cores.set([c >> 16, (c >> 8) & 255, c & 255, 255 - Math.round((acende[i]?.forca ?? 0) * 200)], (linha * 256 + i) * 4));
+  });
   return prontas({
     folha: new DataTexture(folha.indices, folha.largura, folha.altura, RedFormat),
     paleta: new DataTexture(cores, 256, folha.paletas.length),
@@ -145,13 +255,16 @@ export class LoteDeSprites {
   private quantos = 0;
 
   constructor(folha: Folha | FolhaComPaleta, capacidade: number, opcoes: Opcoes = {}) {
-    const { porCima, transparente = porCima !== undefined, texturas = enviarTexturas(folha), vulto } = opcoes;
+    const { porCima, transparente = porCima !== undefined, texturas = texturasDe(folha), vulto, abre } = opcoes;
+    const { luz = porCima === undefined ? 'personagem' : 'propria' } = opcoes;
+    const sombra = transparente && porCima === undefined && !vulto;
+    const noMundo = luz !== 'propria' && !vulto && !sombra;
     this.folha = folha;
     this.texturas = texturas;
     const forma = new InstancedBufferGeometry();
     forma.setAttribute('position', new BufferAttribute(new Float32Array([0, 0, 0, 1, 0, 0, 1, 1, 0, 0, 1, 0]), 3));
     forma.setIndex([0, 2, 1, 0, 3, 2]);
-    this.lugares = new InstancedBufferAttribute(new Float32Array(capacidade * 3), 3).setUsage(DynamicDrawUsage);
+    this.lugares = new InstancedBufferAttribute(new Float32Array(capacidade * 4), 4).setUsage(DynamicDrawUsage);
     this.quadros = new InstancedBufferAttribute(new Float32Array(capacidade), 1).setUsage(DynamicDrawUsage);
     this.claroes = new InstancedBufferAttribute(new Float32Array(capacidade), 1).setUsage(DynamicDrawUsage);
     this.variantes = new InstancedBufferAttribute(new Float32Array(capacidade), 1).setUsage(DynamicDrawUsage);
@@ -163,10 +276,10 @@ export class LoteDeSprites {
 
     const material = new ShaderMaterial({
       vertexShader: VERTICES,
-      fragmentShader: vulto ? PIXELS_DO_VULTO : PIXELS,
+      fragmentShader: vulto ? PIXELS_DO_VULTO : sombra ? PIXELS_DA_SOMBRA : PIXELS,
       transparent: transparente,
       depthWrite: !transparente,
-      defines: texturas.paleta ? { COM_PALETA: '' } : {},
+      defines: { ...(texturas.paleta && { COM_PALETA: '' }), ...(abre && { ABRE: '' }), ...(noMundo && { NO_MUNDO: '' }) },
       uniforms: {
         uFolha: { value: texturas.folha },
         uPaleta: { value: texturas.paleta ?? null },
@@ -175,6 +288,9 @@ export class LoteDeSprites {
         uAncora: { value: new Vector2(folha.ancoraX, folha.ancoraY) },
         uGrade: { value: new Vector2(folha.colunas, folha.linhas) },
         uEscala,
+        uFuro,
+        ...LUZ,
+        uRealce: { value: luz === 'propria' ? 0 : REALCE[luz] },
         uCor: { value: new Color().setStyle(vulto ?? '#ffffff', '') },
       },
     });
@@ -191,10 +307,11 @@ export class LoteDeSprites {
    * x e y são o ponto do chão, em pixels de arte. Sem camada, vale a posição na tela.
    * O clarão, de 0 a 1, deixa o sprite branco: é o sinal de que ele levou um golpe.
    * A variante escolhe a paleta, nas folhas que têm mais de uma.
+   * A inclinação é de paredes: meio para as que andam no eixo x, menos meio para as do z. Só a luz usa.
    */
-  por(x: number, y: number, quadro: number, camada = y, clarao = 0, variante = 0): void {
+  por(x: number, y: number, quadro: number, camada = y, clarao = 0, variante = 0, inclina = 0): void {
     if (this.quantos >= this.quadros.count) return;
-    this.lugares.setXYZ(this.quantos, x, y, camada);
+    this.lugares.setXYZW(this.quantos, x, y, camada, inclina);
     this.quadros.setX(this.quantos, quadro);
     this.claroes.setX(this.quantos, clarao);
     this.variantes.setX(this.quantos, variante);
@@ -207,6 +324,12 @@ export class LoteDeSprites {
     this.quadros.needsUpdate = true;
     this.claroes.needsUpdate = true;
     this.variantes.needsUpdate = true;
+  }
+
+  /** A folha continua na placa de vídeo: outro lote pode estar usando. */
+  descartar(): void {
+    this.malha.geometry.dispose();
+    this.malha.material.dispose();
   }
 
   /** Outro lote com os mesmos sprites, em uma cor só e transparentes: o rastro de quem corre. */

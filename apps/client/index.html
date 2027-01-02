@@ -9,6 +9,8 @@
   </head>
   <body>
     <canvas id="jogo"></canvas>
+    <div id="passagem" aria-hidden="true"></div>
+    <div id="nomes" aria-hidden="true"></div>
     <div id="perigo" hidden></div>
     <section id="luta" aria-label="Personagem">
       <div id="voce" class="quadro">
@@ -28,29 +30,38 @@
         </div>
         <div class="moldura"></div>
         <p class="nome"></p>
+        <p class="sobre"></p>
         <div class="retrato"></div>
       </div>
       <div id="mapa">
         <canvas aria-hidden="true"></canvas>
         <svg class="seta" viewBox="-6 -6 12 12" aria-hidden="true"><path d="M5 0-4-4-2 0-4 4Z" /></svg>
         <div class="aro"></div>
-        <p class="nome">Campos de Halmere</p>
+        <p class="nome"></p>
         <p id="onda"></p>
       </div>
       <ol id="habilidades" aria-label="Habilidades"></ol>
     </section>
+    <ol id="missoes" aria-label="Missões"></ol>
+    <p id="agir" hidden><kbd>G</kbd> <span></span></p>
+    <p id="vozes" role="status" hidden></p>
+    <div id="faixa" role="status" hidden></div>
     <div id="dica" role="tooltip" hidden></div>
     <p id="anuncio" role="status"></p>
     <p id="ajuda">
       <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> andar</span>
       <span><kbd>Mouse</kbd> mirar</span>
+      <button type="button" data-abrir="personagem"><kbd>B</kbd> bolsa e personagem</button>
+      <button type="button" data-mundo="diario"><kbd>J</kbd> diário</button>
+      <button type="button" data-mundo="mapa"><kbd>M</kbd> mapa</button>
+      <button type="button" data-abrir="restaurar"><kbd>O</kbd> oficina</button>
     </p>
     <div id="canto">
       <dl id="painel" aria-label="Desempenho"></dl>
-      <ol id="conjuntos" aria-label="Conjuntos de teste">
-        <li><kbd>1</kbd> Guardião</li>
-        <li><kbd>2</kbd> Caçador</li>
-        <li><kbd>3</kbd> Arcanista</li>
+      <ol id="conjuntos" aria-label="Conjuntos">
+        <li><kbd>1</kbd> <span></span></li>
+        <li><kbd>2</kbd> <span></span></li>
+        <li><kbd>3</kbd> <span></span></li>
       </ol>
       <div id="modos" role="group" aria-label="Inimigos">
         <button type="button" value="0" aria-pressed="true">Ondas</button>
@@ -59,11 +70,31 @@
         <button type="button" value="300" aria-pressed="false">300</button>
       </div>
     </div>
+    <ol id="recados" role="log" aria-label="Avisos"></ol>
+    <section id="janela" aria-label="Bolsa e oficina" hidden>
+      <header>
+        <div role="tablist">
+          <button type="button" role="tab" data-aba="personagem">Personagem</button>
+          <button type="button" role="tab" data-aba="restaurar">Restaurar</button>
+          <button type="button" role="tab" data-aba="criar">Criar</button>
+          <button type="button" role="tab" data-aba="loja">Loja</button>
+        </div>
+        <p class="prata"></p>
+        <button type="button" class="fechar">Fechar <kbd>Esc</kbd></button>
+      </header>
+      <p class="recado" role="status"></p>
+      <div class="corpo"></div>
+    </section>
+    <section id="quadro" class="folha" hidden></section>
+    <section id="mapa-grande" class="folha" aria-label="Mapa" hidden></section>
+    <section id="dialogo" aria-label="Conversa" aria-live="polite" hidden></section>
+    <section id="criacao" aria-label="Criação de personagem" hidden></section>
     <dialog id="queda" aria-labelledby="queda-titulo">
       <h1 id="queda-titulo">Você caiu</h1>
       <p id="queda-resumo"></p>
       <button id="recomecar" autofocus>Levantar de novo <kbd>Enter</kbd></button>
     </dialog>
+    <p id="ligacao" role="status" hidden>O servidor do jogo não está respondendo. Tentando de novo…</p>
     <p id="carregando" role="status">Carregando…</p>
     <script type="module" src="/src/main.ts"></script>
   </body>

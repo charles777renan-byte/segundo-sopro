@@ -11,7 +11,7 @@ const PRESSA = 2;
 
 /** Anda devagar, marca um círculo no chão e bate nele com os dois braços. */
 export function agirComoEspantalho(espantalho: Inimigo, mundo: Mundo, visao: Visao): void {
-  const { jogador } = mundo;
+  const { jogador } = visao;
   const ficha = FICHAS.espantalho;
 
   switch (espantalho.estado) {
@@ -35,13 +35,16 @@ export function agirComoEspantalho(espantalho: Inimigo, mundo: Mundo, visao: Vis
       if (espantalho.tempo < ficha.preparo) return;
       const { alvoX: x, alvoZ: z } = espantalho;
       mundo.eventos.push({ tipo: 'impacto', x, z, raio: RAIO_DO_IMPACTO });
-      // Vale o centro do jogador: encostar só a beirada do corpo na marca não conta
-      if (Math.hypot(jogador.x - x, jogador.z - z) < RAIO_DO_IMPACTO) ferirJogador(mundo, ficha.dano);
+      // Fere todos os que estão nela. Vale o centro do jogador: encostar só a beirada do corpo na marca não conta
+      for (const perto of mundo.jogadores) {
+        if (Math.hypot(perto.x - x, perto.z - z) < RAIO_DO_IMPACTO) ferirJogador(mundo, perto, ficha.dano * espantalho.forca, espantalho);
+      }
       return mudarDeEstado(espantalho, 'recuperando');
     }
 
     case 'atacando':
     case 'recuperando':
+    default:
       frear(espantalho);
       if (espantalho.tempo >= ficha.recuperacao) mudarDeEstado(espantalho, 'perseguindo');
       return;

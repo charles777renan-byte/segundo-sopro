@@ -1,4 +1,14 @@
-import { avancar, PASSOS_POR_SEGUNDO, type Arena, type Comandos, type Evento, type Mundo } from '../src/index.ts';
+import {
+  avancar as avancarTodos,
+  criarMundo as criarMundoVazio,
+  entrar,
+  PASSOS_POR_SEGUNDO,
+  type Arena,
+  type Comandos,
+  type Evento,
+  type Jogador,
+  type Mundo,
+} from '../src/index.ts';
 
 export const CAMPO_ABERTO: Arena = { meiaLargura: 20, meiaProfundidade: 20, obstaculos: [] };
 
@@ -18,13 +28,27 @@ export const PARADO: Comandos = {
   conjunto: 0,
 };
 
+/** Um mundo com um jogador só, sempre à mão. */
+export interface Partida extends Mundo {
+  jogador: Jogador;
+}
+
+export function criarPartida(arena?: Arena, semente?: number): Partida {
+  const mundo = criarMundoVazio(arena, semente);
+  return Object.assign(mundo, { jogador: entrar(mundo) });
+}
+
+export function avancar(partida: Partida, comandos: Comandos): void {
+  avancarTodos(partida, { [partida.jogador.id]: comandos });
+}
+
 /** Repete os mesmos comandos por um tempo e devolve tudo o que aconteceu. */
-export function passar(mundo: Mundo, segundos: number, comandos: Partial<Comandos> = {}): Evento[] {
+export function passar(partida: Partida, segundos: number, comandos: Partial<Comandos> = {}): Evento[] {
   const eventos: Evento[] = [];
   const passos = Math.round(segundos * PASSOS_POR_SEGUNDO);
   for (let i = 0; i < passos; i++) {
-    avancar(mundo, { ...PARADO, ...comandos });
-    eventos.push(...mundo.eventos);
+    avancar(partida, { ...PARADO, ...comandos });
+    eventos.push(...partida.eventos);
   }
   return eventos;
 }

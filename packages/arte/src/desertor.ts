@@ -1,5 +1,5 @@
 import { arcoLongo } from './heroi/armas.ts';
-import { COM_ARCO } from './heroi/comArco.ts';
+import { COM_ARCO, trotar } from './heroi/comArco.ts';
 import { calca, LADOS } from './heroi/corpo.ts';
 import { CORPO, montar, type Esqueleto } from './heroi/esqueleto.ts';
 import { COURO, LATAO, PELE } from './heroi/materiais.ts';
@@ -69,7 +69,7 @@ const doArco = (nome: keyof typeof COM_ARCO, quais: readonly number[]) => ({
 
 export const DESERTOR = {
   parado: doArco('parado', [0, 2, 4, 6]),
-  correr: doArco('correr', [0, 1, 2, 3, 4, 5, 6, 7]),
+  correr: { quadros: 12, pose: (i) => trotar(i / 12) },
   /** Encaixa e puxa. No último, a mira já travou. */
   mirar: doArco('tiro', [0, 1]),
   soltar: doArco('tiro', [2, 3, 4]),

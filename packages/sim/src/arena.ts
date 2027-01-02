@@ -1,4 +1,7 @@
-export type TipoDeObstaculo = 'parede' | 'cerca' | 'feno';
+export type TipoDeObstaculo = 'parede' | 'cerca' | 'feno' | 'trigo' | 'agua' | 'objeto' | 'porta' | 'pilar';
+
+/** Baixos ou vazados: param quem anda, mas não o que voa. */
+export const DEIXA_VOAR: ReadonlySet<TipoDeObstaculo> = new Set(['cerca', 'agua']);
 
 /** Retângulo no chão, alinhado aos eixos. x e z são o centro. */
 export interface Obstaculo {
@@ -14,6 +17,8 @@ export interface Arena {
   meiaLargura: number;
   meiaProfundidade: number;
   obstaculos: readonly Obstaculo[];
+  /** Quais já não estão lá, pela ordem na lista: a porta que abriu, o pilar que caiu. Trocar a lista inteira, nunca mudá-la. */
+  abertos?: readonly number[];
 }
 
 /**

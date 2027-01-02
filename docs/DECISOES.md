@@ -2,7 +2,108 @@
 
 O que foi decidido depois do GDD, da mais nova para a mais antiga. Se este arquivo e o `GDD.md` discordarem, vale este.
 
+## 1º de janeiro de 2027
+
+### Árvore de builds aprovada
+
+O Charles escolheu a árvore como a próxima parte, aprovou o plano e disse: "não se preocupe com o balanceamento das skills e etc, apenas quero que fique muito bom". Quem constrói é a sessão da nuvem, a partir do ramo `builds`.
+
+- **Sem trabalho de equilíbrio.** Os números do design ficam simples. O capricho vai para as habilidades, os efeitos e a tela.
+- **As teclas 1, 2 e 3 continuam trocando a arma e as peças,** também na luta. A tecla X, que o design previa, saiu.
+- **O entalhe gravado é do jogador para sempre.**
+- **Dá para chegar ao máximo sem PvP livre.**
+- **O visual sai de amostras,** que ele escolhe antes de a tela ser construída.
+
+### O jogo continua sem engine, com luz, clima e movimento novos
+
+O Charles perguntou o que uma engine própria para jogos traria. A resposta foi ficar como está: o que ele quer (visual) dá para fazer aqui, e o jogo continua abrindo por um link. Ele pediu: "quero luz e clima melhores, e também quero que arrume as animações de movimento dos personagens". Ele jogou, gostou e autorizou juntar ao `main` no mesmo dia.
+
+**Luz e clima** (`apps/client/src/luz`)
+
+- **Um dia do jogo dura 30 minutos**, pelo relógio do computador. Só o desenho sabe a hora: nenhuma regra muda.
+- **A tarde que ele aprovou é o dia claro.** Manhã, fim de tarde e noite são tons em volta dela.
+- **O clima também sai do relógio,** com costumes de cada mapa. A Fenda tem o próprio, sem hora. A arena de testes fica como era.
+- **Aviso de perigo nunca perde cor.** Ganhou um fio escuro por dentro da borda, porque o fim de tarde nos Trigais chegava perto do laranja do perigo.
+- **Na névoa, bicho, planta de coleta e pedra aparecem mais que o chão.**
+- **Sem clarões de trovão,** por causa de quem é sensível a luz piscando. Com "menos movimento" ligado no sistema, há menos chuva e as chamas não tremem.
+- **Pequenas lanternas** nas bancas, poços e placas, só desenho: sem elas a feira sumia à noite.
+
+**Movimento**
+
+- **Corrida com 12 quadros e 3,2 metros por passada** (eram 8 e 2,3), com salto, arranque e freada. A espada vai firme, atrás do corpo.
+- **Golpe de espada andando tem desenho próprio:** antes as pernas paravam e o corpo deslizava.
+- **O corpo vira passando pelas direções vizinhas,** 35 milésimos de segundo em cada. Ataque e impulso viram na hora.
+- **A passada dos inimigos segue a distância,** e não o relógio: o pé não escorrega.
+- **Peso:** um Arcanista completo passa a baixar perto de 1,9 MB (eram 1,3), e até uns 2,3 MB com cabelo longo e cauda.
+
+### Fase 4A: Halmere, antes de o Charles jogar as fases 2 e 3
+
+Ele liberou: "Fase 4 e peças: sim". Jogou no mesmo dia, gostou e autorizou juntar ao `main`, com as fases 2 e 3 incluídas. Ficam de fora: a árvore de builds, mercado, grupo e chat. O conteúdo vem de `docs/conteudo`; o que está abaixo foi decidido na construção, e ele pode mudar.
+
+**Mundo**
+
+- **Um arquivo por mapa**, gerado por `npm run mapas` a partir de uma receita, e conferido: todo ponto, portal e acampamento tem de ser alcançável a pé. Cada mapa é uma partida à parte no servidor, e só anda quando há alguém nele.
+- **Passar a menos de 12 metros de um Farol já o acende** e muda o ponto de volta. Descansar (vida, Sopro e poções) pede chegar perto e apertar G, fora de luta.
+- **Na cidade a vida volta sozinha,** 5% por segundo. Nos campos, só com poção, Farol ou fonte.
+- **O portal da Ribeira dos Faróis fica em x = 146** no Bosque, e está fechado, como os da Pedreira e do Velório: são as próximas regiões.
+- **Oficina só perto da Gorete, e loja só perto dela ou da Zita.** A tecla O longe delas diz onde ir.
+- **As copas e os telhados abrem uma janela em volta de quem joga.** O que é baixo fica inteiro.
+
+**Personagem**
+
+- **Humanos ganham 5% mais Maestria; Kharu andam 5% mais rápido fora de luta.** Uma só origem por enquanto, o Caçador de aldeia, e três bênçãos.
+- **O item vestido aparece no boneco.** Só existe desenho para as peças que já existem. Peso: de 1,3 a 1,5 MB no Arcanista completo, acima da meta; cada pessoa baixa só o que aparece.
+- **As doze peças iniciais continuam.** A escolha com Irmã Odália só decide o conjunto vestido ao acordar.
+- **Limites conhecidos:** a cor dos olhos só aparece no retrato, as orelhas somem sob elmo fechado e o ruivo claro sai bem laranja.
+
+**História**
+
+- **Os textos ficam em `packages/historia/textos`,** em JSON, para o Charles mudar sem mexer em código. Campo errado é recusado ao abrir, dizendo onde.
+- **Relíquia de missão vem da linha de quem joga.** A famosa é sempre Grau I e já inteira.
+- **Quem restaurou ou vestiu a relíquia antes de o diário pedir** não precisa achar outra.
+- **Contratos só depois de assinar com Corva,** três por vez, trocados a cada seis horas.
+- **Conversa interrompida não conta como ouvida.**
+
+**Fenda de Caça e números**
+
+- **O Carrasco tem 1.900 de vida no nível base.** Ele se rende com 1 de vida, em vez de morrer. Cada nível muda vida, dano, salas e quantos inimigos há.
+- **Arco 10 (era 13) e Cajado 11 (era 8).** O robô media 39 s contra o chefe com o arco, 61 com a espada e 98 com o cajado; agora são 50, 61 e 73. Fenda III: vida 1,6 (era 1,9) e dano 1,2 (era 1,35), porque quase metade das idas com a espada falhava.
+- **O robô não é uma pessoa:** ele compara armas e acha travas. Quantas vezes alguém cai de verdade, só jogando.
+- **Deixado como está:** na sala de escolha quem vira elite é o último da lista, que pode ser um rato; e com uma poção da bolsa escolhida, a tecla F não usa as do Farol enquanto ela recarrega.
+
+**Segurança do progresso**
+
+- **Antes de mudar o formato do progresso antigo, o servidor faz uma cópia ao lado dele.**
+- **O que o banco recusar espera e é tentado de novo,** com a mesma chave: nunca se perde e nunca vem duas vezes.
+- **A foto do mundo leva só quem está a até 52 metros,** para mapas grandes não pesarem na rede.
+
+**Consertado aqui, e ainda presente nas fases 2 e 3 (ramos `rede` e `itens`):** andar com duas teclas ao longo de um eixo do mapa (por exemplo S e D) podia levar para o lado contrário.
+
 ## 31 de dezembro de 2026
+
+### Fase 3, itens, antes de o Charles jogar a fase 2
+
+Ele liberou porque agora não consegue jogar e testar: "Pode seguir com o que falta". Documento: `docs/superpowers/specs/2026-12-31-itens-design.md`. Os números vêm da proposta de conteúdo dele; os detalhes abaixo foram decididos na construção e ele pode mudar.
+
+- **As teclas 1, 2 e 3 viram três conjuntos guardados.** A conta nova ganha as doze peças comuns de Grau I, que valem exatamente os números de antes.
+- **O último inimigo de cada onda faz o papel do inimigo de elite,** que ainda não existe: 35% das vezes traz relíquia. A primeira da conta é garantida.
+- **A Gorete vende o material de peça,** enquanto não há coleta. O que só cairia de inimigos que ainda não existem vem do último de cada onda.
+- **Resistência vale contra todo dano.** Nenhum inimigo usa correntes ainda. Dano de corrente é só de Brasa, a única que existe.
+- **Atributo que não faria nada não é sorteado:** dano contra elites, coleta e peso esperam essas partes.
+- **Acessórios existem desde já** e nunca são Comuns: sem atributo, não fariam nada.
+- **As três poções do Farol continuam de graça a cada partida.** As da bolsa curam mais e têm 20 s de recarga.
+- **Teste de saída trocado:** no lugar de dez pessoas completando o ciclo, um robô completa. As mil trocas com queda viram mil pedidos à oficina com o servidor caindo no meio. O teste com pessoas volta antes de abrir o jogo.
+- **A bolsa aberta pausa o jogo quando se está sozinho.** Com mais alguém na partida, ele continua.
+- **A oficina abre pela tecla O em qualquer lugar,** porque ainda não há aldeia com a Gorete para visitar.
+- **Arte provisória:** os ícones da bolsa são simples, e o corpo do personagem segue a arma, mesmo com peças misturadas. Os desenhos de verdade esperam a escolha da amostra.
+- **Quem mistura linhas de armadura aparece como Andarilho** no retrato.
+- **Recomeçar ou sair com a bolsa cheia não perde a relíquia do chão:** ela entra acima dos 40 lugares. Enquanto passar do limite, dá para trocar peças, mas não para guardar outras.
+- **Óleo, ensopado e pão não são gastos enquanto o anterior faz efeito.**
+- **Deixado como está:** o Temporal e as Chamas usam a arma vestida em cada pulso, e não a de quando foram lançados. Trocar de conjunto no meio muda um pouco o dano.
+
+### Fase 2 em versão curta
+
+O Charles aceitou uma fase 2 menor, porque no começo só ele vai jogar. **O teste de saída da fase 2 mudou:** no lugar dos 30 minutos com quatro jogadores e 120 ms de atraso, basta o jogo rodar com um servidor no computador dele e uma prova rápida com um segundo jogador simulado. A partida longa e o ajuste para internet lenta voltam **antes de abrir o jogo a outras pessoas**. Documento: `docs/superpowers/specs/2026-12-31-rede-curta-design.md`.
 
 ### Interface Clássica, inspirada no WoW
 
@@ -21,7 +122,7 @@ Escolha do Charles, entre três opções jogáveis, depois de desistir dos Lampi
 
 O Charles pediu um sistema de builds e habilidades parecido com o de Path of Exile 1 e 2, com uma árvore imensa, e quis o design completo antes da fase 2. Entre três caminhos, escolheu **Tronco e galhos**: uma árvore só, em que o tronco vale sempre e os galhos mudam com a arma. Os pontos do tronco vêm de feitos no mundo; os dos galhos, da Maestria da arma. Nomes, desenho e pontos são nossos.
 
-O design está em `docs/superpowers/specs/2026-12-31-sistema-de-builds-design.md` e **espera a aprovação dele**.
+O design está em `docs/superpowers/specs/2026-12-31-sistema-de-builds-design.md`. **Ele aprovou em 1º de janeiro de 2027** (ver acima).
 
 ## 30 de dezembro de 2026
 

@@ -1,0 +1,323 @@
+{
+ "_leia": "golpesParaCair: golpes básicos de espada de Grau I. danoEmVida: % da vida de um personagem sem equipamento. velocidade: 1 é a do jogador. aviso: segundos de aviso no chão. Onde ja_existe, valem os números do código.",
+ "inimigos": [
+  {
+   "id": "rato",
+   "nome": "Rato de celeiro",
+   "papel": "Enxame",
+   "onda": "4A",
+   "golpesParaCair": 2,
+   "danoEmVida": 4,
+   "velocidade": 0.95,
+   "aviso": 0,
+   "comportamento": "Foge da luz por 1,5 s quando alguém acende fogo ou Alvor perto e volta com mais dois",
+   "material": "Presa pequena",
+   "ja_existe": true
+  },
+  {
+   "id": "espantalho",
+   "nome": "Espantalho oco",
+   "papel": "Bruto",
+   "onda": "4A",
+   "golpesParaCair": 18,
+   "danoEmVida": 22,
+   "velocidade": 0.55,
+   "aviso": 0.9,
+   "comportamento": "Fica imóvel até alguém dar as costas; depois persegue sem parar",
+   "material": "Palha negra e pinho ou carvalho",
+   "ja_existe": true
+  },
+  {
+   "id": "desertor",
+   "nome": "Desertor arqueiro",
+   "papel": "Atirador",
+   "onda": "4A",
+   "golpesParaCair": 6,
+   "danoEmVida": 12,
+   "velocidade": 0.8,
+   "aviso": 0.7,
+   "comportamento": "Atira e recua para perto de barricadas; nunca foge para fora do acampamento",
+   "material": "Couro curtido",
+   "ja_existe": true
+  },
+  {
+   "id": "rezadeira",
+   "nome": "Rezadeira de Brumal",
+   "papel": "Conjurador",
+   "onda": "4A",
+   "golpesParaCair": 7,
+   "danoEmVida": 0,
+   "velocidade": 0.6,
+   "aviso": 0,
+   "comportamento": "Canta: a cada 4 s levanta um morto por perto com metade da vida, até seis. Um golpe interrompe o canto",
+   "material": "Conta de oração"
+  },
+  {
+   "id": "lobo",
+   "nome": "Lobo da névoa",
+   "papel": "Emboscador",
+   "onda": "4A",
+   "golpesParaCair": 5,
+   "danoEmVida": 14,
+   "velocidade": 1.15,
+   "aviso": 0.6,
+   "comportamento": "Vem em trio. Um aparece na frente e dois atacam pelos lados",
+   "material": "Pele crua"
+  },
+  {
+   "id": "capitao",
+   "nome": "Capitão sem bandeira",
+   "papel": "Líder",
+   "onda": "4A",
+   "golpesParaCair": 45,
+   "danoEmVida": 24,
+   "velocidade": 0.85,
+   "aviso": 1,
+   "comportamento": "Com 70% e 35% da vida, toca a trompa e chama três desertores. Acertar a trompa durante o 1,5 s do toque cancela",
+   "material": "Insígnia partida",
+   "modificadores": "um ou dois"
+  },
+  {
+   "id": "sussurro",
+   "nome": "Sussurro",
+   "papel": "Enxame",
+   "onda": "4A",
+   "golpesParaCair": 2,
+   "danoEmVida": 5,
+   "velocidade": 0.9,
+   "aviso": 0,
+   "comportamento": "Atravessa os outros inimigos e repete frases curtas da vida que teve",
+   "material": "Eco fraco"
+  },
+  {
+   "id": "choro",
+   "nome": "Choro distante",
+   "papel": "Atirador",
+   "onda": "4A",
+   "golpesParaCair": 6,
+   "danoEmVida": 14,
+   "velocidade": 0.5,
+   "aviso": 0.8,
+   "comportamento": "Lança lágrimas lentas que atravessam paredes; somem depois de 12 m",
+   "material": "Lágrima sólida"
+  }
+ ],
+ "modificadores": [
+  {
+   "nome": "Vingativo",
+   "efeito": "Explode 2 segundos depois de morrer, com aviso no chão",
+   "onda": "4A"
+  },
+  {
+   "nome": "Partido",
+   "efeito": "Ao morrer, divide-se em dois menores",
+   "onda": "4A"
+  },
+  {
+   "nome": "Vampírico",
+   "efeito": "Cura-se com o dano que causa",
+   "onda": "4A"
+  },
+  {
+   "nome": "Blindado",
+   "efeito": "Só recebe dano cheio pelas costas",
+   "onda": "4A"
+  },
+  {
+   "nome": "Comandante",
+   "efeito": "Aliados próximos ficam mais rápidos",
+   "onda": "4A"
+  },
+  {
+   "nome": "Gélido",
+   "efeito": "Deixa um rastro que atrasa",
+   "onda": "4B"
+  },
+  {
+   "nome": "Espelhado",
+   "efeito": "Devolve o primeiro projétil",
+   "onda": "4B"
+  },
+  {
+   "nome": "Faminto",
+   "efeito": "Cresce ao devorar inimigos caídos",
+   "onda": "4B"
+  },
+  {
+   "nome": "Velado",
+   "efeito": "Fica invisível entre os ataques",
+   "onda": "6"
+  },
+  {
+   "nome": "Lembrado",
+   "efeito": "Usa uma habilidade da arma que o jogador carrega",
+   "onda": "6"
+  }
+ ],
+ "chefe": {
+  "id": "carrasco",
+  "nome": "Carrasco de Halmere",
+  "era": "Executor que se recusou a continuar",
+  "golpesParaCair": {
+   "sozinho": 260,
+   "porAliado": 180
+  },
+  "arena": "Pátio redondo de 26 m, com quatro pilares de pedra e um cepo no centro",
+  "ensina": "Marca um jogador: a marca vermelha-laranja segue ele por 3 s. O machado cai em linha. Quem está atrás de um pilar ou de um aliado com Muralha não recebe o golpe",
+  "quebra": "Na metade da vida, o golpe passa a quebrar o pilar usado. Com 20%, marca dois de uma vez",
+  "golpes": [
+   {
+    "nome": "Corte lateral",
+    "aviso": 0.8,
+    "dano": 20,
+    "forma": "arco de 4 m"
+   },
+   {
+    "nome": "Sentença",
+    "aviso": 3,
+    "dano": 70,
+    "forma": "linha de 26 m"
+   },
+   {
+    "nome": "Cordas",
+    "aviso": 1,
+    "dano": 10,
+    "forma": "três círculos de 2 m",
+    "efeito": "prende por 1,5 s"
+   },
+   {
+    "nome": "Plateia",
+    "aviso": 0,
+    "dano": 0,
+    "forma": "",
+    "efeito": "chama 12 Sussurros a cada 30 s"
+   }
+  ],
+  "sozinho": "Sem aliado, só os pilares protegem. Ele quebra no máximo três; o quarto sempre fica",
+  "fala": "No fim, ele larga o machado e pergunta quem foi o último"
+ },
+ "fenda": {
+  "tipo": "Fenda de Caça",
+  "tempo": "10 a 15 minutos",
+  "jogadores": "1 a 4",
+  "ativosNoMaximo": 150,
+  "estrutura": [
+   "Entrada, sem inimigos",
+   "Três a cinco salas de caça",
+   "Uma sala de escolha: baú trancado por elite, ou fonte que cura",
+   "Arena do chefe"
+  ],
+  "regras": [
+   "A ordem vem de uma semente, igual para todo o grupo",
+   "A mesma sala não aparece duas vezes na mesma fenda",
+   "Duas salas seguidas nunca têm a mesma forma",
+   "Sempre existe caminho da entrada ao chefe",
+   "Cada onda mistura pelo menos três papéis"
+  ],
+  "salas": [
+   {
+    "nome": "Celeiro virado",
+    "forma": "retangular 24×16",
+    "ideia": "Ratos saem dos montes de feno",
+    "onda": "4A"
+   },
+   {
+    "nome": "Corredor de portas",
+    "forma": "corredor 40×8",
+    "ideia": "As portas abrem uma de cada vez",
+    "onda": "4A"
+   },
+   {
+    "nome": "Poço seco",
+    "forma": "redonda 22",
+    "ideia": "Os inimigos sobem pelo poço no centro",
+    "onda": "4A"
+   },
+   {
+    "nome": "Capela sem teto",
+    "forma": "cruz 28×28",
+    "ideia": "Rezadeira no altar, protegida por dois espantalhos",
+    "onda": "4A"
+   },
+   {
+    "nome": "Ponte partida",
+    "forma": "dois lados com vão de 4 m",
+    "ideia": "Desertores do outro lado; a passagem é estreita",
+    "onda": "4A"
+   },
+   {
+    "nome": "Mesa posta",
+    "forma": "quadrada 20",
+    "ideia": "Os pratos têm o nome dos jogadores. Choro distante atrás das paredes",
+    "onda": "4A"
+   },
+   {
+    "nome": "Milharal fechado",
+    "forma": "irregular 30×26",
+    "ideia": "Lobos em trio; só se vê o milho mexer",
+    "onda": "4A"
+   },
+   {
+    "nome": "Escada para baixo",
+    "forma": "três andares de 14",
+    "ideia": "Cada andar desce mais escuro",
+    "onda": "4A"
+   },
+   {
+    "nome": "Sala de espera",
+    "forma": "retangular 26×12",
+    "ideia": "Bancos vazios; metade dos espantalhos é só espantalho",
+    "onda": "4B"
+   },
+   {
+    "nome": "Cemitério de rodas",
+    "forma": "irregular 28×24",
+    "ideia": "Carroças servem de cobertura para os dois lados",
+    "onda": "4B"
+   },
+   {
+    "nome": "Lavanderia",
+    "forma": "retangular 22×18",
+    "ideia": "Lençóis escondem quem está atrás",
+    "onda": "4B"
+   },
+   {
+    "nome": "Forca vazia",
+    "forma": "redonda 24",
+    "ideia": "Um Capitão com dois modificadores",
+    "onda": "4B"
+   }
+  ],
+  "niveis": [
+   {
+    "nivel": 1,
+    "vida": 1,
+    "dano": 1,
+    "elites": 1,
+    "modificadores": 0,
+    "grau": "I",
+    "selo": "abre a 2"
+   },
+   {
+    "nivel": 2,
+    "vida": 1.5,
+    "dano": 1.25,
+    "elites": 2,
+    "modificadores": 0,
+    "grau": "I e II",
+    "selo": "abre a 3"
+   },
+   {
+    "nivel": 3,
+    "vida": 2.2,
+    "dano": 1.55,
+    "elites": 3,
+    "modificadores": 1,
+    "grau": "II",
+    "selo": "placar de tempo"
+   }
+  ],
+  "porJogador": "A vida da horda sobe 60% e a quantidade 25% por jogador a mais",
+  "recompensa": "Uma Rara garantida no chefe, por jogador, mais 1 a 3 Incomuns e prata"
+ }
+}

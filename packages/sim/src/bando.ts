@@ -1,20 +1,24 @@
-import { resolverParedes } from './colisao.ts';
-import { FICHAS } from './inimigos.ts';
+import { resolverSemAtravessar } from './colisao.ts';
+import { FICHAS, SEM_CORPO, type Inimigo } from './inimigos.ts';
 import type { Mundo } from './mundo.ts';
 
-/** Maior que a soma dos dois maiores raios: quem se toca está sempre em casas vizinhas. */
+/** Maior que a soma de dois raios comuns: quem se toca está em casas vizinhas. Só o Carrasco passa, por pouco. */
 const LADO_DA_CASA = 1.5;
 /** Parte da sobreposição desfeita por passo. Menos que tudo, para o bando se acomodar sem tremer. */
 const FIRMEZA = 0.6;
+/** As casas são as mesmas a cada passo: guardar a lista poupa memória em mapas grandes. */
+let casas = new Int32Array(0);
 
 /**
  * Afasta quem está sobreposto. Em vez de comparar todos com todos, espalha os inimigos em casas e
  * compara só com as casas vizinhas: com 300, são poucos milhares de contas, e não 45 mil.
  */
-export function separarBando({ arena, inimigos, jogador }: Mundo): void {
+export function separarBando({ arena, inimigos: todos, jogadores }: Mundo): void {
+  const inimigos = todos.filter(({ dormindo }) => !dormindo);
   const colunas = Math.ceil((arena.meiaLargura * 2) / LADO_DA_CASA) + 1;
   const linhas = Math.ceil((arena.meiaProfundidade * 2) / LADO_DA_CASA) + 1;
-  const primeiro = new Int32Array(colunas * linhas).fill(-1);
+  if (casas.length < colunas * linhas) casas = new Int32Array(colunas * linhas);
+  const primeiro = casas.fill(-1);
   const seguinte = new Int32Array(inimigos.length);
   const colunaDe = (x: number) => limitar(Math.floor((x + arena.meiaLargura) / LADO_DA_CASA), colunas);
   const linhaDe = (z: number) => limitar(Math.floor((z + arena.meiaProfundidade) / LADO_DA_CASA), linhas);
@@ -33,6 +37,7 @@ export function separarBando({ arena, inimigos, jogador }: Mundo): void {
         for (let j = primeiro[l * colunas + c]!; j !== -1; j = seguinte[j]!) {
           if (j <= i) continue;
           const b = inimigos[j]!;
+          if (seAtravessam(a, b)) continue;
           const minima = a.raio + b.raio;
           let dx = b.x - a.x;
           let dz = b.z - a.z;
@@ -59,17 +64,23 @@ export function separarBando({ arena, inimigos, jogador }: Mundo): void {
 
   for (const inimigo of inimigos) {
     // O jogador nunca fica preso: é sempre o inimigo que abre espaço
-    const dx = inimigo.x - jogador.x;
-    const dz = inimigo.z - jogador.z;
-    const distancia = Math.hypot(dx, dz);
-    const minima = inimigo.raio + jogador.raio;
-    if (jogador.vida > 0 && distancia > 0.001 && distancia < minima) {
+    for (const jogador of jogadores) {
+      const dx = inimigo.x - jogador.x;
+      const dz = inimigo.z - jogador.z;
+      const distancia = Math.hypot(dx, dz);
+      const minima = inimigo.raio + jogador.raio;
+      if (jogador.vida <= 0 || distancia <= 0.001 || distancia >= minima) continue;
       const falta = ((minima - distancia) / distancia) * FIRMEZA;
       inimigo.x += dx * falta;
       inimigo.z += dz * falta;
     }
-    resolverParedes(inimigo, arena);
+    resolverSemAtravessar(inimigo, inimigo.xAnterior, inimigo.zAnterior, arena);
   }
+}
+
+/** As almas passam por dentro de quem tem corpo, mas não umas das outras. */
+function seAtravessam(a: Inimigo, b: Inimigo): boolean {
+  return SEM_CORPO.has(a.tipo) !== SEM_CORPO.has(b.tipo);
 }
 
 function limitar(valor: number, quantos: number): number {

@@ -1,0 +1,23 @@
+{
+  "name": "@segundo-sopro/server",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node src/index.ts"
+  },
+  "dependencies": {
+    "@colyseus/core": "^0.18.33",
+    "@colyseus/schema": "^5.0.53",
+    "@colyseus/ws-transport": "^0.18.7",
+    "@segundo-sopro/historia": "0.1.0",
+    "@segundo-sopro/itens": "0.1.0",
+    "@segundo-sopro/mapas": "0.1.0",
+    "@segundo-sopro/rede": "0.1.0",
+    "@segundo-sopro/sim": "0.1.0"
+  },
+  "devDependencies": {
+    "@colyseus/sdk": "^0.18.11",
+    "vite": "^8.4.6"
+  }
+}

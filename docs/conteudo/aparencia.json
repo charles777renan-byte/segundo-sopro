@@ -1,0 +1,378 @@
+{
+ "_leia": "Opções de personagem. \"mundo\" aparece no boneco pequeno; \"retrato\" só no retrato redondo e na criação. As cores fogem do vermelho-laranja do perigo (#ff5a36) e do azul-esverdeado do Sopro (#2bbcb4).",
+ "racas": [
+  {
+   "id": "humano",
+   "nome": "Humanos",
+   "onda": "4A",
+   "bonus": "+5% de ganho de Maestria",
+   "peles": [
+    "#f6d7c3",
+    "#eabf9f",
+    "#d9a47c",
+    "#c08457",
+    "#a0673f",
+    "#7d4a2c",
+    "#5b3420",
+    "#3e2417"
+   ],
+   "proprio": []
+  },
+  {
+   "id": "kharu",
+   "nome": "Kharu",
+   "onda": "4A",
+   "bonus": "+5% de velocidade fora de combate",
+   "peles": [
+    "#f6d7c3",
+    "#eabf9f",
+    "#d9a47c",
+    "#c08457",
+    "#a0673f",
+    "#7d4a2c",
+    "#5b3420",
+    "#3e2417"
+   ],
+   "proprio": [
+    {
+     "id": "orelhas",
+     "nome": "Orelhas",
+     "opcoes": [
+      "Pontudas de lobo",
+      "Redondas de onça",
+      "Longas de lebre",
+      "Peludas de raposa"
+     ]
+    },
+    {
+     "id": "cauda",
+     "nome": "Cauda",
+     "opcoes": [
+      "Cheia",
+      "Fina",
+      "Curta"
+     ]
+    },
+    {
+     "id": "pelagem",
+     "nome": "Pelagem",
+     "opcoes": [
+      "Lisa",
+      "Pintada",
+      "Listrada",
+      "Ponta escura",
+      "Mesclada",
+      "Clara no rosto"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "aelim",
+   "nome": "Aelim",
+   "onda": "4B",
+   "bonus": "+5% de regeneração de Sopro",
+   "peles": [
+    "#f1e2d6",
+    "#e2d2d8",
+    "#d8c3a5",
+    "#b79a86",
+    "#8f7a86",
+    "#6d5b6e"
+   ],
+   "proprio": [
+    {
+     "id": "orelhas",
+     "nome": "Orelhas",
+     "opcoes": [
+      "Longas para trás",
+      "Longas para o lado",
+      "Médias"
+     ]
+    },
+    {
+     "id": "veios",
+     "nome": "Veios da pele",
+     "opcoes": [
+      "No rosto",
+      "Nos braços",
+      "No corpo todo",
+      "Quase invisíveis"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "nahari",
+   "nome": "Nahari",
+   "onda": "4B",
+   "bonus": "Efeitos negativos duram 5% menos",
+   "peles": [
+    "#c9c4c8",
+    "#a9a2aa",
+    "#8c8590",
+    "#6d6674",
+    "#524b5a",
+    "#3b3542"
+   ],
+   "proprio": [
+    {
+     "id": "chifres",
+     "nome": "Chifres",
+     "opcoes": [
+      "Curvos para trás",
+      "Retos curtos",
+      "De carneiro",
+      "Um partido",
+      "Finos e altos"
+     ]
+    },
+    {
+     "id": "olhos",
+     "nome": "Olhos sem branco",
+     "opcoes": [
+      "Âmbar",
+      "Prata",
+      "Vinho",
+      "Violeta"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "dorrak",
+   "nome": "Dorrak",
+   "onda": "6",
+   "bonus": "Equipamento desgasta 10% mais devagar",
+   "peles": [
+    "#f6d7c3",
+    "#eabf9f",
+    "#d9a47c",
+    "#c08457",
+    "#a0673f",
+    "#7d4a2c",
+    "#5b3420",
+    "#3e2417"
+   ],
+   "proprio": []
+  },
+  {
+   "id": "thalim",
+   "nome": "Thalim",
+   "onda": "6",
+   "bonus": "+10% de carga e de pesca",
+   "peles": [],
+   "proprio": []
+  }
+ ],
+ "comum": [
+  {
+   "id": "corpo",
+   "nome": "Corpo",
+   "opcoes": [
+    "A, mais estreito",
+    "B, mais largo"
+   ],
+   "aparece": "mundo"
+  },
+  {
+   "id": "cabelo",
+   "nome": "Cabelo",
+   "opcoes": [
+    "Raspado",
+    "Curto simples",
+    "Curto espetado",
+    "Franja reta",
+    "Franja de lado",
+    "Tigela",
+    "Ondulado curto",
+    "Cacheado cheio",
+    "Crespo redondo",
+    "Tranças rente",
+    "Rabo baixo",
+    "Rabo alto",
+    "Coque",
+    "Duas tranças",
+    "Longo liso",
+    "Longo ondulado",
+    "Longo com meia presa",
+    "Moicano"
+   ],
+   "aparece": "mundo"
+  },
+  {
+   "id": "corDoCabelo",
+   "nome": "Cor do cabelo",
+   "opcoes": [
+    "#17131a",
+    "#3a2620",
+    "#6b3f24",
+    "#9c6a35",
+    "#d2a24c",
+    "#efe0b0",
+    "#8a2f24",
+    "#c4583a",
+    "#6e6a72",
+    "#d8d6dc",
+    "#2f4a7a",
+    "#5b3f86",
+    "#3f6e4a",
+    "#b5688a"
+   ],
+   "aparece": "mundo"
+  },
+  {
+   "id": "rosto",
+   "nome": "Rosto",
+   "opcoes": [
+    "Fino",
+    "Redondo",
+    "Quadrado",
+    "Anguloso",
+    "Suave",
+    "Cansado"
+   ],
+   "aparece": "retrato"
+  },
+  {
+   "id": "olhos",
+   "nome": "Olhos",
+   "opcoes": [
+    "Abertos",
+    "Puxados",
+    "Caídos",
+    "Firmes"
+   ],
+   "aparece": "retrato"
+  },
+  {
+   "id": "corDosOlhos",
+   "nome": "Cor dos olhos",
+   "opcoes": [
+    "#3b2a1e",
+    "#6b4a2a",
+    "#8b7a3a",
+    "#4f7a4a",
+    "#3f6fa0",
+    "#6a7f92",
+    "#6a4a8a",
+    "#8f2f3f",
+    "#c79a3a",
+    "#22202a"
+   ],
+   "aparece": "retrato"
+  },
+  {
+   "id": "barba",
+   "nome": "Barba",
+   "opcoes": [
+    "Nenhuma",
+    "Por fazer",
+    "Bigode",
+    "Cavanhaque",
+    "Cheia",
+    "Longa"
+   ],
+   "aparece": "mundo"
+  },
+  {
+   "id": "marca",
+   "nome": "Marca",
+   "opcoes": [
+    "Nenhuma",
+    "Corte na sobrancelha",
+    "Corte no rosto",
+    "Sardas",
+    "Queimadura",
+    "Tatuagem de aldeia",
+    "Olho cego",
+    "Marca do Farol"
+   ],
+   "aparece": "retrato"
+  }
+ ],
+ "roupa": {
+  "regra": "O equipamento decide a forma. O jogador decide a cor e se o elmo aparece.",
+  "mostrarElmo": true,
+  "tinturas": [
+   {
+    "nome": "Linho cru",
+    "cor": "#cdbf9f"
+   },
+   {
+    "nome": "Carvão",
+    "cor": "#34313a"
+   },
+   {
+    "nome": "Vinho",
+    "cor": "#6e2436"
+   },
+   {
+    "nome": "Azul de Halmere",
+    "cor": "#34507e"
+   },
+   {
+    "nome": "Verde-musgo",
+    "cor": "#4c5f3a"
+   },
+   {
+    "nome": "Mostarda",
+    "cor": "#b98a2e"
+   },
+   {
+    "nome": "Ameixa",
+    "cor": "#5c3b66"
+   },
+   {
+    "nome": "Terra",
+    "cor": "#7a5236"
+   },
+   {
+    "nome": "Neve",
+    "cor": "#e6e4e2"
+   },
+   {
+    "nome": "Ferrugem escura",
+    "cor": "#7f3f2a"
+   },
+   {
+    "nome": "Cinza-chuva",
+    "cor": "#7d8591"
+   },
+   {
+    "nome": "Rosa-velho",
+    "cor": "#a9707a"
+   }
+  ],
+  "partes": [
+   "peito",
+   "elmo",
+   "botas",
+   "capa"
+  ],
+  "preco": "prata, no Alfaiate; duas cores já vêm livres"
+ },
+ "nome": {
+  "regra": "3 a 16 letras; aceita acento, espaço e hífen; único no servidor, sem diferenciar maiúscula nem acento"
+ },
+ "origemDaFase4": "Caçador de aldeia",
+ "bencaosDaFase4": [
+  "Olho do Avaliador",
+  "Mão Quente",
+  "Fome do Abismo"
+ ],
+ "telas": [
+  "Morte na Terra: três frases, sem imagem forte",
+  "Corpo: raça e aparência, com o boneco girando e o retrato",
+  "Quem ele era: a Origem",
+  "O que você trouxe: três Bênçãos, escolhe uma",
+  "Nome, e acordar no Farol"
+ ],
+ "mudarDepois": "O Alfaiate de aparência troca cabelo, cor, barba e tinturas por prata. Raça, corpo e Origem não mudam.",
+ "combinacoes": {
+  "humano": 46448640,
+  "kharu": 3344302080,
+  "aelim": 418037760,
+  "nahari": 696729600
+ }
+}

@@ -1,25 +1,25 @@
 import { describe, expect, test } from 'vitest';
-import { avancar, criarMundo, FICHAS, surgir, VIDA_DO_JOGADOR, type Arena, type Mundo } from '../src/index.ts';
-import { CAMPO_ABERTO, contar, PARADO, passar } from './apoio.ts';
+import { FICHAS, surgir, VIDA_DO_JOGADOR, type Arena } from '../src/index.ts';
+import { avancar, CAMPO_ABERTO, contar, criarPartida, PARADO, type Partida, passar } from './apoio.ts';
 
-const distancia = ({ inimigos, jogador }: Mundo) =>
+const distancia = ({ inimigos, jogador }: Partida) =>
   Math.hypot(inimigos[0]!.x - jogador.x, inimigos[0]!.z - jogador.z);
 
-function ateOEstado(mundo: Mundo, estado: string): void {
+function ateOEstado(mundo: Partida, estado: string): void {
   for (let i = 0; i < 600 && mundo.inimigos[0]!.estado !== estado; i++) avancar(mundo, PARADO);
   expect(mundo.inimigos[0]!.estado).toBe(estado);
 }
 
 describe('rato de celeiro', () => {
   test('persegue o jogador', () => {
-    const mundo = criarMundo(CAMPO_ABERTO);
+    const mundo = criarPartida(CAMPO_ABERTO);
     surgir(mundo, 'rato', 12, 5);
     passar(mundo, 1);
     expect(distancia(mundo)).toBeLessThan(10);
   });
 
   test('é mais lento que o jogador, então dá para fugir', () => {
-    const mundo = criarMundo(CAMPO_ABERTO);
+    const mundo = criarPartida(CAMPO_ABERTO);
     surgir(mundo, 'rato', 0, -4);
     passar(mundo, 2, { moverZ: 1 });
     expect(distancia(mundo)).toBeGreaterThan(5);
@@ -31,14 +31,14 @@ describe('rato de celeiro', () => {
       meiaProfundidade: 12,
       obstaculos: [{ tipo: 'parede', x: 0, z: 3.5, meiaLargura: 6, meiaProfundidade: 0.5 }],
     };
-    const mundo = criarMundo(muro);
+    const mundo = criarPartida(muro);
     surgir(mundo, 'rato', 0, 8);
     const eventos = passar(mundo, 7);
     expect(contar(eventos, 'ferido')).toBeGreaterThan(0);
   });
 
   test('nunca entra em um obstáculo', () => {
-    const mundo = criarMundo();
+    const mundo = criarPartida();
     surgir(mundo, 'rato', 15, -20);
     for (let i = 0; i < 900; i++) {
       avancar(mundo, { ...PARADO, moverX: Math.sin(i / 60), moverZ: Math.cos(i / 80) });
@@ -51,7 +51,7 @@ describe('rato de celeiro', () => {
   });
 
   test('se encolhe antes de morder: o dano nunca vem sem aviso', () => {
-    const mundo = criarMundo(CAMPO_ABERTO);
+    const mundo = criarPartida(CAMPO_ABERTO);
     surgir(mundo, 'rato', 0, 5);
     ateOEstado(mundo, 'preparando');
     const eventos = passar(mundo, FICHAS.rato.preparo - 0.05);
@@ -60,21 +60,21 @@ describe('rato de celeiro', () => {
   });
 
   test('andar para o lado durante o aviso evita a mordida', () => {
-    const mundo = criarMundo(CAMPO_ABERTO);
+    const mundo = criarPartida(CAMPO_ABERTO);
     surgir(mundo, 'rato', 0, 5);
     ateOEstado(mundo, 'preparando');
     expect(contar(passar(mundo, 0.7, { moverX: 1 }), 'ferido')).toBe(0);
   });
 
   test('uma mordida tira vida uma vez só', () => {
-    const mundo = criarMundo(CAMPO_ABERTO);
+    const mundo = criarPartida(CAMPO_ABERTO);
     surgir(mundo, 'rato', 0, 5);
     ateOEstado(mundo, 'recuperando');
     expect(mundo.jogador.vida).toBe(VIDA_DO_JOGADOR - FICHAS.rato.dano);
   });
 
   test('levar um golpe interrompe a mordida', () => {
-    const mundo = criarMundo(CAMPO_ABERTO);
+    const mundo = criarPartida(CAMPO_ABERTO);
     surgir(mundo, 'rato', 0, 5);
     ateOEstado(mundo, 'preparando');
     const eventos = passar(mundo, 0.4, { atacar: true });
@@ -84,8 +84,8 @@ describe('rato de celeiro', () => {
 });
 
 describe('queda do jogador', () => {
-  function cair(): Mundo {
-    const mundo = criarMundo(CAMPO_ABERTO);
+  function cair(): Partida {
+    const mundo = criarPartida(CAMPO_ABERTO);
     mundo.jogador.vida = 1;
     surgir(mundo, 'rato', 0, 3);
     const eventos = passar(mundo, 4);

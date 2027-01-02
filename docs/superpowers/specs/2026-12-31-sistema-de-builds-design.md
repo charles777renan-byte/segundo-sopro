@@ -1,8 +1,17 @@
 # Sistema de builds: Tronco e galhos
 
-**Situação:** o Charles escolheu o caminho "Tronco e galhos" em 31/12/2026. **Este design espera a aprovação dele.** Nada foi construído. Dois revisores já leram: um como construtor e outro tentando quebrar o equilíbrio.
+**Situação:** o Charles escolheu o caminho "Tronco e galhos" em 31/12/2026. **Ele aprovou o plano em 1º de janeiro de 2027.** Nada foi construído ainda.
 
-Todo número aqui é ponto de partida para testar. Os nomes são nossos e provisórios. O que está marcado com **(minha escolha)** não foi pedido por ele: é proposta minha, e ele pode mudar.
+**O que importa mais, nas palavras dele:** "não se preocupe com o balanceamento das skills e etc, apenas quero que fique muito bom". O capricho vai para três coisas: habilidades que mudam de verdade o jeito de jogar, efeitos bonitos e uma tela gostosa de usar. Os números são simples e ficam como estão aqui; ninguém gasta tempo medindo ou afinando.
+
+Os nomes são nossos e provisórios. O que está marcado com **(minha escolha)** é proposta, e ele pode mudar.
+
+O que ele escolheu na aprovação:
+
+1. As teclas 1, 2 e 3 trocam de arma na luta, como já fazem hoje.
+2. O entalhe gravado é do jogador para sempre.
+3. Dá para chegar ao máximo sem entrar em PvP livre.
+4. O visual da árvore sai de amostras que ele vê antes.
 
 ## O que é, em uma frase
 
@@ -11,7 +20,6 @@ Duas pessoas com a mesma espada jogam de jeitos bem diferentes, porque uma árvo
 ## O que o Charles pediu
 
 - Um sistema de builds e habilidades parecido com o de Path of Exile 1 e 2, com uma árvore imensa.
-- O design de tudo antes da fase 2 (rede).
 - Uma árvore só: o tronco vale sempre, e os galhos mudam com a arma. Os pontos do tronco vêm de feitos no mundo; os dos galhos, da Maestria da arma.
 
 ### Objetivos
@@ -93,7 +101,7 @@ Cada feito vale **um ponto, uma vez por personagem**, então não há repetiçã
 | Vencer cada chefe mundial, participando de verdade da luta | 7 | não conta aqui |
 | **Total** | **135** | **86** |
 
-A sobra é de propósito: cada um escolhe o que fazer. **Dá para chegar a 80 sem entrar em zona de PvP livre** (minha escolha), mas quem se arrisca chega antes.
+A sobra é de propósito: cada um escolhe o que fazer. **Dá para chegar a 80 sem entrar em zona de PvP livre,** como ele escolheu, mas quem se arrisca chega antes.
 
 ## Os galhos
 
@@ -105,16 +113,13 @@ Cada uma das 15 armas tem o próprio galho, com um caminho para o ataque básico
 
 ### Trocar de arma
 
-O GDD não diz como se troca de arma durante a luta. Proposta **(minha escolha)**:
-
-- Você leva **duas armas** prontas e alterna com a tecla **X**, até no meio da luta.
-- **Armadura só se troca fora de combate.** Se não fosse assim, daria para ligar a defesa de três peitos ao mesmo tempo.
+**As teclas 1, 2 e 3 continuam como são:** cada uma veste um dos três conjuntos guardados, com a arma e as peças, até no meio da luta. Nada novo para aprender, e nenhuma tecla a mais.
 
 Ao trocar:
 
 1. O galho da arma antiga apaga e o da nova acende, na mesma hora.
 2. O tronco continua igual.
-3. O que já saiu mantém a força de quando nasceu: flechas no ar, chamas no chão, fogo no inimigo.
+3. O que já saiu mantém a força de quando nasceu: flechas no ar, chamas no chão, fogo no inimigo. **Hoje não é assim com o Temporal e as Chamas,** que usam a arma vestida em cada pulso: isso muda junto com a árvore.
 4. As recargas continuam correndo, como hoje. Trocar não zera nada.
 5. Efeitos temporários já ligados vão até o fim.
 
@@ -125,9 +130,9 @@ Entalhe é uma marca gravada em uma habilidade. Todo entalhe muda o comportament
 ### Do monstro à habilidade
 
 1. O monstro derruba um **entalhe partido**.
-2. Um artesão o restaura com materiais, como faz com as relíquias. No jogo completo, é o Joalheiro **(minha escolha)**.
-3. O entalhe restaurado pode ser usado ou vendido no mercado.
-4. **Gravar consome o item, e o entalhe passa a ser seu para sempre (minha escolha).** Você o coloca e tira das habilidades quando quiser, em lugar seguro: cidade, Farol ou a sua casa.
+2. Um artesão o restaura com materiais, como faz com as relíquias. Na primeira versão é a Gorete, na oficina que já existe; no jogo completo, o Joalheiro **(minha escolha)**.
+3. O entalhe restaurado pode ser usado e, quando houver mercado, vendido.
+4. **Gravar consome o item, e o entalhe passa a ser seu para sempre,** como ele escolheu. Você o coloca e tira das habilidades quando quiser, em lugar seguro: cidade, Farol ou a sua casa.
 
 O entalhe fica na alma, e não na peça. Se ficasse na peça, trocar uma espada por outra melhor faria perder tudo, e a perda no Ermo ficaria pesada demais. Um dia o jogador terá todos; por isso entram entalhes novos com o tempo, e **um entalhe repetido vira pó, o material que restaura os outros**. Ter mais entalhes dá mais opções, não mais força.
 
@@ -145,13 +150,13 @@ Os entalhes só começam a cair depois do primeiro Fruto, para o novato aprender
 
 ## A Maestria, completa
 
-O GDD diz que a Maestria vai de 1 a 100 e libera habilidades alternativas e Graus maiores. Isso continua, e fica assim:
+A Maestria já existe no jogo, de 1 a 100: sobe ao derrubar inimigos, fica salva e libera o Grau II. A árvore usa essa mesma, sem mudar a velocidade dela:
 
 - **Arma:** pontos do galho, encaixes, e a segunda e a terceira principal, nas Maestrias 20 e 50 **(minha escolha)**.
 - **As principais alternativas entram depois da primeira versão,** cada uma com o próprio caminho no galho. Até lá, cada arma tem só a principal de hoje.
 - **Linha de armadura:** encaixes da peça. As armaduras não têm galho; o tronco cuida delas **(minha escolha)**.
 - **A Maestria sobe contra monstros, não contra jogadores.** Sem isso, dois amigos se matariam sem parar para subir.
-- **Tempo:** Maestria 40 em cerca de 15 horas usando a arma, e 100 em cerca de 120 **(minha escolha)**. A arma e as três peças vestidas sobem juntas.
+- A arma e as três peças vestidas sobem juntas, como hoje.
 
 ## Força e limites
 
@@ -159,19 +164,14 @@ O equipamento continua sendo a maior fonte de poder. A árvore muda o jeito; o i
 
 **A conta do dano:** dano da habilidade, vezes a soma de todos os "a mais" e "a menos" (árvore e atributos do item), vezes os entalhes, vezes o crítico, vezes o que o alvo tem, como a marca do Caçador. "Área maior" quer dizer sempre raio, largura ou alcance maior.
 
+Sem trabalho de equilíbrio, sobram só os limites que impedem o jogo de travar ou de perder a graça:
+
 | Limite | Valor |
 | --- | --- |
-| Dano a mais da árvore que vale sempre | até 40% |
-| Dano a mais da árvore, contando condições como "de perto" | até 80% |
-| Queimando e outros danos contínuos | até 150% a mais |
-| Entalhes de uma habilidade, juntos, em um mesmo alvo | até o dobro do dano |
-| Chance de crítico, somando tudo | até 60% |
-| Vida máxima a mais, vinda da árvore | até 10% |
-| Sopro máximo a mais, vindo da árvore | até 15% |
-| Dano sofrido a menos, vindo da árvore | até 30% |
-| Sopro devolvido por árvore e entalhes | até 5 por segundo, e nunca mais que metade do custo da habilidade que o devolveu |
 | Recarga de qualquer habilidade, somando tudo | nunca abaixo da metade |
 | Habilidade com duração, como Muralha e Instinto | pelo menos 5 segundos entre o fim do efeito e o próximo uso |
+| Chance de crítico, somando tudo | até 60% |
+| Sopro devolvido por árvore e entalhes | até 5 por segundo |
 | Inimigos atingidos por golpe | 25, como hoje |
 | Projéteis por uso | até 12 |
 
@@ -187,17 +187,7 @@ O equipamento continua sendo a maior fonte de poder. A árvore muda o jeito; o i
 
 ### PvP
 
-Contra outro jogador, a árvore tem limites próprios, contando condições e Juramentos:
-
-| O que muda | Contra jogador |
-| --- | --- |
-| Dano a mais ou a menos, da árvore e dos entalhes | Metade, e a árvore dá no máximo 10% |
-| Dano sofrido a menos, da árvore | Metade, no máximo 5% |
-| Cura, escudo e tempo preso | Metade |
-| Custo, recarga, área, projéteis e jeito da habilidade | Inteiros |
-| Vida e Sopro máximos | Inteiros, porque não podem mudar conforme quem bate |
-
-Somando tudo, a árvore completa dá uma vantagem de uns 27% sobre quem não tem nenhuma. É parecido com dois Graus de equipamento. Continua sendo vantagem, mas perto o bastante para a habilidade decidir.
+Fica para a fase 5, junto com o risco. Até lá não há jogador contra jogador, e a árvore não precisa de regra própria para isso.
 
 ## Refazer
 
@@ -208,13 +198,13 @@ Somando tudo, a árvore completa dá uma vantagem de uns 27% sobre quem não tem
 | Uma atualização mudou um ponto que você usa | Tudo grátis por 14 dias |
 | Trocar entalhes de lugar | Sempre grátis, em lugar seguro |
 
-- **Refazer a árvore inteira custa cerca de 20 minutos de caça comum.** É a medida para acertar o preço.
+- **Refazer a árvore inteira custa cerca de 20 minutos de caça comum.** É uma ideia de preço, e não algo para medir.
 - Não dá para devolver um ponto que deixaria outros soltos.
 - Cada personagem guarda **três plantas**, que são builds salvas com o tronco e os entalhes. Passar de uma para outra é grátis em lugar seguro; só custa mexer em uma delas. Os galhos ficam sempre guardados, um por arma.
 
 ## A tela da árvore
 
-- **Tecla T.** Ocupa a tela inteira. Em lugar perigoso, dá para ver, mas não mexer, e o jogo não pausa.
+- **Tecla T,** que está livre. Ocupa a tela inteira. Em lugar perigoso, dá para ver, mas não mexer, e o jogo não pausa.
 - **No primeiro uso, só aparece o necessário:** o centro, os primeiros passos das regiões e o galho da arma na mão. Um botão mostra a árvore toda.
 - **Antes de confirmar, tudo é rascunho.** Os números mudam na hora, com o antes e o depois, e nada é gasto.
 - **Busca** por palavra, como "fogo" ou "esquiva", que acende os pontos certos.
@@ -222,7 +212,8 @@ Somando tudo, a árvore completa dá uma vantagem de uns 27% sobre quem não tem
 - **Aviso de ponto sem efeito:** se um ponto não muda nada com o que você veste, a tela diz isso antes de você gastar.
 - **Planejador:** monta uma build com pontos que você ainda não tem. Um código curto serve para mandar a build a um amigo.
 - Nada usa Ctrl, tudo funciona pelo teclado e nada depende só da cor. O azul-esverdeado marca o que é seu; o laranja-avermelhado não aparece.
-- **O visual será escolhido pelo Charles entre amostras,** como foi com a interface de luta. Este documento só decide o que a tela faz.
+- **O visual será escolhido pelo Charles entre amostras, antes de a tela ser construída,** como foi com a interface de luta. Ainda não existe nenhum protótipo; este documento só decide o que a tela faz.
+- **Ela precisa dar gosto de usar:** acender um ponto responde na hora, com movimento e brilho; andar pela árvore e aproximar é macio; um Juramento aceso se vê de longe.
 
 ## Tamanho
 
@@ -236,7 +227,7 @@ Somando tudo, a árvore completa dá uma vantagem de uns 27% sobre quem não tem
 
 As três regiões que faltam aparecem fechadas na primeira versão, para mostrar o tamanho que a árvore terá. A primeira versão começa por **Brasa, Vendaval e Raiz** porque as três já combinam entre si no GDD.
 
-Na primeira versão a Maestria vai até 40, e por isso são 10 pontos por galho. São 16 feitos para gastar 12 pontos: o Farol de Halmere (1), conhecer cada mapa (3), níveis de fenda (3), o Carrasco (1), capítulos do ato 1 (3), missões marcadas (2) e descobertas (3). Quem restaura os entalhes é a oficina que o primeiro jogável já prevê.
+Na primeira versão a Maestria vai até 40, e por isso são 10 pontos por galho. São 17 feitos para gastar 12 pontos: acender o Farol de Halmere (1) e o de cada um dos três mapas de caça (3), níveis de fenda (3), o Carrasco (1), capítulos do Ato 1 (3), missões regionais (3) e descobertas (3). Tudo isso já existe no jogo, menos as descobertas, que precisam ser criadas. **Quem já jogou recebe na hora os pontos do que já fez.**
 
 ## Conteúdo da primeira versão
 
@@ -263,11 +254,22 @@ Na primeira versão a Maestria vai até 40, e por isso são 10 pontos por galho.
 | --- | --- | --- |
 | Queimando | Já existe | Com Abalado, o fogo salta para inimigos a até 3 metros |
 | Abalado | Recebe o dobro de empurrão, por 3 segundos | Com Preso, bater em parede atordoa por 1 segundo |
-| Preso | Não anda por 0,6 segundo; ainda ataca, e pode ser empurrado ou puxado | Com Queimando, solta uma explosão de 2 metros e 10 de dano, e deixa de estar Preso |
+| Preso | Hoje só existe no jogador, pelas cordas do Carrasco. No inimigo: não anda por 0,6 segundo; ainda ataca, e pode ser empurrado ou puxado | Com Queimando, solta uma explosão de 2 metros e 10 de dano, e deixa de estar Preso |
 
 - O mesmo inimigo só pode ficar Preso de novo 2 segundos depois de se soltar, e sofre no máximo uma dessas explosões por segundo.
 - Brutos continuam sem ser empurrados. Chefes não ficam presos; em vez disso, andam mais devagar.
 - **Quando um ponto ou entalhe dá um estado que a habilidade já dava, o estado dura 50% mais.** Assim, nenhum é desperdiçado.
+
+### Ritmo da corrida
+
+No ramo `corrida`, que ainda espera o teste do Charles, a corrida ficou 32% mais lenta (4,76 metros por segundo, e os inimigos no mesmo ritmo), e o rolamento, a Carga e o Teleporte não mudaram. Por isso:
+
+- O que fala de correr é contado em **segundos, e não em metros**: assim não quebra se a velocidade mudar de novo.
+- Pontos que mexem nas botas (Pé leve, Pés inquietos) valem mais do que antes, e perder as botas em Plantado custa mais. Está bom assim: são escolhas que se sentem.
+
+### Efeitos
+
+Todo Fruto final, todo Juramento e toda combinação de estados tem um efeito próprio na tela, feito no estilo Anime do jogo. Quem olha a luta percebe qual build está em jogo. O azul-esverdeado continua sendo só do Sopro, e o laranja-avermelhado, só do perigo.
 
 ### Tronco: 3 regiões, cada uma com 12 Brotos, 6 Frutos e 2 Juramentos
 
@@ -296,7 +298,7 @@ Os Brotos de cada região somam pouco e variam: em Brasa, área e duração do f
 | Vento nas costas | Fruto | Projéteis vão 20% mais longe e mais rápido |
 | Pés inquietos | Fruto | A recarga das botas fica 20% menor |
 | Golpe de ar | Fruto | Críticos deixam o inimigo Abalado |
-| **Sem parar** | Juramento | Cada metro andado nos últimos 2 segundos dá 2% mais dano, até 20%. Parado há 1 segundo, 30% menos |
+| **Sem parar** | Juramento | Correr sem parar aumenta o dano aos poucos, até 20% mais depois de 2 segundos. Parado há 1 segundo, 30% menos |
 | **Tudo ou nada** | Juramento | Críticos causam o triplo, e não o dobro. Os outros golpes causam 25% menos |
 
 **Raiz**
@@ -379,27 +381,29 @@ O construtor decide os detalhes. Estas são as regras que não podem mudar:
 
 - **As regras ficam em `packages/sim`,** sem nada do navegador. A mesma semente e os mesmos comandos continuam repetindo a mesma partida.
 - **Uma ficha pronta por jogador.** Uma função junta arma, peças, árvore e entalhes em uma ficha, só quando algo muda, nunca a cada golpe. Ações, projéteis, zonas e a tela leem essa ficha. Hoje os números estão espalhados em `armas.ts`, `equipamento.ts`, `constantes.ts`, `acoes.ts`, `dano.ts`, `projeteis.ts` e `zonas.ts`, e a barra lê a tabela base.
-- **Duas contas por jogador:** uma contra monstros e outra contra jogadores.
-- **Projéteis, zonas e fogo guardam o dono e os próprios números** ao nascer.
+- **Projéteis, zonas e fogo guardam os próprios números** ao nascer. O dono eles já guardam.
 - **Cada ponto é um dado,** com nome fixo, lugar, ligações e efeitos de uma lista fechada. **O texto da tela é escrito a partir do efeito,** para nunca prometer uma coisa e fazer outra.
 - **O servidor confere tudo:** pontos ganhos, ligações, limites, posse dos entalhes e lugar seguro. O navegador só pede.
 - **A build salva guarda a versão da árvore.** Se um ponto sumir, ele volta para o jogador gastar.
 
 ## Quando cada parte entra
 
-| Fase | O que entra |
-| --- | --- |
-| 2. Rede | Só a preparação: a ficha pronta e o dono de cada projétil, zona e fogo |
-| 3. Ciclo de itens | A Maestria sobe e fica salva; o inventário leva duas armas |
-| 4. Primeiro jogável | A primeira versão: feitos, 150 pontos, 18 entalhes, refazer e a tela |
-| 5. Risco e casa | As regras de PvP |
-| 6 e 7 | Maré, Véu e Alvor, e um galho novo junto com cada arma |
+As fases 2 (rede), 3 (itens) e 4A (Halmere e o Ato 1) já estão prontas no `main`. A ordem da árvore é:
+
+1. **Amostras do visual** para o Charles escolher.
+2. A ficha pronta do jogador, sem mudar nada do que se vê.
+3. Os estados, os Frutos e os Juramentos, com os efeitos deles, começando por uma arma.
+4. A tela, com os feitos, o refazer e as três plantas salvas.
+5. Os 18 entalhes e as outras duas armas.
+
+Cada etapa termina com algo que ele possa jogar. Maré, Véu, Alvor e um galho novo para cada arma vêm depois, junto com as armas novas; as regras de PvP, na fase 5.
 
 ## Como saber que deu certo
 
 - Alguém que nunca viu a árvore gasta o primeiro ponto em menos de um minuto, sem ajuda.
 - O Charles joga duas builds com a mesma arma e sente que são diferentes.
-- Um piloto automático, que precisa ser construído, joga 1.000 builds sorteadas. Nenhuma derruba mais que o dobro do que derruba a build do meio, e nenhuma trava o jogo.
+- Builds sorteadas rodam sem travar o jogo nem criar correntes sem fim.
+- Cada Fruto final e cada Juramento tem um efeito que se reconhece na tela.
 - Com 300 inimigos e a build mais pesada, continuam os 60 quadros por segundo.
 - Todo ponto da árvore pode ser alcançado, e um teste garante isso.
 

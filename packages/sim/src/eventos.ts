@@ -1,3 +1,4 @@
+import type { IdDeConsumivel } from './consumiveis.ts';
 import type { IdDeHabilidade } from './equipamento.ts';
 import type { TipoDeInimigo } from './inimigos.ts';
 import type { TipoDeProjetil } from './projeteis.ts';
@@ -12,28 +13,51 @@ interface Direcao {
   dirZ: number;
 }
 
+/** Id de quem fez ou sofreu. */
+interface De {
+  jogador: number;
+}
+
 /**
- * O que aconteceu no último passo. As regras não dependem disto: serve para o cliente mostrar
- * efeitos e, na fase 2, para o servidor contar aos jogadores o que houve.
+ * O que aconteceu no último passo. As regras não dependem disto: serve para o servidor contar aos
+ * jogadores o que houve, e para o cliente mostrar efeitos.
  */
 export type Evento =
   /** Uma espadada. O alcance diz o tamanho do rastro. */
-  | ({ tipo: 'golpe'; lado: 0 | 1; alcance: number } & Lugar & Direcao)
-  | ({ tipo: 'habilidade'; id: IdDeHabilidade; alvoX: number; alvoZ: number } & Lugar & Direcao)
-  | { tipo: 'semSopro' }
-  | { tipo: 'troca'; conjunto: 1 | 2 | 3 }
-  | ({ tipo: 'acerto'; dano: number; critico: boolean; queimadura: boolean } & Lugar & Direcao)
-  | ({ tipo: 'abate'; inimigo: TipoDeInimigo; olharX: number; olharZ: number } & Lugar & Direcao)
-  | ({ tipo: 'ferido'; dano: number } & Lugar)
+  | ({ tipo: 'golpe'; lado: 0 | 1; alcance: number } & De & Lugar & Direcao)
+  | ({ tipo: 'habilidade'; id: IdDeHabilidade; alvoX: number; alvoZ: number } & De & Lugar & Direcao)
+  | ({ tipo: 'semSopro' } & De)
+  | ({ tipo: 'troca'; conjunto: 1 | 2 | 3 } & De)
+  | ({ tipo: 'acerto'; dano: number; critico: boolean; queimadura: boolean } & De & Lugar & Direcao)
+  /** O jogador é quem derrubou. */
+  | ({ tipo: 'abate'; inimigo: TipoDeInimigo; olharX: number; olharZ: number; elite: boolean; semSaque: boolean; casa: number } & De & Lugar & Direcao)
+  | ({ tipo: 'ferido'; dano: number } & De & Lugar)
   /** A barreira recebeu o dano no lugar da vida. */
-  | ({ tipo: 'absorvido'; dano: number } & Lugar)
-  | ({ tipo: 'queda' } & Lugar)
-  | ({ tipo: 'cura'; quanto: number } & Lugar)
-  | ({ tipo: 'sopro'; quanto: number } & Lugar)
+  | ({ tipo: 'absorvido'; dano: number } & De & Lugar)
+  | ({ tipo: 'queda' } & De & Lugar)
+  | ({ tipo: 'cura'; quanto: number } & De & Lugar)
+  /** Algo da bolsa foi usado. O lugar é onde fez efeito. */
+  | ({ tipo: 'consumo'; consumivel: IdDeConsumivel } & De & Lugar)
+  | ({ tipo: 'sopro'; quanto: number } & De & Lugar)
   /** O golpe do espantalho bateu no chão. */
   | ({ tipo: 'impacto'; raio: number } & Lugar)
   | ({ tipo: 'explosao'; raio: number } & Lugar)
-  | ({ tipo: 'disparo'; projetil: TipoDeProjetil; doJogador: boolean } & Lugar & Direcao)
+  /** Zero quando quem atirou foi um inimigo. */
+  | ({ tipo: 'disparo'; projetil: TipoDeProjetil } & De & Lugar & Direcao)
   /** Um projétil bateu em alguma coisa ou perdeu a força. */
   | ({ tipo: 'estilhaco'; projetil: TipoDeProjetil } & Lugar)
+  /** Alguém surgiu do chão ou do nada: foi levantado, chamado ou é da próxima leva. */
+  | ({ tipo: 'levantou' } & Lugar)
+  /** O Capitão começou a tocar, e alguém o calou a tempo (ou a Rezadeira). */
+  | ({ tipo: 'trompa' } & Lugar)
+  | ({ tipo: 'calou' } & Lugar)
+  /** O último de um acampamento caiu. */
+  | ({ tipo: 'limpo'; acampamento: number } & Lugar)
+  /** O machado do Carrasco caiu em linha, e um pilar não aguentou. */
+  | ({ tipo: 'sentenca' } & Lugar & Direcao)
+  | ({ tipo: 'quebrou' } & Lugar)
+  /** O chefe largou a arma. */
+  | ({ tipo: 'rendeu' } & De & Lugar)
+  /** Uma sala da fenda começou ou acabou. */
+  | { tipo: 'sala'; qual: number; estado: 'lutando' | 'limpa' }
   | { tipo: 'onda'; numero: number; quantos: number };

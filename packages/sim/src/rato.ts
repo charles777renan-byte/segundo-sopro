@@ -17,10 +17,10 @@ const CAMADAS_DE_ESPERA = 4;
 const LARGURA_DA_CAMADA = 0.7;
 const ANGULO_ENTRE_LUGARES = 2.4;
 
-/** Corre até o jogador, encolhe-se e dá um bote em linha reta. */
-export function agirComoRato(rato: Inimigo, mundo: Mundo, visao: Visao): void {
-  const { jogador } = mundo;
-  const ficha = FICHAS.rato;
+/** O rato e o Sussurro. Corre até o jogador, encolhe-se e dá um bote em linha reta. */
+export function agirComoEnxame(rato: Inimigo, mundo: Mundo, visao: Visao): void {
+  const { jogador } = visao;
+  const ficha = FICHAS[rato.tipo];
 
   switch (rato.estado) {
     case 'perseguindo': {
@@ -30,7 +30,7 @@ export function agirComoRato(rato: Inimigo, mundo: Mundo, visao: Visao): void {
         return irPara(rato, visao.x, visao.z, velocidade);
       }
       const angulo = rato.id * ANGULO_ENTRE_LUGARES;
-      const temVaga = rato.recarga <= 0 && mundo.atacando.rato < ficha.simultaneos;
+      const temVaga = rato.recarga <= 0 && mundo.atacando[jogador.id]![rato.tipo] < ficha.simultaneos;
       const raio = RAIO_DO_CERCO + (temVaga ? 0 : (rato.id % CAMADAS_DE_ESPERA) * LARGURA_DA_CAMADA);
       const x = jogador.x + Math.cos(angulo) * raio;
       const z = jogador.z + Math.sin(angulo) * raio;
@@ -50,13 +50,14 @@ export function agirComoRato(rato: Inimigo, mundo: Mundo, visao: Visao): void {
 
     case 'atacando':
       if (visao.distancia < rato.raio + jogador.raio + FOLGA_DA_MORDIDA) {
-        ferirJogador(mundo, ficha.dano);
+        ferirJogador(mundo, jogador, ficha.dano * rato.forca, rato);
         rato.velX = rato.velZ = 0;
         return mudarDeEstado(rato, 'recuperando');
       }
       if (rato.tempo >= DURACAO_DO_BOTE) mudarDeEstado(rato, 'recuperando');
       return;
 
+    default:
     case 'recuperando':
       frear(rato);
       if (rato.tempo < ficha.recuperacao) return;

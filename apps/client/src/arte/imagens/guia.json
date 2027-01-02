@@ -69,12 +69,12 @@
  "arcanista": {
   "larguraDoQuadro": 98,
   "alturaDoQuadro": 79,
-  "colunas": 43,
-  "linhas": 52,
+  "colunas": 48,
+  "linhas": 59,
   "ancoraX": 49,
   "ancoraY": 69,
   "direcoes": 8,
-  "porDirecao": 278,
+  "porDirecao": 350,
   "animacoes": {
    "parado": [
     0,
@@ -82,26 +82,34 @@
    ],
    "correr": [
     8,
-    64
+    96
+   ],
+   "arranque": [
+    104,
+    16
+   ],
+   "freada": [
+    120,
+    24
    ],
    "magia": [
-    72,
+    144,
     5
    ],
    "recolherMagia": [
-    77,
+    149,
     2
    ],
    "magiaAndando": [
-    79,
+    151,
     192
    ],
    "chamas": [
-    271,
+    343,
     5
    ],
    "recolherChamas": [
-    276,
+    348,
     2
    ]
   },
@@ -120,6 +128,51 @@
    "aro": [
     0,
     1
+   ]
+  },
+  "outrasPaletas": []
+ },
+ "arvoresNovas": {
+  "larguraDoQuadro": 143,
+  "alturaDoQuadro": 218,
+  "colunas": 7,
+  "linhas": 4,
+  "ancoraX": 69,
+  "ancoraY": 194,
+  "direcoes": 1,
+  "porDirecao": 25,
+  "animacoes": {
+   "arvore": [
+    0,
+    4
+   ],
+   "pinheiro": [
+    4,
+    3
+   ],
+   "morta": [
+    7,
+    3
+   ],
+   "toco": [
+    10,
+    2
+   ],
+   "arbusto": [
+    12,
+    4
+   ],
+   "milho": [
+    16,
+    3
+   ],
+   "espinheiro": [
+    19,
+    2
+   ],
+   "rocha": [
+    21,
+    4
    ]
   },
   "outrasPaletas": []
@@ -165,12 +218,12 @@
  "cacador": {
   "larguraDoQuadro": 96,
   "alturaDoQuadro": 90,
-  "colunas": 47,
-  "linhas": 49,
+  "colunas": 52,
+  "linhas": 55,
   "ancoraX": 48,
   "ancoraY": 71,
   "direcoes": 8,
-  "porDirecao": 284,
+  "porDirecao": 356,
   "animacoes": {
    "parado": [
     0,
@@ -178,31 +231,133 @@
    ],
    "correr": [
     8,
-    64
+    96
+   ],
+   "arranque": [
+    104,
+    16
+   ],
+   "freada": [
+    120,
+    24
    ],
    "tiro": [
-    72,
+    144,
     5
    ],
    "recolherTiro": [
-    77,
+    149,
     2
    ],
    "tiroAndando": [
-    79,
+    151,
     192
    ],
    "temporal": [
-    271,
+    343,
     5
    ],
    "recolherTemporal": [
-    276,
+    348,
     2
    ],
    "rolamento": [
-    278,
+    350,
     6
+   ]
+  },
+  "outrasPaletas": []
+ },
+ "capitao": {
+  "larguraDoQuadro": 156,
+  "alturaDoQuadro": 132,
+  "colunas": 15,
+  "linhas": 16,
+  "ancoraX": 78,
+  "ancoraY": 96,
+  "direcoes": 8,
+  "porDirecao": 30,
+  "animacoes": {
+   "parado": [
+    0,
+    4
+   ],
+   "andar": [
+    4,
+    12
+   ],
+   "preparar": [
+    16,
+    4
+   ],
+   "golpe": [
+    20,
+    3
+   ],
+   "trompa": [
+    23,
+    3
+   ],
+   "ferido": [
+    26,
+    1
+   ],
+   "caido": [
+    27,
+    3
+   ]
+  },
+  "outrasPaletas": []
+ },
+ "carrasco": {
+  "larguraDoQuadro": 236,
+  "alturaDoQuadro": 228,
+  "colunas": 18,
+  "linhas": 18,
+  "ancoraX": 118,
+  "ancoraY": 161,
+  "direcoes": 8,
+  "porDirecao": 39,
+  "animacoes": {
+   "parado": [
+    0,
+    4
+   ],
+   "andar": [
+    4,
+    12
+   ],
+   "prepararCorte": [
+    16,
+    2
+   ],
+   "corte": [
+    18,
+    3
+   ],
+   "prepararSentenca": [
+    21,
+    4
+   ],
+   "sentenca": [
+    25,
+    3
+   ],
+   "cordas": [
+    28,
+    3
+   ],
+   "plateia": [
+    31,
+    3
+   ],
+   "ajoelhado": [
+    34,
+    2
+   ],
+   "caido": [
+    36,
+    3
    ]
   },
   "outrasPaletas": []
@@ -241,6 +396,35 @@
   },
   "outrasPaletas": []
  },
+ "choro": {
+  "larguraDoQuadro": 66,
+  "alturaDoQuadro": 75,
+  "colunas": 12,
+  "linhas": 10,
+  "ancoraX": 33,
+  "ancoraY": 64,
+  "direcoes": 8,
+  "porDirecao": 14,
+  "animacoes": {
+   "flutuar": [
+    0,
+    6
+   ],
+   "preparar": [
+    6,
+    3
+   ],
+   "soltar": [
+    9,
+    2
+   ],
+   "caido": [
+    11,
+    3
+   ]
+  },
+  "outrasPaletas": []
+ },
  "chuva": {
   "larguraDoQuadro": 17,
   "alturaDoQuadro": 58,
@@ -258,6 +442,164 @@
    "fincada": [
     1,
     3
+   ]
+  },
+  "outrasPaletas": []
+ },
+ "coisas": {
+  "larguraDoQuadro": 133,
+  "alturaDoQuadro": 156,
+  "colunas": 8,
+  "linhas": 6,
+  "ancoraX": 66,
+  "ancoraY": 123,
+  "direcoes": 1,
+  "porDirecao": 44,
+  "animacoes": {
+   "barril": [
+    0,
+    2
+   ],
+   "caixote": [
+    2,
+    2
+   ],
+   "carroca": [
+    4,
+    1
+   ],
+   "carrocaQuebrada": [
+    5,
+    1
+   ],
+   "poco": [
+    6,
+    1
+   ],
+   "banca": [
+    7,
+    3
+   ],
+   "lapide": [
+    10,
+    3
+   ],
+   "caixao": [
+    13,
+    1
+   ],
+   "cepo": [
+    14,
+    1
+   ],
+   "vela": [
+    15,
+    2
+   ],
+   "barricada": [
+    17,
+    1
+   ],
+   "tenda": [
+    18,
+    1
+   ],
+   "fogueira": [
+    19,
+    4
+   ],
+   "placa": [
+    23,
+    1
+   ],
+   "saco": [
+    24,
+    2
+   ],
+   "boneco": [
+    26,
+    1
+   ],
+   "banco": [
+    27,
+    1
+   ],
+   "flores": [
+    28,
+    2
+   ],
+   "bandeira": [
+    30,
+    4
+   ],
+   "paMoinho": [
+    34,
+    1
+   ],
+   "pilar": [
+    35,
+    1
+   ],
+   "pilarQuebrado": [
+    36,
+    1
+   ],
+   "altar": [
+    37,
+    1
+   ],
+   "mesa": [
+    38,
+    1
+   ],
+   "bau": [
+    39,
+    2
+   ],
+   "fonte": [
+    41,
+    1
+   ],
+   "bigorna": [
+    42,
+    1
+   ],
+   "ossos": [
+    43,
+    1
+   ]
+  },
+  "outrasPaletas": []
+ },
+ "coletas": {
+  "larguraDoQuadro": 56,
+  "alturaDoQuadro": 49,
+  "colunas": 3,
+  "linhas": 4,
+  "ancoraX": 28,
+  "ancoraY": 35,
+  "direcoes": 1,
+  "porDirecao": 10,
+  "animacoes": {
+   "cobre": [
+    0,
+    2
+   ],
+   "ferro": [
+    2,
+    2
+   ],
+   "linho": [
+    4,
+    2
+   ],
+   "ervas": [
+    6,
+    2
+   ],
+   "la": [
+    8,
+    2
    ]
   },
   "outrasPaletas": []
@@ -286,12 +628,12 @@
  "desertor": {
   "larguraDoQuadro": 86,
   "alturaDoQuadro": 89,
-  "colunas": 14,
-  "linhas": 12,
+  "colunas": 15,
+  "linhas": 14,
   "ancoraX": 43,
   "ancoraY": 69,
   "direcoes": 8,
-  "porDirecao": 21,
+  "porDirecao": 25,
   "animacoes": {
    "parado": [
     0,
@@ -299,22 +641,22 @@
    ],
    "correr": [
     4,
-    8
+    12
    ],
    "mirar": [
-    12,
+    16,
     2
    ],
    "soltar": [
-    14,
+    18,
     3
    ],
    "ferido": [
-    17,
+    21,
     1
    ],
    "caido": [
-    18,
+    22,
     3
    ]
   },
@@ -478,12 +820,12 @@
  "espantalho": {
   "larguraDoQuadro": 160,
   "alturaDoQuadro": 124,
-  "colunas": 12,
-  "linhas": 16,
+  "colunas": 13,
+  "linhas": 17,
   "ancoraX": 80,
   "ancoraY": 88,
   "direcoes": 8,
-  "porDirecao": 23,
+  "porDirecao": 27,
   "animacoes": {
    "parado": [
     0,
@@ -491,22 +833,22 @@
    ],
    "andar": [
     4,
-    8
+    12
    ],
    "preparar": [
-    12,
+    16,
     4
    ],
    "bater": [
-    16,
+    20,
     3
    ],
    "ferido": [
-    19,
+    23,
     1
    ],
    "caido": [
-    20,
+    24,
     3
    ]
   },
@@ -551,9 +893,9 @@
     2300439,
     13478516,
     15262814,
-    7236126,
-    14467208,
     1380380,
+    14467208,
+    7236126,
     15651740
    ],
    [
@@ -596,9 +938,9 @@
     2300439,
     13478516,
     15262814,
-    7236126,
-    14467208,
     1380380,
+    14467208,
+    7236126,
     15651740
    ]
   ]
@@ -664,13 +1006,13 @@
  },
  "guardiao": {
   "larguraDoQuadro": 116,
-  "alturaDoQuadro": 90,
-  "colunas": 25,
-  "linhas": 32,
+  "alturaDoQuadro": 93,
+  "colunas": 40,
+  "linhas": 50,
   "ancoraX": 58,
   "ancoraY": 74,
   "direcoes": 8,
-  "porDirecao": 97,
+  "porDirecao": 249,
   "animacoes": {
    "parado": [
     0,
@@ -678,38 +1020,54 @@
    ],
    "correr": [
     8,
-    64
+    96
+   ],
+   "arranque": [
+    104,
+    16
+   ],
+   "freada": [
+    120,
+    24
    ],
    "golpe0": [
-    72,
+    144,
     5
    ],
    "recolher0": [
-    77,
+    149,
     2
    ],
    "golpe1": [
-    79,
+    151,
     5
    ],
    "recolher1": [
-    84,
+    156,
     2
    ],
+   "golpe0Andando": [
+    158,
+    40
+   ],
+   "golpe1Andando": [
+    198,
+    40
+   ],
    "corte": [
-    86,
+    238,
     5
    ],
    "recolherCorte": [
-    91,
+    243,
     2
    ],
    "danca": [
-    93,
+    245,
     2
    ],
    "carga": [
-    95,
+    247,
     2
    ]
   },
@@ -718,87 +1076,159 @@
  "icones": {
   "larguraDoQuadro": 30,
   "alturaDoQuadro": 30,
-  "colunas": 5,
-  "linhas": 4,
+  "colunas": 7,
+  "linhas": 6,
   "ancoraX": 15,
   "ancoraY": 15,
   "direcoes": 1,
-  "porDirecao": 19,
+  "porDirecao": 37,
   "animacoes": {
-   "espada": [
+   "elmo-guardiao": [
     0,
     1
    ],
-   "corteQueAvanca": [
+   "elmo-cacador": [
     1,
     1
    ],
-   "danca": [
+   "elmo-arcanista": [
     2,
     1
    ],
-   "muralha": [
+   "peito-guardiao": [
     3,
     1
    ],
-   "provocar": [
+   "peito-cacador": [
     4,
     1
    ],
-   "carga": [
+   "peito-arcanista": [
     5,
     1
    ],
-   "arco": [
+   "botas-guardiao": [
     6,
     1
    ],
-   "flechaDividida": [
+   "botas-cacador": [
     7,
     1
    ],
-   "temporal": [
+   "botas-arcanista": [
     8,
     1
    ],
-   "instinto": [
+   "capa": [
     9,
     1
    ],
-   "marcar": [
+   "anel": [
     10,
     1
    ],
-   "rolamento": [
+   "amuleto": [
     11,
     1
    ],
-   "cajado": [
+   "pocaoVermelha": [
     12,
     1
    ],
-   "esfera": [
+   "pocaoDeSopro": [
     13,
     1
    ],
-   "chamas": [
+   "oleoDeBrasa": [
     14,
     1
    ],
-   "barreira": [
+   "bombaDeResina": [
     15,
     1
    ],
-   "recuperar": [
+   "ensopadoDeHalmere": [
     16,
     1
    ],
-   "teleporte": [
+   "paoDeSal": [
     17,
     1
    ],
-   "pocao": [
+   "espada": [
     18,
+    1
+   ],
+   "corteQueAvanca": [
+    19,
+    1
+   ],
+   "danca": [
+    20,
+    1
+   ],
+   "muralha": [
+    21,
+    1
+   ],
+   "provocar": [
+    22,
+    1
+   ],
+   "carga": [
+    23,
+    1
+   ],
+   "arco": [
+    24,
+    1
+   ],
+   "flechaDividida": [
+    25,
+    1
+   ],
+   "temporal": [
+    26,
+    1
+   ],
+   "instinto": [
+    27,
+    1
+   ],
+   "marcar": [
+    28,
+    1
+   ],
+   "rolamento": [
+    29,
+    1
+   ],
+   "cajado": [
+    30,
+    1
+   ],
+   "esfera": [
+    31,
+    1
+   ],
+   "chamas": [
+    32,
+    1
+   ],
+   "barreira": [
+    33,
+    1
+   ],
+   "recuperar": [
+    34,
+    1
+   ],
+   "teleporte": [
+    35,
+    1
+   ],
+   "pocao": [
+    36,
     1
    ]
   },
@@ -825,6 +1255,109 @@
   },
   "outrasPaletas": []
  },
+ "lagrima": {
+  "larguraDoQuadro": 20,
+  "alturaDoQuadro": 31,
+  "colunas": 3,
+  "linhas": 2,
+  "ancoraX": 10,
+  "ancoraY": 21,
+  "direcoes": 1,
+  "porDirecao": 4,
+  "animacoes": {
+   "voando": [
+    0,
+    4
+   ]
+  },
+  "outrasPaletas": []
+ },
+ "lobo": {
+  "larguraDoQuadro": 112,
+  "alturaDoQuadro": 109,
+  "colunas": 14,
+  "linhas": 14,
+  "ancoraX": 56,
+  "ancoraY": 80,
+  "direcoes": 8,
+  "porDirecao": 23,
+  "animacoes": {
+   "parado": [
+    0,
+    4
+   ],
+   "correr": [
+    4,
+    12
+   ],
+   "preparar": [
+    16,
+    2
+   ],
+   "bote": [
+    18,
+    2
+   ],
+   "caido": [
+    20,
+    3
+   ]
+  },
+  "outrasPaletas": [
+   [
+    0,
+    5989508,
+    14410736,
+    11714004,
+    16251647,
+    1512223,
+    13813453,
+    10260129,
+    7168121,
+    4602709,
+    1183514,
+    3288127,
+    2761526,
+    1841190,
+    16776160,
+    16048762,
+    5722214,
+    14474470,
+    7039104,
+    2821918,
+    5052976,
+    8204101,
+    16777215,
+    11095900
+   ],
+   [
+    0,
+    5989508,
+    14410736,
+    11714004,
+    16251647,
+    2037523,
+    14602424,
+    11772042,
+    8745569,
+    5720125,
+    1183514,
+    3288127,
+    3484196,
+    1841190,
+    16776160,
+    16048762,
+    5722214,
+    14474470,
+    7039104,
+    2821918,
+    5052976,
+    8204101,
+    16777215,
+    11095900
+   ]
+  ]
+ },
  "molduras": {
   "larguraDoQuadro": 36,
   "alturaDoQuadro": 36,
@@ -841,6 +1374,100 @@
    ],
    "bronze": [
     1,
+    1
+   ]
+  },
+  "outrasPaletas": []
+ },
+ "moradores": {
+  "larguraDoQuadro": 50,
+  "alturaDoQuadro": 97,
+  "colunas": 30,
+  "linhas": 15,
+  "ancoraX": 25,
+  "ancoraY": 89,
+  "direcoes": 8,
+  "porDirecao": 56,
+  "animacoes": {
+   "odalia": [
+    0,
+    4
+   ],
+   "lia": [
+    4,
+    4
+   ],
+   "corva": [
+    8,
+    4
+   ],
+   "bento": [
+    12,
+    4
+   ],
+   "isaure": [
+    16,
+    4
+   ],
+   "mariel": [
+    20,
+    4
+   ],
+   "ontem": [
+    24,
+    4
+   ],
+   "tobias": [
+    28,
+    4
+   ],
+   "dalia": [
+    32,
+    4
+   ],
+   "gorete": [
+    36,
+    4
+   ],
+   "pilar": [
+    40,
+    4
+   ],
+   "anselmo": [
+    44,
+    4
+   ],
+   "zita": [
+    48,
+    4
+   ],
+   "pipa": [
+    52,
+    4
+   ]
+  },
+  "outrasPaletas": []
+ },
+ "muralha": {
+  "larguraDoQuadro": 56,
+  "alturaDoQuadro": 123,
+  "colunas": 5,
+  "linhas": 2,
+  "ancoraX": 28,
+  "ancoraY": 110,
+  "direcoes": 1,
+  "porDirecao": 9,
+  "animacoes": {
+   "aoLongoDeX": [
+    0,
+    4
+   ],
+   "aoLongoDeZ": [
+    4,
+    4
+   ],
+   "canto": [
+    8,
     1
    ]
   },
@@ -863,6 +1490,51 @@
   },
   "outrasPaletas": []
  },
+ "pedacos": {
+  "larguraDoQuadro": 98,
+  "alturaDoQuadro": 132,
+  "colunas": 6,
+  "linhas": 4,
+  "ancoraX": 49,
+  "ancoraY": 107,
+  "direcoes": 1,
+  "porDirecao": 24,
+  "animacoes": {
+   "cercaX": [
+    0,
+    3
+   ],
+   "cercaZ": [
+    3,
+    3
+   ],
+   "muroX": [
+    6,
+    4
+   ],
+   "muroZ": [
+    10,
+    4
+   ],
+   "paredeX": [
+    14,
+    4
+   ],
+   "paredeZ": [
+    18,
+    4
+   ],
+   "portaX": [
+    22,
+    1
+   ],
+   "portaZ": [
+    23,
+    1
+   ]
+  },
+  "outrasPaletas": []
+ },
  "placa": {
   "larguraDoQuadro": 276,
   "alturaDoQuadro": 48,
@@ -876,6 +1548,328 @@
    "placa": [
     0,
     1
+   ]
+  },
+  "outrasPaletas": []
+ },
+ "portais": {
+  "larguraDoQuadro": 98,
+  "alturaDoQuadro": 135,
+  "colunas": 6,
+  "linhas": 5,
+  "ancoraX": 48,
+  "ancoraY": 111,
+  "direcoes": 1,
+  "porDirecao": 26,
+  "animacoes": {
+   "portal": [
+    0,
+    8
+   ],
+   "portalZ": [
+    8,
+    8
+   ],
+   "fechado": [
+    16,
+    1
+   ],
+   "fechadoZ": [
+    17,
+    1
+   ],
+   "fenda": [
+    18,
+    8
+   ]
+  },
+  "outrasPaletas": []
+ },
+ "predios_banco": {
+  "larguraDoQuadro": 24,
+  "alturaDoQuadro": 299,
+  "colunas": 15,
+  "linhas": 2,
+  "ancoraX": 0,
+  "ancoraY": 220,
+  "direcoes": 1,
+  "porDirecao": 16,
+  "animacoes": {
+   "fatias": [
+    0,
+    16
+   ]
+  },
+  "outrasPaletas": []
+ },
+ "predios_capela": {
+  "larguraDoQuadro": 24,
+  "alturaDoQuadro": 285,
+  "colunas": 15,
+  "linhas": 2,
+  "ancoraX": 0,
+  "ancoraY": 204,
+  "direcoes": 1,
+  "porDirecao": 18,
+  "animacoes": {
+   "fatias": [
+    0,
+    18
+   ]
+  },
+  "outrasPaletas": []
+ },
+ "predios_casaDoAntigo": {
+  "larguraDoQuadro": 24,
+  "alturaDoQuadro": 259,
+  "colunas": 13,
+  "linhas": 2,
+  "ancoraX": 0,
+  "ancoraY": 190,
+  "direcoes": 1,
+  "porDirecao": 14,
+  "animacoes": {
+   "fatias": [
+    0,
+    14
+   ]
+  },
+  "outrasPaletas": []
+ },
+ "predios_casaGrande": {
+  "larguraDoQuadro": 24,
+  "alturaDoQuadro": 410,
+  "colunas": 19,
+  "linhas": 2,
+  "ancoraX": 0,
+  "ancoraY": 313,
+  "direcoes": 1,
+  "porDirecao": 20,
+  "animacoes": {
+   "fatias": [
+    0,
+    20
+   ]
+  },
+  "outrasPaletas": []
+ },
+ "predios_casaPequena": {
+  "larguraDoQuadro": 24,
+  "alturaDoQuadro": 266,
+  "colunas": 13,
+  "linhas": 2,
+  "ancoraX": 0,
+  "ancoraY": 199,
+  "direcoes": 1,
+  "porDirecao": 14,
+  "animacoes": {
+   "fatias": [
+    0,
+    14
+   ]
+  },
+  "outrasPaletas": []
+ },
+ "predios_casaPequena2": {
+  "larguraDoQuadro": 24,
+  "alturaDoQuadro": 273,
+  "colunas": 13,
+  "linhas": 2,
+  "ancoraX": 0,
+  "ancoraY": 206,
+  "direcoes": 1,
+  "porDirecao": 14,
+  "animacoes": {
+   "fatias": [
+    0,
+    14
+   ]
+  },
+  "outrasPaletas": []
+ },
+ "predios_celeiro": {
+  "larguraDoQuadro": 24,
+  "alturaDoQuadro": 339,
+  "colunas": 17,
+  "linhas": 2,
+  "ancoraX": 0,
+  "ancoraY": 242,
+  "direcoes": 1,
+  "porDirecao": 20,
+  "animacoes": {
+   "fatias": [
+    0,
+    20
+   ]
+  },
+  "outrasPaletas": []
+ },
+ "predios_farol": {
+  "larguraDoQuadro": 24,
+  "alturaDoQuadro": 484,
+  "colunas": 16,
+  "linhas": 1,
+  "ancoraX": 0,
+  "ancoraY": 411,
+  "direcoes": 1,
+  "porDirecao": 16,
+  "animacoes": {
+   "fatias": [
+    0,
+    16
+   ]
+  },
+  "outrasPaletas": []
+ },
+ "predios_farolPequeno": {
+  "larguraDoQuadro": 24,
+  "alturaDoQuadro": 161,
+  "colunas": 8,
+  "linhas": 1,
+  "ancoraX": 0,
+  "ancoraY": 136,
+  "direcoes": 1,
+  "porDirecao": 8,
+  "animacoes": {
+   "fatias": [
+    0,
+    8
+   ]
+  },
+  "outrasPaletas": []
+ },
+ "predios_moinho": {
+  "larguraDoQuadro": 24,
+  "alturaDoQuadro": 320,
+  "colunas": 14,
+  "linhas": 1,
+  "ancoraX": 0,
+  "ancoraY": 271,
+  "direcoes": 1,
+  "porDirecao": 14,
+  "animacoes": {
+   "fatias": [
+    0,
+    14
+   ]
+  },
+  "outrasPaletas": []
+ },
+ "predios_moinhoQuebrado": {
+  "larguraDoQuadro": 24,
+  "alturaDoQuadro": 276,
+  "colunas": 13,
+  "linhas": 2,
+  "ancoraX": 0,
+  "ancoraY": 223,
+  "direcoes": 1,
+  "porDirecao": 14,
+  "animacoes": {
+   "fatias": [
+    0,
+    14
+   ]
+  },
+  "outrasPaletas": []
+ },
+ "predios_oficina": {
+  "larguraDoQuadro": 24,
+  "alturaDoQuadro": 310,
+  "colunas": 16,
+  "linhas": 2,
+  "ancoraX": 0,
+  "ancoraY": 225,
+  "direcoes": 1,
+  "porDirecao": 18,
+  "animacoes": {
+   "fatias": [
+    0,
+    18
+   ]
+  },
+  "outrasPaletas": []
+ },
+ "predios_portaoDaRainha": {
+  "larguraDoQuadro": 24,
+  "alturaDoQuadro": 438,
+  "colunas": 20,
+  "linhas": 1,
+  "ancoraX": 0,
+  "ancoraY": 341,
+  "direcoes": 1,
+  "porDirecao": 20,
+  "animacoes": {
+   "fatias": [
+    0,
+    20
+   ]
+  },
+  "outrasPaletas": []
+ },
+ "predios_salao": {
+  "larguraDoQuadro": 24,
+  "alturaDoQuadro": 430,
+  "colunas": 20,
+  "linhas": 2,
+  "ancoraX": 0,
+  "ancoraY": 319,
+  "direcoes": 1,
+  "porDirecao": 22,
+  "animacoes": {
+   "fatias": [
+    0,
+    22
+   ]
+  },
+  "outrasPaletas": []
+ },
+ "predios_sobrado": {
+  "larguraDoQuadro": 24,
+  "alturaDoQuadro": 379,
+  "colunas": 17,
+  "linhas": 2,
+  "ancoraX": 0,
+  "ancoraY": 304,
+  "direcoes": 1,
+  "porDirecao": 18,
+  "animacoes": {
+   "fatias": [
+    0,
+    18
+   ]
+  },
+  "outrasPaletas": []
+ },
+ "predios_tendaGrande": {
+  "larguraDoQuadro": 24,
+  "alturaDoQuadro": 194,
+  "colunas": 10,
+  "linhas": 2,
+  "ancoraX": 0,
+  "ancoraY": 134,
+  "direcoes": 1,
+  "porDirecao": 12,
+  "animacoes": {
+   "fatias": [
+    0,
+    12
+   ]
+  },
+  "outrasPaletas": []
+ },
+ "predios_torre": {
+  "larguraDoQuadro": 24,
+  "alturaDoQuadro": 285,
+  "colunas": 12,
+  "linhas": 1,
+  "ancoraX": 0,
+  "ancoraY": 236,
+  "direcoes": 1,
+  "porDirecao": 12,
+  "animacoes": {
+   "fatias": [
+    0,
+    12
    ]
   },
   "outrasPaletas": []
@@ -904,12 +1898,12 @@
  "rato": {
   "larguraDoQuadro": 84,
   "alturaDoQuadro": 55,
-  "colunas": 10,
-  "linhas": 16,
+  "colunas": 11,
+  "linhas": 17,
   "ancoraX": 42,
   "ancoraY": 41,
   "direcoes": 8,
-  "porDirecao": 19,
+  "porDirecao": 23,
   "animacoes": {
    "parado": [
     0,
@@ -917,18 +1911,18 @@
    ],
    "correr": [
     4,
-    8
+    12
    ],
    "preparar": [
-    12,
+    16,
     2
    ],
    "bote": [
-    14,
+    18,
     2
    ],
    "caido": [
-    16,
+    20,
     3
    ]
   },
@@ -982,12 +1976,12 @@
  "retratos": {
   "larguraDoQuadro": 58,
   "alturaDoQuadro": 58,
-  "colunas": 3,
-  "linhas": 2,
+  "colunas": 4,
+  "linhas": 3,
   "ancoraX": 0,
   "ancoraY": 0,
   "direcoes": 1,
-  "porDirecao": 6,
+  "porDirecao": 12,
   "animacoes": {
    "espada": [
     0,
@@ -1012,9 +2006,302 @@
    "arqueiro": [
     5,
     1
+   ],
+   "rezadeira": [
+    6,
+    1
+   ],
+   "lobo": [
+    7,
+    1
+   ],
+   "capitao": [
+    8,
+    1
+   ],
+   "sussurro": [
+    9,
+    1
+   ],
+   "choro": [
+    10,
+    1
+   ],
+   "carrasco": [
+    11,
+    1
    ]
   },
   "outrasPaletas": []
+ },
+ "retratosDeMoradores": {
+  "larguraDoQuadro": 58,
+  "alturaDoQuadro": 58,
+  "colunas": 4,
+  "linhas": 4,
+  "ancoraX": 0,
+  "ancoraY": 0,
+  "direcoes": 1,
+  "porDirecao": 15,
+  "animacoes": {
+   "odalia": [
+    0,
+    1
+   ],
+   "lia": [
+    1,
+    1
+   ],
+   "corva": [
+    2,
+    1
+   ],
+   "bento": [
+    3,
+    1
+   ],
+   "isaure": [
+    4,
+    1
+   ],
+   "mariel": [
+    5,
+    1
+   ],
+   "ontem": [
+    6,
+    1
+   ],
+   "tobias": [
+    7,
+    1
+   ],
+   "dalia": [
+    8,
+    1
+   ],
+   "gorete": [
+    9,
+    1
+   ],
+   "pilar": [
+    10,
+    1
+   ],
+   "anselmo": [
+    11,
+    1
+   ],
+   "zita": [
+    12,
+    1
+   ],
+   "pipa": [
+    13,
+    1
+   ],
+   "antigo": [
+    14,
+    1
+   ]
+  },
+  "outrasPaletas": []
+ },
+ "rezadeira": {
+  "larguraDoQuadro": 72,
+  "alturaDoQuadro": 95,
+  "colunas": 16,
+  "linhas": 12,
+  "ancoraX": 36,
+  "ancoraY": 77,
+  "direcoes": 8,
+  "porDirecao": 24,
+  "animacoes": {
+   "parado": [
+    0,
+    4
+   ],
+   "andar": [
+    4,
+    12
+   ],
+   "cantar": [
+    16,
+    4
+   ],
+   "ferido": [
+    20,
+    1
+   ],
+   "caido": [
+    21,
+    3
+   ]
+  },
+  "outrasPaletas": [
+   [
+    0,
+    1775138,
+    11576498,
+    8352134,
+    5589342,
+    4602952,
+    16051948,
+    13616329,
+    10128791,
+    16445147,
+    5585472,
+    3418941,
+    16775378,
+    988192,
+    1839128,
+    12754315,
+    7306392,
+    3029586,
+    4740723,
+    9333864,
+    15984587,
+    13877152,
+    4864558,
+    3018524,
+    13205388,
+    15191734,
+    1778742,
+    9846874,
+    6561850,
+    10257520,
+    3877922,
+    15786942,
+    13152904,
+    16776688,
+    5915192,
+    13351054,
+    9732191,
+    16776690,
+    9073749,
+    16768108,
+    15721408,
+    10512916,
+    16775388,
+    3806240,
+    4933460,
+    10525606,
+    7828095,
+    13223371
+   ],
+   [
+    0,
+    1775138,
+    11576498,
+    8352134,
+    5589342,
+    4602952,
+    16051948,
+    13616329,
+    10128791,
+    16445147,
+    5585472,
+    3418941,
+    16775378,
+    1904909,
+    1839128,
+    12754315,
+    10517084,
+    5387818,
+    7688509,
+    9333864,
+    15984587,
+    13877152,
+    4864558,
+    3018524,
+    13205388,
+    15191734,
+    3350554,
+    9846874,
+    6561850,
+    10257520,
+    3877922,
+    15786942,
+    13152904,
+    16776688,
+    5915192,
+    13351054,
+    9732191,
+    16776690,
+    9073749,
+    16768108,
+    15721408,
+    10512916,
+    16775388,
+    3806240,
+    4933460,
+    10525606,
+    7828095,
+    13223371
+   ]
+  ]
+ },
+ "sussurro": {
+  "larguraDoQuadro": 46,
+  "alturaDoQuadro": 65,
+  "colunas": 13,
+  "linhas": 8,
+  "ancoraX": 23,
+  "ancoraY": 55,
+  "direcoes": 8,
+  "porDirecao": 13,
+  "animacoes": {
+   "flutuar": [
+    0,
+    6
+   ],
+   "preparar": [
+    6,
+    2
+   ],
+   "bote": [
+    8,
+    2
+   ],
+   "caido": [
+    10,
+    3
+   ]
+  },
+  "outrasPaletas": [
+   [
+    0,
+    3421246,
+    13421523,
+    10658222,
+    7829125,
+    4605519,
+    16119030,
+    13947866,
+    985628,
+    2826820,
+    11118771,
+    1708848,
+    5394782,
+    8158087
+   ],
+   [
+    0,
+    4403019,
+    14469340,
+    12164541,
+    9401238,
+    5916000,
+    16511992,
+    14865123,
+    985628,
+    2826820,
+    12626116,
+    1708848,
+    6704494,
+    9730972
+   ]
+  ]
  },
  "teclas": {
   "larguraDoQuadro": 9,
@@ -1052,6 +2339,75 @@
    ],
    "espaco": [
     6,
+    1
+   ]
+  },
+  "outrasPaletas": []
+ },
+ "terrenos": {
+  "larguraDoQuadro": 384,
+  "alturaDoQuadro": 192,
+  "colunas": 3,
+  "linhas": 5,
+  "ancoraX": 0,
+  "ancoraY": 0,
+  "direcoes": 1,
+  "porDirecao": 14,
+  "animacoes": {
+   "grama": [
+    0,
+    1
+   ],
+   "terra": [
+    1,
+    1
+   ],
+   "palha": [
+    2,
+    1
+   ],
+   "trigal": [
+    3,
+    1
+   ],
+   "calcada": [
+    4,
+    1
+   ],
+   "praca": [
+    5,
+    1
+   ],
+   "mata": [
+    6,
+    1
+   ],
+   "lama": [
+    7,
+    1
+   ],
+   "agua": [
+    8,
+    1
+   ],
+   "pedra": [
+    9,
+    1
+   ],
+   "tabua": [
+    10,
+    1
+   ],
+   "salao": [
+    11,
+    1
+   ],
+   "salaoFundo": [
+    12,
+    1
+   ],
+   "vazio": [
+    13,
     1
    ]
   },

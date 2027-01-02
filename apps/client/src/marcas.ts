@@ -18,6 +18,7 @@ const CIRCULO = 0;
 const LINHA = 1;
 const ANEL = 2;
 const CERCO = 3;
+const LEQUE = 4;
 const MEIA_LARGURA_DA_LINHA = 0.3;
 
 const VERTICES = /* glsl */ `
@@ -47,11 +48,25 @@ const PIXELS = /* glsl */ `
   varying vec4 vForma;
   varying vec2 vDirecao;
   varying vec4 vCor;
+  /** Borda viva, um fio escuro por dentro dela, e o fundo: o aviso aparece até em trigo ao pôr do sol. */
+  vec4 aviso(float ateABorda, bool cheio) {
+    if (ateABorda >= 0.09 && ateABorda < 0.14) return vec4(vCor.rgb * 0.18, 0.6);
+    return vec4(vCor.rgb, ateABorda < 0.09 ? 0.95 : cheio ? 0.55 : 0.2);
+  }
   void main() {
     float forca = mix(1.0, vCor.a, uPorCima);
     // Arredonda para o pixel de arte antes de voltar ao chão: a marca sai em pixels, como o resto
     vec2 pixel = (floor(vPixel) + 0.5) / vec2(${PIXELS_POR_METRO_X}.0, ${PIXELS_POR_METRO_Y}.0);
     vec2 chao = vec2(pixel.y + pixel.x, pixel.y - pixel.x) / 2.0;
+    if (vForma.x > 3.5) {
+      float longe = length(chao);
+      float aberto = acos(clamp(dot(chao, vDirecao) / max(longe, 0.001), -1.0, 1.0));
+      float falta = min(vForma.y - longe, (vForma.z - aberto) * longe);
+      if (falta < 0.0) discard;
+      gl_FragColor = aviso(falta, longe / vForma.y < vForma.w);
+      gl_FragColor.a *= forca;
+      return;
+    }
     if (vForma.x > 2.5) {
       // Área do jogador: riscos que giram e quase nenhum fundo, para não se confundir com um aviso
       float falta = vForma.y - length(chao);
@@ -80,8 +95,8 @@ const PIXELS = /* glsl */ `
       cheio = aoLongo / vForma.y;
     }
     if (ateABorda < 0.0) discard;
-    float opacidade = ateABorda < 0.09 ? 0.95 : cheio < vForma.w ? 0.55 : 0.2;
-    gl_FragColor = vec4(vCor.rgb, opacidade * forca);
+    gl_FragColor = aviso(ateABorda, cheio < vForma.w);
+    gl_FragColor.a *= forca;
   }
 `;
 
@@ -91,7 +106,9 @@ export interface Marcas {
   /** Área que enche do centro para a borda, conforme o progresso. */
   circulo(x: number, z: number, raio: number, progresso: number, cor: Cor, porCima: number): void;
   /** Faixa que sai de um ponto e enche ao longo da direção. */
-  linha(x: number, z: number, dirX: number, dirZ: number, comprimento: number, progresso: number, cor: Cor, porCima: number): void;
+  linha(x: number, z: number, dirX: number, dirZ: number, comprimento: number, progresso: number, cor: Cor, porCima: number, meiaLargura?: number): void;
+  /** Fatia de círculo que enche de quem golpeia para fora. A abertura é o ângulo inteiro. */
+  leque(x: number, z: number, raio: number, abertura: number, dirX: number, dirZ: number, progresso: number, cor: Cor, porCima: number): void;
   /** Área de uma habilidade do jogador, com a borda em riscos que giram com o relógio. */
   cerco(x: number, z: number, raio: number, relogio: number, cor: Cor, porCima: number): void;
   anel(x: number, z: number, raio: number, meiaLargura: number, forca: number, cor: Cor): void;
@@ -151,11 +168,17 @@ export function criarMarcas(): Marcas {
       const i = por(x, z, raio, cor, porCima);
       if (i !== undefined) formas.setXYZW(i, CIRCULO, raio, 0, progresso);
     },
-    linha(x, z, dirX, dirZ, comprimento, progresso, cor, porCima) {
+    linha(x, z, dirX, dirZ, comprimento, progresso, cor, porCima, meiaLargura = MEIA_LARGURA_DA_LINHA) {
       const meio = comprimento / 2;
-      const i = por(x + dirX * meio, z + dirZ * meio, meio + MEIA_LARGURA_DA_LINHA, cor, porCima);
+      const i = por(x + dirX * meio, z + dirZ * meio, meio + meiaLargura, cor, porCima);
       if (i === undefined) return;
-      formas.setXYZW(i, LINHA, comprimento, MEIA_LARGURA_DA_LINHA, progresso);
+      formas.setXYZW(i, LINHA, comprimento, meiaLargura, progresso);
+      direcoes.setXY(i, dirX, dirZ);
+    },
+    leque(x, z, raio, abertura, dirX, dirZ, progresso, cor, porCima) {
+      const i = por(x, z, raio, cor, porCima);
+      if (i === undefined) return;
+      formas.setXYZW(i, LEQUE, raio, abertura / 2, progresso);
       direcoes.setXY(i, dirX, dirZ);
     },
     anel(x, z, raio, meiaLargura, forca, cor) {

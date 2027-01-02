@@ -29,6 +29,8 @@ export interface Opcoes {
   /** Força da sombra que uma peça faz na outra, de 0 a 1. */
   sombra?: number;
   contorno?: boolean;
+  /** Peças que não aparecem, mas fazem sombra nas outras. Serve para desenhar uma roupa separada do corpo. */
+  sombreadores?: Modelo;
 }
 
 const R = Math.SQRT1_2;
@@ -72,12 +74,14 @@ class Campo {
   /** A peça responsável pela última medida. */
   dono!: Peca;
 
-  constructor(modelo: Modelo) {
-    this.pecas = modelo.pecas;
-    this.grupos = modelo.grupos;
-    this.#acumulado = new Float64Array(modelo.grupos.length);
-    this.#donos = new Array(modelo.grupos.length);
-    this.#doDono = new Float64Array(modelo.grupos.length);
+  constructor(modelo: Modelo, sombreadores?: Modelo) {
+    const antes = modelo.grupos.length;
+    const escondidas = (sombreadores?.pecas ?? []).map((p) => ({ ...p, grupo: p.grupo + antes }));
+    this.pecas = [...modelo.pecas, ...escondidas];
+    this.grupos = [...modelo.grupos, ...(sombreadores?.grupos ?? [])];
+    this.#acumulado = new Float64Array(this.grupos.length);
+    this.#donos = new Array(this.grupos.length);
+    this.#doDono = new Float64Array(this.grupos.length);
   }
 
   medir(x: number, y: number, z: number, pecas: readonly Peca[] = this.pecas): number {
@@ -124,7 +128,7 @@ interface Amostras {
 }
 
 export function desenhar(modelo: Modelo, giro: number, area: Area, opcoes: Opcoes = {}): Desenho {
-  const { amostras: n = 3, sombra = 0.55, contorno = true } = opcoes;
+  const { amostras: n = 3, sombra = 0.55, contorno = true, sombreadores } = opcoes;
   const camera = {
     direita: desgirar(DIREITA, giro),
     cima: desgirar(CIMA, giro),
@@ -132,7 +136,7 @@ export function desenhar(modelo: Modelo, giro: number, area: Area, opcoes: Opcoe
     luz: desgirar(LUZ, giro),
     contraluz: desgirar(CONTRALUZ, giro),
   };
-  const pixels = juntar(amostrar(modelo, camera, area, n, sombra), area, n);
+  const pixels = juntar(amostrar(modelo, camera, area, n, sombra, sombreadores), area, n);
   const cores = riscar(pixels, area, contorno);
   for (const c of modelo.carimbos) carimbar(c, cores, pixels, camera, area);
   return { cores, perto: pixels.perto };
@@ -140,12 +144,12 @@ export function desenhar(modelo: Modelo, giro: number, area: Area, opcoes: Opcoe
 
 type Camera = Record<'direita' | 'cima' | 'olho' | 'luz' | 'contraluz', V3>;
 
-function amostrar(modelo: Modelo, camera: Camera, area: Area, n: number, sombra: number): Amostras {
+function amostrar(modelo: Modelo, camera: Camera, area: Area, n: number, sombra: number, sombreadores?: Modelo): Amostras {
   const { direita, cima, olho } = camera;
   const s = ESCALA * n;
   const largura = area.largura * n;
   const altura = area.altura * n;
-  const campo = new Campo(modelo);
+  const campo = new Campo(modelo, sombreadores);
   const alvos = modelo.pecas.map((peca) => ({
     peca,
     u: escalar(peca.centro, direita) * s + area.ancoraX * n,
