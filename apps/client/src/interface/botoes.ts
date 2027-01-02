@@ -1,9 +1,10 @@
 import { DESCRICOES, LOJA_DE_CONSUMIVEIS } from '@segundo-sopro/itens';
-import { CONSUMIVEIS, consumivelDaVez, custoDe, HABILIDADES, habilidadeDoBotao, recargaDe, type Jogador, type TipoDeArma } from '@segundo-sopro/sim';
+import { DO_JEITO, TEXTOS_DOS_PODERES } from '@segundo-sopro/historia';
+import { CONSUMIVEIS, consumivelDaVez, ehPoder, fichaDoPoder, noBotao, nomeDaEscolha, type Jogador, type TipoDeArma } from '@segundo-sopro/sim';
 import type { Arte } from '../arte/carregar.ts';
 import type { Explicado } from './dica.ts';
 import { criarNumeros, marcar, recortar } from './pecas.ts';
-import { chaveDaRoupa, criarVoltas, fraseDaSituacao, situacaoDoBotao, type BotaoDaBarra } from './situacao.ts';
+import { chaveDosBotoes, criarVoltas, fraseDaSituacao, precoEEspera, situacaoDoBotao, type BotaoDaBarra } from './situacao.ts';
 
 const GOLPES: Record<TipoDeArma, string> = { espada: 'Espadada', arco: 'Flechada', cajado: 'Brasa' };
 /** O desenho da tecla e o nome dela para leitores de tela. */
@@ -13,6 +14,7 @@ const BOTOES: readonly [botao: BotaoDaBarra, tecla: string, nome: string][] = [
   ['suprema', 'Q', 'Q'],
   ['peito', 'E', 'E'],
   ['elmo', 'R', 'R'],
+  ['quarto', 'C', 'C'],
   ['botas', 'espaco', 'Espaço'],
   ['pocao', 'F', 'F'],
 ];
@@ -23,11 +25,9 @@ const SOMBRA = [10, 8, 16, 175];
 const PONTEIRO = [246, 216, 138, 230];
 const DURACAO_DO_BRILHO = 600;
 
-const segundosEscritos = new Intl.NumberFormat('pt-BR');
-
-/** As sete ações, com a tecla de cada uma, a recarga e as cargas. Muda junto com a roupa. */
-export function criarBotoes(lista: HTMLElement, arte: Pick<Arte, 'icones' | 'teclas' | 'algarismos'>) {
-  const [icones, teclas] = [recortar(arte.icones), recortar(arte.teclas)];
+/** As oito ações, com a tecla de cada uma, a recarga e as cargas. Muda junto com a roupa. */
+export function criarBotoes(lista: HTMLElement, arte: Pick<Arte, 'icones' | 'iconesDePoderes' | 'teclas' | 'algarismos'>) {
+  const [icones, teclas] = [{ ...recortar(arte.icones), ...recortar(arte.iconesDePoderes) }, recortar(arte.teclas)];
   const escreverCargas = criarNumeros(arte.algarismos, 'claro');
   const escreverSegundos = criarNumeros(arte.algarismos, 'dourado');
   const voltas = criarVoltas();
@@ -59,13 +59,13 @@ export function criarBotoes(lista: HTMLElement, arte: Pick<Arte, 'icones' | 'tec
   /** A árvore muda o custo e a recarga que os botões dizem. */
   let ficha: Jogador['ficha'] | undefined;
   function vestir(jogador: Jogador): void {
-    const agora = `${chaveDaRoupa(jogador.equipamento)} ${jogador.atributos.recarga} ${consumivelDaVez(jogador)} ${jogador.pao > 0}`;
+    const agora = `${chaveDosBotoes(jogador)} ${jogador.atributos.recarga} ${consumivelDaVez(jogador)} ${jogador.pao > 0}`;
     if (agora === vestido && jogador.ficha === ficha) return;
     vestido = agora;
     ficha = jogador.ficha;
     for (const { botao, icone, explicado } of botoes) {
       const { desenho, nome, detalhe } = descrever(botao, jogador);
-      icone.style.backgroundImage = icones[desenho]!;
+      icone.style.backgroundImage = icones[desenho] ?? '';
       Object.assign(explicado, { nome, detalhe });
     }
   }
@@ -89,6 +89,7 @@ export function criarBotoes(lista: HTMLElement, arte: Pick<Arte, 'icones' | 'tec
         const { falta, segundos, cargas, apagado } = situacao;
         dizer(b, fraseDaSituacao(situacao, b.botao));
         marcar(b.elemento, 'data-apagado', apagado);
+        marcar(b.elemento, 'data-ligado', situacao.ligado === true);
         const passo = Math.ceil(falta * PASSOS_DA_SOMBRA);
         if (passo !== b.passo) {
           b.passo = passo;
@@ -113,12 +114,10 @@ function descrever(botao: BotaoDaBarra, jogador: Jogador): { desenho: string; no
     if (!daBolsa) return { desenho: 'pocao', nome: 'Poção do Farol', detalhe: 'Recupera Vida' };
     return { desenho: daBolsa, nome: CONSUMIVEIS[daBolsa].nome, detalhe: LOJA_DE_CONSUMIVEIS[daBolsa].efeito };
   }
-  const id = habilidadeDoBotao(equipamento, botao);
-  const { nome } = HABILIDADES[id];
-  const custo = custoDe(jogador, id);
-  const preco = custo > 0 ? `${segundosEscritos.format(custo)} de Sopro` : 'Sem custo';
-  const espera = segundosEscritos.format(Math.round(recargaDe(jogador, id) * 10) / 10);
-  return { desenho: id, nome, detalhe: `${DESCRICOES[id].efeito}\n${preco}\n${espera} s de recarga` };
+  const id = noBotao(jogador, botao);
+  if (!id) return { desenho: '', nome: 'Livre', detalhe: 'Escolha um poder na tecla P' };
+  const efeito = ehPoder(id) ? `${DO_JEITO[fichaDoPoder(id).jeito]}. ${TEXTOS_DOS_PODERES[id]!.faz}` : DESCRICOES[id].efeito;
+  return { desenho: id, nome: nomeDaEscolha(id), detalhe: [efeito, ...precoEEspera(jogador, id)].join('\n') };
 }
 
 /** A sombra gira como o ponteiro de um relógio e descobre o ícone. */

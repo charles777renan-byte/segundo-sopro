@@ -197,7 +197,7 @@ describe('no disco', () => {
     pedir({ tipo: 'plantar', pontos: FAISCA });
     const velha = JSON.stringify([{ tronco: ['tronco.brasa.b1'], entalhes: { esfera: ['repetir'] } }, { tronco: [], entalhes: {} }, { tronco: [], entalhes: {} }]);
     reabrir((banco) => {
-      banco.exec("ALTER TABLE arvores ADD COLUMN galhos TEXT NOT NULL DEFAULT '{}'; PRAGMA user_version = 3;");
+      banco.exec("ALTER TABLE arvores ADD COLUMN galhos TEXT NOT NULL DEFAULT '{}'; DROP TABLE poderes; DROP TABLE cintos; PRAGMA user_version = 3;");
       banco.prepare('UPDATE arvores SET versao = 1, plantas = ?').run(velha);
     });
     expect(ver()).toMatchObject({ gratis: true, saldo: 24, plantas: [{ pontos: [], entalhes: { esfera: ['repetir'] } }, { pontos: [] }, { pontos: [] }] });

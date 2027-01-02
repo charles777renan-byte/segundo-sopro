@@ -1,4 +1,4 @@
-import { ARENA_DE_HALMERE, type Arena, type Build, type Comandos, type Conjuntos, type Evento } from '@segundo-sopro/sim';
+import { ARENA_DE_HALMERE, type Arena, type Build, type Cintos, type Comandos, type Conjuntos, type Evento } from '@segundo-sopro/sim';
 import type { ComandoNumerado, Foto } from '@segundo-sopro/rede';
 import { criarPrevisao, type Previsao } from './previsao.ts';
 import { criarVista, mostrar, parar, type Vista } from './vista.ts';
@@ -21,6 +21,8 @@ export interface PartidaRemota {
   vestir(conjuntos: Conjuntos): void;
   /** O que a árvore de quem joga muda. */
   crescer(build: Build): void;
+  /** O que está em cada botão, nos três conjuntos. */
+  escolher(cintos: Cintos): void;
   /** As paredes do mapa em que a partida com este número acontece. Vem antes da primeira foto dela. */
   mudarDeMapa(partida: number, arena: Arena): void;
   receber(foto: Foto): void;
@@ -47,6 +49,7 @@ export function criarPartidaRemota({
   let sobrando = 0;
   let conjuntos: Conjuntos | undefined;
   let build: Build | undefined;
+  let cintos: Cintos | undefined;
   let sozinho = true;
   let proximo: { partida: number; arena: Arena } | undefined;
 
@@ -86,6 +89,11 @@ export function criarPartidaRemota({
       if (vista) previsao.crescer(nova);
     },
 
+    escolher(novos) {
+      cintos = novos;
+      if (vista) previsao.escolher(novos);
+    },
+
     mudarDeMapa: (qual, nova) => void (proximo = { partida: qual, arena: nova }),
 
     receber(foto) {
@@ -100,6 +108,7 @@ export function criarPartidaRemota({
         previsao = criarPrevisao(arena, foto.eu);
         if (conjuntos) previsao.guardar(conjuntos);
         if (build) previsao.crescer(build);
+        if (cintos) previsao.escolher(cintos);
         vista = criarVista(arena, foto);
         partida = foto.partida;
         return;
@@ -112,6 +121,7 @@ export function criarPartidaRemota({
           previsao = criarPrevisao(arena, foto.eu, previsao.numero);
           if (conjuntos) previsao.guardar(conjuntos);
           if (build) previsao.crescer(build);
+          if (cintos) previsao.escolher(cintos);
         }
         // Uma vista nova: os números dos inimigos recomeçam, e um deslizaria até o lugar do outro
         vista = criarVista(arena, foto);

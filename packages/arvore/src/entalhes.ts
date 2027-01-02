@@ -42,23 +42,25 @@ const NAO_COMBINAM: readonly (readonly [IdDeEntalhe, IdDeEntalhe])[] = [
 ];
 
 /** Em que Maestria se abre cada encaixe. */
-const ABRE_EM: Record<Botao, readonly number[]> = {
+/** Os botões que vêm de uma peça. O quarto só tem o que for escolhido. */
+type BotaoDePeca = Exclude<Botao, 'quarto'>;
+const ABRE_EM: Record<BotaoDePeca, readonly number[]> = {
   principal: [1, 25, 60], suprema: [1, 40], peito: [1, 40], elmo: [1, 40], botas: [1, 40],
 };
-export const encaixesDe = (botao: Botao, maestria: number): number => ABRE_EM[botao].filter((nivel) => maestria >= nivel).length;
+export const encaixesDe = (botao: BotaoDePeca, maestria: number): number => ABRE_EM[botao].filter((nivel) => maestria >= nivel).length;
 
-export const BOTOES: readonly Botao[] = ['principal', 'suprema', 'peito', 'elmo', 'botas'];
+export const BOTOES: readonly BotaoDePeca[] = ['principal', 'suprema', 'peito', 'elmo', 'botas'];
 
 /** De que tecla é cada habilidade, e que família dá a Maestria dela. */
-export const DONA_DA_HABILIDADE: Readonly<Record<IdDeHabilidade, { botao: Botao; vem: string }>> = (() => {
-  const lista: [IdDeHabilidade, { botao: Botao; vem: string }][] = [];
+export const DONA_DA_HABILIDADE: Readonly<Record<IdDeHabilidade, { botao: BotaoDePeca; vem: string }>> = (() => {
+  const lista: [IdDeHabilidade, { botao: BotaoDePeca; vem: string }][] = [];
   for (const arma of ['espada', 'arco', 'cajado'] as const) {
     for (const linha of ['guardiao', 'cacador', 'arcanista'] as const) {
       const roupa: Equipamento = { arma, peito: linha, elmo: linha, botas: linha };
       for (const botao of BOTOES) lista.push([habilidadeDoBotao(roupa, botao), { botao, vem: botao === 'principal' || botao === 'suprema' ? arma : linha }]);
     }
   }
-  return Object.fromEntries(lista) as Record<IdDeHabilidade, { botao: Botao; vem: string }>;
+  return Object.fromEntries(lista) as Record<IdDeHabilidade, { botao: BotaoDePeca; vem: string }>;
 })();
 
 export type Gravados = Readonly<Partial<Record<IdDeHabilidade, readonly IdDeEntalhe[]>>>;

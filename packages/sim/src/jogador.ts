@@ -16,6 +16,9 @@ import {
 } from './constantes.ts';
 import { HABILIDADES, type Botao, type Equipamento, type IdDeHabilidade } from './equipamento.ts';
 import { comArvore, fichaDe, type Ficha, type Forca } from './ficha.ts';
+import { ehPoder, SEM_CINTO, type Cinto, type Escolha } from './poderes/cinto.ts';
+import { fichaDoPoder } from './poderes/fichas.ts';
+import { semPoderes, type PoderesDoJogador } from './poderes/estado.ts';
 import { manterGatilhos, type EstadoDoGatilho } from './gatilhos.ts';
 
 /** Movimento forçado: avanço do corte, carga ou rolamento. */
@@ -121,6 +124,10 @@ export interface Jogador extends Corpo {
   esperaDoProteger: number;
   esperaDoCorpo: number;
   ecos: Eco[];
+  /** O que está em cada botão com este conjunto. Vazio, vale a habilidade da peça. */
+  cinto: Cinto;
+  /** Os poderes de achar e escolher, em andamento. */
+  poderes: PoderesDoJogador;
   /** Segundos em que ainda vale o que vem depois das botas e da suprema. */
   aposBotas: number;
   aposSuprema: number;
@@ -137,8 +144,8 @@ const PRESSA = 0.05;
 /** Mais devagar do que isto é estar parado. */
 const ANDANDO = 0.5;
 
-export function criarJogador(id: number, { equipamento, atributos: dasPecas }: Vestido = conjuntosIniciais()[0], build: Build = SEM_BUILD): Jogador {
-  const ficha = fichaDe(build, equipamento.arma);
+export function criarJogador(id: number, { equipamento, atributos: dasPecas }: Vestido = conjuntosIniciais()[0], build: Build = SEM_BUILD, cinto: Cinto = SEM_CINTO): Jogador {
+  const ficha = fichaDe(build, equipamento.arma, cinto);
   const atributos = comArvore(dasPecas, ficha);
   const ids = Object.keys(HABILIDADES) as IdDeHabilidade[];
   const usos = Object.fromEntries(ids.map((id) => [id, { cargas: ficha.habilidades[id].cargas, recarga: 0, descanso: 0 }]));
@@ -164,7 +171,7 @@ export function criarJogador(id: number, { equipamento, atributos: dasPecas }: V
     usos: usos as Jogador['usos'],
     acao: undefined,
     impulso: undefined,
-    pedidos: { basico: 0, principal: 0, suprema: 0, peito: 0, elmo: 0, botas: 0 },
+    pedidos: { basico: 0, principal: 0, suprema: 0, peito: 0, elmo: 0, quarto: 0, botas: 0 },
     ladoDoGolpe: 1,
     invulneravel: 0,
     muralha: 0,
@@ -200,6 +207,8 @@ export function criarJogador(id: number, { equipamento, atributos: dasPecas }: V
     esperaDoProteger: 0,
     esperaDoCorpo: 0,
     ecos: [],
+    cinto,
+    poderes: semPoderes(),
     aposBotas: 0,
     aposSuprema: 0,
     esperaDoAindaNao: 0,
@@ -220,11 +229,11 @@ export function soproMaximo({ atributos }: Jogador): number {
   return atributos.soproMaximo;
 }
 
-/** O Sopro que a habilidade gasta agora. */
-export function custoDe(jogador: Jogador, id: IdDeHabilidade): number {
+/** O Sopro que a habilidade ou o poder gasta agora. */
+export function custoDe(jogador: Jogador, id: Escolha): number {
   const { pao, ficha } = jogador;
-  const { custo, daArma } = ficha.habilidades[id];
-  return HABILIDADES[id].custo * (pao > 0 ? PRECO_COM_PAO : 1) * Math.max(0, custo + (daArma === 'principal' ? extra(jogador, 'custoDaPrincipal') : 0));
+  const { custo, daArma } = ehPoder(id) ? ficha.poderes[id] : ficha.habilidades[id];
+  return (ehPoder(id) ? fichaDoPoder(id) : HABILIDADES[id]).custo * (pao > 0 ? PRECO_COM_PAO : 1) * Math.max(0, custo + (daArma === 'principal' ? extra(jogador, 'custoDaPrincipal') : 0));
 }
 
 /** Se dá para usar agora. Com a Água salgada, a vida cobre o Sopro que falta, mas nunca a última gota. */
@@ -233,10 +242,13 @@ export function podePagar({ sopro, vida, ficha }: Jogador, custo: number): boole
 }
 
 /** Muda a roupa sem mudar a situação: quem estava com metade da vida continua com metade. */
-export function trocarRoupa(jogador: Jogador, { equipamento, atributos }: Vestido, build: Build = SEM_BUILD): void {
+export function trocarRoupa(jogador: Jogador, { equipamento, atributos }: Vestido, build: Build = SEM_BUILD, cinto: Cinto = SEM_CINTO): void {
   const [vida, sopro, antes] = [vidaMaxima(jogador), soproMaximo(jogador), jogador.ficha];
   jogador.equipamento = { ...equipamento };
-  jogador.ficha = fichaDe(build, equipamento.arma);
+  jogador.cinto = cinto;
+  // O que não está mais nos botões não tem como ser desligado
+  if (jogador.poderes.inverno && !Object.values(cinto).includes('inverno')) jogador.poderes.inverno = false;
+  jogador.ficha = fichaDe(build, equipamento.arma, cinto);
   jogador.atributos = comArvore(atributos, jogador.ficha);
   if (jogador.ficha !== antes) manterGatilhos(jogador, antes);
   // Sem mudança não há conta: a divisão deixa restos
@@ -255,6 +267,7 @@ export function reviver(jogador: Jogador, x: number, z: number): void {
 /** Muda de lugar de uma vez, sem deslizar até lá. */
 export function colocar(jogador: Jogador, x: number, z: number): void {
   Object.assign(jogador, { x, z, xAnterior: x, zAnterior: z, velX: 0, velZ: 0, acao: undefined, impulso: undefined, ecos: [] });
+  Object.assign(jogador.poderes, { segurando: undefined, bote: undefined, lembrancas: [], atrasada: undefined });
 }
 
 /** O ponto sob o mouse, trazido para dentro do alcance. */

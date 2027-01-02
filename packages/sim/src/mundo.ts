@@ -14,6 +14,9 @@ import { recargaDe } from './ficha.ts';
 import { avancarInimigos, type Inimigo, type TipoDeInimigo } from './inimigos.ts';
 import { avancarJogador, colocar, criarJogador, trocarRoupa, type Jogador } from './jogador.ts';
 import { atualizarMapa, criarMapa, type MapaDeDirecoes } from './mapa.ts';
+import { SEM_CINTOS, type Cintos } from './poderes/cinto.ts';
+import { criarPoderes, type Poderes } from './poderes/estado.ts';
+import { avancarEntes, avancarFrio } from './poderes/mecanicas.ts';
 import { avancarProjeteis, type Projetil } from './projeteis.ts';
 import type { Morto } from './rezadeira.ts';
 import { avancarSalas, criarSalas, type FichaDeSala, type Sala } from './salas.ts';
@@ -49,6 +52,10 @@ export interface Mundo {
   roupas: Record<number, Conjuntos>;
   /** O que a árvore e os entalhes de cada jogador mudam. Sem nada aqui, não mudam. */
   builds: Record<number, Build>;
+  /** O que cada um pôs nos botões, em cada conjunto. */
+  cintos: Record<number, Cintos>;
+  /** O que os poderes deixaram no mundo. */
+  poderes: Poderes;
   /** O que dois estados juntos vão causar no fim deste passo. */
   reacoes: Reacao[];
   /** Estado do sorteio. Muda a cada número sorteado. */
@@ -89,6 +96,8 @@ export function criarMundo(
     mapas: {},
     roupas: {},
     builds: {},
+    cintos: {},
+    poderes: criarPoderes(),
     reacoes: [],
     semente,
     eventos: [],
@@ -103,18 +112,20 @@ export interface Entrada {
   id?: number;
   conjuntos?: Conjuntos;
   build?: Build;
+  cintos?: Cintos;
   conjunto?: Jogador['conjunto'];
   x?: number;
   z?: number;
 }
 
 /** Põe um jogador no mundo. Sem id, ele recebe o próximo livre. */
-export function entrar(mundo: Mundo, { id = mundo.proximoJogador, conjuntos = conjuntosIniciais(), build = SEM_BUILD, conjunto = 1, x = 0, z = 0 }: Entrada = {}): Jogador {
-  const jogador = criarJogador(id, conjuntos[conjunto - 1], build);
+export function entrar(mundo: Mundo, { id = mundo.proximoJogador, conjuntos = conjuntosIniciais(), build = SEM_BUILD, cintos = SEM_CINTOS, conjunto = 1, x = 0, z = 0 }: Entrada = {}): Jogador {
+  const jogador = criarJogador(id, conjuntos[conjunto - 1], build, cintos[conjunto - 1]);
   jogador.conjunto = conjunto;
   colocar(jogador, x, z);
   mundo.roupas[id] = conjuntos;
   mundo.builds[id] = build;
+  mundo.cintos[id] = cintos;
   mundo.proximoJogador = Math.max(mundo.proximoJogador, id + 1);
   mundo.jogadores.push(jogador);
   mundo.mapas[id] = criarMapa(mundo.arena);
@@ -127,6 +138,7 @@ export function sair(mundo: Mundo, id: number): void {
   delete mundo.mapas[id];
   delete mundo.roupas[id];
   delete mundo.builds[id];
+  delete mundo.cintos[id];
 }
 
 /** Leva alguém de um mundo para outro, com a vida, o Sopro e as recargas que tinha. */
@@ -135,22 +147,25 @@ export function mudarDeMundo(de: Mundo, para: Mundo, id: number, x: number, z: n
   if (!jogador) return;
   const conjuntos = de.roupas[id]!;
   const build = de.builds[id] ?? SEM_BUILD;
+  const cintos = de.cintos[id] ?? SEM_CINTOS;
   sair(de, id);
   colocar(jogador, x, z);
   para.jogadores.push(jogador);
   para.proximoJogador = Math.max(para.proximoJogador, id + 1);
   para.roupas[id] = conjuntos;
   para.builds[id] = build;
+  para.cintos[id] = cintos;
   para.mapas[id] = criarMapa(para.arena);
 }
 
-/** Troca as peças de alguém, e a build se ela vier junto. O que mudou no conjunto em uso já vale no próximo passo. */
-export function vestir(mundo: Mundo, id: number, conjuntos: Conjuntos, build: Build = mundo.builds[id] ?? SEM_BUILD): void {
+/** Troca as peças de alguém, e a build e os botões se vierem junto. O que mudou no conjunto em uso já vale no próximo passo. */
+export function vestir(mundo: Mundo, id: number, conjuntos: Conjuntos, build: Build = mundo.builds[id] ?? SEM_BUILD, cintos: Cintos = mundo.cintos[id] ?? SEM_CINTOS): void {
   mundo.roupas[id] = conjuntos;
   mundo.builds[id] = build;
+  mundo.cintos[id] = cintos;
   const jogador = mundo.jogadores.find((j) => j.id === id);
   if (!jogador) return;
-  trocarRoupa(jogador, conjuntos[jogador.conjunto - 1]!, build);
+  trocarRoupa(jogador, conjuntos[jogador.conjunto - 1]!, build, cintos[jogador.conjunto - 1]);
   for (const id of Object.keys(jogador.usos) as IdDeHabilidade[]) {
     const uso = jogador.usos[id];
     const { cargas } = jogador.ficha.habilidades[id];
@@ -168,6 +183,8 @@ const PARADO: Omit<Comandos, 'miraX' | 'miraZ'> = {
   suprema: false,
   peito: false,
   elmo: false,
+  quarto: false,
+  presos: 0,
   botas: false,
   beber: false,
   conjunto: 0,
@@ -195,6 +212,8 @@ export function avancar(mundo: Mundo, comandos: ComandosDeTodos): void {
   }
   avancarProjeteis(mundo);
   avancarZonas(mundo);
+  avancarEntes(mundo);
+  avancarFrio(mundo);
   avancarReacoes(mundo);
   avancarFogo(mundo);
   avancarChegada(mundo);

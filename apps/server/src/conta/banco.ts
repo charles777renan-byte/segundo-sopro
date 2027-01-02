@@ -2,7 +2,7 @@ import { existsSync, mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 
-const VERSAO = 4;
+const VERSAO = 5;
 /** Depois disto, ninguém mais repete um pedido antigo. */
 const DIAS_DOS_PEDIDOS = 7;
 
@@ -114,6 +114,21 @@ CREATE TABLE entalhes (
 `,
   // A teia é uma só: os galhos das armas viraram regiões dela
   'ALTER TABLE arvores DROP COLUMN galhos;',
+  `
+-- Os poderes achados são da pessoa para sempre
+CREATE TABLE poderes (
+  conta INTEGER NOT NULL REFERENCES contas (id),
+  id TEXT NOT NULL,
+  dia TEXT NOT NULL,
+  PRIMARY KEY (conta, id)
+) STRICT, WITHOUT ROWID;
+
+-- O que está em cada botão, nos três conjuntos, em JSON
+CREATE TABLE cintos (
+  conta INTEGER PRIMARY KEY REFERENCES contas (id),
+  cintos TEXT NOT NULL
+) STRICT;
+`,
 ];
 
 export const hoje = () => new Date().toISOString().slice(0, 10);

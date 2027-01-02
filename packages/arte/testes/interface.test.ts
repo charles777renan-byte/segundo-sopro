@@ -37,7 +37,7 @@ describe('interface', { timeout: 60_000 }, () => {
   });
 
   test('retratos, algarismos e teclas não se repetem', () => {
-    for (const [nome, quantos] of [['retratos', 12], ['algarismos', 12], ['teclas', 7]] as const) {
+    for (const [nome, quantos] of [['retratos', 12], ['algarismos', 12], ['teclas', 8]] as const) {
       expect(new Set(quadros(nome).map(([, cores]) => cores.join())).size, nome).toBe(quantos);
     }
   });

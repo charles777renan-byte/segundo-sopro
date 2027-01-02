@@ -11,7 +11,8 @@ import {
   type Resposta,
 } from '@segundo-sopro/itens';
 import { FICHAS_DOS_ENTALHES, partidoDe, pontosDa, rolarEntalhe, temFruto, type ArvoreDaConta, type PedidoDaArvore } from '@segundo-sopro/arvore';
-import { vestir, type Build, type Conjuntos, type Evento, type IdDeConsumivel, type Jogador, type Mundo } from '@segundo-sopro/sim';
+import type { PedidoDosPoderes } from '@segundo-sopro/historia';
+import { vestir, type Build, type Cintos, type Conjuntos, type Evento, type IdDeConsumivel, type Jogador, type Mundo } from '@segundo-sopro/sim';
 import type { Contas, Lucro } from './conta/contas.ts';
 
 /** Passos entre uma gravação e outra do que a luta rendeu: um segundo. */
@@ -32,6 +33,7 @@ export interface OuvinteDaConta {
 export interface Bagagem {
   conjuntos: Conjuntos;
   build: Build;
+  cintos: Cintos;
   consumivel: IdDeConsumivel | undefined;
   guardados: number;
 }
@@ -62,15 +64,15 @@ export function criarAventuras(contas: Contas, sorte: () => number = Math.random
 
   function bagagem(numero: number, conta: Conta): Bagagem {
     const { consumivel } = conta;
-    return { conjuntos: conjuntosDaConta(conta), build: contas.build(numero), consumivel, guardados: (consumivel && conta.pilhas[consumivel]) ?? 0 };
+    return { conjuntos: conjuntosDaConta(conta), build: contas.build(numero), cintos: contas.poderes(numero).cintos, consumivel, guardados: (consumivel && conta.pilhas[consumivel]) ?? 0 };
   }
 
   /** Lê a conta de novo e leva o que mudou para o jogador e para a tela. */
   function atualizar(aventura: Aventura, comRoupa = false): void {
     aventura.conta = contas.ver(aventura.numero);
     if (comRoupa) aventura.arvore = contas.arvore(aventura.numero);
-    const { conjuntos, build, consumivel, guardados } = bagagem(aventura.numero, aventura.conta);
-    if (comRoupa) vestir(mundo, aventura.id, conjuntos, build);
+    const { conjuntos, build, cintos, consumivel, guardados } = bagagem(aventura.numero, aventura.conta);
+    if (comRoupa) vestir(mundo, aventura.id, conjuntos, build, cintos);
     const jogador = mundo.jogadores.find(({ id }) => id === aventura.id);
     if (jogador) Object.assign(jogador, { consumivel, guardados });
     aventura.ouvinte.aoMudar(aventura.conta);
@@ -278,6 +280,7 @@ export function criarAventuras(contas: Contas, sorte: () => number = Math.random
 
     pedir: (id: number, chave: string, pedido: Pedido): Resposta => atender(id, (numero) => contas.pedir(numero, `pedido:${chave}`, pedido)),
     pedirNaArvore: (id: number, chave: string, pedido: PedidoDaArvore): Resposta => atender(id, (numero) => contas.pedirNaArvore(numero, `arvore:${chave}`, pedido)),
+    pedirNosPoderes: (id: number, chave: string, pedido: PedidoDosPoderes): Resposta => atender(id, (numero) => contas.pedirNosPoderes(numero, `poderes:${chave}`, pedido)),
   };
 }
 export type Aventuras = ReturnType<typeof criarAventuras>;

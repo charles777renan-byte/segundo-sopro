@@ -21,6 +21,8 @@ export interface FichaDePoder {
   jeito: Jeito;
   /** As armas que combinam com ele. Sem lista, todas. */
   armas?: readonly TipoDeArma[];
+  /** Os de recarga longa: só cabem no botão grande. */
+  grande?: boolean;
   custo: number;
   /** Sopro por segundo, enquanto está ligado ou segurado. */
   porSegundo: number;
@@ -31,18 +33,21 @@ export interface FichaDePoder {
 const ficha = (nome: string, corrente: Corrente, tipos: readonly TipoDePoder[], jeito: Jeito, custo: number, recarga: number, resto: Partial<FichaDePoder> = {}): FichaDePoder =>
   ({ nome, corrente, tipos, jeito, custo, recarga, porSegundo: 0, cargas: 1, ...resto });
 
+const DE_LONGE: readonly TipoDeArma[] = ['arco', 'cajado'];
+const DE_UMA_MAO: readonly TipoDeArma[] = ['espada', 'cajado'];
+
 export const PODERES = {
-  corvos: ficha('Bando de Corvos', 'veu', ['invocacao'], 'toque', 30, 9),
-  semente: ficha('Semente Faminta', 'raiz', ['armadilha', 'area', 'controle'], 'toque', 12, 3, { cargas: 4 }),
-  sino: ficha('Sino de Vigília', 'alvor', ['totem', 'area', 'controle'], 'toque', 28, 12),
-  forno: ficha('Boca de Forno', 'brasa', ['canalizado', 'area'], 'segurar', 4, 0.5, { porSegundo: 14 }),
-  aurora: ficha('Lança da Aurora', 'alvor', ['carregado', 'projetil'], 'carregar', 20, 2.5),
-  pele: ficha('Pele de Lobo', 'raiz', ['forma', 'movimento'], 'toque', 35, 14),
-  poco: ficha('Poço da Maré', 'mare', ['puxao', 'area', 'controle'], 'toque', 30, 8),
+  corvos: ficha('Bando de Corvos', 'veu', ['invocacao'], 'toque', 30, 9, { grande: true }),
+  semente: ficha('Semente Faminta', 'raiz', ['armadilha', 'area', 'controle'], 'toque', 12, 3, { cargas: 4, armas: DE_LONGE }),
+  sino: ficha('Sino de Vigília', 'alvor', ['totem', 'area', 'controle'], 'toque', 28, 12, { grande: true }),
+  forno: ficha('Boca de Forno', 'brasa', ['canalizado', 'area'], 'segurar', 4, 0.5, { porSegundo: 14, armas: DE_UMA_MAO }),
+  aurora: ficha('Lança da Aurora', 'alvor', ['carregado', 'projetil'], 'carregar', 20, 2.5, { armas: DE_LONGE }),
+  pele: ficha('Pele de Lobo', 'raiz', ['forma', 'movimento'], 'toque', 35, 14, { grande: true }),
+  poco: ficha('Poço da Maré', 'mare', ['puxao', 'area', 'controle'], 'toque', 30, 8, { armas: DE_LONGE }),
   lua: ficha('Lua Errante', 'veu', ['ricochete', 'projetil'], 'toque', 22, 7),
-  fio: ficha('Fio da Tormenta', 'vendaval', ['corrente'], 'toque', 24, 5),
+  fio: ficha('Fio da Tormenta', 'vendaval', ['corrente'], 'toque', 24, 5, { armas: DE_LONGE }),
   inverno: ficha('Inverno em Volta', 'mare', ['aura', 'controle'], 'ligar', 6, 1, { porSegundo: 5 }),
-  sombra: ficha('Sombra Atrasada', 'veu', ['eco'], 'toque', 30, 14),
+  sombra: ficha('Sombra Atrasada', 'veu', ['eco'], 'toque', 30, 14, { grande: true }),
   troca: ficha('Troca de Lugar', 'vendaval', ['troca', 'area', 'movimento'], 'toque', 18, 4),
 } as const satisfies Record<string, FichaDePoder>;
 

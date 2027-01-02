@@ -1,5 +1,7 @@
 import type { Acao } from '../acoes.ts';
+import type { Forca } from '../ficha.ts';
 import type { Jogador } from '../jogador.ts';
+import type { Mundo } from '../mundo.ts';
 import type { IdDePoder } from './fichas.ts';
 
 /** Uma coisa que um poder deixou no mundo: um corvo, uma semente, uma onda do sino. */
@@ -24,6 +26,10 @@ export interface Ente {
   /** Quantas vezes já fez: batidas da lua, toques do sino. */
   vezes: number;
   raio: number;
+  /** Quanto a área dele vale, comparada à comum. */
+  area: number;
+  /** Com que força ele saiu: trocar de arma não muda o que já está no mundo. */
+  forca: Forca;
   /** Id do inimigo que ele procura, ou zero. */
   alvo: number;
   /** De onde saiu, ou o lugar dele na roda. */
@@ -44,6 +50,7 @@ export interface Origem {
   fator: number;
 }
 
+/** Um instante que a sombra ainda vai viver. */
 export interface Lembranca {
   passo: number;
   origem: Origem;
@@ -54,12 +61,21 @@ export interface Lembranca {
   feitos: { poder?: IdDePoder; nivel: number; basico: boolean }[];
 }
 
-/** O que cada jogador tem em andamento. */
-export interface DoJogador {
-  /** Os que ele escolheu, um por botão. */
-  escolhidos: (IdDePoder | undefined)[];
+/** Onde está a sombra de alguém agora, e o que ela faz. Só para o desenho. */
+export interface Atrasada extends Pick<Origem, 'x' | 'z' | 'dirX' | 'dirZ'> {
+  velX: number;
+  velZ: number;
+  acao: Acao | undefined;
+  /** Há quanto tempo ela sopra a Boca de Forno, ou -1. */
+  forno: number;
+}
+
+/** O que os poderes de um jogador têm em andamento. */
+export interface PoderesDoJogador {
+  /** Só os que já foram usados. Sem nada aqui, está pronto. */
   usos: Partial<Record<IdDePoder, { cargas: number; recarga: number }>>;
-  presos: boolean[];
+  /** Os botões que estavam apertados no passo anterior, um bit para cada um. */
+  presos: number;
   /** O que está sendo segurado ou carregado, e há quanto tempo. */
   segurando: { poder: IdDePoder; botao: number; tempo: number; proximo: number } | undefined;
   inverno: boolean;
@@ -67,9 +83,20 @@ export interface DoJogador {
   lobo: number;
   bote: { tempo: number; dirX: number; dirZ: number; mordeu: boolean } | undefined;
   sombra: number;
+  atrasada: Atrasada | undefined;
+  /** Só o servidor guarda: por onde se passou e o que se fez. */
   lembrancas: Lembranca[];
-  /** A pose de um poder: as mãos se mexem, mas a ação não golpeia sozinha. */
-  pose: Acao | undefined;
+  /** O que foi feito neste passo. */
+  feitos: Lembranca['feitos'];
+}
+
+export const semPoderes = (): PoderesDoJogador => ({
+  usos: {}, presos: 0, segurando: undefined, inverno: false, lobo: 0, bote: undefined, sombra: 0, atrasada: undefined, lembrancas: [], feitos: [],
+});
+
+/** Quem caiu larga tudo. As recargas continuam. */
+export function largarPoderes({ poderes }: Pick<Jogador, 'poderes'>): void {
+  Object.assign(poderes, { ...semPoderes(), usos: poderes.usos, presos: poderes.presos });
 }
 
 export type EventoDePoder =
@@ -77,39 +104,24 @@ export type EventoDePoder =
   | { tipo: 'bicada' | 'plantou' | 'brotou' | 'tocou' | 'sumiu' | 'jorro' | 'batida' | 'pegou' | 'vacuo' | 'quebrou' | 'congelou' | 'rachou' | 'virouLobo' | 'virouGente' | 'mordida' | 'bote'; x: number; z: number; raio: number; dirX: number; dirZ: number }
   | { tipo: 'salto'; x: number; z: number; paraX: number; paraZ: number }
   | { tipo: 'feixe'; x: number; z: number; dirX: number; dirZ: number; comprimento: number; largura: number; nivel: number }
-  | { tipo: 'naoDeu'; x: number; z: number; motivo: 'semAlvo' | 'semSopro' };
+  /** Faltou alguém perto da mira. */
+  | { tipo: 'naoDeu'; x: number; z: number };
 
+/** O que os poderes de todos deixaram em um mundo. */
 export interface Poderes {
   entes: Ente[];
   proximoId: number;
-  de: Record<number, DoJogador>;
   /** Quanto frio cada inimigo juntou, e quanto falta do gelo de quem congelou. */
-  frio: Map<number, { quanto: number; gelo: number; vida: number; folga: number; x: number; z: number }>;
-  /** O que aconteceu no último passo, como em `mundo.eventos`. */
-  eventos: EventoDePoder[];
+  frio: Map<number, { quanto: number; gelo: number; vida: number; folga: number; x: number; z: number; dono: number }>;
 }
 
-export const criarPoderes = (): Poderes => ({ entes: [], proximoId: 1, de: {}, frio: new Map(), eventos: [] });
-
-export function doJogador(poderes: Poderes, id: number): DoJogador {
-  return (poderes.de[id] ??= {
-    escolhidos: [], usos: {}, presos: [], segurando: undefined, inverno: false, lobo: 0, bote: undefined, sombra: 0, lembrancas: [], pose: undefined,
-  });
-}
-
-/** Troca o poder de um botão. O mesmo poder não fica em dois: eles trocam de lugar. */
-export function escolherPoder(poderes: Poderes, jogador: number, botao: number, poder: IdDePoder | undefined): void {
-  const { escolhidos } = doJogador(poderes, jogador);
-  const antes = poder ? escolhidos.indexOf(poder) : -1;
-  if (antes >= 0) escolhidos[antes] = escolhidos[botao];
-  escolhidos[botao] = poder;
-}
+export const criarPoderes = (): Poderes => ({ entes: [], proximoId: 1, frio: new Map() });
 
 export const origemDe = ({ x, z, olharX: dirX, olharZ: dirZ, miraX, miraZ }: Jogador, fator = 1): Origem => ({ x, z, dirX, dirZ, miraX, miraZ, fator });
 
-export function criarEnte(poderes: Poderes, tipo: Ente['tipo'], dono: number, x: number, z: number, resto: Partial<Ente> = {}): Ente {
+export function criarEnte({ poderes }: Mundo, tipo: Ente['tipo'], dono: number, x: number, z: number, resto: Partial<Ente> & Pick<Ente, 'forca'>): Ente {
   const ente: Ente = {
-    id: poderes.proximoId++, tipo, dono, x, z, xAnterior: x, zAnterior: z, velX: 0, velZ: 0, tempo: 0, duracao: 1, fator: 1, fase: 0, espera: 0,
+    id: poderes.proximoId++, tipo, dono, x, z, xAnterior: x, zAnterior: z, velX: 0, velZ: 0, tempo: 0, duracao: 1, fator: 1, area: 1, fase: 0, espera: 0,
     vezes: 0, raio: 0, alvo: 0, deX: x, deZ: z, quem: new Map(), ...resto,
   };
   poderes.entes.push(ente);

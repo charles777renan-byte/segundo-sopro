@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { comecarOndas, CONJUNTOS, DT, manterInimigos, novoUso, surgir, type Comandos, type Evento } from '@segundo-sopro/sim';
+import { comecarOndas, CONJUNTOS, conjuntosIniciais, DT, manterInimigos, novoUso, PODERES_EM_ORDEM, surgir, vestir, type Comandos, type Evento } from '@segundo-sopro/sim';
 import { marcarSentenca } from '../../sim/src/zonas.ts';
 import { avancar, criarPartida, PARADO, passar } from '../../sim/testes/apoio.ts';
 import { arredondar, enderecar, escreverComandos, fotografar, lerComandos, lerFoto, MAXIMO_POR_MENSAGEM } from '../src/index.ts';
@@ -7,7 +7,7 @@ import { arredondar, enderecar, escreverComandos, fotografar, lerComandos, lerFo
 const SALA = { nome: '', tipo: 'escolha' as const, x: 0, z: 0, meiaLargura: 1, meiaProfundidade: 1, levas: [], elites: 0, bocas: [], portas: [] };
 const TUDO: Comandos = {
   moverX: -1, moverZ: 0.5, miraX: 12.25, miraZ: -3.5, atacar: true, principal: false, suprema: true,
-  peito: false, elmo: true, botas: false, beber: true, conjunto: 3,
+  peito: false, elmo: true, quarto: true, presos: 21, botas: false, beber: true, conjunto: 3,
 };
 
 describe('comandos', () => {
@@ -74,7 +74,7 @@ describe('fotos', () => {
         // O que é só do servidor não viaja: quem já foi atingido e a força com que o golpe saiu
         const semForca = impulso && { ...impulso, atingidos: [] };
         delete semForca?.forca;
-        expect(eu).toEqual({ ...mundo.jogador, impulso: semForca, acao: acao && { ...acao, uso: novoUso() } });
+        expect(eu).toEqual({ ...mundo.jogador, impulso: semForca, acao: acao && { ...acao, uso: novoUso() }, poderes: { ...mundo.jogador.poderes, feitos: [] } });
         expect(ultimoComando).toBe(42);
       }
     }
@@ -165,6 +165,11 @@ describe('fotos', () => {
       { tipo: 'rendeu', jogador: 1, x: 1, z: 2 },
       { tipo: 'sala', qual: 2, estado: 'limpa' },
       { tipo: 'onda', numero: 9, quantos: 155 },
+      { tipo: 'poder', jogador: 1, que: { tipo: 'usou', poder: 'aurora', nivel: 2, daSombra: true, ...lugar, ...frente } },
+      { tipo: 'poder', jogador: 1, que: { tipo: 'brotou', raio: 2.5, ...lugar, dirX: 0, dirZ: 0 } },
+      { tipo: 'poder', jogador: 1, que: { tipo: 'salto', paraX: 3, paraZ: -4, ...lugar } },
+      { tipo: 'poder', jogador: 1, que: { tipo: 'feixe', comprimento: 18, largura: 1.15, nivel: 2, ...lugar, ...frente } },
+      { tipo: 'poder', jogador: 1, que: { tipo: 'naoDeu', ...lugar } },
     ];
     expect(viajar(criarPartida(), todos).eventos).toEqual(todos);
   });
@@ -195,6 +200,27 @@ describe('fotos', () => {
       { vida: 500, vidaMaxima: 594, elite: false },
       { vida: 22, vidaMaxima: 22, elite: false },
     ]);
+  });
+
+  test('os poderes em andamento chegam iguais, e o que é só das regras fica', () => {
+    for (const poder of PODERES_EM_ORDEM) {
+      const mundo = criarPartida(undefined, 3);
+      const { jogador } = mundo;
+      vestir(mundo, jogador.id, [conjuntosIniciais()[2], conjuntosIniciais()[1], conjuntosIniciais()[0]], undefined, [{ principal: poder, suprema: 'sombra' }, {}, {}]);
+      for (let i = 0; i < 8; i++) surgir(mundo, 'rato', Math.sin(i) * 3, 5 + Math.cos(i) * 3, { vida: 900, vidaMaxima: 900 });
+      if (poder !== 'sombra') passar(mundo, DT, { suprema: true });
+      passar(mundo, 0.5, { miraZ: 5 });
+      for (let i = 0; i < 120; i++) {
+        avancar(mundo, { ...PARADO, miraZ: 5, presos: i < 70 ? 1 : 0, principal: i === 0 });
+        const foto = viajar(mundo, mundo.eventos);
+        expect(foto.eu.poderes, poder).toEqual({ ...jogador.poderes, lembrancas: [], feitos: [], atrasada: foto.eu.poderes.atrasada });
+        expect(foto.eu.acao?.pose, poder).toBe(jogador.acao?.pose);
+        expect(Boolean(foto.eu.poderes.atrasada)).toBe(Boolean(jogador.poderes.atrasada));
+        expect(foto.entes.map(({ id, tipo, fase, vezes }) => ({ id, tipo, fase, vezes })), poder).toEqual(mundo.poderes.entes.map(({ id, tipo, fase, vezes }) => ({ id, tipo, fase, vezes })));
+        expect(foto.gelos).toHaveLength([...mundo.poderes.frio.values()].filter(({ gelo }) => gelo > 0).length);
+        expect(foto.eventos.map((e) => (e.tipo === 'poder' ? e.que.tipo : e.tipo))).toEqual(mundo.eventos.map((e) => (e.tipo === 'poder' ? e.que.tipo : e.tipo)));
+      }
+    }
   });
 
   test('quem dorme longe não viaja', () => {

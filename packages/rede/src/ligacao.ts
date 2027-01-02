@@ -27,6 +27,9 @@ export const MENSAGEM = {
   /** A árvore de quem joga, e o que ele pede nela. A resposta é a mesma da bolsa. */
   arvore: 16,
   pedidoDaArvore: 17,
+  /** Os poderes achados e os que estão nos botões, e a troca deles. */
+  poderes: 18,
+  pedidoDosPoderes: 19,
 } as const;
 
 /** A sala fecha com este código quando a mesma conta abre o jogo em outro lugar. */

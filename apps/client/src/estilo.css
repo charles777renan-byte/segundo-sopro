@@ -253,7 +253,7 @@ body {
   bottom: calc(2 * var(--p));
   left: var(--x-da-barra);
   box-sizing: border-box;
-  width: calc(276 * var(--p));
+  width: calc(313 * var(--p));
   height: calc(48 * var(--p));
   margin: 0;
   padding: 0;
@@ -298,6 +298,7 @@ body {
 #habilidades li:nth-child(5) { --lugar: 4; }
 #habilidades li:nth-child(6) { --lugar: 5; }
 #habilidades li:nth-child(7) { --lugar: 6; }
+#habilidades li:nth-child(8) { --lugar: 7; }
 
 .icone,
 .sombra {
@@ -317,6 +318,11 @@ body {
 
 #habilidades [data-botao='suprema'] .moldura {
   background-image: var(--molduras-bronze);
+}
+
+/* Uma aura ligada, uma forma, uma sombra: o que está valendo brilha na cor de quem joga */
+#habilidades [data-ligado] .icone {
+  outline: calc(2 * var(--p)) solid #2bbcb4;
 }
 
 .brilho {

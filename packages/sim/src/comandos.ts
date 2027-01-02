@@ -13,6 +13,10 @@ export interface Comandos {
   suprema: boolean;
   peito: boolean;
   elmo: boolean;
+  /** O quarto poder escolhido: nenhuma peça dá nada a ele. */
+  quarto: boolean;
+  /** Os botões dos poderes que estão apertados agora, um bit para cada um, na ordem de `BOTOES_DE_PODER`. */
+  presos: number;
   botas: boolean;
   /** Beber uma poção agora. */
   beber: boolean;

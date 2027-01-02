@@ -2,9 +2,8 @@ import { alertar } from './acampamentos.ts';
 import { LIMITES, NUMEROS, type Soma } from './build.ts';
 import { extra, extraNoGolpe, quantosPerto, type Alvo } from './condicoes.ts';
 import { DT, LIMITE_DE_ALVOS, PASSOS_POR_SEGUNDO } from './constantes.ts';
-import type { IdDeHabilidade } from './equipamento.ts';
 import { abalar, INTERVALO_DO_FOGO, prender, queimar } from './estados.ts';
-import { forcaDe, FORCA_DE_NINGUEM, type Forca } from './ficha.ts';
+import { forcaDe, FORCA_DE_NINGUEM, prontaDe, type Forca } from './ficha.ts';
 import { disparar } from './gatilhos.ts';
 import { FICHAS, type Inimigo } from './inimigos.ts';
 import { soproMaximo, vidaMaxima, type Jogador } from './jogador.ts';
@@ -13,6 +12,8 @@ import { aparar, beberSangue, despedir } from './modificadores.ts';
 import type { Mundo } from './mundo.ts';
 import { DURACAO_DO_CORPO } from './rezadeira.ts';
 import { render } from './carrasco.ts';
+import { ehPoder, type Escolha } from './poderes/cinto.ts';
+import { largarPoderes } from './poderes/estado.ts';
 import { sortear } from './sorteio.ts';
 
 const TEMPO_ATORDOADO = 0.2;
@@ -68,7 +69,7 @@ export function ferirInimigo(
   const jogador = mundo.jogadores.find(({ id }) => id === autor);
   const forca = golpe.forca ?? (jogador ? forcaDe(jogador, 'basico') : FORCA_DE_NINGUEM);
   const { atributos, ficha, origem } = forca;
-  const pronta = origem === 'basico' || origem === 'reacao' ? undefined : ficha.habilidades[origem];
+  const pronta = prontaDe(ficha, origem);
   const distancia = jogador ? Math.hypot(inimigo.x - jogador.x, inimigo.z - jogador.z) : Infinity;
 
   const alvo: Alvo = { inimigo, dirX, dirZ, distancia };
@@ -170,13 +171,18 @@ function renderNoAcerto(mundo: Mundo, jogador: Jogador, inimigo: Inimigo, { orig
   }
 }
 
-export function cortarRecarga({ usos, ficha }: Jogador, id: IdDeHabilidade, segundos: number): void {
+export function cortarRecarga({ usos, ficha, poderes }: Jogador, id: Escolha, segundos: number): void {
+  if (ehPoder(id)) {
+    const uso = poderes.usos[id];
+    if (uso) uso.recarga = Math.max(0, uso.recarga - segundos);
+    return;
+  }
   if (usos[id].cargas < ficha.habilidades[id].cargas) usos[id].recarga = Math.max(0, usos[id].recarga - segundos);
 }
 
 function deixarEstados(mundo: Mundo, autor: number, inimigo: Inimigo, { queima, comOleo }: Golpe, forca: Forca, critico: boolean): void {
   const { ficha, origem, uso } = forca;
-  const pronta = origem === 'basico' || origem === 'reacao' ? undefined : ficha.habilidades[origem];
+  const pronta = prontaDe(ficha, origem);
   const abala = (pronta?.abala ?? 0) + (critico && ficha.tem.has('golpeDeAr') ? 1 : 0);
   if (abala > 0) abalar(mundo, autor, inimigo, forca, abala);
   if (pronta && pronta.prende > 0 && !uso.prendeu) {
@@ -244,7 +250,7 @@ function renderNaQueda(mundo: Mundo, jogador: Jogador, inimigo: Inimigo, forca: 
   if (!forca || forca.origem === 'basico' || forca.origem === 'reacao') return;
   const { origem, uso, ficha } = forca;
   uso.derrubados++;
-  if (ficha.habilidades[origem].entalhes.has('colher')) devolverSopro(mundo, jogador, 3);
+  if (prontaDe(ficha, origem)?.entalhes.has('colher')) devolverSopro(mundo, jogador, 3);
   if (origem === 'corteQueAvanca' && ficha.tem.has('embalo') && uso.derrubados === NUMEROS.embalo.derrubados) {
     jogador.usos.corteQueAvanca.recarga *= NUMEROS.embalo.recarga;
   }
@@ -360,6 +366,7 @@ export function ferirJogador(mundo: Mundo, jogador: Jogador, danoBruto: number, 
   jogador.acao = undefined;
   jogador.impulso = undefined;
   jogador.ecos = [];
+  largarPoderes(jogador);
   jogador.velX = jogador.velZ = 0;
   eventos.push({ tipo: 'queda', jogador: id, x, z });
 }

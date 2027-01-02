@@ -53,7 +53,7 @@ export const MOMENTOS_ESCRITOS: Readonly<Record<Momento, readonly [uma: string, 
   suprema: ['Ao usar a suprema', 'usos da suprema'],
   beber: ['Ao beber uma poção', 'poções'],
 };
-const DO_BOTAO: Record<Botao, string> = { principal: 'da principal', suprema: 'da suprema', botas: 'das botas', peito: 'do peito', elmo: 'do elmo' };
+const DO_BOTAO: Record<Botao, string> = { principal: 'da principal', suprema: 'da suprema', botas: 'das botas', peito: 'do peito', elmo: 'do elmo', quarto: 'do quarto poder' };
 const DOS_ESTADOS = { queimando: 'Queimando', abalado: 'Abalados', preso: 'Presos' } as const;
 
 export type EfeitoDaTeia =

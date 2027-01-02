@@ -166,7 +166,7 @@ export function criarMundo(arte: Arte, tela: Tela, { interagir, avisar, abrirSer
     } else if (e.code === 'KeyJ') {
       if (quadro.aberto && mostrando === 'diario') quadro.fechar();
       else abrirQuadro('diario');
-    } else if (e.code === 'KeyB' || e.code === 'KeyC' || e.code === 'KeyO') {
+    } else if (e.code === 'KeyB' || e.code === 'KeyO') {
       quadro.fechar();
       mapaGrande.fechar();
     }

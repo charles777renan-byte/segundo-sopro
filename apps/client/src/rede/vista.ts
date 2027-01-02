@@ -1,5 +1,5 @@
 import type { Arena, Jogador } from '@segundo-sopro/sim';
-import type { Foto, InimigoNaFoto, ProjetilNaFoto, SalaNaFoto, ZonaNaFoto } from '@segundo-sopro/rede';
+import type { EnteNaFoto, Foto, GeloNaFoto, InimigoNaFoto, ProjetilNaFoto, SalaNaFoto, ZonaNaFoto } from '@segundo-sopro/rede';
 
 /**
  * O mundo como a tela mostra. O próprio jogador está adiantado; o resto é o que o servidor contou,
@@ -13,6 +13,9 @@ export interface Vista {
   inimigos: InimigoNaFoto[];
   projeteis: ProjetilNaFoto[];
   zonas: ZonaNaFoto[];
+  /** O que os poderes deixaram no mundo, e quem eles congelaram. */
+  entes: EnteNaFoto[];
+  gelos: readonly GeloNaFoto[];
   abatidos: number;
   chegada: Pick<Foto, 'modo' | 'quantos' | 'onda' | 'faltaChegar'>;
   /** Nas fendas, como está cada sala. */
@@ -28,6 +31,8 @@ export function criarVista(arena: Arena, foto: Foto): Vista {
     inimigos: [],
     projeteis: [],
     zonas: [],
+    entes: [],
+    gelos: [],
     abatidos: 0,
     chegada: foto,
     salas: [],
@@ -38,8 +43,8 @@ export function criarVista(arena: Arena, foto: Foto): Vista {
 
 /** Passa para a foto seguinte. Cada um continua sendo o mesmo objeto, e lembra de onde veio. */
 export function mostrar(vista: Vista, foto: Foto): void {
-  const { passo, abatidos, modo, quantos, onda, faltaChegar, jogadores, eu, salas } = foto;
-  Object.assign(vista, { passo, abatidos, salas, chegada: { modo, quantos, onda, faltaChegar } });
+  const { passo, abatidos, modo, quantos, onda, faltaChegar, jogadores, eu, salas, gelos } = foto;
+  Object.assign(vista, { passo, abatidos, salas, gelos, chegada: { modo, quantos, onda, faltaChegar } });
   const conhecidos = new Map(vista.outros.map((outro) => [outro.id, outro]));
   // A foto já diz de onde cada jogador veio: quem se teleporta não desliza
   vista.outros = jogadores
@@ -51,11 +56,12 @@ export function mostrar(vista: Vista, foto: Foto): void {
   for (const inimigo of antigos) if (!vivos.has(inimigo)) inimigo.vida = 0;
   vista.projeteis = continuar(vista.projeteis, foto.projeteis);
   vista.zonas = continuar(vista.zonas, foto.zonas);
+  vista.entes = continuar(vista.entes, foto.entes);
 }
 
 /** Nada novo chegou: sem isto, o desenho repetiria o último deslize. */
 export function parar(vista: Vista): void {
-  for (const lista of [vista.inimigos, vista.projeteis, vista.zonas, vista.outros]) {
+  for (const lista of [vista.inimigos, vista.projeteis, vista.zonas, vista.entes, vista.outros]) {
     for (const coisa of lista) {
       coisa.xAnterior = coisa.x;
       coisa.zAnterior = coisa.z;

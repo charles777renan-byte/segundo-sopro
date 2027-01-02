@@ -1,26 +1,30 @@
 import { describe, expect, test } from 'vitest';
 import {
-  avancarComPoderes, criarMundo, criarPoderes, doJogador, DOS_PODERES, entrar, escolherPoder, FICHAS, nivelDaAurora, PODERES_EM_ORDEM, surgir, vestir, conjuntosIniciais,
-  type Arena, type Comandos, type IdDePoder, type Inimigo,
+  atributosBase, avancar, BOTOES_DE_PODER, combina, conjuntosIniciais, criarMundo, DOS_PODERES, entrar, FICHAS, fichaDoPoder, LIMITES, mudarDeMundo, nivelDaAurora, noBotao, PODERES_EM_ORDEM,
+  recargaDe, SEM_BUILD, surgir, vestir, vidaMaxima,
+  type Arena, type Build, type Cinto, type Cintos, type Comandos, type IdDePoder, type Inimigo,
 } from '../src/index.ts';
 
 const CAMPO: Arena = { meiaLargura: 40, meiaProfundidade: 40, obstaculos: [] };
-const PARADO: Comandos = { moverX: 0, moverZ: 0, miraX: 0, miraZ: 8, atacar: false, principal: false, suprema: false, peito: false, elmo: false, botas: false, beber: false, conjunto: 0 };
+const PARADO: Comandos = { moverX: 0, moverZ: 0, miraX: 0, miraZ: 8, atacar: false, principal: false, suprema: false, peito: false, elmo: false, quarto: false, presos: 0, botas: false, beber: false, conjunto: 0 };
+const todos = (cinto: Cinto): Cintos => [cinto, cinto, cinto];
 
-function preparar(poder: IdDePoder, { outro, arena = CAMPO }: { outro?: IdDePoder; arena?: Arena } = {}) {
+/** O poder fica na principal, e o outro, no botão grande. Sem dizer a arma, é o cajado: todos combinam com ele. */
+function preparar(poder: IdDePoder, { outro, arena = CAMPO, conjunto = 3, build = SEM_BUILD, botao = 'principal' }: { outro?: IdDePoder; arena?: Arena; conjunto?: 1 | 2 | 3; build?: Build; botao?: 'principal' | 'quarto' } = {}) {
   const mundo = criarMundo(arena);
-  const jogador = entrar(mundo);
-  const poderes = criarPoderes();
-  escolherPoder(poderes, jogador.id, 0, poder);
-  if (outro) escolherPoder(poderes, jogador.id, 1, outro);
+  const jogador = entrar(mundo, { conjunto, build, cintos: todos({ [botao]: poder, ...(outro && { suprema: outro }) }) });
+  // Sem crítico, as contas dos testes saem sempre iguais
+  jogador.atributos.chanceDeCritico = 0;
+  const { poderes } = mundo;
   const eventos: string[] = [];
-  const meu = doJogador(poderes, jogador.id);
+  const meu = jogador.poderes;
   /** Passa o tempo com estes botões e esta mira. Quem joga não cai: aqui só interessa o que o poder faz. */
   const passar = (segundos: number, botoes: boolean[] = [], comandos: Partial<Comandos> = {}) => {
+    const presos = botoes.reduce((bits, preso, i) => bits | (preso ? 1 << i : 0), 0);
     for (let i = 0; i < Math.round(segundos * 60); i++) {
       jogador.vida = 100;
-      avancarComPoderes(mundo, poderes, { [jogador.id]: { ...PARADO, ...comandos } }, { [jogador.id]: botoes });
-      eventos.push(...poderes.eventos.map((e) => e.tipo));
+      avancar(mundo, { [jogador.id]: { ...PARADO, ...comandos, presos } });
+      for (const e of mundo.eventos) eventos.push(e.tipo === 'poder' ? e.que.tipo : e.tipo);
     }
   };
   /** Um inimigo que aguenta muito e não sai do lugar. */
@@ -43,25 +47,17 @@ describe('usar', () => {
     jogador.sopro = 0;
     passar(1 / 60, UM);
     expect(poderes.entes).toHaveLength(0);
-    expect(eventos).toContain('naoDeu');
+    expect(eventos).toContain('semSopro');
   });
 
-  test('o mesmo poder não fica em dois botões', () => {
-    const { poderes, jogador, meu } = preparar('lua', { outro: 'poco' });
-    escolherPoder(poderes, jogador.id, 0, 'poco');
-    expect(meu.escolhidos).toEqual(['poco', 'lua']);
-  });
-
-  test('todos saem com as três armas, sem quebrar', () => {
+  test('todos saem com as armas que combinam, e com as outras não gastam nada', () => {
     for (const conjunto of [1, 2, 3] as const) {
       for (const poder of PODERES_EM_ORDEM) {
-        const { mundo, jogador, passar, boneco, eventos } = preparar(poder);
-        const conjuntos = conjuntosIniciais();
-        vestir(mundo, jogador.id, [conjuntos[conjunto - 1]!, conjuntos[1], conjuntos[2]]);
+        const { jogador, passar, boneco, eventos } = preparar(poder, { conjunto });
         const alvo = boneco(0, 4);
         passar(0.3, UM, { miraZ: 4 });
         passar(4, [], { miraZ: 4 });
-        expect(eventos.includes('usou') || alvo.vida < alvo.vidaMaxima, `${poder} com ${jogador.equipamento.arma}`).toBe(true);
+        expect(eventos.includes('usou') || alvo.vida < alvo.vidaMaxima, `${poder} com ${jogador.equipamento.arma}`).toBe(combina(poder, jogador.equipamento.arma));
         expect(Number.isFinite(jogador.x + jogador.z + alvo.vida)).toBe(true);
       }
     }
@@ -247,6 +243,159 @@ describe('cada um com a sua mecânica', () => {
     expect(FICHAS.carrasco.peso).toBeGreaterThanOrEqual(3);
     passar(1 / 60, UM, { miraZ: 7 });
     expect(eventos).toContain('naoDeu');
+  });
+});
+
+describe('nos botões', () => {
+  test('o que foi escolhido fica no botão; sem nada, vale a habilidade da peça', () => {
+    const { jogador } = preparar('lua');
+    expect(BOTOES_DE_PODER.map((b) => noBotao(jogador, b))).toEqual(['lua', 'chamas', 'barreira', 'recuperar', undefined]);
+    expect(noBotao(jogador, 'botas')).toBe('teleporte');
+  });
+
+  test('cada conjunto tem os seus, e o que estava ligado se desliga com a troca', () => {
+    const mundo = criarMundo(CAMPO);
+    const jogador = entrar(mundo, { cintos: [{ principal: 'inverno' }, { principal: 'lua' }, {}] });
+    avancar(mundo, { [jogador.id]: { ...PARADO, presos: 1 } });
+    expect(jogador.poderes.inverno).toBe(true);
+    for (let i = 0; i < 40; i++) avancar(mundo, { [jogador.id]: { ...PARADO, conjunto: 2 } });
+    expect(noBotao(jogador, 'principal')).toBe('lua');
+    expect(jogador.poderes.inverno).toBe(false);
+  });
+
+  test('com o ataque segurado, o poder sai assim mesmo', () => {
+    for (const conjunto of [1, 2, 3] as const) {
+      const { passar, eventos } = preparar('lua', { conjunto });
+      passar(0.1, [], { atacar: true });
+      passar(1 / 60, UM, { atacar: true });
+      passar(0.5, [], { atacar: true });
+      expect(eventos.filter((e) => e === 'usou')).toHaveLength(1);
+    }
+  });
+
+  test('um aperto liga a aura, e segurar não a desliga', () => {
+    const { passar, meu } = preparar('inverno');
+    passar(0.5, UM);
+    expect(meu.inverno).toBe(true);
+    passar(0.1);
+    passar(1 / 60, UM);
+    expect(meu.inverno).toBe(false);
+  });
+
+  test('o quarto botão também usa o poder que está nele', () => {
+    const { passar, eventos } = preparar('lua', { botao: 'quarto' });
+    passar(1 / 60, [], { quarto: true });
+    expect(eventos).toContain('usou');
+  });
+
+  test('os grandes são os de recarga longa', () => {
+    for (const id of PODERES_EM_ORDEM) expect(Boolean(fichaDoPoder(id).grande), id).toBe(fichaDoPoder(id).recarga >= 9);
+  });
+});
+
+describe('com o resto da luta', () => {
+  const comSomas = (somas: Build['tronco']['somas'], regras: Build['tronco']['regras'] = []): Build => ({ ...SEM_BUILD, tronco: { somas, regras } });
+
+  test('a teia serve ao poder pelo botão em que ele está', () => {
+    const build = comSomas({ danoDaPrincipal: 0.5, recargaDaPrincipal: -0.2 }, ['faisca']);
+    const [na, fora] = [preparar('lua', { build }), preparar('lua', { build, botao: 'quarto' })];
+    expect(recargaDe(na.jogador, 'lua')).toBeCloseTo(fichaDoPoder('lua').recarga * 0.8, 5);
+    expect(recargaDe(fora.jogador, 'lua')).toBeCloseTo(fichaDoPoder('lua').recarga, 5);
+    const [a, b] = [na.boneco(0, 3), fora.boneco(0, 3)];
+    // Preso e Queimando estouram juntos, e a conta aqui é só a do golpe
+    a.preso = b.preso = 0;
+    na.passar(0.25, UM);
+    fora.passar(0.25, [], { quarto: true });
+    expect(na.feriu(a)).toBeCloseTo(fora.feriu(b) * 1.5, 3);
+    expect(a.queimando).toBeGreaterThan(0);
+    expect(b.queimando).toBe(0);
+  });
+
+  test('a roupa e a teia aumentam a área de quem tem área', () => {
+    const raio = (area: number) => {
+      const { passar, poderes } = preparar('poco', { build: comSomas({ area }) });
+      passar(1 / 60, UM);
+      return poderes.entes[0]!.raio;
+    };
+    expect(raio(0.5)).toBeCloseTo(raio(0) * 1.5, 5);
+  });
+
+  test('a recarga tem o mesmo limite das habilidades', () => {
+    const { jogador } = preparar('lua', { build: comSomas({ recarga: -0.9 }) });
+    expect(recargaDe(jogador, 'lua')).toBeCloseTo(fichaDoPoder('lua').recarga * LIMITES.recarga, 5);
+  });
+
+  test('o que já saiu não muda quando se troca de roupa', () => {
+    const { mundo, jogador, passar, boneco, feriu, poderes } = preparar('semente');
+    passar(1 / 60, UM, { miraZ: 6 });
+    passar(1);
+    const fraco = { ...atributosBase(), dano: 0.1, chanceDeCritico: 0 };
+    const [conjunto] = conjuntosIniciais();
+    const vestido = { equipamento: conjunto.equipamento, atributos: fraco };
+    vestir(mundo, jogador.id, [vestido, vestido, vestido]);
+    const alvo = boneco(0, 6);
+    passar(0.3);
+    expect(feriu(alvo)).toBeCloseTo(DOS_PODERES.semente.dano, 0);
+    expect(poderes.entes).toHaveLength(0);
+  });
+
+  test('dois fios nos mesmos inimigos não dobram a dor para sempre', () => {
+    const { mundo, passar, boneco } = preparar('fio');
+    const alvos = Array.from({ length: 9 }, (_, i) => boneco(Math.sin(i) * 2, 6 + Math.cos(i) * 2, 1e6));
+    passar(1 / 60, UM, { miraZ: 6 });
+    mundo.jogadores[0]!.poderes.usos = {};
+    passar(0.5);
+    passar(1 / 60, UM, { miraZ: 6 });
+    passar(1);
+    const antes = alvos[0]!.vida;
+    alvos[1]!.vida -= 100;
+    passar(1.5);
+    expect(antes - alvos[0]!.vida).toBeLessThan(200);
+  });
+
+  test('o chefe leva dano de todos, mas ninguém o arrasta, congela ou prende', () => {
+    for (const poder of ['corvos', 'sino', 'forno', 'poco', 'lua', 'fio', 'inverno'] as const) {
+      const { mundo, passar, eventos } = preparar(poder);
+      const chefe = surgir(mundo, 'carrasco', 0, 4, { vida: 5000, vidaMaxima: 5000 });
+      const segura = poder === 'forno';
+      passar(segura ? 2.5 : 1 / 60, UM, { miraZ: 4 });
+      const [x, z] = [chefe.x, chefe.z];
+      passar(segura ? 0 : 0.1, [], { miraZ: 4 });
+      expect(Math.hypot(chefe.x - x, chefe.z - z), poder).toBeLessThan(0.5);
+      passar(3, [], { miraZ: 4 });
+      if (poder !== 'inverno') expect(chefe.vida, poder).toBeLessThan(5000);
+      expect(eventos).not.toContain('congelou');
+      expect(chefe.preso).toBe(0);
+    }
+  });
+
+  test('quem cai larga tudo, e quem muda de mapa leva as recargas', () => {
+    const { mundo, jogador, passar, meu } = preparar('lua', { outro: 'pele' });
+    passar(1 / 60, UM);
+    passar(0.6);
+    passar(1 / 60, [false, true]);
+    expect(meu.lobo).toBeGreaterThan(0);
+    const outro = criarMundo(CAMPO);
+    mudarDeMundo(mundo, outro, jogador.id, 3, 3);
+    expect(noBotao(jogador, 'principal')).toBe('lua');
+    expect(jogador.poderes.usos.lua!.recarga).toBeGreaterThan(0);
+    jogador.vida = 1;
+    jogador.invulneravel = 0;
+    surgir(outro, 'rato', 3, 3.5);
+    for (let i = 0; i < 200 && jogador.vida > 0; i++) avancar(outro, { [jogador.id]: PARADO });
+    expect(jogador.vida).toBe(0);
+    expect(jogador.poderes.lobo).toBe(0);
+    expect(jogador.poderes.usos.pele!.recarga).toBeGreaterThan(0);
+    expect(vidaMaxima(jogador)).toBeGreaterThan(0);
+  });
+
+  test('derrubar com um poder conta como abate de quem joga', () => {
+    const { mundo, passar, boneco, eventos } = preparar('poco');
+    boneco(0, 6, 5);
+    passar(1 / 60, UM, { miraZ: 6 });
+    passar(1);
+    expect(eventos).toContain('abate');
+    expect(mundo.abatidos).toBe(1);
   });
 });
 

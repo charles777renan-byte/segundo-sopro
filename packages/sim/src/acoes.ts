@@ -13,7 +13,7 @@ import { consumir, consumivelDaVez, curar, parteDaPocao } from './consumiveis.ts
 import { LIMITES, NUMEROS } from './build.ts';
 import { extra } from './condicoes.ts';
 import { ferirInimigo, ferirNoArco, ganharSopro, type Golpe } from './dano.ts';
-import { habilidadeDoBotao, type Botao, type IdDeHabilidade } from './equipamento.ts';
+import { type Botao, type IdDeHabilidade } from './equipamento.ts';
 import { prender, queimar } from './estados.ts';
 import { areaDa, COM_DESCANSO, forcaDe, novoUso, recargaDe, type Forca, type Uso } from './ficha.ts';
 import { disparar, passarGatilhos } from './gatilhos.ts';
@@ -21,6 +21,8 @@ import { FICHAS, type Inimigo } from './inimigos.ts';
 import { custoDe, podePagar, pontoDaMira, soproMaximo, trocarRoupa, vidaMaxima, type Eco, type Jogador } from './jogador.ts';
 import { mudarDeEstado } from './locomocao.ts';
 import type { Mundo } from './mundo.ts';
+import { ehPoder, noBotao } from './poderes/cinto.ts';
+import { apertarPoder, comecarPasso, terminarPasso } from './poderes/index.ts';
 import { atirar, estourarNaHora } from './projeteis.ts';
 import { acenderChamas, cairTemporal } from './zonas.ts';
 
@@ -77,6 +79,8 @@ export interface Acao {
   dirZ: number;
   /** O que é deste uso, do primeiro golpe ao último. Só o servidor precisa saber. */
   uso: Uso;
+  /** As mãos fazem o gesto, mas quem age é um poder. */
+  pose?: boolean;
 }
 
 /** Só estas ocupam as mãos. As outras saem na hora, até no meio de um ataque. */
@@ -95,9 +99,16 @@ const COM_ACAO: Partial<Record<IdDeHabilidade, Pick<Acao, 'duracao' | 'passo' | 
 
 export function avancarAcoes(mundo: Mundo, jogador: Jogador, comandos: Comandos): void {
   passarTempo(mundo, jogador, comandos);
+  comecarPasso(mundo, jogador, comandos);
   beber(mundo, jogador, comandos.beber);
   if (jogador.impulso?.id === 'carga') atropelar(mundo, jogador);
-  if (jogador.acao) avancarAcao(mundo, jogador, jogador.acao);
+  const { acao } = jogador;
+  if (acao) {
+    const antes = acao.etapa;
+    avancarAcao(mundo, jogador, acao);
+    // A espadada ou o tiro saiu das mãos agora: a sombra vai fazer igual
+    if (acao.id === 'basico' && acao.etapa > antes) jogador.poderes.feitos.push({ basico: true, nivel: 0 });
+  }
   avancarEcos(mundo, jogador);
   // Entre o fim de um golpe e o começo do próximo, para trocar mesmo com o ataque segurado
   trocarConjunto(mundo, jogador, comandos.conjunto);
@@ -105,15 +116,22 @@ export function avancarAcoes(mundo: Mundo, jogador: Jogador, comandos: Comandos)
   const { pedidos } = jogador;
   pedidos.basico = comandos.atacar ? MEMORIA_DO_APERTO : Math.max(0, pedidos.basico - DT);
   // As botas vêm primeiro: escapar tem prioridade sobre atacar
-  for (const botao of ['botas', 'peito', 'elmo', 'principal', 'suprema'] as const) {
+  for (const botao of ['botas', 'peito', 'elmo', 'principal', 'suprema', 'quarto'] as const) {
+    const poder = noBotao(jogador, botao);
+    if (botao !== 'botas' && poder && ehPoder(poder)) {
+      apertarPoder(mundo, jogador, botao, poder, comandos);
+      continue;
+    }
     pedidos[botao] = comandos[botao] ? MEMORIA_DO_APERTO : Math.max(0, pedidos[botao] - DT);
     if (pedidos[botao] > 0 && usar(mundo, jogador, comandos, botao)) pedidos[botao] = 0;
   }
   reagirSozinha(mundo, jogador, comandos);
-  if (pedidos.basico > 0 && !jogador.acao && !jogador.impulso) {
+  // Como lobo, o ataque é o bote
+  if (pedidos.basico > 0 && !jogador.acao && !jogador.impulso && jogador.poderes.lobo <= 0) {
     pedidos.basico = 0;
     atacar(jogador);
   }
+  terminarPasso(mundo, jogador, comandos);
 }
 
 function passarTempo(mundo: Mundo, jogador: Jogador, { principal }: Comandos): void {
@@ -194,14 +212,14 @@ function maisPerto({ inimigos }: Mundo, { x, z }: Jogador, raio: number): Inimig
   return dentro.sort((a, b) => longe(a) - longe(b) || a.id - b.id).slice(0, LIMITE_DE_ALVOS);
 }
 
-function trocarConjunto({ eventos, roupas, builds }: Mundo, jogador: Jogador, pedido: Comandos['conjunto']): void {
+function trocarConjunto({ eventos, roupas, builds, cintos }: Mundo, jogador: Jogador, pedido: Comandos['conjunto']): void {
   if (pedido !== 0) jogador.proximoConjunto = pedido;
   const conjunto = jogador.proximoConjunto;
   if (conjunto === 0 || jogador.acao || jogador.impulso || jogador.recargaDaTroca > 0) return;
   jogador.proximoConjunto = 0;
   if (conjunto === jogador.conjunto) return;
   jogador.conjunto = conjunto;
-  trocarRoupa(jogador, roupas[jogador.id]![conjunto - 1]!, builds[jogador.id]);
+  trocarRoupa(jogador, roupas[jogador.id]![conjunto - 1]!, builds[jogador.id], cintos[jogador.id]?.[conjunto - 1]);
   jogador.recargaDaTroca = RECARGA_DA_TROCA;
   eventos.push({ tipo: 'troca', jogador: jogador.id, conjunto });
 }
@@ -256,8 +274,8 @@ function comMaisUmGolpe({ duracao, etapas }: Pick<Acao, 'duracao' | 'etapas'>): 
 function reagirSozinha(mundo: Mundo, jogador: Jogador, comandos: Comandos): void {
   if (jogador.vida >= vidaMaxima(jogador) / 2) return;
   for (const botao of ['peito', 'elmo'] as const) {
-    const id = habilidadeDoBotao(jogador.equipamento, botao);
-    if (jogador.ficha.habilidades[id].entalhes.has('reagir')) usar(mundo, jogador, comandos, botao, true);
+    const id = noBotao(jogador, botao);
+    if (id && !ehPoder(id) && jogador.ficha.habilidades[id].entalhes.has('reagir')) usar(mundo, jogador, comandos, botao, true);
   }
 }
 
@@ -284,7 +302,9 @@ function avancarComOCorte(jogador: Jogador, dirX: number, dirZ: number): void {
 /** Tenta usar a habilidade de um botão. Responde se ela saiu. `sozinha` é o Reagir, que não escuta a tecla. */
 function usar(mundo: Mundo, jogador: Jogador, comandos: Comandos, botao: Botao, sozinha = false): boolean {
   const { eventos } = mundo;
-  const id = habilidadeDoBotao(jogador.equipamento, botao);
+  const id = noBotao(jogador, botao);
+  // Um lobo não tem mãos
+  if (!id || ehPoder(id) || (botao !== 'botas' && jogador.poderes.lobo > 0)) return false;
   const custo = custoDe(jogador, id);
   const recarga = recargaDe(jogador, id);
   const uso = jogador.usos[id];
@@ -323,7 +343,7 @@ function usar(mundo: Mundo, jogador: Jogador, comandos: Comandos, botao: Botao, 
   if (botao === 'botas' && jogador.ficha.tem.has('peLeve')) jogador.ligeiro = Math.max(jogador.ligeiro, NUMEROS.peLeve.tempo);
   if (botao === 'botas') jogador.aposBotas = NUMEROS.quando.botas;
   if (botao === 'suprema') jogador.aposSuprema = NUMEROS.quando.suprema;
-  disparar(mundo, jogador, botao);
+  if (botao !== 'quarto') disparar(mundo, jogador, botao);
   if (COM_DESCANSO.has(id)) uso.descanso = DURACAO_DO_PEITO[id as keyof typeof DURACAO_DO_PEITO] + pronta.duracao + LIMITES.descanso;
   if (plantado) {
     criarRaizes(mundo, jogador);

@@ -1,6 +1,7 @@
 import { randomInt, randomUUID } from 'node:crypto';
 import {
-  acontecer, contratosDoTurno, conversar, emAndamento, podeUsar, respostaDe, turnoDe, type Fato, type Missao, type Premio as PremioDaMissao,
+  acontecer, contratosDoTurno, conversar, emAndamento, podeUsar, respostaDe, turnoDe, type Fato, type Missao, type PedidoDosPoderes,
+  type PoderesDaConta, type Premio as PremioDaMissao,
 } from '@segundo-sopro/historia';
 import {
   colher, conjuntosDaConta, ehConsumivel, MATERIAIS, nomeDoItem, pecasDoConjunto, reliquiaDaMissao, saqueDoBau, saqueDoChefe, VALOR_DOS_LUGARES,
@@ -31,6 +32,7 @@ export interface Tela {
   gente(pessoas: readonly Pessoa[]): void;
   conta(conta: Conta): void;
   arvore(arvore: ArvoreDaConta): void;
+  poderes(poderes: PoderesDaConta): void;
   achados(achados: readonly Achado[]): void;
   aviso(texto: string): void;
 }
@@ -74,6 +76,8 @@ interface Viajante {
   conversas: number;
   /** A última árvore mandada à tela. */
   arvore: ArvoreDaConta | undefined;
+  /** Os últimos poderes mandados, escritos. */
+  poderes: string;
 }
 
 const ALCANCE = { conversa: 3.8, uso: 3.2, coleta: 2.4, farol: 6.5, visita: 12, fenda: 5, lugar: 5.5 };
@@ -173,9 +177,9 @@ export function criarMundoAberto(
     v.tela.coletas([...para.vazias.keys()]);
     const conjunto = v.estado.lugar?.conjunto ?? 1;
     const vindo = de && { de: de.partida.mundo, recebido: de.partida.recebido(v.id) };
-    const { conjuntos, build, consumivel, guardados } = para.aventuras.preparar(v.conta);
+    const { conjuntos, build, cintos, consumivel, guardados } = para.aventuras.preparar(v.conta);
     // O número é o mesmo em todos os mapas: a sala inteira conhece a pessoa por ele
-    para.partida.entrar(v.tela.foto, { id: v.id, conjuntos, build, conjunto, consumivel, guardados, x, z, ...(vindo && { vindo }), ...(arrumar && { arrumar }) });
+    para.partida.entrar(v.tela.foto, { id: v.id, conjuntos, build, cintos, conjunto, consumivel, guardados, x, z, ...(vindo && { vindo }), ...(arrumar && { arrumar }) });
     de?.partida.sair(v.id);
     v.lugar = para;
     Object.assign(v, { indo: false, colhendo: undefined });
@@ -184,6 +188,7 @@ export function criarMundoAberto(
       aoMudar: (conta) => {
         v.tela.conta(conta);
         mostrarArvore(v);
+        mostrarPoderes(v);
         mostrarGente(para);
       },
       aoAchar: v.tela.achados,
@@ -283,6 +288,16 @@ export function criarMundoAberto(
     const { jornada, farois, farol, fenda } = v.estado;
     v.tela.situacao({ personagem: contas.personagem(v.conta)?.personagem, jornada, farois, farol, fenda, ofertas: ofertas(v) });
     mostrarArvore(v);
+    mostrarPoderes(v);
+  }
+
+  /** Conta os poderes à tela quando eles mudam. */
+  function mostrarPoderes(v: Viajante): void {
+    const agora = contas.poderes(v.conta);
+    const escritos = JSON.stringify(agora);
+    if (escritos === v.poderes) return;
+    v.poderes = escritos;
+    v.tela.poderes(agora);
   }
 
   /** Conta a árvore à tela quando ela muda, e avisa de cada ponto novo. */
@@ -696,7 +711,7 @@ export function criarMundoAberto(
       const salvo = contas.personagem(conta);
       const v: Viajante = {
         id: novoId((n) => viajantes.has(n)), conta, tela, lugar: undefined, estado: salvo?.estado ?? estadoNovo(), indo: false, colhendo: undefined,
-        prazos: new Map(), emboscados: new Map(), porGuardar: [], andou: 0, jogou: 0, conversas: 0, arvore: undefined,
+        prazos: new Map(), emboscados: new Map(), porGuardar: [], andou: 0, jogou: 0, conversas: 0, arvore: undefined, poderes: '',
       };
       const numero = v.id;
       viajantes.set(numero, v);
@@ -776,6 +791,16 @@ export function criarMundoAberto(
       if (eu.vida <= 0) return { ok: false, porque: 'Você caiu.' };
       if (eu.emCombate > 0) return { ok: false, porque: 'Espere a luta acabar.' };
       return aventuras.pedirNaArvore(id, chave, pedido);
+    },
+
+    /** Trocar o que está nos botões dá em qualquer lugar, fora da luta: quem acaba de achar um poder quer usá-lo já. */
+    pedirNosPoderes(id: number, chave: string, pedido: PedidoDosPoderes): Resposta {
+      const v = viajantes.get(id);
+      const eu = v && corpo(v);
+      if (!v?.lugar || !eu) return { ok: false, porque: 'Você não está na partida.' };
+      if (eu.vida <= 0) return { ok: false, porque: 'Você caiu.' };
+      if (eu.emCombate > 0) return { ok: false, porque: 'Espere a luta acabar.' };
+      return v.lugar.aventuras.pedirNosPoderes(id, chave, pedido);
     },
 
     interagir(id: number, pedido: Interacao): RespostaDaInteracao {

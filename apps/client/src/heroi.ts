@@ -140,17 +140,19 @@ export function criarHeroi(folhas: Readonly<Record<Linha, FolhaAnimada>>, { comM
       ultima = { roupa, quadro };
 
       proximoVulto -= segundos;
-      if (jogador.impulso && proximoVulto <= 0) {
+      if (jogador.impulso && jogador.poderes.lobo <= 0 && proximoVulto <= 0) {
         proximoVulto = INTERVALO_DOS_VULTOS;
         vultos.push({ roupa, ...lugar, quadro, tempo: 0 });
       }
       aquecer();
+      const lobo = jogador.poderes.lobo > 0;
       const todas = [...Object.values(roupas), ...montadas.todas];
       for (const { corpo, vultos: lote } of todas) {
         corpo.limpar();
         lote.limpar();
       }
-      roupa.corpo.por(lugar.x, lugar.y, quadro, lugar.y, clarao > 0 ? 0.8 : 0);
+      // Como lobo, quem aparece é ele: o desenho fica com os poderes
+      if (!lobo) roupa.corpo.por(lugar.x, lugar.y, quadro, lugar.y, clarao > 0 ? 0.8 : 0);
       for (const vulto of vultos) {
         vulto.tempo += segundos;
         const forca = 0.5 * (1 - vulto.tempo / DURACAO_DO_VULTO);
@@ -163,7 +165,7 @@ export function criarHeroi(folhas: Readonly<Record<Linha, FolhaAnimada>>, { comM
       }
 
       sombra.limpar();
-      sombra.por(lugar.x, lugar.y, 0, CAMADA_DAS_SOMBRAS);
+      if (!lobo) sombra.por(lugar.x, lugar.y, 0, CAMADA_DAS_SOMBRAS);
       sombra.enviar();
       mira.atualizar(lugar.x, lugar.y, jogador.olharX, jogador.olharZ);
     },

@@ -18,7 +18,8 @@ export const CONJUNTOS: readonly [Equipamento, Equipamento, Equipamento] = [
   { arma: 'cajado', peito: 'arcanista', elmo: 'arcanista', botas: 'arcanista' },
 ];
 
-export type Botao = 'principal' | 'suprema' | 'peito' | 'elmo' | 'botas';
+/** As botas são sempre a esquiva. A suprema é o botão grande, e os outros quatro são livres. */
+export type Botao = 'principal' | 'suprema' | 'peito' | 'elmo' | 'quarto' | 'botas';
 
 const DA_ARMA = {
   espada: { principal: 'corteQueAvanca', suprema: 'danca' },
@@ -35,7 +36,7 @@ export type IdDeHabilidade =
   | (typeof DO_ELMO)[Linha]
   | (typeof DAS_BOTAS)[Linha];
 
-export function habilidadeDoBotao(equipamento: Equipamento, botao: Botao): IdDeHabilidade {
+export function habilidadeDoBotao(equipamento: Equipamento, botao: Exclude<Botao, 'quarto'>): IdDeHabilidade {
   switch (botao) {
     case 'principal':
     case 'suprema':

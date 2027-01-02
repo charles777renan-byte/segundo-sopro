@@ -1,6 +1,7 @@
 import type { DatabaseSync, SQLInputValue } from 'node:sqlite';
 import {
   BASES,
+  conjuntosDaConta,
   custoDeConsertar,
   custoDeCriar,
   custoDeRestaurar,
@@ -38,8 +39,11 @@ import {
   inteiroDe, MAXIMO_DE_PONTOS, partidoDe, plantaVazia, PO_DE_ENTALHE, PO_DO_MOIDO, pontosDa, problemaDe, problemaDoEncaixe, saldoDe, TEMPO_GRATIS, VERSAO_DA_ARVORE,
   type ArvoreDaConta, type Historia, type NumeroDaPlanta, type PedidoDaArvore, type Planta,
 } from '@segundo-sopro/arvore';
-import { chaveDoNome, jornadaNova, type Aparencia, type IdDeBencao, type Jornada, type Personagem, type PersonagemNovo } from '@segundo-sopro/historia';
-import { ENTALHES, type Build, type IdDeConsumivel, type IdDeEntalhe, type TipoDeArma } from '@segundo-sopro/sim';
+import {
+  arrumarCintos, chaveDoNome, jornadaNova, problemaDoCinto, TEXTOS_DOS_PODERES,
+  type Aparencia, type IdDeBencao, type Jornada, type PedidoDosPoderes, type Personagem, type PersonagemNovo, type PoderesDaConta,
+} from '@segundo-sopro/historia';
+import { ENTALHES, type Build, type Cintos, type Escolha, type IdDeConsumivel, type IdDeEntalhe, type TipoDeArma } from '@segundo-sopro/sim';
 import { abrirBanco, hoje } from './banco.ts';
 
 /** O que a luta rendeu desde a última vez. */
@@ -104,6 +108,11 @@ export interface Contas {
   build(conta: number): Build;
   /** Pontos e entalhes. O lugar seguro é conferido por quem sabe onde a pessoa está. */
   pedirNaArvore(conta: number, chave: string, pedido: PedidoDaArvore): Resposta;
+  /** Os poderes que a pessoa já achou, e o que está em cada botão. */
+  poderes(conta: number): PoderesDaConta;
+  /** Responde se ele é novo para a pessoa. */
+  acharPoder(conta: number, id: Escolha): boolean;
+  pedirNosPoderes(conta: number, chave: string, pedido: PedidoDosPoderes): Resposta;
   /** Compara tudo o que existe com o livro. Vazio quer dizer que nada sobrou nem faltou. */
   conferir(): string[];
   fechar(): void;
@@ -363,6 +372,8 @@ export function abrirContas(caminho: string, sorte: () => number = Math.random):
     return { historia: { farois, fenda, missoes: jornada.feitas, descobertas }, jogado };
   }
 
+  const ehDeTestes = (conta: number): boolean => sql('SELECT id FROM contas WHERE id = ? AND nome = ?', conta, CONTA_DE_TESTES).length > 0;
+
   function arvore(conta: number): ArvoreDaConta {
     const [linha] = sql<LinhaDaArvore>('SELECT * FROM arvores WHERE conta = ?', conta);
     const { historia, jogado } = historiaDe(conta);
@@ -370,7 +381,7 @@ export function abrirContas(caminho: string, sorte: () => number = Math.random):
       sql<{ familia: string; pontos: number }>('SELECT familia, pontos FROM maestrias WHERE conta = ?', conta).map(({ familia, pontos }) => [familia, pontos]),
     );
     const nivel = (arma: TipoDeArma) => nivelDe(maestrias[FAMILIA_DA_ARMA[arma]]);
-    const deTestes = sql('SELECT id FROM contas WHERE id = ? AND nome = ?', conta, CONTA_DE_TESTES).length > 0;
+    const deTestes = ehDeTestes(conta);
     const saldo = deTestes ? MAXIMO_DE_PONTOS : saldoDe(historia, { espada: nivel('espada'), arco: nivel('arco'), cajado: nivel('cajado') });
     const meus = sql<{ id: IdDeEntalhe }>('SELECT id FROM entalhes WHERE conta = ?', conta).map(({ id }) => id).filter((id) => ENTALHES.includes(id));
     const feitos = FEITOS.filter(({ feito }) => feito(historia)).map(({ id }) => id);
@@ -440,6 +451,29 @@ export function abrirContas(caminho: string, sorte: () => number = Math.random):
         return mexerNaPilha(conta, 'moer', PO_DE_ENTALHE, PO_DO_MOIDO);
       }
     }
+  }
+
+  // --- Os poderes ------------------------------------------------------------------------------------
+
+  const TODOS = Object.keys(TEXTOS_DOS_PODERES) as Escolha[];
+
+  function poderes(conta: number): PoderesDaConta {
+    const guardados = new Set(sql<{ id: string }>('SELECT id FROM poderes WHERE conta = ?', conta).map(({ id }) => id));
+    const achados = ehDeTestes(conta) ? TODOS : TODOS.filter((id) => guardados.has(id));
+    const [linha] = sql<{ cintos: string }>('SELECT cintos FROM cintos WHERE conta = ?', conta);
+    return { achados, cintos: arrumarCintos(linha && JSON.parse(linha.cintos)) };
+  }
+
+  function atenderNosPoderes(conta: number, { conjunto, cinto }: PedidoDosPoderes): void {
+    const { achados, cintos } = poderes(conta);
+    const arma = conjuntosDaConta(ver(conta))[conjunto - 1]!.equipamento.arma;
+    const problema = problemaDoCinto(cinto, arma, achados);
+    if (problema) recusar(problema);
+    guardarCintos(conta, cintos.map((antes, i) => (i === conjunto - 1 ? cinto : antes)) as unknown as Cintos);
+  }
+
+  function guardarCintos(conta: number, cintos: Cintos): void {
+    sql('INSERT INTO cintos (conta, cintos) VALUES (?, ?) ON CONFLICT DO UPDATE SET cintos = excluded.cintos', conta, JSON.stringify(cintos));
   }
 
   function ver(conta: number): Conta {
@@ -560,6 +594,10 @@ export function abrirContas(caminho: string, sorte: () => number = Math.random):
     arvore,
     build: (conta) => buildDaConta(arvore(conta)),
     pedirNaArvore: (conta, chave, pedido) => executar(conta, chave, () => atenderNaArvore(conta, pedido)),
+
+    poderes,
+    acharPoder: (conta, id) => sql('INSERT INTO poderes (conta, id, dia) VALUES (?, ?, ?) ON CONFLICT DO NOTHING RETURNING id', conta, id, hoje()).length > 0,
+    pedirNosPoderes: (conta, chave, pedido) => executar(conta, chave, () => atenderNosPoderes(conta, pedido)),
 
     conferir() {
       const erros: string[] = [];

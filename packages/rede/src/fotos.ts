@@ -6,11 +6,15 @@ import {
   fichaDe,
   FICHAS,
   novoUso,
+  PODERES_EM_ORDEM,
   SEM_BUILD,
+  SEM_CINTO,
+  semPoderes,
   TODOS_OS_MODIFICADORES,
   type Acao,
   type Atributos,
   type Chegada,
+  type Ente,
   type Equipamento,
   type EstadoDeInimigo,
   type Evento,
@@ -19,6 +23,7 @@ import {
   type Jogador,
   type Linha,
   type Mundo,
+  type PoderesDoJogador,
   type Projetil,
   type Sala,
   type TipoDeArma,
@@ -36,6 +41,13 @@ export type InimigoNaFoto = Pick<
 >;
 export type ProjetilNaFoto = Pick<Projetil, 'id' | 'tipo' | 'dono' | 'x' | 'z' | 'xAnterior' | 'zAnterior' | 'velX' | 'velZ'>;
 export type ZonaNaFoto = Omit<Zona, 'proximoPulso' | 'golpe' | 'forca' | 'alvo' | 'quebra'>;
+/** O que se vê do que um poder deixou no mundo. Com que força e atrás de quem, só as regras precisam saber. */
+export type EnteNaFoto = Omit<Ente, 'forca' | 'alvo' | 'quem'> & { amarrados: readonly number[] };
+export interface GeloNaFoto {
+  /** O número do inimigo congelado. */
+  id: number;
+  resta: number;
+}
 export type SalaNaFoto = Pick<Sala, 'estado' | 'leva' | 'escolha'>;
 
 /** O mundo em um passo, como o servidor o viu. */
@@ -58,6 +70,8 @@ export interface Foto {
   inimigos: InimigoNaFoto[];
   projeteis: ProjetilNaFoto[];
   zonas: ZonaNaFoto[];
+  entes: EnteNaFoto[];
+  gelos: GeloNaFoto[];
   /** O que aconteceu desde a foto anterior. */
   eventos: Evento[];
   /** Quem recebe a foto, com todos os números exatos: é daqui que o navegador adianta. */
@@ -72,6 +86,8 @@ const ARMAS_EM_ORDEM: readonly TipoDeArma[] = ['espada', 'arco', 'cajado'];
 const LINHAS: readonly Linha[] = ['guardiao', 'cacador', 'arcanista'];
 const ACOES: readonly Acao['id'][] = ['basico', ...HABILIDADES_EM_ORDEM];
 const ZONAS: readonly Zona['tipo'][] = ['temporal', 'chamas', 'rescaldo', ...(Object.keys(AMEACAS) as (keyof typeof AMEACAS)[])];
+const ENTES: readonly Ente['tipo'][] = ['corvo', 'semente', 'sino', 'onda', 'racha', 'poco', 'lua', 'fio', 'vacuo'];
+const CENTESIMOS = 100;
 const ESTADOS_DA_SALA: readonly Sala['estado'][] = ['fechada', 'lutando', 'limpa'];
 const ESCOLHAS: readonly Sala['escolha'][] = [undefined, 'bau', 'fonte'];
 /** Mais longe que isto de todos os jogadores, a tela não mostra nem precisa saber. */
@@ -161,6 +177,16 @@ export function fotografar(mundo: Mundo, partida: number, eventos: readonly Even
     e.f32(duracao);
   }
 
+  const { entes, frio } = mundo.poderes;
+  e.u16(entes.length);
+  for (const ente of entes) escreverEnte(e, ente);
+  const gelos = [...frio].filter(([, { gelo }]) => gelo > 0);
+  e.u16(gelos.length);
+  for (const [id, { gelo }] of gelos) {
+    e.u16(id % 65536);
+    e.byte(gelo * DECIMOS * 5);
+  }
+
   e.u16(eventos.length);
   for (const evento of eventos) escreverEvento(e, evento);
   return e.pronto();
@@ -206,12 +232,42 @@ export function lerFoto(bytes: Uint8Array): Foto {
     const [dirX, dirZ] = l.direcao();
     return { id, tipo, dono, x, z, xAnterior: x, zAnterior: z, dirX, dirZ, raio: l.metros(), tempo: l.f32(), duracao: l.f32() };
   });
+  const entes = repetir(l.u16(), () => lerEnte(l));
+  const gelos = repetir(l.u16(), (): GeloNaFoto => ({ id: l.u16(), resta: l.byte() / (DECIMOS * 5) }));
   const eventos = repetir(l.u16(), () => lerEvento(l));
   const ultimoComando = l.u32();
   const eu = lerJogador(l, () => l.f64(), true);
   return {
     ...{ partida, passo, abatidos, modo, quantos, onda, faltaChegar, abertos, salas },
-    ...{ jogadores, inimigos, projeteis, zonas, eventos, eu, ultimoComando },
+    ...{ jogadores, inimigos, projeteis, zonas, entes, gelos, eventos, eu, ultimoComando },
+  };
+}
+
+function escreverEnte(e: Escritor, { id, tipo, dono, x, z, velX, velZ, tempo, duracao, fator, fase, espera, vezes, raio, area, deX, deZ, quem }: Ente): void {
+  e.u16(id % 65536);
+  e.byte(ENTES.indexOf(tipo));
+  e.byte(dono);
+  for (const valor of [x, z, velX, velZ, raio, deX, deZ]) e.metros(valor);
+  for (const valor of [tempo, duracao, espera]) e.f32(valor);
+  e.byte(fator * CENTESIMOS);
+  e.byte(area * DECIMOS * 5);
+  e.byte(fase);
+  e.byte(vezes);
+  // Só o fio mostra quem está amarrado; nos outros, a lista é das regras
+  const amarrados = tipo === 'fio' ? [...quem.keys()] : [];
+  e.byte(amarrados.length);
+  for (const preso of amarrados) e.u16(preso % 65536);
+}
+
+function lerEnte(l: Leitor): EnteNaFoto {
+  const id = l.u16();
+  const tipo = ENTES[l.byte()]!;
+  const dono = l.byte();
+  const [x, z, velX, velZ, raio, deX, deZ] = [l.metros(), l.metros(), l.metros(), l.metros(), l.metros(), l.metros(), l.metros()];
+  const [tempo, duracao, espera] = [l.f32(), l.f32(), l.f32()];
+  return {
+    id, tipo, dono, x, z, xAnterior: x, zAnterior: z, velX, velZ, raio, deX, deZ, tempo, duracao, espera,
+    fator: l.byte() / CENTESIMOS, area: l.byte() / (DECIMOS * 5), fase: l.byte(), vezes: l.byte(), amarrados: repetir(l.byte(), () => l.u16()),
   };
 }
 
@@ -300,14 +356,14 @@ const SO_MEUS = [
   'aposBotas', 'aposSuprema', 'esperaDoAindaNao', 'semRosto', 'folgaDeRecarga',
 ] as const satisfies readonly (keyof Jogador)[];
 const ATRIBUTOS = Object.keys(atributosBase()) as (keyof Atributos)[];
-const PEDIDOS = ['basico', 'principal', 'suprema', 'peito', 'elmo', 'botas'] as const satisfies readonly (keyof Jogador['pedidos'])[];
+const PEDIDOS = ['basico', 'principal', 'suprema', 'peito', 'elmo', 'quarto', 'botas'] as const satisfies readonly (keyof Jogador['pedidos'])[];
 
 // Um campo novo no jogador que não viaje aqui não compila
 type Viaja =
   | (typeof NUMEROS)[number] | (typeof SO_MEUS)[number]
-  | 'id' | 'equipamento' | 'atributos' | 'conjunto' | 'consumivel' | 'usos' | 'acao' | 'impulso' | 'pedidos' | 'ladoDoGolpe' | 'proximoConjunto' | 'gatilhos'
-  // Estes ficam: os golpes que ainda vão sair são do servidor, e a ficha de quem joga vem da árvore dele
-  | 'ecos' | 'ficha';
+  | 'id' | 'equipamento' | 'atributos' | 'conjunto' | 'consumivel' | 'usos' | 'acao' | 'impulso' | 'pedidos' | 'ladoDoGolpe' | 'proximoConjunto' | 'gatilhos' | 'poderes'
+  // Estes ficam: os golpes que ainda vão sair são do servidor, e a ficha e os botões de quem joga vêm da conta dele
+  | 'ecos' | 'ficha' | 'cinto';
 const TUDO_VIAJA: Exclude<keyof Jogador, Viaja> extends never ? true : never = true;
 void TUDO_VIAJA;
 
@@ -344,17 +400,83 @@ function escreverJogador(e: Escritor, jogador: Jogador, numero: (valor: number) 
     numero(jogador.usos[id].recarga);
     if (soMeus && COM_DESCANSO.has(id)) numero(jogador.usos[id].descanso);
   }
-  e.byte(acao ? 1 + ACOES.indexOf(acao.id) : 0);
-  if (acao) {
-    e.byte(ARMAS_EM_ORDEM.indexOf(acao.arma));
-    e.byte(acao.etapa);
-    for (const valor of [acao.tempo, acao.duracao, acao.passo, acao.dirX, acao.dirZ]) numero(valor);
-    e.byte(acao.etapas.length);
-    for (const etapa of acao.etapas) numero(etapa);
-  }
+  escreverAcao(e, acao, numero);
   // Quem já foi atingido pela carga só interessa ao servidor
   e.byte(impulso ? 1 + HABILIDADES_EM_ORDEM.indexOf(impulso.id) : 0);
   if (impulso) for (const valor of [impulso.velX, impulso.velZ, impulso.resta]) numero(valor);
+  escreverPoderes(e, jogador.poderes, numero, soMeus);
+}
+
+/** O último bit da etapa diz que é só o gesto de um poder. */
+const POSE = 128;
+
+function escreverAcao(e: Escritor, acao: Acao | undefined, numero: (valor: number) => void): void {
+  e.byte(acao ? 1 + ACOES.indexOf(acao.id) : 0);
+  if (!acao) return;
+  e.byte(ARMAS_EM_ORDEM.indexOf(acao.arma));
+  e.byte(acao.etapa | (acao.pose ? POSE : 0));
+  for (const valor of [acao.tempo, acao.duracao, acao.passo, acao.dirX, acao.dirZ]) numero(valor);
+  e.byte(acao.etapas.length);
+  for (const etapa of acao.etapas) numero(etapa);
+}
+
+function lerAcao(l: Leitor, numero: () => number): Acao | undefined {
+  const qual = l.byte();
+  if (qual === 0) return undefined;
+  const arma = ARMAS_EM_ORDEM[l.byte()]!;
+  const resumo = l.byte();
+  const [tempo, duracao, passo, dirX, dirZ] = [numero(), numero(), numero(), numero(), numero()];
+  const etapas = repetir(l.byte(), numero);
+  return { id: ACOES[qual - 1]!, arma, etapa: resumo & (POSE - 1), tempo, duracao, passo, dirX, dirZ, etapas, uso: novoUso(), ...(resumo & POSE && { pose: true }) };
+}
+
+/** O que está ligado vai em um byte: quase sempre ele é zero, e nada mais viaja. */
+const LIGADO = { segurando: 1, inverno: 2, lobo: 4, bote: 8, mordeu: 16, sombra: 32, atrasada: 64, usos: 128 } as const;
+
+function escreverPoderes(e: Escritor, { usos, presos, segurando, inverno, lobo, bote, sombra, atrasada }: PoderesDoJogador, numero: (valor: number) => void, soMeus: boolean): void {
+  // Como estão as recargas, só interessa a quem joga
+  const gastos = soMeus ? PODERES_EM_ORDEM.filter((id) => usos[id]) : [];
+  const ligado = { segurando, inverno, lobo: lobo > 0, bote, mordeu: bote?.mordeu, sombra: sombra > 0, atrasada, usos: gastos.length > 0 };
+  e.byte((Object.keys(LIGADO) as (keyof typeof LIGADO)[]).reduce((bits, qual) => bits | (ligado[qual] ? LIGADO[qual] : 0), 0));
+  if (soMeus) e.byte(presos);
+  if (segurando) {
+    e.byte(PODERES_EM_ORDEM.indexOf(segurando.poder));
+    e.byte(segurando.botao);
+    numero(segurando.tempo);
+    numero(segurando.proximo);
+  }
+  if (lobo > 0) numero(lobo);
+  if (bote) for (const valor of [bote.tempo, bote.dirX, bote.dirZ]) numero(valor);
+  if (sombra > 0) numero(sombra);
+  if (atrasada) {
+    for (const valor of [atrasada.x, atrasada.z, atrasada.dirX, atrasada.dirZ, atrasada.velX, atrasada.velZ, atrasada.forno]) e.f32(valor);
+    escreverAcao(e, atrasada.acao, (valor) => e.f32(valor));
+  }
+  if (gastos.length === 0) return;
+  e.byte(gastos.length);
+  for (const id of gastos) {
+    e.byte(PODERES_EM_ORDEM.indexOf(id));
+    e.byte(usos[id]!.cargas);
+    numero(usos[id]!.recarga);
+  }
+}
+
+function lerPoderes(l: Leitor, numero: () => number, soMeus: boolean): PoderesDoJogador {
+  const ligado = l.byte();
+  const tem = (qual: keyof typeof LIGADO) => (ligado & LIGADO[qual]) > 0;
+  const poderes = semPoderes();
+  if (soMeus) poderes.presos = l.byte();
+  if (tem('segurando')) poderes.segurando = { poder: PODERES_EM_ORDEM[l.byte()]!, botao: l.byte(), tempo: numero(), proximo: numero() };
+  poderes.inverno = tem('inverno');
+  if (tem('lobo')) poderes.lobo = numero();
+  if (tem('bote')) poderes.bote = { tempo: numero(), dirX: numero(), dirZ: numero(), mordeu: tem('mordeu') };
+  if (tem('sombra')) poderes.sombra = numero();
+  if (tem('atrasada')) {
+    const [x, z, dirX, dirZ, velX, velZ, forno] = [l.f32(), l.f32(), l.f32(), l.f32(), l.f32(), l.f32(), l.f32()];
+    poderes.atrasada = { x, z, dirX, dirZ, velX, velZ, forno, acao: lerAcao(l, () => l.f32()) };
+  }
+  if (tem('usos')) for (let falta = l.byte(); falta > 0; falta--) poderes.usos[PODERES_EM_ORDEM[l.byte()]!] = { cargas: l.byte(), recarga: numero() };
+  return poderes;
 }
 
 function lerJogador(l: Leitor, numero: () => number, soMeus: boolean): Jogador {
@@ -381,23 +503,16 @@ function lerJogador(l: Leitor, numero: () => number, soMeus: boolean): Jogador {
     HABILIDADES_EM_ORDEM.map((habilidade) => [habilidade, { cargas: l.byte(), recarga: numero(), descanso: soMeus && COM_DESCANSO.has(habilidade) ? numero() : 0 }]),
   ) as Jogador['usos'];
 
-  const qualAcao = l.byte();
-  let acao: Acao | undefined;
-  if (qualAcao > 0) {
-    const arma = ARMAS_EM_ORDEM[l.byte()]!;
-    const etapa = l.byte();
-    const [tempo, duracao, passo, dirX, dirZ] = [numero(), numero(), numero(), numero(), numero()];
-    const etapas = repetir(l.byte(), numero);
-    acao = { id: ACOES[qualAcao - 1]!, arma, etapa, tempo, duracao, passo, dirX, dirZ, etapas, uso: novoUso() };
-  }
+  const acao = lerAcao(l, numero);
   const qualImpulso = l.byte();
   let impulso: Jogador['impulso'];
   if (qualImpulso > 0) {
     const [velX, velZ, resta] = [numero(), numero(), numero()];
     impulso = { id: HABILIDADES_EM_ORDEM[qualImpulso - 1]!, velX, velZ, resta, atingidos: [] };
   }
+  const poderes = lerPoderes(l, numero, soMeus);
   const ficha = fichaDe(SEM_BUILD, equipamento.arma);
-  return { id, ...numeros, ...meus, pedidos, ladoDoGolpe, proximoConjunto, equipamento, atributos, ficha, conjunto, consumivel, usos, acao, impulso, ecos: [], gatilhos };
+  return { id, ...numeros, ...meus, pedidos, ladoDoGolpe, proximoConjunto, equipamento, atributos, ficha, conjunto, consumivel, usos, acao, impulso, ecos: [], gatilhos, poderes, cinto: SEM_CINTO };
 }
 
 function repetir<T>(quantos: number, ler: () => T): T[] {

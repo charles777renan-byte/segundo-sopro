@@ -9,6 +9,7 @@ import {
   sair,
   vidaMaxima,
   type Build,
+  type Cintos,
   type Comandos,
   type ComandosDeTodos,
   type Conjuntos,
@@ -54,6 +55,7 @@ interface Lugar {
 export interface Chegando extends Partial<Pick<Jogador, 'id' | 'consumivel' | 'guardados' | 'conjunto'>> {
   conjuntos?: Conjuntos;
   build?: Build;
+  cintos?: Cintos;
   x?: number;
   z?: number;
   /** Quem vem de outro mapa traz a vida, as recargas e a contagem dos comandos. */
@@ -163,10 +165,10 @@ export function criarPartida({
 
     recebido: (id) => lugares.get(id)?.recebido ?? 0,
 
-    entrar(enviar, { id: pedido, conjuntos, build, conjunto = 1, x = 0, z = 0, vindo, arrumar, ...daBolsa } = {}) {
+    entrar(enviar, { id: pedido, conjuntos, build, cintos, conjunto = 1, x = 0, z = 0, vindo, arrumar, ...daBolsa } = {}) {
       const id = pedido ?? novoId((n) => lugares.has(n));
       if (vindo) mudarDeMundo(vindo.de, mundo, id, x, z);
-      else Object.assign(entrar(mundo, { id, conjunto, x, z, ...(conjuntos && { conjuntos }), ...(build && { build }) }), daBolsa);
+      else Object.assign(entrar(mundo, { id, conjunto, x, z, ...(conjuntos && { conjuntos }), ...(build && { build }), ...(cintos && { cintos }) }), daBolsa);
       arrumar?.(mundo.jogadores.find((jogador) => jogador.id === id)!);
       const recebido = vindo?.recebido ?? 0;
       lugares.set(id, { id, enviar, fila: [], recebido, usado: recebido, faltas: 0, paciencia: PACIENCIA, ultimo: undefined });
@@ -201,11 +203,11 @@ export function criarPartida({
       if (!lugares.has(id) || (presentes.length > 1 && dePe)) return false;
       modo = escolhido;
       numero = novoNumero();
-      const { jogadores: antigos, roupas, builds } = mundo;
+      const { jogadores: antigos, roupas, builds, cintos } = mundo;
       mundo = novoMundo();
       // A roupa e o que ainda faz efeito passam de uma partida para a outra
       for (const { id: dele, conjunto, consumivel, guardados, oleo, ensopado, pao } of antigos) {
-        const novo = entrar(mundo, { id: dele, conjunto, conjuntos: roupas[dele]!, build: builds[dele]! });
+        const novo = entrar(mundo, { id: dele, conjunto, conjuntos: roupas[dele]!, build: builds[dele]!, cintos: cintos[dele]! });
         Object.assign(novo, { consumivel, guardados, oleo, ensopado, pao });
         novo.vida = vidaMaxima(novo);
       }
@@ -270,7 +272,7 @@ export function contarPartidas(aberta: (numero: number) => boolean = () => false
   };
 }
 
-function soMovimento({ moverX, moverZ, miraX, miraZ }: Comandos): Comandos {
+function soMovimento({ moverX, moverZ, miraX, miraZ, presos }: Comandos): Comandos {
   return {
     moverX,
     moverZ,
@@ -281,6 +283,9 @@ function soMovimento({ moverX, moverZ, miraX, miraZ }: Comandos): Comandos {
     suprema: false,
     peito: false,
     elmo: false,
+    quarto: false,
+    // O que está seguro continua seguro: uma falta curta não pode soltar a lança
+    presos,
     botas: false,
     beber: false,
     conjunto: 0,
@@ -298,6 +303,7 @@ function juntar({ comandos: velho }: ComandoNumerado, { numero, comandos: novo }
       suprema: novo.suprema || velho.suprema,
       peito: novo.peito || velho.peito,
       elmo: novo.elmo || velho.elmo,
+      quarto: novo.quarto || velho.quarto,
       botas: novo.botas || velho.botas,
       beber: novo.beber || velho.beber,
       conjunto: novo.conjunto || velho.conjunto,

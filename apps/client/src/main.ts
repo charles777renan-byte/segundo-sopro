@@ -1,4 +1,5 @@
 import { ARENA_DE_HALMERE, criarRelogio, type Evento } from '@segundo-sopro/sim';
+import type { PedidoDosPoderes } from '@segundo-sopro/historia';
 import { conjuntosDaConta, pecasDoConjunto, type Conta } from '@segundo-sopro/itens';
 import { arenaDe, type MapaPronto } from '@segundo-sopro/mapas';
 import { CONTA_PRINCIPAL, ehModo, ehNomeDeConta, type Modo, type Pessoa } from '@segundo-sopro/rede';
@@ -31,6 +32,8 @@ import { criarPedidos } from './mundo/pedidos.ts';
 import { criarMostrador } from './mostrador.ts';
 import { criarOutros } from './outros.ts';
 import { criarPainel } from './painel.ts';
+import { criarDesenhoDosPoderes } from './poderes/desenho.ts';
+import { criarJanelaDosPoderes } from './poderes/janela.ts';
 import { criarProjeteis } from './projeteis.ts';
 import { criarLigacao } from './rede/ligacao.ts';
 import { criarPartidaRemota, type PartidaRemota } from './rede/partida.ts';
@@ -92,6 +95,7 @@ async function iniciar(): Promise<void> {
   const auras = criarAuras(arte);
   const marcas = criarMarcas();
   const efeitos = criarEfeitos(arte);
+  const dosPoderes = criarDesenhoDosPoderes(arte, tela);
   const luta = criarInterfaceDeLuta(arte);
   const conjuntos = criarConjuntos(achar('conjuntos'));
   const conta = criarContaRemota((chave, pedido) => ligacao.pedir(chave, pedido));
@@ -107,7 +111,24 @@ async function iniciar(): Promise<void> {
   const teia = criarJanelaDaTeia(achar('teia'), document.querySelector<HTMLElement>('[data-teia]')!, {
     pedir: naArvore.pedir,
     porQueNao: () => porQueNaoMexer(lugarAtual, partida.vista?.jogador),
-    bloqueada: () => criacao.aberta || mundo.conversando || !partida.vista,
+    bloqueada: () => criacao.aberta || mundo.conversando || poderes.aberta || !partida.vista,
+    aoAbrir() {
+      janela.fechar();
+      mundo.fecharTudo();
+    },
+  });
+  const nosPoderes = criarEnvio<PedidoDosPoderes>((chave, pedido) => ligacao.pedirNosPoderes(chave, pedido));
+  const poderes = criarJanelaDosPoderes(achar('dos-poderes'), document.querySelector<HTMLElement>('[data-poderes]')!, achar('achou'), arte, {
+    pedir: nosPoderes.pedir,
+    porQueNao() {
+      const eu = partida.vista?.jogador;
+      if (!eu || eu.vida <= 0) return 'Você caiu. Levante antes de trocar de poder.';
+      // Com a janela aberta o jogo para, e a luta não acaba sozinha
+      return eu.emCombate > 0 ? 'Você ainda está em luta. Feche, afaste-se e abra de novo para trocar.' : undefined;
+    },
+    bloqueada: () => criacao.aberta || mundo.conversando || teia.aberta || !partida.vista,
+    jogador: () => partida.vista?.jogador,
+    conjuntos: () => conta.conta && conjuntosDaConta(conta.conta),
     aoAbrir() {
       janela.fechar();
       mundo.fecharTudo();
@@ -118,7 +139,7 @@ async function iniciar(): Promise<void> {
     avisar,
     rosto: meuRosto,
     abrirServico: (servico) => janela.abrir(servico === 'loja' ? 'loja' : 'restaurar'),
-    outraJanela: () => janela.aberta || criacao.aberta || teia.aberta,
+    outraJanela: () => janela.aberta || criacao.aberta || teia.aberta || poderes.aberta,
     fecharOutraJanela: janela.fechar,
   });
   const criacao = criarCriacao(achar('criacao'), (personagem) => pedidos.pedir({ tipo: 'criar', personagem }), (aparencia, pecas) =>
@@ -129,7 +150,7 @@ async function iniciar(): Promise<void> {
   const terrenos = coresDosTerrenos(arte.terrenos);
   const luz = criarLuz(tela, arte, climaPedido(endereco));
   tela.cena.add(marcas.grupo, luz.grupo);
-  tela.cena.add(...[heroi, outros, inimigos, projeteis, zonas, auras, efeitos, achados, mundo].map((parte) => parte.grupo));
+  tela.cena.add(...[heroi, outros, inimigos, projeteis, zonas, auras, efeitos, dosPoderes, achados, mundo].map((parte) => parte.grupo));
 
   let cena: Cena | undefined;
   let lugarAtual: MapaPronto | undefined;
@@ -137,7 +158,7 @@ async function iniciar(): Promise<void> {
   let chegando: { partida: number; mapa: MapaPronto | undefined } | undefined;
 
   function limpar(): void {
-    for (const parte of [inimigos, zonas, efeitos, luz, luta, mostrador]) parte.limpar();
+    for (const parte of [inimigos, zonas, efeitos, dosPoderes, luz, luta, mostrador]) parte.limpar();
   }
 
   /** Troca o cenário inteiro, e leva a câmera junto, sem deslizar pelo mapa. */
@@ -150,6 +171,7 @@ async function iniciar(): Promise<void> {
     luz.entrarEm(mapa);
     janela.fechar();
     teia.fechar();
+    poderes.fechar();
     const { vista } = partida;
     if (!vista) return;
     heroi.atualizar(vista.jogador, 1, 0);
@@ -192,6 +214,7 @@ async function iniciar(): Promise<void> {
       conta.receberAchados([]);
       conta.voltou();
       naArvore.voltou();
+      nosPoderes.voltou();
     },
     aoReceber(foto) {
       // A sala nova começa nas ondas. Quem estava em um teste volta para ele
@@ -218,10 +241,15 @@ async function iniciar(): Promise<void> {
       partida.crescer(buildDaConta(arvore));
       teia.receber(arvore);
     },
+    aoMudarPoderes(novos) {
+      partida.escolher(novos.cintos);
+      poderes.receber(novos);
+    },
     aoAchar: conta.receberAchados,
     aoResponder(chave, resposta) {
       conta.responder(chave, resposta);
       naArvore.responder(chave, resposta);
+      nosPoderes.responder(chave, resposta);
     },
     aoAvisar: avisar,
     aoMudarDeMapa(novo) {
@@ -326,6 +354,10 @@ async function iniciar(): Promise<void> {
     const nosso = id === 0 || id === jogador.id;
     const dono = nosso ? jogador : resto.find((outro) => outro.id === id);
     inimigos.ouvir(evento);
+    if (evento.tipo === 'poder') {
+      dosPoderes.ouvir(evento.que, dono);
+      if (evento.que.tipo === 'naoDeu' && nosso) avisarSemAlvo();
+    }
     // Quem já saiu não tem mais desenho
     if (!dono) return;
     efeitos.ouvir(evento, dono);
@@ -336,6 +368,14 @@ async function iniciar(): Promise<void> {
     luta.ouvir(evento);
     mundo.ouvir(evento);
     sacudir(evento);
+  }
+
+  let ultimoAviso = 0;
+  function avisarSemAlvo(): void {
+    const agora = performance.now();
+    if (agora - ultimoAviso < 2500) return;
+    ultimoAviso = agora;
+    avisar('Aponte para um inimigo mais perto.');
   }
 
   function sacudir(evento: Evento): void {
@@ -358,7 +398,7 @@ async function iniciar(): Promise<void> {
     requestAnimationFrame(quadro);
     const duracao = Math.max(0, agora - anterior);
     // Sozinho, uma janela aberta pausa: sem comandos, o mundo do servidor espera
-    const pausado = (janela.aberta || mundo.ocupado || teia.aberta) && partida.sozinho;
+    const pausado = (janela.aberta || mundo.ocupado || teia.aberta || poderes.aberta) && partida.sozinho;
     const segundos = pausado ? 0 : Math.min(duracao / 1000, 0.1);
     anterior = agora;
     const inicio = performance.now();
@@ -383,6 +423,7 @@ async function iniciar(): Promise<void> {
     zonas.atualizar(vista, fracao, segundos, marcas, efeitos);
     auras.atualizar(vista.jogador, heroi.lugar, segundos, marcas);
     efeitos.atualizar(vista.jogador, segundos, marcas);
+    dosPoderes.atualizar(vista, fracao, segundos, marcas);
     achados.atualizar(conta.achados, segundos, marcas);
     marcas.enviar();
     tela.seguir(heroi.lugar.x, heroi.lugar.y, segundos);
@@ -417,6 +458,8 @@ async function iniciar(): Promise<void> {
         ligacao,
         conta,
         teia,
+        poderes,
+        dosPoderes,
         pedidos,
         get lugar() {
           return lugarAtual;

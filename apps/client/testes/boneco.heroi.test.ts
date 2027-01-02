@@ -15,7 +15,7 @@ const arte = { guardiao: folhaVazia('guardiao'), cacador: folhaVazia('cacador'),
 /** Qualquer outra imagem que se peça existe, e é vazia. */
 const todaArte = new Proxy(arte, { get: (a, nome) => a[nome as keyof typeof a] ?? arte.guardiao }) as unknown as Arte;
 const PARADO: Comandos = {
-  moverX: 0, moverZ: 0, miraX: 0, miraZ: 1000, atacar: false, principal: false, suprema: false, peito: false, elmo: false, botas: false, beber: false, conjunto: 0,
+  moverX: 0, moverZ: 0, miraX: 0, miraZ: 1000, atacar: false, principal: false, suprema: false, peito: false, elmo: false, quarto: false, presos: 0, botas: false, beber: false, conjunto: 0,
 };
 const visual = (arma: string, pele = 0): Visual => ({ aparencia: { ...APARENCIA_PADRAO, pele }, pecas: { arma, peito: '', elmo: '', botas: '' }, mostrarElmo: true });
 

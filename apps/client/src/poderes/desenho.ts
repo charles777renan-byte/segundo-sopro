@@ -1,6 +1,7 @@
 import { Group } from 'three';
 import { CORES_DA_CORRENTE } from '@segundo-sopro/arte/correntes';
-import { alcanceDoForno, DOS_PODERES as N, nivelDaAurora, PODERES, type DoJogador, type Ente, type EventoDePoder, type Jogador, type Mundo, type Poderes } from '@segundo-sopro/sim';
+import { alcanceDoForno, areaDoPoder, DOS_PODERES as N, nivelDaAurora, PODERES, type EventoDePoder, type Jogador } from '@segundo-sopro/sim';
+import type { EnteNaFoto as Ente } from '@segundo-sopro/rede';
 import type { Arte, FolhaAnimada } from '../arte/carregar.ts';
 import { acaso, cor } from '../arte/cores.ts';
 import { quadroDe } from '../arte/folha.ts';
@@ -8,6 +9,7 @@ import { desenharSombra } from '../arte/sombra.ts';
 import type { Marcas } from '../marcas.ts';
 import { paraTela, PIXELS_POR_METRO_DE_ALTURA as ALTO } from '../projecao.ts';
 import { animarHeroi, ROUPA_DA_ARMA } from '../quadros.ts';
+import type { Vista } from '../rede/vista.ts';
 import { CAMADA_DAS_MARCAS, CAMADA_DAS_SOMBRAS, LoteDeSprites } from '../sprites.ts';
 import type { Tela } from '../tela.ts';
 import { Graos, Pincel, type Tons } from './pincel.ts';
@@ -33,8 +35,16 @@ interface Instante {
 export interface DesenhoDosPoderes {
   grupo: Group;
   limpar(): void;
-  ouvir(evento: EventoDePoder): void;
-  atualizar(mundo: Mundo, poderes: Poderes, jogador: Jogador, fracao: number, segundos: number, marcas: Marcas): void;
+  /** O dono pode já ter saído: o que ele deixou continua aparecendo. */
+  ouvir(evento: EventoDePoder, dono?: Jogador): void;
+  atualizar(vista: NoDesenho, fracao: number, segundos: number, marcas: Marcas): void;
+}
+export type NoDesenho = Pick<Vista, 'jogador' | 'outros' | 'inimigos' | 'entes' | 'gelos'>;
+/** O que o desenho lembra de cada um, de um quadro para o outro. */
+interface Lembrado {
+  andou: number;
+  nivel: number;
+  animar: ReturnType<typeof animarHeroi>;
 }
 
 /** Tudo o que os poderes mostram. Só lê as regras: nada daqui muda a luta. */
@@ -51,7 +61,7 @@ export function criarDesenhoDosPoderes(arte: Arte, tela: Tela): DesenhoDosPodere
   const corvos = criar(arte.corvo, 40);
   const sementes = criar(arte.semente, 40);
   const espinhos = criar(arte.espinhos, 30);
-  const sinos = criar(arte.sino, 6);
+  const sinos = criar(arte.sino, 12);
   const gelos = criar(arte.gelo, 200);
   const luas = criar(arte.lua, 20);
   const rastros = luas.criarVultos('#d17cf0', 120);
@@ -59,17 +69,16 @@ export function criarDesenhoDosPoderes(arte: Arte, tela: Tela): DesenhoDosPodere
   const bafos = criar(arte.bafo, 260);
   const claroes = criar(arte.clarao, 20, { luz: 'propria', porCima: 6 });
   // O lobo é de Sopro: o mesmo desenho do bicho, com as cores de quem joga
-  const lobos = criar({ ...arte.lobo, paletas: [paletaDeSopro(arte.lobo.paletas[0]!)] }, 2, { luz: 'personagem' });
+  const lobos = criar({ ...arte.lobo, paletas: [paletaDeSopro(arte.lobo.paletas[0]!)] }, 4, { luz: 'personagem' });
   const rastrosDoLobo = lobos.criarVultos('#7ef0d6', 30);
   const sombras = new LoteDeSprites(desenharSombra(7), 90, { transparente: true });
-  const sombraGrande = new LoteDeSprites(desenharSombra(20), 4, { transparente: true });
+  const sombraGrande = new LoteDeSprites(desenharSombra(20), 24, { transparente: true });
   const atrasadas = Object.values(ROUPA_DA_ARMA).map((linha) => {
-    const corpo = new LoteDeSprites(arte[linha], 1, { luz: 'propria' });
-    return { linha, contorno: corpo.criarVultos('#d17cf0', 8), corpo: corpo.criarVultos('#2a124a', 2) };
+    const corpo = new LoteDeSprites(arte[linha], 4, { luz: 'propria' });
+    return { linha, contorno: corpo.criarVultos('#d17cf0', 16), corpo: corpo.criarVultos('#2a124a', 4) };
   });
   const lotes = [corvos, sementes, espinhos, sinos, gelos, luas, rastros, jorros, bafos, claroes, lobos, rastrosDoLobo, sombras, sombraGrande, ...atrasadas.flatMap((a) => [a.contorno, a.corpo])];
   grupo.add(rastros.malha, rastrosDoLobo.malha, sombras.malha, sombraGrande.malha, noChao.malha, noAr.malha, ...atrasadas.flatMap((a) => [a.contorno.malha, a.corpo.malha]));
-  const animarAtrasada = animarHeroi(arte);
 
   let instantes: Instante[] = [];
   let relogio = 0;
@@ -77,8 +86,12 @@ export function criarDesenhoDosPoderes(arte: Arte, tela: Tela): DesenhoDosPodere
   let trilhas: { lote: LoteDeSprites; x: number; y: number; quadro: number; camada: number; tempo: number; dura: number; forca: number }[] = [];
   let tocando = new Map<string, number>();
   let rolos: { x: number; z: number; dirX: number; dirZ: number; rapido: number; tempo: number; dura: number; jeito: string }[] = [];
-  let andouOLobo = 0;
-  let nivelAntes = 0;
+  const lembrados = new Map<number, Lembrado>();
+  const lembrar = (id: number): Lembrado => {
+    let dele = lembrados.get(id);
+    if (!dele) lembrados.set(id, (dele = { andou: 0, nivel: 0, animar: animarHeroi(arte) }));
+    return dele;
+  };
 
   const naTela = (x: number, z: number, altura = 0) => {
     const p = paraTela(x, z);
@@ -110,12 +123,12 @@ export function criarDesenhoDosPoderes(arte: Arte, tela: Tela): DesenhoDosPodere
     noAr.disco(x, y, 5 * (1 - t), tons[4]);
   });
 
-  function ouvir(evento: EventoDePoder): void {
+  function ouvir(evento: EventoDePoder, dono?: Jogador): void {
     const { x, z } = evento;
     const p = naTela(x, z);
     switch (evento.tipo) {
       case 'usou':
-        return comecou(evento);
+        return comecou(evento, dono);
       case 'bicada':
         graos.soltar(9, p.x, p.y - 22, { tons: PENAS, forca: 95, sobe: 20, dura: 0.5, cai: 90 });
         return por(0.14, (t) => {
@@ -237,7 +250,7 @@ export function criarDesenhoDosPoderes(arte: Arte, tela: Tela): DesenhoDosPodere
 
   const chave = (x: number, z: number) => `${x.toFixed(1)},${z.toFixed(1)}`;
 
-  function comecou({ poder, x, z, dirX, dirZ, daSombra }: Extract<EventoDePoder, { tipo: 'usou' }>): void {
+  function comecou({ poder, x, z, dirX, dirZ, daSombra }: Extract<EventoDePoder, { tipo: 'usou' }>, quem: Jogador | undefined): void {
     const p = naTela(x, z);
     const tons = daSombra ? VEU : TONS[PODERES[poder].corrente];
     if (poder !== 'pele' && poder !== 'troca') {
@@ -250,12 +263,11 @@ export function criarDesenhoDosPoderes(arte: Arte, tela: Tela): DesenhoDosPodere
       onda(x, z, 1.6, VEU, 0.4, 5);
       graos.soltar(30, p.x, p.y - 20, { tons: [...VEU].reverse().slice(1), forca: 50, sobe: 50, dura: 0.8, lado: 3 });
     } else if (poder === 'inverno') {
-      onda(x, z, N.inverno.raio, MARE, 0.5, 7);
+      onda(x, z, N.inverno.raio * (quem ? areaDoPoder(quem, 'inverno') : 1), MARE, 0.5, 7);
       graos.soltar(40, p.x, p.y - 12, { tons: daqui(MARE), forca: 190, dura: 0.6 });
     } else if (poder === 'sino') graos.soltar(1, p.x, p.y, { tons: TERRA });
     else if (poder === 'troca') {
       // Ele já está do outro lado: um fio de luz liga os dois pontos, e os vultos correm por ele
-      const quem = ultimoJogador;
       if (!quem) return;
       const q = naTela(quem.x, quem.z);
       tela.tremer(2);
@@ -334,7 +346,7 @@ export function criarDesenhoDosPoderes(arte: Arte, tela: Tela): DesenhoDosPodere
   }
   const sobeEm = (t: number) => (t > 0.6 ? (1 - t) / 0.4 : 1);
 
-  const DESENHAR: Record<Ente['tipo'], (e: Ente, x: number, z: number, segundos: number, marcas: Marcas, mundo: Mundo) => void> = {
+  const DESENHAR: Record<Ente['tipo'], (e: Ente, x: number, z: number, segundos: number, marcas: Marcas, inimigos: NoDesenho['inimigos']) => void> = {
     corvo(e, x, z, segundos) {
       const querida = e.fase === 1 ? 0.95 : 1.95 + Math.sin(relogio * 2.4 + e.id) * 0.18;
       const altura = (alturas.get(e.id) ?? 1.2) + (querida - (alturas.get(e.id) ?? 1.2)) * Math.min(1, segundos * (e.fase === 1 ? 7 : 4));
@@ -373,7 +385,7 @@ export function criarDesenhoDosPoderes(arte: Arte, tela: Tela): DesenhoDosPodere
       if (e.tempo < 0.3) graos.soltar(segundos * 160, p.x, p.y, { tons: TERRA, forca: 80, sobe: 70, cai: 300, chao: p.y + 4, dura: 0.5, lado: 3, espalha: 20 });
       // No fim ele afunda em luz
       if (e.duracao - e.tempo < 0.25) graos.soltar(segundos * 220, p.x, p.y - 30, { tons: daqui(ALVOR), forca: 40, sobe: 40, dura: 0.5, espalha: 24 });
-      marcas.cerco(x, z, N.sino.raio, relogio * 0.6, cor('#f4d06a'), 0);
+      marcas.cerco(x, z, N.sino.raio * e.area, relogio * 0.6, cor('#f4d06a'), 0);
     },
     onda(e, x, z) {
       const p = naTela(x, z);
@@ -419,9 +431,9 @@ export function criarDesenhoDosPoderes(arte: Arte, tela: Tela): DesenhoDosPodere
       trilhas.push({ lote: rastros, x: p.x, y: p.y, quadro, camada: p.chao + 7, tempo: 0, dura: 0.16, forca: 0.5 });
       graos.soltar(segundos * (30 + e.vezes * 8), p.x, p.y, { tons: daqui(VEU), forca: 22, dura: 0.35 });
     },
-    fio(e, _x, _z, segundos, marcas, mundo) {
+    fio(e, _x, _z, segundos, marcas, inimigos) {
       if (!e.fase) return;
-      const vivos = [...e.quem.keys()].flatMap((id) => mundo.inimigos.find((i) => i.id === id) ?? []);
+      const vivos = e.amarrados.flatMap((id) => inimigos.find((i) => i.id === id) ?? []);
       const forte = e.espera > 0;
       const passo = Math.floor(relogio * 14);
       const some = e.duracao - e.tempo < 0.5 && Math.floor(relogio * 16) % 2 === 1;
@@ -452,8 +464,8 @@ export function criarDesenhoDosPoderes(arte: Arte, tela: Tela): DesenhoDosPodere
     },
   };
 
-  function soprar(x: number, z: number, dirX: number, dirZ: number, tempo: number, segundos: number): void {
-    const alcance = alcanceDoForno(tempo);
+  function soprar(x: number, z: number, dirX: number, dirZ: number, tempo: number, segundos: number, area: number): void {
+    const alcance = alcanceDoForno(tempo) * area;
     for (let k = 0; k < Math.round(segundos * 110 + Math.random()); k++) {
       const a = Math.atan2(dirX, dirZ) + (Math.random() - 0.5) * N.forno.abertura * 0.9;
       const dura = 0.3 + Math.random() * 0.16;
@@ -466,9 +478,9 @@ export function criarDesenhoDosPoderes(arte: Arte, tela: Tela): DesenhoDosPodere
     noChao.disco(q.x, q.y, alcance * 0.42 * METRO, BRASA[2], 0.3 + 0.08 * Math.sin(relogio * 30), 0.5);
   }
 
-  function frio(x: number, z: number, segundos: number): void {
+  function frio(x: number, z: number, segundos: number, area: number): void {
     const p = naTela(x, z);
-    const r = N.inverno.raio * METRO;
+    const r = N.inverno.raio * area * METRO;
     noChao.pintar(p.x - r, p.y - r / 2, r * 2, r, (a, b) => {
       const [dx, dy] = [a - p.x, (b - p.y) * 2];
       const longe = Math.hypot(dx, dy) / r;
@@ -492,16 +504,17 @@ export function criarDesenhoDosPoderes(arte: Arte, tela: Tela): DesenhoDosPodere
     }
   }
 
-  function carregar(jogador: Jogador, { segurando }: DoJogador, x: number, z: number, segundos: number): void {
-    const tempo = segurando!.tempo;
+  function carregar(jogador: Jogador, dele: Lembrado, x: number, z: number, segundos: number): void {
+    const { tempo } = jogador.poderes.segurando!;
+    const area = areaDoPoder(jogador, 'aurora');
     const nivel = nivelDaAurora(tempo);
     const { olharX, olharZ } = jogador;
     const p = naTela(x + olharX * 0.7, z + olharZ * 0.7, 1);
-    if (nivel > nivelAntes) {
+    if (nivel > dele.nivel) {
       onda(x, z, 1 + nivel * 0.6, ALVOR, 0.3, 4);
       graos.soltar(20 * nivel, p.x, p.y, { tons: daqui(ALVOR), forca: 130, dura: 0.4 });
     }
-    nivelAntes = nivel;
+    dele.nivel = nivel;
     const pulsa = Math.floor(relogio * 18) % 2;
     claroes.por(p.x, p.y, quadroDe(arte.clarao, 'clarao', nivel + (nivel === 2 ? 0 : pulsa * 0.99)), 7000);
     noAr.disco(p.x, p.y, 3 + nivel * 3 + pulsa, ALVOR[3]);
@@ -511,7 +524,7 @@ export function criarDesenhoDosPoderes(arte: Arte, tela: Tela): DesenhoDosPodere
       graos.soltar(1, p.x + Math.cos(a) * 42, p.y + Math.sin(a) * 30, { tons: [ALVOR[2], ALVOR[3], ALVOR[4]], forca: 30, rumo: a + 1.9, abre: 0.2, freio: 0, dura: 0.5, puxa: { x: p.x, y: p.y, forca: 700 } });
     }
     // A mira da lança: duas linhas finas que se abrem com a carga
-    const [longe, largo] = [N.aurora.alcance[nivel]!, N.aurora.largura[nivel]!];
+    const [longe, largo] = [N.aurora.alcance[nivel]!, N.aurora.largura[nivel]! * area];
     for (const s of [-1, 1]) {
       const de = naTela(x + olharX - olharZ * largo * s, z + olharZ + olharX * largo * s);
       const ate = naTela(x + olharX * longe - olharZ * largo * s, z + olharZ * longe + olharX * largo * s);
@@ -519,17 +532,18 @@ export function criarDesenhoDosPoderes(arte: Arte, tela: Tela): DesenhoDosPodere
     }
   }
 
-  function lobo(jogador: Jogador, meu: DoJogador, x: number, z: number, segundos: number): void {
+  function lobo(jogador: Jogador, dele: Lembrado, x: number, z: number, segundos: number): void {
+    const meu = jogador.poderes;
     const p = naTela(x, z);
     const { bote } = meu;
     const rapido = Math.hypot(jogador.velX, jogador.velZ) * (1 + N.pele.velocidade);
-    andouOLobo += rapido * segundos;
+    dele.andou += rapido * segundos;
     const olhar = bote ? { x: bote.dirX, z: bote.dirZ } : rapido > 0.5 ? { x: jogador.velX, z: jogador.velZ } : { x: jogador.olharX, z: jogador.olharZ };
     const quantos = arte.lobo.animacoes.correr![1]!;
     const pulo = bote && bote.tempo < N.pele.bote ? Math.sin((bote.tempo / N.pele.bote) * Math.PI) * 14 : 0;
     const quadro = bote
       ? quadroDe(arte.lobo, 'bote', Math.min(arte.lobo.animacoes.bote![1]! - 1, bote.tempo / 0.14), olhar)
-      : quadroDe(arte.lobo, rapido > 0.5 ? 'correr' : 'parado', rapido > 0.5 ? (andouOLobo / 3.1) * quantos : relogio * 4, olhar);
+      : quadroDe(arte.lobo, rapido > 0.5 ? 'correr' : 'parado', rapido > 0.5 ? (dele.andou / 3.1) * quantos : relogio * 4, olhar);
     lobos.por(p.x, p.y - pulo, quadro, p.y);
     sombraGrande.por(p.x, p.y, 0, CAMADA_DAS_SOMBRAS);
     if (rapido > 4 || bote) trilhas.push({ lote: rastrosDoLobo, x: p.x, y: p.y - pulo, quadro, camada: p.y - 2, tempo: 0, dura: 0.2, forca: bote ? 0.34 : 0.13 });
@@ -537,24 +551,22 @@ export function criarDesenhoDosPoderes(arte: Arte, tela: Tela): DesenhoDosPodere
     graos.soltar(segundos * 26 * acaba, p.x, p.y - 20 - pulo, { tons: daqui(SOPRO), forca: 14, sobe: 18, dura: 0.6, espalha: 14 });
   }
 
-  function atrasada(jogador: Jogador, meu: DoJogador, segundos: number): void {
-    const [lembranca] = meu.lembrancas;
-    if (!lembranca) return;
-    const { origem, velX, velZ, acao, feitos } = lembranca;
-    const { x, z, dirX, dirZ } = origem;
+  function atrasada(jogador: Jogador, dele: Lembrado, segundos: number): void {
+    const meu = jogador.poderes;
+    if (!meu.atrasada) return;
+    const { x, z, dirX, dirZ, velX, velZ, acao, forno } = meu.atrasada;
     const p = naTela(x, z);
     const quem = atrasadas.find(({ linha }) => linha === ROUPA_DA_ARMA[jogador.equipamento.arma])!;
-    Object.assign(fantasma, jogador, { olharX: dirX, olharZ: dirZ, velX, velZ, acao, impulso: undefined, vida: 1 });
-    const quadro = animarAtrasada(fantasma as Jogador, segundos);
+    Object.assign(fantasma, jogador, { olharX: dirX, olharZ: dirZ, velX, velZ, acao: acao?.arma === jogador.equipamento.arma ? acao : undefined, impulso: undefined, vida: 1 });
+    const quadro = dele.animar(fantasma as Jogador, segundos);
     const some = Math.min(1, meu.sombra / 0.5);
     for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) quem.contorno.por(p.x + a, p.y + b, quadro, p.y - 1, 0.95 * some);
     quem.corpo.por(p.x, p.y, quadro, p.y, 0.92 * some);
     sombras.por(p.x, p.y, 0, CAMADA_DAS_SOMBRAS);
     graos.soltar(segundos * 22, p.x, p.y - 6, { tons: [VEU[3], VEU[2], VEU[1]], forca: 16, sobe: 22, dura: 0.6, espalha: 11, lado: 2 });
-    if (feitos.some(({ poder }) => poder === 'forno')) soprar(x, z, dirX, dirZ, feitos[0]!.nivel, 0.12);
+    if (forno >= 0) soprar(x, z, dirX, dirZ, forno, 0.12, areaDoPoder(jogador, 'forno'));
   }
   const fantasma: Partial<Jogador> = {};
-  let ultimoJogador: Jogador | undefined;
 
   return {
     grupo,
@@ -565,34 +577,35 @@ export function criarDesenhoDosPoderes(arte: Arte, tela: Tela): DesenhoDosPodere
       graos.limpar();
       alturas = new Map();
       tocando = new Map();
+      lembrados.clear();
     },
     ouvir,
-    atualizar(mundo, poderes, jogador, fracao, segundos, marcas) {
+    atualizar({ jogador: eu, outros, inimigos, entes, gelos: presos }, fracao, segundos, marcas) {
       relogio += segundos;
-      ultimoJogador = jogador;
       for (const lote of lotes) lote.limpar();
       noChao.comecar(tela.quadro());
       noAr.comecar(tela.quadro());
       const entre = (a: number, b: number) => a + (b - a) * fracao;
-      const [x, z] = [entre(jogador.xAnterior, jogador.x), entre(jogador.zAnterior, jogador.z)];
-      const meu = poderes.de[jogador.id];
 
-      if (meu?.inverno) frio(x, z, segundos);
-      for (const e of poderes.entes) DESENHAR[e.tipo](e, entre(e.xAnterior, e.x), entre(e.zAnterior, e.z), segundos, marcas, mundo);
-      for (const [id, { gelo }] of poderes.frio) {
-        const preso = gelo > 0 && mundo.inimigos.find((i) => i.id === id);
+      for (const e of entes) DESENHAR[e.tipo](e, entre(e.xAnterior, e.x), entre(e.zAnterior, e.z), segundos, marcas, inimigos);
+      for (const { id, resta } of presos) {
+        const preso = inimigos.find((i) => i.id === id);
         if (!preso) continue;
-        const p = naTela(preso.x, preso.z);
-        const treme = gelo < 0.5 ? Math.round(Math.sin(relogio * 60)) : 0;
-        gelos.por(p.x + treme, p.y, quadroDe(arte.gelo, 'gelo', Math.min(4, (N.inverno.gelo - gelo) / 0.05)), p.y + 2);
+        const p = naTela(entre(preso.xAnterior, preso.x), entre(preso.zAnterior, preso.z));
+        const treme = resta < 0.5 ? Math.round(Math.sin(relogio * 60)) : 0;
+        gelos.por(p.x + treme, p.y, quadroDe(arte.gelo, 'gelo', Math.min(4, (N.inverno.gelo - resta) / 0.05)), p.y + 2);
       }
-      if (meu) {
-        const { segurando } = meu;
-        if (segurando?.poder === 'forno') soprar(x, z, jogador.olharX, jogador.olharZ, segurando.tempo, segundos);
-        if (segurando?.poder === 'aurora') carregar(jogador, meu, x, z, segundos);
-        else nivelAntes = 0;
-        if (meu.sombra > 0) atrasada(jogador, meu, segundos);
-        if (meu.lobo > 0) lobo(jogador, meu, x, z, segundos);
+      for (const quem of [eu, ...outros]) {
+        if (quem.vida <= 0) continue;
+        const { inverno, segurando, sombra, lobo: resta } = quem.poderes;
+        const dele = lembrar(quem.id);
+        const [x, z] = [entre(quem.xAnterior, quem.x), entre(quem.zAnterior, quem.z)];
+        if (inverno) frio(x, z, segundos, areaDoPoder(quem, 'inverno'));
+        if (segurando?.poder === 'forno') soprar(x, z, quem.olharX, quem.olharZ, segurando.tempo, segundos, areaDoPoder(quem, 'forno'));
+        if (segurando?.poder === 'aurora') carregar(quem, dele, x, z, segundos);
+        else dele.nivel = 0;
+        if (sombra > 0) atrasada(quem, dele, segundos);
+        if (resta > 0) lobo(quem, dele, x, z, segundos);
       }
 
       for (const r of rolos) {

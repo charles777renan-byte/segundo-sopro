@@ -10,7 +10,7 @@ export const VAO_DO_SOPRO = { x: 3, y: 27, largura: 116, altura: 8 };
 
 /** Um botão tem 36 de lado e o ícone ocupa os 30 do meio. */
 export const BOTAO = 36;
-export const PLACA = { largura: 276, altura: 48 };
+export const PLACA = { largura: 313, altura: 48 };
 export const CORUJA = { largura: 64, altura: 72 };
 
 export const RAIO_DO_MAPA = 38;

@@ -1728,7 +1728,7 @@
   "outrasPaletas": []
  },
  "placa": {
-  "larguraDoQuadro": 276,
+  "larguraDoQuadro": 313,
   "alturaDoQuadro": 48,
   "colunas": 1,
   "linhas": 1,
@@ -2562,7 +2562,7 @@
   "ancoraX": 0,
   "ancoraY": 0,
   "direcoes": 1,
-  "porDirecao": 7,
+  "porDirecao": 8,
   "animacoes": {
    "esquerdo": [
     0,
@@ -2588,8 +2588,12 @@
     5,
     1
    ],
-   "espaco": [
+   "C": [
     6,
+    1
+   ],
+   "espaco": [
+    7,
     1
    ]
   },

@@ -23,6 +23,8 @@ export const PARADO: Comandos = {
   suprema: false,
   peito: false,
   elmo: false,
+  quarto: false,
+  presos: 0,
   botas: false,
   beber: false,
   conjunto: 0,

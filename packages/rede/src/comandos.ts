@@ -7,8 +7,11 @@ export interface ComandoNumerado {
   comandos: Comandos;
 }
 
-const BOTOES = ['atacar', 'principal', 'suprema', 'peito', 'elmo', 'botas', 'beber'] as const;
+const BOTOES = ['atacar', 'principal', 'suprema', 'peito', 'elmo', 'botas', 'beber', 'quarto'] as const;
 const DO_CONJUNTO = BOTOES.length;
+/** Depois dos dois bits do conjunto, os botões de poder que estão presos: cinco. */
+const DOS_PRESOS = DO_CONJUNTO + 2;
+const CINCO_BITS = 31;
 const PASSO_DO_MOVIMENTO = 32767;
 /** Mira mais longe do que isto não muda nada, e protege as contas. */
 const MIRA_MAXIMA = 1000;
@@ -21,7 +24,7 @@ export function escreverComandos(lista: readonly ComandoNumerado[]): Uint8Array 
   escritor.u32(lista[0]?.numero ?? 0);
   escritor.byte(lista.length);
   for (const { comandos } of lista) {
-    let botoes = comandos.conjunto << DO_CONJUNTO;
+    let botoes = (comandos.conjunto << DO_CONJUNTO) | ((comandos.presos & CINCO_BITS) << DOS_PRESOS);
     BOTOES.forEach((botao, i) => (botoes |= Number(comandos[botao]) << i));
     escritor.u16(botoes);
     // Duas teclas juntas passam de 1, e um número que não cabe daria a volta e viraria o lado contrário
@@ -54,6 +57,7 @@ export function lerComandos(bytes: Uint8Array): ComandoNumerado[] {
       miraX: mira(leitor.f32()),
       miraZ: mira(leitor.f32()),
       conjunto: ((botoes >> DO_CONJUNTO) & 3) as Comandos['conjunto'],
+      presos: (botoes >> DOS_PRESOS) & CINCO_BITS,
       ...Object.fromEntries(BOTOES.map((botao, b) => [botao, Boolean((botoes >> b) & 1)])),
     } as Comandos;
     return { numero: primeiro + i, comandos };

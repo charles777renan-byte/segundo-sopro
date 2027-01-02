@@ -1,6 +1,7 @@
 import type { IdDeConsumivel } from './consumiveis.ts';
 import type { IdDeHabilidade } from './equipamento.ts';
 import type { TipoDeInimigo } from './inimigos.ts';
+import type { EventoDePoder } from './poderes/estado.ts';
 import type { TipoDeProjetil } from './projeteis.ts';
 
 export const REACOES = ['salto', 'fagulha', 'estouro', 'parede', 'raizes', 'escudo', 'brasas', 'abalo'] as const;
@@ -30,6 +31,8 @@ export type Evento =
   | ({ tipo: 'golpe'; lado: 0 | 1; alcance: number } & De & Lugar & Direcao)
   | ({ tipo: 'habilidade'; id: IdDeHabilidade; alvoX: number; alvoZ: number } & De & Lugar & Direcao)
   | ({ tipo: 'semSopro' } & De)
+  /** Tudo o que um dos poderes de achar e escolher fez. */
+  | ({ tipo: 'poder'; que: EventoDePoder } & De)
   | ({ tipo: 'troca'; conjunto: 1 | 2 | 3 } & De)
   | ({ tipo: 'acerto'; dano: number; critico: boolean; queimadura: boolean } & De & Lugar & Direcao)
   /** O jogador é quem derrubou. */

@@ -8,7 +8,7 @@ import { desenharPersonagem, type Contexto } from './personagem.ts';
 import { escreverNumero } from './textos.ts';
 
 type Aba = 'personagem' | 'restaurar' | 'criar' | 'loja';
-const TECLAS: Readonly<Record<string, Aba>> = { KeyB: 'personagem', KeyC: 'personagem', KeyO: 'restaurar' };
+const TECLAS: Readonly<Record<string, Aba>> = { KeyB: 'personagem', KeyO: 'restaurar' };
 const LONGE = {
   oficina: 'Gorete trabalha na oficina, em Halmere. Chegue perto dela e aperte G.',
   loja: 'Zita Miúda vende no mercado de Halmere. Chegue perto dela e aperte G.',

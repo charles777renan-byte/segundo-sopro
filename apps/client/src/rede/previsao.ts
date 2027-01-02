@@ -1,4 +1,4 @@
-import { avancar, criarMundo, entrar, fichaDe, type Arena, type Build, type Comandos, type Conjuntos, type Evento, type Jogador } from '@segundo-sopro/sim';
+import { avancar, criarMundo, entrar, fichaDe, type Arena, type Build, type Cintos, type Comandos, type Conjuntos, type Evento, type Jogador } from '@segundo-sopro/sim';
 import { arredondar, type ComandoNumerado } from '@segundo-sopro/rede';
 
 /** Quanto da diferença ainda se vê depois de cada passo. Em um quinto de segundo ela some. */
@@ -23,6 +23,8 @@ export interface Previsao {
   guardar(conjuntos: Conjuntos): void;
   /** A árvore não vem nas fotos: o servidor a conta quando ela muda. */
   crescer(build: Build): void;
+  /** Os poderes de cada botão, também contados pelo servidor. */
+  escolher(cintos: Cintos): void;
   /** O jogador como a tela deve mostrar. */
   ver(): Jogador;
   /** Se este acontecimento já foi mostrado quando foi adiantado. */
@@ -46,14 +48,19 @@ export function criarPrevisao(arena: Arena, inicial: Jogador, comeco = 0): Previ
   let desvio = { x: 0, z: 0 };
   let desvioAnterior = desvio;
 
-  const comFicha = (jogador: Jogador) => void (jogador.ficha = fichaDe(mundo.builds[inicial.id]!, jogador.equipamento.arma));
+  function comFicha(jogador: Jogador): void {
+    jogador.cinto = mundo.cintos[inicial.id]![jogador.conjunto - 1]!;
+    jogador.ficha = fichaDe(mundo.builds[inicial.id]!, jogador.equipamento.arma, jogador.cinto);
+  }
 
   function dar1Passo(comandos: Comandos): Evento[] {
     avancar(mundo, { [inicial.id]: comandos });
     // Os tiros e as áreas de verdade vêm do servidor
     mundo.projeteis = [];
     mundo.zonas = [];
-    return mundo.eventos.filter((evento) => 'jogador' in evento && evento.jogador === inicial.id);
+    mundo.poderes.entes = [];
+    // Sem inimigos aqui, todo poder que precisa de um parece não ter alvo: quem sabe é o servidor
+    return mundo.eventos.filter((evento) => 'jogador' in evento && evento.jogador === inicial.id && !(evento.tipo === 'poder' && evento.que.tipo === 'naoDeu'));
   }
 
   return {
@@ -93,6 +100,11 @@ export function criarPrevisao(arena: Arena, inicial: Jogador, comeco = 0): Previ
       comFicha(mundo.jogadores[0]!);
     },
 
+    escolher(cintos) {
+      mundo.cintos[inicial.id] = cintos;
+      comFicha(mundo.jogadores[0]!);
+    },
+
     ver() {
       const jogador = mundo.jogadores[0]!;
       return {
@@ -122,5 +134,6 @@ export function criarPrevisao(arena: Arena, inicial: Jogador, comeco = 0): Previ
 
 function chaveDe(evento: Evento): string {
   const dono = 'jogador' in evento ? evento.jogador : 0;
-  return `${evento.tipo} ${dono} ${evento.tipo === 'habilidade' ? evento.id : ''}`;
+  const qual = evento.tipo === 'habilidade' ? evento.id : evento.tipo === 'poder' ? `${evento.que.tipo} ${evento.que.tipo === 'usou' ? `${evento.que.poder} ${evento.que.daSombra}` : ''}` : '';
+  return `${evento.tipo} ${dono} ${qual}`;
 }

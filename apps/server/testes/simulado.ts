@@ -63,6 +63,8 @@ export function decidir({ eu, inimigos }: Foto, numero: number, conjunto: Comand
     suprema: numero % 300 === 0,
     peito: numero % 400 === 0,
     elmo: numero % 350 === 0,
+    quarto: false,
+    presos: 0,
     botas: numero % 200 === 0,
     beber: eu.vida < 50,
     conjunto: numero === 1 ? conjunto : 0,

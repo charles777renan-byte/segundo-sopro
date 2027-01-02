@@ -53,6 +53,7 @@
       <span><kbd>Mouse</kbd> mirar</span>
       <button type="button" data-abrir="personagem"><kbd>B</kbd> bolsa e personagem</button>
       <button type="button" data-teia><kbd>T</kbd> <span>teia</span></button>
+      <button type="button" data-poderes><kbd>P</kbd> poderes</button>
       <button type="button" data-mundo="diario"><kbd>J</kbd> diário</button>
       <button type="button" data-mundo="mapa"><kbd>M</kbd> mapa</button>
       <button type="button" data-abrir="restaurar"><kbd>O</kbd> oficina</button>
@@ -125,6 +126,19 @@
       <p class="recado painel" role="alert" hidden></p>
       <p class="abrindo" hidden>Abrindo a mesa…</p>
     </section>
+    <section id="dos-poderes" aria-label="Poderes" hidden>
+      <header>
+        <h1>Poderes</h1>
+        <div class="conjuntos" role="group" aria-label="Conjunto"></div>
+        <p class="quantos"></p>
+        <button type="button" class="fechar">Fechar <kbd>P</kbd></button>
+      </header>
+      <ol class="lugares" aria-label="O que está em cada tecla"></ol>
+      <ul class="lista" aria-label="Os poderes"></ul>
+      <div class="detalhe" aria-live="polite"></div>
+      <p class="recado" role="alert" hidden></p>
+    </section>
+    <div id="achou" role="status" hidden></div>
     <dialog id="queda" aria-labelledby="queda-titulo">
       <h1 id="queda-titulo">Você caiu</h1>
       <p id="queda-resumo"></p>

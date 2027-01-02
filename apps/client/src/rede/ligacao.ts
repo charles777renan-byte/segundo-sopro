@@ -1,5 +1,6 @@
 import { Client, type Room } from '@colyseus/sdk';
 import type { ArvoreDaConta, PedidoDaArvore } from '@segundo-sopro/arvore';
+import type { PedidoDosPoderes, PoderesDaConta } from '@segundo-sopro/historia';
 import type { Achado, Conta, Pedido, Resposta } from '@segundo-sopro/itens';
 import {
   ENDERECO,
@@ -29,6 +30,7 @@ export interface Ligacao {
   /** Sem ligação, o pedido se perde: quem pediu manda de novo, com a mesma chave. */
   pedir(chave: string, pedido: Pedido): void;
   pedirNaArvore(chave: string, pedido: PedidoDaArvore): void;
+  pedirNosPoderes(chave: string, pedido: PedidoDosPoderes): void;
   /** Falar, colher, usar e o resto que se faz com o mundo fora da luta. */
   /** Falso quando não há ligação: ninguém vai responder. */
   interagir(chave: string, interacao: Interacao): boolean;
@@ -44,6 +46,7 @@ export function criarLigacao({ conta, arena }: { conta: string; arena: boolean }
   aoPerderOLugar(): void;
   aoMudarConta(conta: Conta): void;
   aoMudarArvore(arvore: ArvoreDaConta): void;
+  aoMudarPoderes(poderes: PoderesDaConta): void;
   aoAchar(achados: readonly Achado[]): void;
   aoResponder(chave: string, resposta: Resposta): void;
   aoAvisar(texto: string): void;
@@ -72,6 +75,7 @@ export function criarLigacao({ conta, arena }: { conta: string; arena: boolean }
       nova.onMessage(MENSAGEM.foto, (bytes: Uint8Array) => ouvinte.aoReceber(lerFoto(bytes)));
       nova.onMessage(MENSAGEM.conta, (texto: string) => ouvinte.aoMudarConta(JSON.parse(texto) as Conta));
       nova.onMessage(MENSAGEM.arvore, (texto: string) => ouvinte.aoMudarArvore(JSON.parse(texto) as ArvoreDaConta));
+      nova.onMessage(MENSAGEM.poderes, (texto: string) => ouvinte.aoMudarPoderes(JSON.parse(texto) as PoderesDaConta));
       nova.onMessage(MENSAGEM.achados, (achados: Achado[]) => ouvinte.aoAchar(achados));
       nova.onMessage(MENSAGEM.resposta, ([chave, resposta]: [string, Resposta]) => ouvinte.aoResponder(chave, resposta));
       nova.onMessage(MENSAGEM.aviso, (texto: string) => ouvinte.aoAvisar(texto));
@@ -103,5 +107,6 @@ export function criarLigacao({ conta, arena }: { conta: string; arena: boolean }
     },
     pedir: (chave, pedido) => sala?.send(MENSAGEM.pedido, [chave, pedido]),
     pedirNaArvore: (chave, pedido) => sala?.send(MENSAGEM.pedidoDaArvore, [chave, pedido]),
+    pedirNosPoderes: (chave, pedido) => sala?.send(MENSAGEM.pedidoDosPoderes, [chave, pedido]),
   };
 }

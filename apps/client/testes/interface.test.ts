@@ -130,6 +130,26 @@ describe('botões', () => {
     jogador.usos.rolamento = { cargas: 1, recarga: 1, descanso: 0 };
     expect(situacaoDoBotao(jogador, 'botas')).toMatchObject({ falta: 0, segundos: 0, cargas: 1 });
   });
+
+  test('o poder escolhido ocupa o botão; o quarto, sem nada, fica apagado', () => {
+    const jogador = guardiao();
+    expect(situacaoDoBotao(jogador, 'quarto')).toMatchObject({ falta: 0, apagado: true });
+    jogador.cinto = { quarto: 'lua', peito: 'inverno', principal: 'poco' };
+    expect(situacaoDoBotao(jogador, 'quarto')).toMatchObject({ falta: 0, apagado: false });
+    jogador.poderes.usos.lua = { cargas: 0, recarga: 3.5 };
+    expect(situacaoDoBotao(jogador, 'quarto')).toMatchObject({ falta: 0.5, segundos: 4 });
+    jogador.poderes.inverno = true;
+    expect(situacaoDoBotao(jogador, 'peito')).toMatchObject({ ligado: true });
+    // O poço não combina com a espada
+    expect(situacaoDoBotao(jogador, 'principal')).toMatchObject({ apagado: true });
+  });
+
+  test('como lobo, só a volta e a esquiva ficam acesas', () => {
+    const jogador = guardiao();
+    jogador.cinto = { suprema: 'pele' };
+    jogador.poderes.lobo = 5;
+    expect(['suprema', 'botas', 'peito'].map((b) => situacaoDoBotao(jogador, b as 'suprema').apagado)).toEqual([false, false, true]);
+  });
 });
 
 describe('estado do botão para leitor de tela', () => {

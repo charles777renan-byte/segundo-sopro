@@ -1,5 +1,6 @@
 import { CloseCode, ErrorCode, Room, ServerError, type AuthContext, type Client } from '@colyseus/core';
 import { lerPedidoDaArvore } from '@segundo-sopro/arvore';
+import { lerPedidoDosPoderes } from '@segundo-sopro/historia';
 import { lerPedido, type Resposta } from '@segundo-sopro/itens';
 import {
   CONTA_PRINCIPAL, ehChave, ehModo, ehNomeDeConta, FECHOU_POR_OUTRA_ABA, lerComandos, lerInteracao, MENSAGEM, type RespostaDaInteracao,
@@ -60,6 +61,7 @@ export class Arena extends Room {
     });
     this.#aoPedir(MENSAGEM.pedido, MENSAGEM.resposta, lerPedido, (id, pedido, chave) => this.#mundo.pedir(id, chave, pedido));
     this.#aoPedir(MENSAGEM.pedidoDaArvore, MENSAGEM.resposta, lerPedidoDaArvore, (id, pedido, chave) => this.#mundo.pedirNaArvore(id, chave, pedido));
+    this.#aoPedir(MENSAGEM.pedidoDosPoderes, MENSAGEM.resposta, lerPedidoDosPoderes, (id, pedido, chave) => this.#mundo.pedirNosPoderes(id, chave, pedido));
     this.#aoPedir(MENSAGEM.interacao, MENSAGEM.feito, lerInteracao, (id, pedido) => this.#mundo.interagir(id, pedido));
     this.setTimestep(() => {
       const agora = performance.now() / 1000;
@@ -116,6 +118,7 @@ export class Arena extends Room {
       gente: (pessoas) => client.send(MENSAGEM.gente, JSON.stringify(pessoas)),
       conta: (inteira) => client.send(MENSAGEM.conta, JSON.stringify(inteira)),
       arvore: (arvore) => client.send(MENSAGEM.arvore, JSON.stringify(arvore)),
+      poderes: (poderes) => client.send(MENSAGEM.poderes, JSON.stringify(poderes)),
       achados: (achados) => client.send(MENSAGEM.achados, achados),
       aviso: (texto) => client.send(MENSAGEM.aviso, texto),
     }, { arena: arena === true });

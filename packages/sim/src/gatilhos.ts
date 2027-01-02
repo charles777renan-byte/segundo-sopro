@@ -3,10 +3,10 @@ import { LIMITES, type Momento } from './build.ts';
 import { DT } from './constantes.ts';
 import { curar } from './consumiveis.ts';
 import { cortarRecarga, devolverSopro } from './dano.ts';
-import { habilidadeDoBotao } from './equipamento.ts';
 import type { Ficha } from './ficha.ts';
 import type { Jogador } from './jogador.ts';
 import type { Mundo } from './mundo.ts';
+import { noBotao } from './poderes/cinto.ts';
 
 // "Ao fazer isto, acontece aquilo": os pontos da árvore que esperam um momento da luta. O que fere ou deixa
 // um estado vai para a fila das reações, e uma reação nunca solta outra.
@@ -41,7 +41,8 @@ export function disparar(mundo: Mundo, jogador: Jogador, ao: Momento, { onde = j
     else if ('recarga' in acontece) {
       const quanto = FREQUENTES.has(ao) ? Math.min(acontece.menos, jogador.folgaDeRecarga) : acontece.menos;
       if (FREQUENTES.has(ao)) jogador.folgaDeRecarga -= quanto;
-      cortarRecarga(jogador, habilidadeDoBotao(jogador.equipamento, acontece.recarga), quanto);
+      const qual = noBotao(jogador, acontece.recarga);
+      if (qual) cortarRecarga(jogador, qual, quanto);
     } else if ('explode' in acontece) {
       const dano = ARMAS[jogador.equipamento.arma].dano * acontece.explode * (1 + somas.danoDoBasico);
       mundo.reacoes.push({ tipo: 'explosao', autor: jogador.id, x, z, raio: acontece.raio, dano });

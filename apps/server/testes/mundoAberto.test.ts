@@ -12,6 +12,7 @@ import { PARADO } from '../../../packages/sim/testes/apoio.ts';
 import { abrirContas, estadoNovo, type Contas, type Estado } from '../src/conta/contas.ts';
 import { MAPAS } from '../src/mapas.ts';
 import { criarMundoAberto, type MundoAberto } from '../src/mundoAberto.ts';
+import type { PedidoDosPoderes, PoderesDaConta } from '@segundo-sopro/historia';
 import { contarPartidas } from '../src/partida.ts';
 
 const APARENCIA = { raca: 'humano', corpo: 0, pele: 2, cabelo: 3, corDoCabelo: 1, barba: 0, orelhas: 0, cauda: 0, pelagem: 0, rosto: 0, olhos: 0, corDosOlhos: 0, marca: 0 } as const;
@@ -32,6 +33,7 @@ function ligar(mundo: MundoAberto, conta: number) {
   let situacao!: Situacao;
   let daConta!: Conta;
   let arvore!: ArvoreDaConta;
+  let poderes!: PoderesDaConta;
   let numero = 0;
   let agora = 100;
   const id = mundo.entrar(conta, {
@@ -43,6 +45,7 @@ function ligar(mundo: MundoAberto, conta: number) {
     gente: (g) => (visto.gente = g),
     conta: (c) => (daConta = c),
     arvore: (a) => (arvore = a),
+    poderes: (p) => (poderes = p),
     achados: () => {},
     aviso: (a) => visto.avisos.push(a),
   });
@@ -53,6 +56,8 @@ function ligar(mundo: MundoAberto, conta: number) {
     get situacao() { return situacao; },
     get daConta() { return daConta; },
     get arvore() { return arvore; },
+    get poderes() { return poderes; },
+    escolher: (pedido: Omit<PedidoDosPoderes, 'tipo'>) => mundo.pedirNosPoderes(id, `poderes-${++numero}-${id}`, { tipo: 'escolher', ...pedido }),
     onde: () => mundo.ver(id)!.mapa!.id,
     fazer: (pedido: Parameters<MundoAberto['interagir']>[1]) => mundo.interagir(id, pedido),
     pedirNaArvore: (pedido: PedidoDaArvore) => mundo.pedirNaArvore(id, `arvore-${++numero}-${id}`, pedido),
@@ -450,7 +455,7 @@ test('o banco da versão 1 ganha as tabelas novas, guarda os itens e deixa uma c
     const antes = contas.ver(numero);
     contas.fechar();
     const velho = new DatabaseSync(caminho);
-    velho.exec('DROP TABLE personagens; DROP TABLE arvores; DROP TABLE entalhes; PRAGMA user_version = 1;');
+    velho.exec('DROP TABLE personagens; DROP TABLE arvores; DROP TABLE entalhes; DROP TABLE poderes; DROP TABLE cintos; PRAGMA user_version = 1;');
     velho.close();
 
     contas = abrirContas(caminho);
@@ -715,4 +720,30 @@ describe('a árvore no mundo', () => {
     contas.fechar();
     expect(cacar(true)).toHaveLength(1);
   });
+});
+
+test('trocar de poder dá em qualquer lugar fora da luta, vale na hora e fica guardado', () => {
+  abrir();
+  const mundo = criarSala();
+  const ana = chegar(mundo, 'Ana', 'trigais');
+  ana.sossegar();
+  ana.passar(1);
+  contas.acharPoder(ana.conta, 'lua');
+  const cinto = { quarto: 'lua' } as const;
+  ana.corpo().emCombate = 2;
+  expect(ana.escolher({ conjunto: 1, cinto })).toMatchObject({ ok: false });
+  ana.corpo().emCombate = 0;
+  expect(ana.escolher({ conjunto: 1, cinto })).toEqual({ ok: true });
+  expect(ana.poderes.cintos[0]).toEqual(cinto);
+  expect(ana.corpo().cinto).toEqual(cinto);
+  ana.passar(DT, { quarto: true, miraX: ana.corpo().x, miraZ: ana.corpo().z + 5 });
+  ana.passar(0.1);
+  expect(ana.foto.entes).toMatchObject([{ tipo: 'lua', dono: ana.id }]);
+  // Ir para outro mapa leva os botões junto, e a recarga também
+  const { chegadaX: x, chegadaZ: z } = MAPAS.halmere.portais.find(({ fechado }) => !fechado)!;
+  contas.guardar(ana.conta, '', { ...estadoNovo(), lugar: { mapa: 'halmere', x, z, conjunto: 1 } });
+  mundo.sair(ana.id);
+  const deNovo = ligar(mundo, ana.conta);
+  deNovo.passar();
+  expect(deNovo.corpo().cinto).toEqual(cinto);
 });

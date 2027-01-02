@@ -3,7 +3,7 @@ import { CONJUNTOS, HABILIDADES, habilidadeDoBotao, SOPRO_MAXIMO, surgir, VIDA_D
 import { avancar, CAMPO_ABERTO, contar, criarPartida, PARADO, type Partida, passar } from './apoio.ts';
 
 const [GUARDIAO, CACADOR, ARCANISTA] = [0, 1, 2] as const;
-const BOTOES: Botao[] = ['principal', 'suprema', 'peito', 'elmo', 'botas'];
+const BOTOES = ['principal', 'suprema', 'peito', 'elmo', 'botas'] as const;
 
 function com(conjunto: 0 | 1 | 2, arena: Arena = CAMPO_ABERTO): Partida {
   const mundo = criarPartida(arena);

@@ -1,8 +1,9 @@
 import {
-  ARENA_DE_HALMERE, avancarComPoderes, criarMundo, criarPoderes, criarRelogio, doJogador, entrar, escolherPoder, fichaDoPoder, PODERES, PODERES_EM_ORDEM, soproMaximo,
-  surgir, vidaMaxima, type Comandos, type Evento, type EventoDePoder, type IdDePoder, type Jogador,
+  ARENA_DE_HALMERE, avancar, BOTOES_DE_PODER, conjuntosIniciais, criarMundo, criarRelogio, entrar, fichaDoPoder, PODERES, PODERES_EM_ORDEM, soproMaximo, surgir, vestir,
+  vidaMaxima, type Cintos, type Comandos, type Evento, type IdDePoder, type Jogador,
 } from '@segundo-sopro/sim';
 import { CORES_DA_CORRENTE } from '@segundo-sopro/arte/correntes';
+import { DA_CORRENTE, DO_JEITO, TEXTOS_DOS_PODERES } from '@segundo-sopro/historia';
 import { enderecar, fotografar, lerFoto } from '@segundo-sopro/rede';
 import catalogo from '../../../../docs/conteudo/poderes.json' with { type: 'json' };
 import { carregarImagem, type Arte } from '../arte/carregar.ts';
@@ -25,7 +26,6 @@ import { criarTela } from '../tela.ts';
 import { criarZonas } from '../zonas.ts';
 import { criarDesenhoDosPoderes } from './desenho.ts';
 import { CENAS, criarPalco } from './roteiro.ts';
-import { DA_CORRENTE, DO_JEITO, TEXTOS } from './textos.ts';
 
 // A arena dos poderes: a luta e o desenho do jogo, rodando sozinhos no navegador, sem servidor e sem conta.
 
@@ -76,7 +76,6 @@ async function iniciar(): Promise<void> {
   tela.cena.add(marcas.grupo, cenario.grupo, inimigos.grupo, projeteis.grupo, zonas.grupo, efeitos.grupo, dosPoderes.grupo, mira.malha, sombra.malha, ...corpos.map((c) => c.corpo.malha), ...silhuetas);
 
   let mundo = criarMundo();
-  let poderes = criarPoderes();
   let jogador: Jogador = entrar(mundo);
   let vista = criarVista(mundo.arena, lerFoto(enderecar(fotografar(mundo, 1, []), jogador, 0)));
   let assistindo = true;
@@ -88,13 +87,17 @@ async function iniciar(): Promise<void> {
   let espaco = 0;
   const presos = [false, false, false, false];
 
+  /** Aqui qualquer poder entra em qualquer botão: é para experimentar. */
+  function cintosDe(quais: readonly (IdDePoder | undefined)[]): Cintos {
+    const cinto = Object.fromEntries(quais.flatMap((id, i) => (id ? [[BOTOES_DE_PODER[i]!, id]] : [])));
+    return [cinto, cinto, cinto];
+  }
+
   // --- Palco ---------------------------------------------------------------------------------------
 
   function montarPalco(conjunto: 1 | 2 | 3, quais: readonly (IdDePoder | undefined)[], longe = 7): void {
     mundo = criarMundo(ARENA_DE_HALMERE, ++sorteio);
-    poderes = criarPoderes();
-    jogador = entrar(mundo, { conjunto, x: 0, z: 1 });
-    quais.forEach((id, botao) => escolherPoder(poderes, jogador.id, botao, id));
+    jogador = entrar(mundo, { conjunto, x: 0, z: 1, cintos: cintosDe(quais) });
     for (let i = 0; i < 24; i++) chegar(longe + (i % 3) * 1.7, i / 24);
     for (const parte of [inimigos, zonas, efeitos, dosPoderes]) parte.limpar();
     vista = criarVista(mundo.arena, lerFoto(enderecar(fotografar(mundo, sorteio % 200, []), jogador, 0)));
@@ -117,23 +120,22 @@ async function iniciar(): Promise<void> {
     jogador.vida = vidaMaxima(jogador);
     jogador.sopro = Math.min(soproMaximo(jogador), jogador.sopro + (assistindo ? 5 : 0.45));
     if (assistindo) jogador.invulneravel = 0.1;
-    avancarComPoderes(mundo, poderes, { [jogador.id]: comandos }, { [jogador.id]: botoes });
+    avancar(mundo, { [jogador.id]: { ...comandos, presos: botoes.reduce((bits, preso, i) => bits | (preso ? 1 << i : 0), 0) } });
     if (mundo.inimigos.length < (assistindo ? 22 : QUANTOS) && mundo.passo % 9 === 0) chegar(assistindo ? 10.5 : 13);
     mostrar(vista, lerFoto(enderecar(fotografar(mundo, sorteio % 200, []), jogador, 0)));
     vista.jogador = jogador;
     for (const evento of mundo.eventos) contar(evento);
-    for (const evento of poderes.eventos) contarPoder(evento);
   }
 
   function contar(evento: Evento): void {
     inimigos.ouvir(evento);
     efeitos.ouvir(evento, jogador);
+    if (evento.tipo === 'semSopro' && !assistindo) avisar('Falta Sopro');
+    if (evento.tipo === 'poder') {
+      dosPoderes.ouvir(evento.que, jogador);
+      if (evento.que.tipo === 'naoDeu' && !assistindo) avisar('Aponte para um inimigo mais perto');
+    }
     if (evento.tipo === 'impacto' || evento.tipo === 'explosao') tela.tremer(3);
-  }
-
-  function contarPoder(evento: EventoDePoder): void {
-    dosPoderes.ouvir(evento);
-    if (evento.tipo === 'naoDeu' && !assistindo) avisar(evento.motivo === 'semSopro' ? 'Falta Sopro' : 'Aponte para um inimigo mais perto');
   }
 
   // --- Página --------------------------------------------------------------------------------------
@@ -187,14 +189,14 @@ async function iniciar(): Promise<void> {
     const antes = escolhidos.indexOf(id);
     if (antes >= 0) escolhidos[antes] = escolhidos[espaco]!;
     escolhidos[espaco] = id;
-    escolhidos.forEach((poder, i) => escolherPoder(poderes, jogador.id, i, poder));
+    vestir(mundo, jogador.id, conjuntosIniciais(), undefined, cintosDe(escolhidos));
     qual = id;
     atualizarPagina();
   }
 
   function atualizarPagina(): void {
     const ficha = fichaDoPoder(qual);
-    const { tipo, faz, truque } = TEXTOS[qual];
+    const { tipo, faz, truque } = TEXTOS_DOS_PODERES[qual]!;
     achar('nome').textContent = ficha.nome;
     achar('sobre').textContent = `${tipo} · ${DA_CORRENTE[ficha.corrente]} · ${DO_JEITO[ficha.jeito]}`;
     achar('faz').textContent = faz;
@@ -238,7 +240,8 @@ async function iniciar(): Promise<void> {
     assistindo = false;
     escolhidos[0] = qual;
     for (let i = 1; i < 4; i++) if (escolhidos[i] === qual) escolhidos[i] = NO_COMECO.find((id) => !escolhidos.includes(id)) ?? 'lua';
-    montarPalco(CENAS[qual].conjunto, escolhidos);
+    // Todos combinam com o cajado
+    montarPalco(3, escolhidos);
     espaco = 0;
     atualizarPagina();
   }
@@ -320,7 +323,8 @@ async function iniciar(): Promise<void> {
   function simular(passos: number): void {
     for (let i = 0; i < passos; i++) {
       if (!assistindo) {
-        passar(controles.ler(), [...presos]);
+        // O mouse e as teclas contam por aqui, e não pelos botões do jogo
+        passar({ ...controles.ler(), principal: false, suprema: false, peito: false, elmo: false, quarto: false }, [...presos]);
         continue;
       }
       tempo += 1 / 60;
@@ -345,7 +349,7 @@ async function iniciar(): Promise<void> {
     if (assistindo) controles.ler();
     simular(passos);
     const fracao = relogio.fracao();
-    const meu = doJogador(poderes, jogador.id);
+    const meu = jogador.poderes;
     marcas.limpar();
     desenharAvisos(vista, marcas);
     inimigos.atualizar(vista, fracao, segundos, marcas);
@@ -356,7 +360,7 @@ async function iniciar(): Promise<void> {
     const z = jogador.zAnterior + (jogador.z - jogador.zAnterior) * fracao;
     const p = paraTela(x, z);
     tela.seguir(p.x, p.y + 4, segundos);
-    dosPoderes.atualizar(mundo, poderes, jogador, fracao, segundos, marcas);
+    dosPoderes.atualizar(vista, fracao, segundos, marcas);
     marcas.enviar();
 
     const numero = animar(jogador, segundos);
@@ -384,7 +388,7 @@ async function iniciar(): Promise<void> {
   function mostrarUsos(): void {
     achar('andou').style.transform = `scaleX(${assistindo ? Math.min(1, tempo / CENAS[qual].dura) : 0})`;
     if (assistindo) return;
-    const meu = doJogador(poderes, jogador.id);
+    const meu = jogador.poderes;
     espacos.forEach(({ cobre }, i) => {
       const id = escolhidos[i]!;
       const uso = meu.usos[id];
@@ -401,7 +405,7 @@ async function iniciar(): Promise<void> {
   if (pedida && pedida in PODERES) passaSozinho = false;
   comecarCena(pedida && pedida in PODERES ? pedida : 'corvos');
   requestAnimationFrame(quadro);
-  Object.assign(window, { arena: { medida, comecarCena, jogar, get mundo() { return mundo; }, get poderes() { return poderes; }, get tempo() { return tempo; } } });
+  Object.assign(window, { arena: { medida, comecarCena, jogar, get mundo() { return mundo; }, get poderes() { return mundo.poderes; }, get tempo() { return tempo; } } });
 }
 
-const PARADO: Comandos = { moverX: 0, moverZ: 0, miraX: 0, miraZ: 0, atacar: false, principal: false, suprema: false, peito: false, elmo: false, botas: false, beber: false, conjunto: 0 };
+const PARADO: Comandos = { moverX: 0, moverZ: 0, miraX: 0, miraZ: 0, atacar: false, principal: false, suprema: false, peito: false, elmo: false, quarto: false, presos: 0, botas: false, beber: false, conjunto: 0 };

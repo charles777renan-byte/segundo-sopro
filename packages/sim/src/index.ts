@@ -15,7 +15,7 @@ export * from './constantes.ts';
 export { RAIO_DO_IMPACTO } from './espantalho.ts';
 export { ALCANCE_DA_FAGULHA, ESTOURO_DO_PRESO, SALTO_DO_FOGO } from './estados.ts';
 export { REACOES, type Evento, type QualReacao } from './eventos.ts';
-export { areaDa, COM_DESCANSO, comArvore, fichaDe, novoUso, recargaDe, type Ficha, type FichaPronta } from './ficha.ts';
+export { areaDa, areaDoPoder, COM_DESCANSO, comArvore, fichaDe, novoUso, recargaDe, type Ficha, type FichaPronta } from './ficha.ts';
 export { type EstadoDoGatilho } from './gatilhos.ts';
 export { FICHAS, SEM_CORPO, surgir, TIPOS_DE_INIMIGO, type EstadoDeInimigo, type Inimigo, type TipoDeInimigo } from './inimigos.ts';
 export { colocar, custoDe, podePagar, reviver, soproMaximo, vidaMaxima, type Jogador } from './jogador.ts';
