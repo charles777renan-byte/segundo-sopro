@@ -6,9 +6,9 @@ import { avancar, criarPartida, PARADO, type Partida } from './apoio.ts';
 // semente tem de repetir a mesma partida. Se uma regra mudar de propósito, grave de novo.
 // Gravado de novo em 2/1/2027: a armadura passou a ter um efeito sempre ligado.
 const GRAVADAS: Record<1 | 2 | 3, string> = {
-  1: '1080443198 onda 3 abatidos 62 vida 76',
-  2: '396837679 onda 2 abatidos 29 vida 0',
-  3: '3305300456 onda 3 abatidos 40 vida 58',
+  1: '1080443198 onda 3 abatidos 62 vida 76.60',
+  2: '396837679 onda 2 abatidos 29 vida 0.00',
+  3: '3305300456 onda 3 abatidos 40 vida 58.00',
 };
 
 /** Um piloto que não olha para o mundo: só o passo decide o que ele aperta. */
