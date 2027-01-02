@@ -16,13 +16,22 @@ export function quantoFalta(passo: Passo, { feito }: Andamento): string | undefi
   return undefined;
 }
 
+/** Que parte do passo já foi feita, de 0 a 1, quando ele se conta. */
+export function parteFeita(passo: Passo, { feito }: Andamento): number | undefined {
+  const quantos = passo.tipo === 'usar' ? passo.alvos?.length : 'quantos' in passo ? passo.quantos : undefined;
+  return quantos !== undefined && quantos > 1 ? Math.min(1, feito / quantos) : undefined;
+}
+
 /** As missões de agora, ao lado do jogo. A primeira é a que o mapa aponta. */
 export function desenharLista(lista: HTMLElement, { jornada }: Situacao): void {
   const abertas = emAndamento(jornada);
   lista.replaceChildren(
     ...abertas.slice(0, NA_TELA).map(({ missao, passo, andamento }) => {
       const quanto = quantoFalta(passo, andamento);
-      return no('li', { dados: { tipo: missao.tipo } }, no('strong', {}, missao.nome), no('span', {}, passo.texto, quanto !== undefined && no('small', {}, ` ${quanto}`)));
+      const parte = parteFeita(passo, andamento);
+      const barra = parte !== undefined && no('i');
+      if (barra) barra.style.setProperty('--parte', String(parte));
+      return no('li', { dados: { tipo: missao.tipo } }, no('strong', {}, missao.nome), no('span', {}, passo.texto, quanto !== undefined && no('b', {}, ` ${quanto}`)), barra);
     }),
     ...(abertas.length > NA_TELA ? [no('li', { classe: 'mais' }, `e mais ${abertas.length - NA_TELA} no diário (J)`)] : []),
   );

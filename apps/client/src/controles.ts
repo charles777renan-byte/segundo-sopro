@@ -45,7 +45,11 @@ const ALTURA_DA_MIRA = 0.8 * PIXELS_POR_METRO_DE_ALTURA;
 export interface Controles {
   /** Chamar só quando houver passo para simular: um clique rápido vale até ser lido uma vez. */
   ler(): Comandos;
+  /** O clique na arma vale como a tecla dela. */
+  trocar(conjunto: 1 | 2 | 3): void;
 }
+/** Com uma janela aberta e o jogo andando, dá para andar, e mais nada. */
+export const soAndar = (comandos: Comandos): Comandos => ({ ...comandos, ...SOLTOS });
 
 export function criarControles(tela: Tela): Controles {
   const apertadas = new Set<string>();
@@ -118,5 +122,6 @@ export function criarControles(tela: Tela): Controles {
       pedidos = {};
       return comandos;
     },
+    trocar: (conjunto) => void (pedidos.conjunto = conjunto),
   };
 }

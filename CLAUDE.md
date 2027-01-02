@@ -17,6 +17,10 @@ A teia de 1.545 pontos, na Mesa de Pedra com a cor na beirada, abre na tecla T: 
 
 O Charles mandou levar os 12 ao combate: quatro à escolha (direito, E, R, C) e um grande (Q). A janela abre na tecla P. As habilidades da arma e da armadura viraram poderes que se acham, e **isso espera a opinião dele**: `HABILIDADES_VEM_DA_PECA`, em `packages/sim/src/poderes/cinto.ts`, desfaz. **O `main` espera ele pedir de novo.** As regras: `docs/DECISOES.md`, em 2 de janeiro de 2027. O catálogo de 72: `docs/PODERES.md`.
 
+## Interface nova: no jogo, no ramo `interface-nova`
+
+O Charles achou a interface "bem crua", viu a amostra e mandou: "Construir interface nova". Prontas: letra que cresce com a tela, janelas de pedra, opções (Esc), tela de luta, bolsa com personagem e poderes. Padrão dele: Vida em cima da barra e bolsa no centro. **O `main` espera ele jogar esta versão e gostar.** Oficina, mapa, diário, queda e criação seguem com o desenho antigo, e a amostra delas vem antes de construir. O levantamento: `docs/INTERFACE-LEVANTAMENTO.md`; as regras: `docs/DECISOES.md`, em 2 de janeiro de 2027.
+
 ## Fase 3, itens: pronta e no `main`
 
 Ele liberou em 31/12/2026, antes de jogar a fase 2. O design, as regras e as provas: `docs/superpowers/specs/2026-12-31-itens-design.md`.
@@ -62,6 +66,7 @@ Passos:
 | `npm run carga` | Mede o servidor com dois jogadores simulados e 150 inimigos, em uns 40 segundos |
 | `npm test` | Roda os testes uma vez |
 | `npm run arte` | Desenha de novo as imagens do estilo Anime. `npm run arte -- rato` faz só o rato. Tudo leva uns 5 minutos |
+| `npm run arte:janelas` | Desenha de novo a pedra das janelas, o menu, os materiais e os sinais da bolsa, em um segundo |
 | `npm run teia` | Desenha de novo a mesa da teia. Rode depois de mudar o lugar de um ponto |
 | `npm run tipos` | Confere os tipos do TypeScript |
 | `npm run conferir` | Tipos, testes e versão final. Rode antes de cada commit |
@@ -99,15 +104,16 @@ Passos:
   - O progresso fica em `dados/jogo.sqlite`, fora do Git. Para testar sem mexer nele, ligue com a variável `PROGRESSO` apontando para outro arquivo.
 - `packages/arte`: gera as imagens do estilo Anime fora do jogo, a partir de modelos em código. O resultado vai para o Git.
   - `folhas.ts`: a lista de tudo o que é gerado. `modelo.ts` e `desenhar.ts`: formas e pixels.
-  - `heroi/`: `esqueleto.ts` e `poses.ts` valem para todos; `comEspada.ts`, `comArco.ts` e `comCajado.ts` são os movimentos de cada arma; `guardiao.ts`, `cacador.ts` e `arcanista.ts` são as peças de cada linha; `roupa.ts` junta tudo. `rato.ts`, `espantalho.ts` e `desertor.ts`: os inimigos; o desertor usa o esqueleto do herói. `efeitos/`: flechas, fogo, escudos e Barreira. `icones.ts`: os da barra de habilidades. `iconesDeItens.ts`: os da bolsa, provisórios até o Charles escolher a arte dos equipamentos. `interface/`: retratos, corujas, pedra, molduras e números. `cenario/`: chão, muros, cercas e plantas. `teia/`: a mesa, as peças e os sinais da teia, e as medidas que o cliente usa.
+  - `heroi/`: `esqueleto.ts` e `poses.ts` valem para todos; `comEspada.ts`, `comArco.ts` e `comCajado.ts` são os movimentos de cada arma; `guardiao.ts`, `cacador.ts` e `arcanista.ts` são as peças de cada linha; `roupa.ts` junta tudo. `rato.ts`, `espantalho.ts` e `desertor.ts`: os inimigos; o desertor usa o esqueleto do herói. `efeitos/`: flechas, fogo, escudos e Barreira. `icones.ts`: os da barra de habilidades. `iconesDeItens.ts`: os da bolsa, provisórios até o Charles escolher a arte dos equipamentos. `interface/`: retratos, corujas, pedra, molduras e números. `cenario/`: chão, muros, cercas e plantas. `teia/`: a mesa, as peças e os sinais da teia, e as medidas que o cliente usa. `janelas/`: a pedra das janelas, o menu, os materiais e os sinais, que `gerarJanelas.ts` desenha à parte.
   - O chão e as sombras são os da arena das regras. Se ela mudar, um teste falha e diz o que rodar.
 - `apps/client`: só desenha e lê os controles. Nunca decide regra.
   - `rede/`: `previsao.ts` adianta o próprio jogador com as mesmas regras; `vista.ts` é o mundo que o desenho e a interface leem, montado com as fotos; `partida.ts` junta os dois; `ligacao.ts` fala com o servidor.
-  - `bolsa/`: a janela de personagem, bolsa e oficina. `conta.ts` guarda o que o servidor contou e repete pedidos sem resposta; `textos.ts` são contas puras, com teste; `janela.ts` abre, fecha e desenha. Ela só pede: quem decide é o servidor. Sozinho na partida, a janela aberta pausa o jogo. `achados.ts`: as relíquias no chão.
+  - `janelas/`: a interface nova. `arte.ts` carrega a pedra, `comum.ts` é o que as janelas dividem (moldura, cartão que segue o mouse, arrastar), `hud.ts` é o que fica em volta da luta, `bolsa.ts`, `poderes.ts` e `opcoes.ts` são as janelas. `contas.ts`, `tamanhos.ts` e `guardadas.ts` são contas puras, com teste. Elas só pedem: quem decide é o servidor. Só uma abre por vez, e quem cuida disso é `main.ts`. Sozinho na partida, a janela aberta pausa o jogo, a não ser que a opção diga que não.
+  - `bolsa/`: a oficina e a loja. `conta.ts` guarda o que o servidor contou e repete pedidos sem resposta; `textos.ts` são contas puras, com teste; `janela.ts` abre, fecha e desenha. `achados.ts`: as relíquias no chão.
   - `mundo/`: o que se faz fora da luta. `alvos.ts` decide o que a tecla G faz e para onde o diário aponta; `dialogo.ts`, `diario.ts`, `mapaGrande.ts` e `criacao.ts` são as janelas.
   - `teia/`: a janela da teia. `rascunho.ts` são contas puras: acende na hora, pede ao servidor e volta atrás se ele recusar. `mesa.ts` desenha, `camera.ts` anda e aproxima, `janela.ts` junta tudo.
   - `luz/`: a hora do dia, as luzes e o clima. `hora.ts` e `clima.ts` são contas puras; `fontes.ts` acha os lampiões de cada mapa; `sombreado.ts` é o pedaço de sombreador que tudo usa para receber luz. Cada lote de sprites diz como recebe (`luz`); o que fica por cima de tudo usa `propria`.
-  - `poderes/`: a janela dos poderes (`janela.ts`) e a arena deles, sem servidor. `desenho.ts` mostra cada um, `roteiro.ts` são as cenas que tocam sozinhas, `pincel.ts` pinta pixels na hora.
+  - `poderes/`: o desenho dos poderes e a arena deles, sem servidor. `desenho.ts` mostra cada um, `roteiro.ts` são as cenas que tocam sozinhas, `pincel.ts` pinta pixels na hora.
   - `passadas.ts`: quanto cada inimigo já andou e para onde está virado, só para o desenho.
   - `boneco/`: junta as camadas do que cada um veste, fora da página, em um Web Worker.
   - `projecao.ts`: conversão entre o chão (metros) e a tela (pixels de arte).

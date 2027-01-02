@@ -92,7 +92,7 @@ const PASSOS_ATE_RENASCER = 150 * PASSOS_POR_SEGUNDO;
 const PASSOS_ENTRE_OLHADAS = 12;
 const PASSOS_ENTRE_GRAVACOES = 20 * PASSOS_POR_SEGUNDO;
 const PRESSA_DA_FOME = 10;
-const DA_GORETE: readonly Pedido['tipo'][] = ['restaurar', 'consertar', 'consertarTudo', 'criar', 'desmanchar'];
+const DA_GORETE: readonly Pedido['tipo'][] = ['restaurar', 'consertar', 'consertarTudo', 'criar', 'desmanchar', 'desmancharVarias'];
 
 /**
  * Todos os mapas abertos e quem anda neles. Cada mapa é uma partida à parte, e só anda quando há alguém

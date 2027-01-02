@@ -1,11 +1,32 @@
 import {
   BASES, custoDeConsertar, custoDeCriar, custoDeRestaurar, escreverAtributo, GRAUS, itemComum, LOJA_DE_CONSUMIVEIS, MATERIAIS, naBolsa, nomeDoItem, OFICINA,
-  podeCriar, qualidadeDaOficina, nivelDe, RARIDADES, vestidosEmAlgum, type Custo, type NumeroDoGrau,
+  podeCriar, pontosAte, qualidadeDaOficina, nivelDe, RARIDADES, vestidosEmAlgum, type Conta, type Custo, type NumeroDoGrau, type Pedido,
 } from '@segundo-sopro/itens';
 import { CONSUMIVEIS, type IdDeConsumivel } from '@segundo-sopro/sim';
-import { casa, icone, no } from './pecas.ts';
-import { desenharMaestrias, type Contexto } from './personagem.ts';
-import { desenhoDaPeca, NOMES_DOS_LUGARES, oQueFalta, porCento } from './textos.ts';
+import { casa, icone, no, type Desenhos } from './pecas.ts';
+import { desenhoDaPeca, NOMES_DAS_FAMILIAS, NOMES_DOS_LUGARES, oQueFalta, porCento } from './textos.ts';
+
+export interface Contexto {
+  conta: Conta;
+  icones: Desenhos;
+  /** Há um pedido sem resposta: os botões esperam. */
+  ocupado: boolean;
+  pedir(pedido: Pedido): void;
+}
+
+function desenharMaestrias({ maestrias }: Conta, familias: readonly string[]): HTMLElement {
+  return no(
+    'ul', { classe: 'maestrias', rotulo: 'Maestria' },
+    ...familias.map((familia) => {
+      const pontos = maestrias[familia] ?? 0;
+      const nivel = nivelDe(pontos);
+      const [de, ate] = [pontosAte(nivel), pontosAte(nivel + 1)];
+      const barra = no('i');
+      barra.style.setProperty('--parte', String(nivel === 100 ? 1 : (pontos - de) / (ate - de)));
+      return no('li', {}, `Maestria de ${NOMES_DAS_FAMILIAS[familia]} `, no('b', {}, String(nivel)), barra);
+    }),
+  );
+}
 
 /** A mestra, o que ela diz e a Maestria de quem aprende com ela. */
 function gorete({ conta }: Contexto, fala: string): HTMLElement {

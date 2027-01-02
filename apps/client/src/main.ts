@@ -1,5 +1,5 @@
 import { ARENA_DE_HALMERE, cintosDaLuta, criarRelogio, type Evento } from '@segundo-sopro/sim';
-import type { PedidoDosPoderes } from '@segundo-sopro/historia';
+import type { PedidoDosPoderes, PoderesDaConta } from '@segundo-sopro/historia';
 import { conjuntosDaConta, pecasDoConjunto, type Conta } from '@segundo-sopro/itens';
 import { arenaDe, type MapaPronto } from '@segundo-sopro/mapas';
 import { CONTA_PRINCIPAL, ehModo, ehNomeDeConta, type Modo, type Pessoa } from '@segundo-sopro/rede';
@@ -10,17 +10,24 @@ import { desenharAvisos } from './avisos.ts';
 import { buildDaConta, type PedidoDaArvore } from '@segundo-sopro/arvore';
 import { criarContaRemota, criarEnvio } from './bolsa/conta.ts';
 import { criarJanela, criarRecados } from './bolsa/janela.ts';
-import { novidades } from './bolsa/textos.ts';
+import { maestriasQueSubiram } from './bolsa/textos.ts';
 import { APARENCIA_PADRAO, type PecasDoVisual, type Visual } from './boneco/index.ts';
 import { carregarRetratos } from './boneco/retrato.ts';
 import { criarCenario } from './cenario.ts';
-import { criarConjuntos } from './conjuntos.ts';
-import { criarControles } from './controles.ts';
+import { criarControles, soAndar } from './controles.ts';
 import { criarEfeitos } from './efeitos.ts';
 import { criarHeroi } from './heroi.ts';
 import { criarInimigos } from './inimigos.ts';
 import { criarInterfaceDeLuta } from './interface/luta.ts';
 import { coresDosTerrenos, pintarArena, pintarMapa, REDUCAO } from './interface/mapa.ts';
+import { recortar } from './interface/pecas.ts';
+import { carregarPecas, vestirPagina } from './janelas/arte.ts';
+import { criarBolsa } from './janelas/bolsa.ts';
+import { ganhosEntre } from './janelas/contas.ts';
+import { criarHud, criarMenu } from './janelas/hud.ts';
+import { criarOpcoes, lerOpcoes } from './janelas/opcoes.ts';
+import { criarPoderes } from './janelas/poderes.ts';
+import { escolherTamanhos } from './janelas/tamanhos.ts';
 import { criarLugar } from './lugar/index.ts';
 import { climaPedido, criarLuz } from './luz/index.ts';
 import { MAPAS, ehMapa, mapaDe } from './mapas.ts';
@@ -33,7 +40,6 @@ import { criarMostrador } from './mostrador.ts';
 import { criarOutros } from './outros.ts';
 import { criarPainel } from './painel.ts';
 import { criarDesenhoDosPoderes } from './poderes/desenho.ts';
-import { criarJanelaDosPoderes } from './poderes/janela.ts';
 import { criarProjeteis } from './projeteis.ts';
 import { criarLigacao } from './rede/ligacao.ts';
 import { criarPartidaRemota, type PartidaRemota } from './rede/partida.ts';
@@ -78,7 +84,8 @@ async function iniciar(): Promise<void> {
   const naArena = endereco.get('mapa') === 'arena';
   document.documentElement.toggleAttribute('data-arena', naArena);
   document.documentElement.toggleAttribute('data-medir', naArena || endereco.has('fps'));
-  const [arte, retratista] = await Promise.all([carregarArte(), carregarRetratos()]);
+  const [arte, retratista, pecas] = await Promise.all([carregarArte(), carregarRetratos(), carregarPecas()]);
+  vestirPagina(pecas);
   const achar = (id: string) => document.querySelector<HTMLElement>(`#${id}`)!;
   const semServidor = achar('ligacao');
   /** O modo da partida que está na tela. */
@@ -96,8 +103,17 @@ async function iniciar(): Promise<void> {
   const marcas = criarMarcas();
   const efeitos = criarEfeitos(arte);
   const dosPoderes = criarDesenhoDosPoderes(arte, tela);
-  const luta = criarInterfaceDeLuta(arte);
-  const conjuntos = criarConjuntos(achar('conjuntos'));
+  const opcoes = lerOpcoes();
+  const tremer = tela.tremer;
+  tela.tremer = (forca) => void (opcoes.tremor && tremer(forca));
+  const luta = criarInterfaceDeLuta(arte, (largura, altura) => escolherTamanhos(largura, altura, devicePixelRatio, opcoes));
+  const desenhos = {
+    icones: { ...recortar(arte.icones), ...recortar(arte.iconesDePoderes) },
+    materiais: recortar(pecas.materiais), sinais: recortar(pecas.sinais), silhuetas: recortar(pecas.silhuetas), menu: recortar(pecas.menu),
+  };
+  // O menu vem antes das janelas: cada uma procura o botão dela
+  const menu = criarMenu(achar('telas'), desenhos);
+  const hud = criarHud(achar('telas'), desenhos, { trocar: controles.trocar, escolherPoder: (botao) => poderes.abrir(botao) });
   const conta = criarContaRemota((chave, pedido) => ligacao.pedir(chave, pedido));
   const pedidos = criarPedidos((chave, interacao) => ligacao.interagir(chave, interacao));
   const avisar = criarRecados(achar('recados'));
@@ -105,20 +121,26 @@ async function iniciar(): Promise<void> {
     achar('janela'), conta, arte,
     () => (naArena ? { oficina: true, loja: true } : mundo.atendimento()),
     () => criacao.aberta || mundo.conversando,
-    (conjunto) => rostoDe(visuais.get(partida.vista?.jogador.id ?? 0)?.tres[conjunto - 1]),
+    fecharJanelas,
   );
+  const ocupada = () => criacao.aberta || mundo.conversando;
+  const bolsa = criarBolsa(achar('telas'), conta, desenhos, {
+    visual: (conjunto) => visuais.get(partida.vista?.jogador.id ?? 0)?.tres[conjunto - 1],
+    aviso: hud.aviso,
+    aoAbrir: fecharJanelas,
+    bloqueada: ocupada,
+    naOficina: () => naArena || mundo.atendimento().oficina,
+  });
+  const configurar = criarOpcoes(achar('telas'), opcoes, { aoMudar: obedecer, aoAbrir: fecharJanelas });
   const naArvore = criarEnvio<PedidoDaArvore>((chave, pedido) => ligacao.pedirNaArvore(chave, pedido));
-  const teia = criarJanelaDaTeia(achar('teia'), document.querySelector<HTMLElement>('[data-teia]')!, {
+  const teia = criarJanelaDaTeia(achar('teia'), menu.botao('teia'), {
     pedir: naArvore.pedir,
     porQueNao: () => porQueNaoMexer(lugarAtual, partida.vista?.jogador),
-    bloqueada: () => criacao.aberta || mundo.conversando || poderes.aberta || !partida.vista,
-    aoAbrir() {
-      janela.fechar();
-      mundo.fecharTudo();
-    },
+    bloqueada: () => ocupada() || !partida.vista,
+    aoAbrir: fecharJanelas,
   });
   const nosPoderes = criarEnvio<PedidoDosPoderes>((chave, pedido) => ligacao.pedirNosPoderes(chave, pedido));
-  const poderes = criarJanelaDosPoderes(achar('dos-poderes'), document.querySelector<HTMLElement>('[data-poderes]')!, achar('achou'), arte, {
+  const poderes = criarPoderes(achar('telas'), achar('achou'), desenhos.icones, {
     pedir: nosPoderes.pedir,
     porQueNao() {
       const eu = partida.vista?.jogador;
@@ -126,23 +148,54 @@ async function iniciar(): Promise<void> {
       // Com a janela aberta o jogo para, e a luta não acaba sozinha
       return eu.emCombate > 0 ? 'Você ainda está em luta. Feche, afaste-se e abra de novo para trocar.' : undefined;
     },
-    bloqueada: () => criacao.aberta || mundo.conversando || teia.aberta || !partida.vista,
+    bloqueada: () => ocupada() || teia.aberta || !partida.vista,
     jogador: () => partida.vista?.jogador,
     conjuntos: () => conta.conta && conjuntosDaConta(conta.conta),
-    aoAbrir() {
-      janela.fechar();
-      mundo.fecharTudo();
-    },
+    aoAbrir: fecharJanelas,
   });
   const mundo = criarMundo(arte, tela, {
     interagir: pedidos.pedir,
     avisar,
     rosto: meuRosto,
     abrirServico: (servico) => janela.abrir(servico === 'loja' ? 'loja' : 'restaurar'),
-    outraJanela: () => janela.aberta || criacao.aberta || teia.aberta || poderes.aberta,
-    fecharOutraJanela: janela.fechar,
+    outraJanela: () => criacao.aberta || janelaAberta(),
+    fecharOutraJanela: fecharAsDaPessoa,
     luzes: () => poderes.luzes(),
   });
+
+  const asDaPessoa = [janela, bolsa, poderes, teia, configurar];
+  function janelaAberta(): boolean {
+    return asDaPessoa.some(({ aberta }) => aberta);
+  }
+  function fecharAsDaPessoa(): void {
+    for (const uma of asDaPessoa) uma.fechar();
+  }
+  /** Só uma janela por vez. */
+  function fecharJanelas(): void {
+    fecharAsDaPessoa();
+    mundo.fecharTudo();
+  }
+  for (const [id, uma] of [['bolsa', bolsa], ['poderes', poderes], ['opcoes', configurar]] as const) {
+    menu.botao(id).addEventListener('click', () => (uma.aberta ? uma.fechar() : ocupada() || uma.abrir()));
+  }
+  // Esc fecha o que estiver aberto. Sem nada aberto, abre as opções
+  let haviaJanela = false;
+  addEventListener('keydown', () => void (haviaJanela = janelaAberta() || mundo.ocupado || criacao.aberta), true);
+  addEventListener('keydown', (e) => {
+    if (e.code !== 'Escape' || e.repeat || document.querySelector('dialog[open]')) return;
+    if (configurar.aberta) configurar.fechar();
+    else if (!haviaJanela && ligado) configurar.abrir();
+  });
+  /** As opções mudaram, ou o jogo abriu agora. */
+  function obedecer(): void {
+    const raiz = document.documentElement;
+    raiz.dataset['vida'] = opcoes.vida;
+    raiz.dataset['bolsa'] = opcoes.bolsa;
+    raiz.toggleAttribute('data-sem-missoes', !opcoes.missoes);
+    raiz.toggleAttribute('data-medir', opcoes.quadros || naArena || endereco.has('fps'));
+    hud.porVida(opcoes.vida);
+    luta.ajustar();
+  }
   const criacao = criarCriacao(achar('criacao'), (personagem) => pedidos.pedir({ tipo: 'criar', personagem }), (aparencia, pecas) =>
     // Na criação o rosto fica à mostra, seja qual for a roupa
     retratista.desenhar(aparencia as Visual['aparencia'], { ...pecas, elmo: '' }));
@@ -153,6 +206,7 @@ async function iniciar(): Promise<void> {
   tela.cena.add(marcas.grupo, luz.grupo);
   tela.cena.add(...[heroi, outros, inimigos, projeteis, zonas, auras, efeitos, dosPoderes, achados, mundo].map((parte) => parte.grupo));
 
+  let cintos: PoderesDaConta | undefined;
   let cena: Cena | undefined;
   let lugarAtual: MapaPronto | undefined;
   /** Para onde se vai: vale a partir da primeira foto de lá. */
@@ -170,9 +224,7 @@ async function iniciar(): Promise<void> {
     luta.usarMapa(mapa ? pintarMapa(mapa, terrenos, REDUCAO) : pintarArena(arte.chao, ARENA_DE_HALMERE));
     mundo.entrarEm(mapa);
     luz.entrarEm(mapa);
-    janela.fechar();
-    teia.fechar();
-    poderes.fechar();
+    fecharAsDaPessoa();
     const { vista } = partida;
     if (!vista) return;
     heroi.atualizar(vista.jogador, 1, 0);
@@ -245,6 +297,8 @@ async function iniciar(): Promise<void> {
     aoMudarPoderes(novos) {
       partida.escolher(cintosDaLuta(novos.cintos));
       poderes.receber(novos);
+      cintos = novos;
+      hud.receber(conta.conta, cintos);
     },
     aoAchar: conta.receberAchados,
     aoResponder(chave, resposta) {
@@ -334,15 +388,22 @@ async function iniciar(): Promise<void> {
   conta.aoMudar((agora, antes) => {
     const novos = conjuntosDaConta(agora);
     partida.vestir(novos);
-    conjuntos.nomear(novos);
+    hud.receber(agora, cintos);
     if (!naArena && mundo.situacao && !mundo.situacao.personagem) criacao.abrir(roupasDe(agora));
-    if (antes) for (const { texto, raridade } of novidades(antes, agora)) avisar(texto, raridade);
+    const novas = agora.itens.filter(({ nova }) => nova).length;
+    menu.dizer('bolsa', novas === 0 ? 'O que você veste e carrega' : novas === 1 ? '1 peça nova' : `${novas} peças novas`, novas > 0);
+    if (!antes) return;
+    for (const texto of maestriasQueSubiram(antes, agora)) avisar(texto);
+    // Na bolsa e na oficina, a própria janela já diz o que entrou
+    const ganho = janelaAberta() ? undefined : ganhosEntre(antes, agora);
+    if (ganho) hud.saque(ganho);
   });
   const marcarModo = criarModos(achar('modos'), (escolhido) => ligacao.recomecar(escolhido));
 
   function simular(passos: number): void {
     if (passos === 0) return;
-    const comandos = controles.ler();
+    const lidos = controles.ler();
+    const comandos = emJanela() ? soAndar(lidos) : lidos;
     for (let i = 0; i < passos; i++) {
       const eventos = partida.passar(comandos);
       if (partida.vista) for (const evento of eventos) contar(evento, partida.vista);
@@ -370,6 +431,8 @@ async function iniciar(): Promise<void> {
     mundo.ouvir(evento);
     sacudir(evento);
   }
+
+  const emJanela = (): boolean => janelaAberta() || mundo.ocupado;
 
   let ultimoAviso = 0;
   function avisarSemAlvo(): void {
@@ -399,10 +462,11 @@ async function iniciar(): Promise<void> {
     requestAnimationFrame(quadro);
     const duracao = Math.max(0, agora - anterior);
     // Sozinho, uma janela aberta pausa: sem comandos, o mundo do servidor espera
-    const pausado = (janela.aberta || mundo.ocupado || teia.aberta || poderes.aberta) && partida.sozinho;
+    const pausado = (opcoes.pausar ? emJanela() : mundo.conversando || teia.aberta) && partida.sozinho;
     const segundos = pausado ? 0 : Math.min(duracao / 1000, 0.1);
     anterior = agora;
     const inicio = performance.now();
+    bolsa.atualizar(Math.min(duracao / 1000, 0.1));
 
     const passos = relogio.avancar(duracao / 1000);
     // Sem servidor, o jogo fica parado onde estava, com o aviso por cima
@@ -434,9 +498,9 @@ async function iniciar(): Promise<void> {
     luz.atualizar(vista, segundos);
     if (!naArena) mundo.atualizar(vista, segundos);
     mostrador.atualizar(vista, farolDaVolta());
-    luta.atualizar(vista, segundos, mundo.marcos(vista));
-    conjuntos.marcar(vista.jogador.conjunto);
-    janela.usar(vista.jogador.conjunto);
+    hud.atualizar(vista, luta.atualizar(vista, segundos, mundo.marcos(vista)));
+    bolsa.usar(vista.jogador.conjunto);
+    menu.dizer('poderes', poderes.temLugar ? 'Há uma tecla livre e um poder que serve nela' : 'O que está em cada tecla', poderes.temLugar);
     if (naArena) {
       if (ehModo(vista.chegada.quantos)) modo = vista.chegada.quantos;
       marcarModo(modo);
@@ -446,6 +510,7 @@ async function iniciar(): Promise<void> {
 
     painel.registrar(duracao, performance.now() - inicio, vista.inimigos.length);
   }
+  obedecer();
   requestAnimationFrame(quadro);
 
   // Só no modo de desenvolvimento: deixa os testes no navegador lerem o estado do jogo.
@@ -460,6 +525,9 @@ async function iniciar(): Promise<void> {
         conta,
         teia,
         poderes,
+        bolsa,
+        configurar,
+        hud,
         dosPoderes,
         pedidos,
         get lugar() {

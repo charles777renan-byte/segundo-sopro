@@ -1,0 +1,383 @@
+{
+ "janela": {
+  "larguraDoQuadro": 60,
+  "alturaDoQuadro": 60,
+  "colunas": 1,
+  "linhas": 1,
+  "ancoraX": 0,
+  "ancoraY": 0,
+  "direcoes": 1,
+  "porDirecao": 1,
+  "animacoes": {
+   "janela": [
+    0,
+    1
+   ]
+  },
+  "outrasPaletas": []
+ },
+ "fundo": {
+  "larguraDoQuadro": 64,
+  "alturaDoQuadro": 64,
+  "colunas": 1,
+  "linhas": 1,
+  "ancoraX": 0,
+  "ancoraY": 0,
+  "direcoes": 1,
+  "porDirecao": 1,
+  "animacoes": {
+   "fundo": [
+    0,
+    1
+   ]
+  },
+  "outrasPaletas": []
+ },
+ "cabecalho": {
+  "larguraDoQuadro": 64,
+  "alturaDoQuadro": 26,
+  "colunas": 1,
+  "linhas": 1,
+  "ancoraX": 0,
+  "ancoraY": 0,
+  "direcoes": 1,
+  "porDirecao": 1,
+  "animacoes": {
+   "cabecalho": [
+    0,
+    1
+   ]
+  },
+  "outrasPaletas": []
+ },
+ "casas": {
+  "larguraDoQuadro": 36,
+  "alturaDoQuadro": 36,
+  "colunas": 3,
+  "linhas": 2,
+  "ancoraX": 0,
+  "ancoraY": 0,
+  "direcoes": 1,
+  "porDirecao": 5,
+  "animacoes": {
+   "vazia": [
+    0,
+    1
+   ],
+   "comum": [
+    1,
+    1
+   ],
+   "incomum": [
+    2,
+    1
+   ],
+   "rara": [
+    3,
+    1
+   ],
+   "sobre": [
+    4,
+    1
+   ]
+  },
+  "outrasPaletas": []
+ },
+ "botoes": {
+  "larguraDoQuadro": 30,
+  "alturaDoQuadro": 24,
+  "colunas": 2,
+  "linhas": 3,
+  "ancoraX": 0,
+  "ancoraY": 0,
+  "direcoes": 1,
+  "porDirecao": 5,
+  "animacoes": {
+   "comum": [
+    0,
+    1
+   ],
+   "sobre": [
+    1,
+    1
+   ],
+   "forte": [
+    2,
+    1
+   ],
+   "forteSobre": [
+    3,
+    1
+   ],
+   "desligado": [
+    4,
+    1
+   ]
+  },
+  "outrasPaletas": []
+ },
+ "abas": {
+  "larguraDoQuadro": 34,
+  "alturaDoQuadro": 26,
+  "colunas": 2,
+  "linhas": 1,
+  "ancoraX": 0,
+  "ancoraY": 0,
+  "direcoes": 1,
+  "porDirecao": 2,
+  "animacoes": {
+   "aberta": [
+    0,
+    1
+   ],
+   "fechada": [
+    1,
+    1
+   ]
+  },
+  "outrasPaletas": []
+ },
+ "campo": {
+  "larguraDoQuadro": 20,
+  "alturaDoQuadro": 20,
+  "colunas": 1,
+  "linhas": 1,
+  "ancoraX": 0,
+  "ancoraY": 0,
+  "direcoes": 1,
+  "porDirecao": 1,
+  "animacoes": {
+   "campo": [
+    0,
+    1
+   ]
+  },
+  "outrasPaletas": []
+ },
+ "divisor": {
+  "larguraDoQuadro": 61,
+  "alturaDoQuadro": 7,
+  "colunas": 1,
+  "linhas": 1,
+  "ancoraX": 0,
+  "ancoraY": 0,
+  "direcoes": 1,
+  "porDirecao": 1,
+  "animacoes": {
+   "divisor": [
+    0,
+    1
+   ]
+  },
+  "outrasPaletas": []
+ },
+ "trilho": {
+  "larguraDoQuadro": 152,
+  "alturaDoQuadro": 19,
+  "colunas": 1,
+  "linhas": 1,
+  "ancoraX": 0,
+  "ancoraY": 0,
+  "direcoes": 1,
+  "porDirecao": 1,
+  "animacoes": {
+   "trilho": [
+    0,
+    1
+   ]
+  },
+  "outrasPaletas": []
+ },
+ "materiais": {
+  "larguraDoQuadro": 30,
+  "alturaDoQuadro": 30,
+  "colunas": 4,
+  "linhas": 4,
+  "ancoraX": 15,
+  "ancoraY": 15,
+  "direcoes": 1,
+  "porDirecao": 14,
+  "animacoes": {
+   "cobre": [
+    0,
+    1
+   ],
+   "ferro": [
+    1,
+    1
+   ],
+   "linho": [
+    2,
+    1
+   ],
+   "la": [
+    3,
+    1
+   ],
+   "pinho": [
+    4,
+    1
+   ],
+   "carvalho": [
+    5,
+    1
+   ],
+   "peleCrua": [
+    6,
+    1
+   ],
+   "couroCurtido": [
+    7,
+    1
+   ],
+   "presaPequena": [
+    8,
+    1
+   ],
+   "palhaNegra": [
+    9,
+    1
+   ],
+   "contaDeOracao": [
+    10,
+    1
+   ],
+   "insigniaPartida": [
+    11,
+    1
+   ],
+   "ecoFraco": [
+    12,
+    1
+   ],
+   "lagrimaSolida": [
+    13,
+    1
+   ]
+  },
+  "outrasPaletas": []
+ },
+ "sinais": {
+  "larguraDoQuadro": 14,
+  "alturaDoQuadro": 12,
+  "colunas": 3,
+  "linhas": 3,
+  "ancoraX": 7,
+  "ancoraY": 6,
+  "direcoes": 1,
+  "porDirecao": 7,
+  "animacoes": {
+   "trancado": [
+    0,
+    1
+   ],
+   "melhora": [
+    1,
+    1
+   ],
+   "martelo": [
+    2,
+    1
+   ],
+   "novo": [
+    3,
+    1
+   ],
+   "moeda": [
+    4,
+    1
+   ],
+   "gasta": [
+    5,
+    1
+   ],
+   "lupa": [
+    6,
+    1
+   ]
+  },
+  "outrasPaletas": []
+ },
+ "menu": {
+  "larguraDoQuadro": 30,
+  "alturaDoQuadro": 30,
+  "colunas": 3,
+  "linhas": 3,
+  "ancoraX": 15,
+  "ancoraY": 15,
+  "direcoes": 1,
+  "porDirecao": 7,
+  "animacoes": {
+   "bolsa": [
+    0,
+    1
+   ],
+   "poderes": [
+    1,
+    1
+   ],
+   "teia": [
+    2,
+    1
+   ],
+   "diario": [
+    3,
+    1
+   ],
+   "mapa": [
+    4,
+    1
+   ],
+   "oficina": [
+    5,
+    1
+   ],
+   "opcoes": [
+    6,
+    1
+   ]
+  },
+  "outrasPaletas": []
+ },
+ "silhuetas": {
+  "larguraDoQuadro": 30,
+  "alturaDoQuadro": 30,
+  "colunas": 3,
+  "linhas": 3,
+  "ancoraX": 15,
+  "ancoraY": 15,
+  "direcoes": 1,
+  "porDirecao": 7,
+  "animacoes": {
+   "arma": [
+    0,
+    1
+   ],
+   "elmo": [
+    1,
+    1
+   ],
+   "peito": [
+    2,
+    1
+   ],
+   "botas": [
+    3,
+    1
+   ],
+   "capa": [
+    4,
+    1
+   ],
+   "amuleto": [
+    5,
+    1
+   ],
+   "anel": [
+    6,
+    1
+   ]
+  },
+  "outrasPaletas": []
+ }
+}

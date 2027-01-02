@@ -11,6 +11,8 @@
   --p: 2px;
   --p-grande: 3px;
   --x-da-barra: 0px;
+  /* Quanto a letra cresceu, para as janelas medidas em pontos */
+  --z: 1;
   font: 15px/1.35 'Palatino Linotype', Palatino, 'Book Antiqua', Georgia, serif;
   color: var(--texto);
 }
@@ -39,7 +41,6 @@ body {
 #perigo,
 #dica,
 #anuncio,
-#ajuda,
 #canto {
   pointer-events: none;
 }
@@ -375,17 +376,20 @@ body {
 
 #dica {
   position: fixed;
+  box-sizing: border-box;
+  max-width: min(26em, 92vw);
   padding: 7px 12px;
+  font-size: var(--t);
+  line-height: 1.3;
   translate: -50% calc(-100% - 12px);
   color: var(--ouro);
   font-weight: 600;
-  white-space: nowrap;
 }
 
 #dica small {
   display: block;
   color: var(--texto);
-  font-size: 13px;
+  font-size: 0.9em;
   font-weight: 400;
   white-space: pre-line;
 }
@@ -421,6 +425,7 @@ body {
 }
 
 #queda {
+  zoom: var(--z);
   padding: 28px 40px;
   text-align: center;
   color: var(--texto);
@@ -474,32 +479,13 @@ kbd {
 
 /* --- Ferramentas da arena de teste ----------------------------------------- */
 
-#canto,
-#ajuda {
-  position: fixed;
-  bottom: 12px;
-  font-size: 13px;
-}
-
+/* Em cima das armas */
 #canto {
+  position: fixed;
+  bottom: calc(46 * var(--p));
   left: 12px;
   width: 272px;
-}
-
-#ajuda {
-  right: 12px;
-  display: grid;
-  gap: 4px;
-  margin: 0;
-  padding: 6px 12px;
-  color: var(--apagado);
-  background: rgb(16 14 24 / 0.72);
-}
-
-/* Sem espaço ao lado das corujas, elas sobem */
-[data-apertada] #canto,
-[data-apertada] #ajuda {
-  bottom: calc(76 * var(--p));
+  font-size: 13px;
 }
 
 #painel {
@@ -519,32 +505,6 @@ kbd {
   margin: 0;
   text-align: right;
   font-variant-numeric: tabular-nums;
-}
-
-#conjuntos {
-  display: flex;
-  gap: 2px;
-  margin: 4px 0;
-  padding: 0;
-  list-style: none;
-}
-
-#conjuntos li {
-  flex: auto;
-  padding: 2px 5px;
-  font-size: 12px;
-  white-space: nowrap;
-  color: var(--apagado);
-  background: rgb(16 14 24 / 0.72);
-}
-
-#conjuntos li[data-vestido] {
-  color: var(--ouro);
-}
-
-#conjuntos kbd {
-  padding: 0 3px;
-  margin: 0;
 }
 
 #modos {
@@ -627,6 +587,7 @@ kbd {
 
 #recados li {
   padding: 5px 12px;
+  font-size: var(--t);
   background: var(--painel);
   border-right: 3px solid var(--raridade, var(--bronze));
 }
@@ -643,30 +604,16 @@ kbd {
   --raridade: #4f86e0;
 }
 
-#ajuda button {
-  font: inherit;
-  padding: 0;
-  text-align: left;
-  color: inherit;
-  background: none;
-  border: 0;
-  cursor: pointer;
-  pointer-events: auto;
-}
-
-#ajuda button:hover {
-  color: var(--texto);
-}
-
 #janela {
+  zoom: var(--z);
   position: fixed;
   z-index: 5;
   inset: 0;
   display: flex;
   flex-direction: column;
   box-sizing: border-box;
-  width: min(1080px, 100vw - 32px);
-  height: min(830px, 100vh - 32px);
+  width: min(1080px, (100vw - 32px) / var(--z));
+  height: min(830px, (100vh - 32px) / var(--z));
   margin: auto;
   background: rgb(16 14 24 / 0.97);
   border: 2px solid var(--bronze);
@@ -684,8 +631,7 @@ kbd {
   cursor: pointer;
 }
 
-#janela button:focus-visible,
-#ajuda button:focus-visible {
+#janela button:focus-visible {
   outline: 2px solid var(--texto);
   outline-offset: 1px;
 }
@@ -752,12 +698,6 @@ kbd {
   scrollbar-color: var(--bronze) transparent;
 }
 
-#janela .corpo[data-aba='personagem'] {
-  display: grid;
-  grid-template-columns: 312px 1fr;
-  gap: 28px;
-}
-
 #janela h2,
 #janela h3,
 #janela p {
@@ -777,21 +717,13 @@ kbd {
 }
 
 #janela h2 small,
-#janela .dito,
-#janela .ficha dt {
+#janela .dito {
   color: var(--apagado);
 }
 
 #janela h2 small {
   font-size: 14px;
   font-weight: 400;
-}
-
-#janela .coluna {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-  min-width: 0;
 }
 
 #janela .figura {
@@ -879,53 +811,6 @@ kbd {
   width: 240px;
 }
 
-#janela .roupa {
-  display: grid;
-  grid-template:
-    'elmo rosto capa' 64px
-    'peito rosto amuleto' 64px
-    'botas nome anel' 64px
-    '. arma .' 64px / 64px 1fr 64px;
-  gap: 8px;
-  justify-items: center;
-}
-
-#janela .rosto {
-  grid-area: rosto;
-  align-self: center;
-  width: 116px;
-  height: 116px;
-  background-size: 100% 100%;
-  image-rendering: pixelated;
-}
-
-#janela .roupa strong {
-  grid-area: nome;
-  align-self: center;
-  color: var(--ouro);
-  font-size: 18px;
-}
-
-[data-lugar='elmo'] { grid-area: elmo; }
-[data-lugar='peito'] { grid-area: peito; }
-[data-lugar='botas'] { grid-area: botas; }
-[data-lugar='capa'] { grid-area: capa; }
-[data-lugar='amuleto'] { grid-area: amuleto; }
-[data-lugar='anel'] { grid-area: anel; }
-[data-lugar='arma'] { grid-area: arma; }
-
-#janela .ficha {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  margin: 0;
-}
-
-#janela .ficha dd {
-  margin: 0;
-  text-align: right;
-  font-variant-numeric: tabular-nums;
-}
-
 #janela .maestrias {
   display: grid;
   gap: 8px;
@@ -946,45 +831,6 @@ kbd {
   background: linear-gradient(#cf9a45 0 0) no-repeat 0 / calc(var(--parte) * 100%) 100% #2a2833;
 }
 
-#janela .cartao {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 20px;
-  align-content: start;
-  /* Altura fixa: passar o mouse pela bolsa não pode empurrar o resto */
-  height: 214px;
-  padding: 12px 14px;
-  overflow-y: auto;
-  background: #17141f;
-}
-
-#janela .cartao > .dito {
-  grid-column: 1 / -1;
-}
-
-#janela .fazer {
-  display: flex;
-  flex-direction: column;
-  align-items: start;
-  gap: 4px;
-}
-
-#janela .atributo {
-  color: #a9d9f5;
-}
-
-#janela .lembranca {
-  margin-top: 6px;
-  color: var(--ouro);
-  font-style: italic;
-}
-
-#janela .melhor {
-  color: #9be58a;
-}
-
-/* Rosa, e não laranja: laranja é só para o perigo no chão */
-#janela .pior,
 #janela .falta {
   color: #ff9fb4;
 }
@@ -1012,17 +858,7 @@ kbd {
   border-color: #444250;
 }
 
-#janela .tecla-f {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-
-#janela .tecla-f h2 {
-  margin-right: 8px;
-}
-
-#janela .corpo:not([data-aba='personagem']) {
+#janela .corpo {
   display: grid;
   gap: 14px;
   align-content: start;
@@ -1084,7 +920,6 @@ kbd {
 }
 
 @media (max-width: 900px) {
-  #janela .corpo[data-aba='personagem'],
   #janela .vitrines,
   #janela .gorete {
     grid-template-columns: 1fr;
@@ -1134,13 +969,14 @@ kbd {
 
 #nomes p {
   color: #eadfb8;
+  font-size: var(--t);
   font-weight: 600;
 }
 
 #nomes small {
   order: -1;
   color: #d6cdbb;
-  font-size: 13px;
+  font-size: 0.86em;
   font-weight: 400;
   -webkit-text-stroke-width: 2px;
 }
@@ -1161,6 +997,7 @@ kbd {
   bottom: calc(82 * var(--p));
   left: 50%;
   margin: 0;
+  font-size: var(--t);
   padding: 6px 14px;
   translate: -50% 0;
   white-space: nowrap;
@@ -1185,40 +1022,58 @@ kbd {
 }
 
 #missoes {
-  top: calc(118 * var(--p));
-  right: 0;
+  top: calc(112 * var(--p) + var(--t));
+  right: calc(6 * var(--p));
   display: grid;
-  gap: 10px;
-  width: 262px;
+  gap: calc(5 * var(--p));
+  width: min(calc(150 * var(--p)), 34vw);
   margin: 0;
-  padding: 10px 16px 12px 60px;
+  padding: 0;
   list-style: none;
   text-align: right;
-  background: linear-gradient(to left, rgb(16 14 24 / 0.72), rgb(16 14 24 / 0.5) 62%, transparent);
-  -webkit-text-stroke: 3px var(--contorno);
-  paint-order: stroke fill;
+  font-size: calc(var(--t) * 0.94);
+  text-shadow: 0 0 3px #000, 0 1px 2px #000;
+}
+
+[data-sem-missoes] #missoes {
+  display: none;
 }
 
 #missoes li {
+  --cor: var(--ouro);
   display: grid;
+  padding: calc(3 * var(--p)) calc(5 * var(--p)) calc(4 * var(--p));
+  background: linear-gradient(to left, rgb(16 14 24 / 0.82), rgb(16 14 24 / 0.6) 60%, transparent);
+  border-right: calc(1.5 * var(--p)) solid var(--cor);
 }
 
 #missoes strong {
-  color: var(--ouro);
+  color: var(--cor);
+  font-size: 1.06em;
 }
 
-#missoes [data-tipo='regional'] strong {
-  color: #a9d9f5;
+#missoes b {
+  white-space: nowrap;
 }
 
-#missoes [data-tipo='contrato'] strong {
-  color: #d9b48a;
+#missoes i {
+  --parte: 0;
+  height: calc(3 * var(--p));
+  margin-top: calc(2 * var(--p));
+  border: calc(1 * var(--p)) solid var(--contorno);
+  background: linear-gradient(#f6c44e 0 0) no-repeat 0 / calc(var(--parte) * 100%) 100% #2a2833;
 }
 
-#missoes small,
+#missoes [data-tipo='regional'] {
+  --cor: #a9d9f5;
+}
+
+#missoes [data-tipo='contrato'] {
+  --cor: #d9b48a;
+}
+
 #missoes .mais {
   color: #d6cdbb;
-  font-size: 14px;
 }
 
 #recados {
@@ -1238,7 +1093,7 @@ kbd {
   margin: 0;
   translate: -50% 0;
   text-align: center;
-  font-size: 19px;
+  font-size: calc(var(--t) * 1.15);
   text-wrap: balance;
   -webkit-text-stroke: 4px var(--contorno);
   paint-order: stroke fill;
@@ -1247,7 +1102,7 @@ kbd {
 #vozes b {
   display: block;
   color: var(--ouro);
-  font-size: 15px;
+  font-size: 0.82em;
 }
 
 #vozes b[data-quem='antigo'] {
@@ -1270,13 +1125,13 @@ kbd {
 
 #faixa strong {
   color: var(--ouro);
-  font-size: 32px;
+  font-size: calc(var(--t) * 1.9);
   line-height: 1.2;
 }
 
 #faixa span {
-  max-width: 560px;
-  font-size: 17px;
+  max-width: 34em;
+  font-size: var(--t);
   text-wrap: balance;
 }
 
@@ -1304,11 +1159,12 @@ html[data-arena] [data-mundo] {
 }
 
 /* Nada disputa a atenção com quem está falando */
-body:has(#dialogo:not([hidden])) :is(#habilidades, #agir, #ajuda, #canto, #vozes) {
+body:has(#dialogo:not([hidden])) :is(#habilidades, #agir, #canto, #vozes) {
   visibility: hidden;
 }
 
 #dialogo {
+  zoom: var(--z);
   position: fixed;
   z-index: 6;
   bottom: 28px;
@@ -1317,7 +1173,7 @@ body:has(#dialogo:not([hidden])) :is(#habilidades, #agir, #ajuda, #canto, #vozes
   grid-template-columns: 116px 1fr;
   gap: 20px;
   box-sizing: border-box;
-  width: min(760px, 100vw - 32px);
+  width: min(760px, (100vw - 32px) / var(--z));
   min-height: 168px;
   padding: 22px 26px 18px;
   translate: -50% 0;
@@ -1403,15 +1259,16 @@ body:has(#dialogo:not([hidden])) :is(#habilidades, #agir, #ajuda, #canto, #vozes
 }
 
 .folha {
+  zoom: var(--z);
   position: fixed;
   z-index: 5;
   inset: 0;
   display: flex;
   flex-direction: column;
   box-sizing: border-box;
-  width: min(680px, 100vw - 32px);
+  width: min(680px, (100vw - 32px) / var(--z));
   height: fit-content;
-  max-height: min(760px, 100vh - 32px);
+  max-height: min(760px, (100vh - 32px) / var(--z));
   margin: auto;
   background: rgb(16 14 24 / 0.97);
   border: 2px solid var(--bronze);
@@ -1536,8 +1393,8 @@ body:has(#dialogo:not([hidden])) :is(#habilidades, #agir, #ajuda, #canto, #vozes
 }
 
 #mapa-grande {
-  width: min(1180px, 100vw - 32px);
-  max-height: calc(100vh - 32px);
+  width: min(1180px, (100vw - 32px) / var(--z));
+  max-height: calc((100vh - 32px) / var(--z));
 }
 
 #mapa-grande .abas {
@@ -1848,4 +1705,9 @@ body:has(#dialogo:not([hidden])) :is(#habilidades, #agir, #ajuda, #canto, #vozes
 #missoes:empty,
 [data-arena] #missoes {
   display: none;
+}
+
+/* Com a Vida em cima da barra, a explicação do botão sobe mais */
+[data-vida='barra'] #dica {
+  translate: -50% calc(-100% - 12px - 21 * var(--p));
 }

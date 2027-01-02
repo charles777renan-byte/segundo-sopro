@@ -1,25 +1,20 @@
-import type { NumeroDoConjunto, Pedido } from '@segundo-sopro/itens';
+import type { Pedido } from '@segundo-sopro/itens';
 import type { Arte } from '../arte/carregar.ts';
 import { recortar } from '../interface/pecas.ts';
 import type { ContaRemota } from './conta.ts';
-import { desenharCriacao, desenharLoja, desenharRestauro, type Encomenda } from './oficina.ts';
+import { desenharCriacao, desenharLoja, desenharRestauro, type Contexto, type Encomenda } from './oficina.ts';
 import { no } from './pecas.ts';
-import { desenharPersonagem, type Contexto } from './personagem.ts';
 import { escreverNumero } from './textos.ts';
 
-type Aba = 'personagem' | 'restaurar' | 'criar' | 'loja';
-const TECLAS: Readonly<Record<string, Aba>> = { KeyB: 'personagem', KeyO: 'restaurar' };
+type Aba = 'restaurar' | 'criar' | 'loja';
 const LONGE = {
   oficina: 'Gorete trabalha na oficina, em Halmere. Chegue perto dela e aperte G.',
   loja: 'Zita Miúda vende no mercado de Halmere. Chegue perto dela e aperte G.',
 };
-const CONJUNTOS: Readonly<Record<string, NumeroDoConjunto>> = { Digit1: 1, Digit2: 2, Digit3: 3 };
 
 export interface Janela {
   readonly aberta: boolean;
-  /** Que conjunto mostrar quando ela abrir: o que está em uso. */
-  usar(conjunto: NumeroDoConjunto): void;
-  abrir(aba: 'personagem' | 'restaurar' | 'criar' | 'loja'): void;
+  abrir(aba: Aba): void;
   fechar(): void;
 }
 
@@ -29,31 +24,24 @@ export interface Atendimento {
   loja: boolean;
 }
 
-/** Bolsa, personagem e oficina. Mostra a conta e pede ao servidor; quem decide é ele. */
-export function criarJanela(elemento: HTMLElement, remota: ContaRemota, arte: Pick<Arte, 'icones'>, quemAtende: () => Atendimento, bloqueada: () => boolean, rosto: (conjunto: NumeroDoConjunto) => string | undefined): Janela {
+/** A oficina da Gorete e a loja da Zita. Mostra a conta e pede ao servidor; quem decide é ele. */
+export function criarJanela(elemento: HTMLElement, remota: ContaRemota, arte: Pick<Arte, 'icones'>, quemAtende: () => Atendimento, bloqueada: () => boolean, aoAbrir: () => void): Janela {
   const icones = recortar(arte.icones);
   const achar = <T extends HTMLElement>(seletor: string) => elemento.querySelector<T>(seletor)!;
   const [corpo, recado, prata] = [achar('.corpo'), achar('.recado'), achar('.prata')];
   const abas = [...elemento.querySelectorAll<HTMLButtonElement>('[data-aba]')];
-  let aba: Aba = 'personagem';
-  let emUso: NumeroDoConjunto = 1;
-  let conjunto: NumeroDoConjunto = 1;
-  let selecionado: number | undefined;
+  let aba: Aba = 'restaurar';
   let encomenda: Encomenda = { grau: 1, base: 'espadaLonga1' };
   let ocupado = false;
-  let desmanchando: number | undefined;
 
   async function pedir(pedido: Pedido): Promise<void> {
     if (ocupado) return;
     ocupado = true;
-    desmanchando = undefined;
     recado.textContent = '';
     desenhar();
     const resposta = await remota.pedir(pedido);
     ocupado = false;
     if (!resposta.ok) recado.textContent = resposta.porque;
-    // O que acabou de nascer já aparece escolhido quando a pessoa voltar à bolsa
-    else if (resposta.item !== undefined) selecionado = resposta.item;
     desenhar();
   }
 
@@ -62,29 +50,10 @@ export function criarJanela(elemento: HTMLElement, remota: ContaRemota, arte: Pi
     if (elemento.hidden || !conta) return;
     const comFoco = document.activeElement instanceof HTMLElement ? document.activeElement.dataset['chave'] : undefined;
     const rolagem = corpo.scrollTop;
-    if (!conta.itens.some(({ id }) => id === selecionado)) selecionado = undefined;
-    const contexto: Contexto = {
-      conta, icones, rosto: rosto(conjunto) ?? '', conjunto, selecionado, ocupado, desmanchando,
-      pedir: (pedido) => void pedir(pedido),
-      irPara: abrir,
-      verConjunto(n) {
-        conjunto = n;
-        desenhar();
-      },
-      selecionar(item) {
-        selecionado = item;
-        desmanchando = undefined;
-        desenhar();
-      },
-      confirmarDesmanche(item) {
-        selecionado = desmanchando = item;
-        desenhar();
-      },
-    };
+    const contexto: Contexto = { conta, icones, ocupado, pedir: (pedido) => void pedir(pedido) };
     const { oficina, loja } = quemAtende();
     const longe = (texto: string) => [no('p', { classe: 'dito' }, texto)];
     const telas: Record<Aba, () => HTMLElement[]> = {
-      personagem: () => desenharPersonagem(contexto),
       restaurar: () => (oficina ? desenharRestauro(contexto) : longe(LONGE.oficina)),
       criar: () =>
         !oficina ? longe(LONGE.oficina) :
@@ -103,10 +72,9 @@ export function criarJanela(elemento: HTMLElement, remota: ContaRemota, arte: Pi
   }
 
   function abrir(qual: Aba): void {
-    if (elemento.hidden) conjunto = emUso;
+    if (elemento.hidden) aoAbrir();
     else if (aba !== qual) corpo.scrollTop = 0;
     aba = qual;
-    desmanchando = undefined;
     recado.textContent = '';
     elemento.hidden = false;
     desenhar();
@@ -129,13 +97,8 @@ export function criarJanela(elemento: HTMLElement, remota: ContaRemota, arte: Pi
     if (e.ctrlKey || e.metaKey || e.altKey || e.repeat || e.target instanceof HTMLInputElement || bloqueada()) return;
     // Com o aviso de queda aberto, ele é a única coisa na tela
     if (document.querySelector('dialog[open]')) return;
-    const dessa = TECLAS[e.code];
     if (e.code === 'Escape') return fechar();
-    if (dessa) return !elemento.hidden && aba === dessa ? fechar() : abrir(dessa);
-    const outro = CONJUNTOS[e.code];
-    if (!outro || elemento.hidden) return;
-    conjunto = outro;
-    desenhar();
+    if (e.code === 'KeyO') return elemento.hidden ? abrir('restaurar') : fechar();
   });
   remota.aoMudar(desenhar);
 
@@ -143,7 +106,6 @@ export function criarJanela(elemento: HTMLElement, remota: ContaRemota, arte: Pi
     get aberta() {
       return !elemento.hidden;
     },
-    usar: (qual) => void (emUso = qual),
     abrir,
     fechar,
   };

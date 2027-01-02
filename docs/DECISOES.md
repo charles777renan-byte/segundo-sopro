@@ -4,6 +4,18 @@ O que foi decidido depois do GDD, da mais nova para a mais antiga. Se este arqui
 
 ## 2 de janeiro de 2027
 
+### A interface nova está no jogo, no ramo `interface-nova`
+
+O Charles viu a amostra, com a Vida em cima da barra e a bolsa no centro, e respondeu "Construir interface nova". O ramo saiu do `poderes`. **O `main` espera ele jogar e gostar.** O visual dos 12 poderes não mudou: ele ainda vai escolher entre Nanquim, Espírito e Um só corte.
+
+- **Letra:** 17 pontos em uma tela de 1080 e 23 em uma de 1440, nunca menos que 15. A pessoa aumenta ou diminui nas opções.
+- **Opções, no Esc:** tamanho da interface e da letra, lugar da Vida e da bolsa, tremor, medidor de quadros, missão na tela, e se a luta para com uma janela aberta. Ficam guardadas no navegador, não no personagem.
+- **Tela baixa:** em 1280×720 a janela pode cobrir a barra, e assim cabe sem rolagem.
+- **Cadeado e novidade** ficam no servidor. O progresso passa da versão 6 para a 7 ao abrir, com uma cópia do antigo ao lado. Peça trancada o servidor recusa desmanchar.
+- **Desmanchar várias** faz todas ou nenhuma. Continua sendo só perto da Gorete, como já era.
+- **O que caiu** aparece em uma lista que soma, no lugar dos avisos em texto.
+- **Oficina, mapa, diário, queda e criação** funcionam como antes, com a letra que cresce. O desenho novo delas espera uma amostra.
+
 ### Os 12 poderes no combate, no ramo `poderes`
 
 O Charles respondeu "Levar os 12 poderes" à pergunta "Levo os 12 para a luta, com quatro à sua escolha e um grande?". Está no ramo `poderes`, criado do `main`. **O `main` espera ele pedir de novo.** A corrida nova continua de fora.

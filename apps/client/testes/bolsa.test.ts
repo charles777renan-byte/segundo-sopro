@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { itemComum, PECAS_INICIAIS, pontosAte, BASES, type Conta, type Item, type Lugar, type Pedido } from '@segundo-sopro/itens';
 import { criarContaRemota } from '../src/bolsa/conta.ts';
-import { comparar, desenhoDaPeca, fichaDoConjunto, novidades, oQueFalta } from '../src/bolsa/textos.ts';
+import { comparar, desenhoDaPeca, fichaDoConjunto, maestriasQueSubiram, oQueFalta } from '../src/bolsa/textos.ts';
 
 function contaNova(): Conta {
   let id = 0;
@@ -55,7 +55,7 @@ describe('o que a tela diz', () => {
   test('o nível de um ofício aparece com o nome dele', () => {
     const antes = contaNova();
     const depois = { ...antes, maestrias: { mineracao: 5000, colheita: 5000 } };
-    expect(novidades(antes, depois).map(({ texto }) => texto.replace(/: \d+$/, ''))).toEqual(['Maestria de Mineração', 'Maestria de Colheita']);
+    expect(maestriasQueSubiram(antes, depois).map((texto) => texto.replace(/: \d+$/, ''))).toEqual(['Maestria de Mineração', 'Maestria de Colheita']);
   });
   test('comparar com arma de outra família avisa que o golpe é outro', () => {
     const [conta, item] = com(contaNova(), { base: 'arco1' });
@@ -70,14 +70,11 @@ describe('o que a tela diz', () => {
       daLoja: { cobre: 2 }, precoDaLoja: 12, deMonstro: { presaPequena: 2 }, prata: 2,
     });
   });
-  test('novidades: relíquia achada e Maestria que subiu', () => {
+  test('só a Maestria que subiu vira aviso', () => {
     const antes = contaNova();
-    const [depois] = com({ ...antes, maestrias: { arco: pontosAte(3) } }, { base: 'anelLiso1', raridade: 'rara', quebrada: true });
-    expect(novidades(antes, depois)).toEqual([
-      { texto: 'Relíquia: Anel Liso de Cobre', raridade: 'rara' },
-      { texto: 'Maestria de Arco: 3' },
-    ]);
-    expect(novidades(depois, depois)).toEqual([]);
+    const depois = { ...antes, maestrias: { arco: pontosAte(3) } };
+    expect(maestriasQueSubiram(antes, depois)).toEqual(['Maestria de Arco: 3']);
+    expect(maestriasQueSubiram(depois, depois)).toEqual([]);
   });
   test('toda peça tem desenho', () => {
     for (const base of Object.keys(BASES)) expect(desenhoDaPeca(base)).toBeTruthy();

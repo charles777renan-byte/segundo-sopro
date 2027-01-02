@@ -314,7 +314,7 @@ test('a oficina recusa quem está longe da Gorete', () => {
   contas.receber(ana.conta, 'prata', { prata: 500, pilhas: { cobre: 50, presaPequena: 20 } });
   const item = contas.pegar(ana.conta, 'item', { ...itemNovo('espadaLonga1', 'incomum', [{ id: 'danoDaArma', valor: 4 }]), quebrada: true });
   if (!item.ok) throw new Error(item.porque);
-  const pedidos = [{ tipo: 'restaurar', item: item.item! }, { tipo: 'criar', base: 'espadaLonga1', raridade: 'comum' }, { tipo: 'consertarTudo' }, { tipo: 'comprar', id: 'cobre', quantos: 1 }] as const;
+  const pedidos = [{ tipo: 'restaurar', item: item.item! }, { tipo: 'criar', base: 'espadaLonga1', raridade: 'comum' }, { tipo: 'consertarTudo' }, { tipo: 'desmancharVarias', itens: [item.item!] as number[] }, { tipo: 'comprar', id: 'cobre', quantos: 1 }] as const;
   for (const pedido of pedidos) expect(ana.pedir(pedido), pedido.tipo).toMatchObject({ ok: false });
   expect(contas.ver(ana.conta)).toMatchObject({ prata: 500, pilhas: { cobre: 50 } });
 

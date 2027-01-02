@@ -3,13 +3,11 @@ import {
   forcaDoConjunto,
   MATERIAIS,
   nivelDe,
-  nomeDoItem,
   OFICINA,
   OFICIOS,
   pecasDoConjunto,
   type Conta,
   type Custo,
-  type IdDeRaridade,
   type Item,
   type Lugar,
   type NumeroDoConjunto,
@@ -125,20 +123,10 @@ export function oQueFalta({ prata, pilhas }: Conta, custo: Custo): Falta {
   return falta;
 }
 
-export interface Novidade {
-  texto: string;
-  raridade?: IdDeRaridade;
-}
-
-/** O que vale avisar entre uma conta e a seguinte. Prata e material não: cairiam sem parar. */
-export function novidades(antes: Conta, depois: Conta): Novidade[] {
-  const conhecidos = new Set(antes.itens.map(({ id }) => id));
-  const reliquias = depois.itens.filter(({ id, quebrada }) => quebrada && !conhecidos.has(id));
-  return [
-    ...reliquias.map((item) => ({ texto: `Relíquia: ${nomeDoItem(item)}`, raridade: item.raridade })),
-    ...Object.entries(depois.maestrias).flatMap(([familia, pontos]) => {
-      const nivel = nivelDe(pontos);
-      return nivel > nivelDe(antes.maestrias[familia]) ? [{ texto: `Maestria de ${NOMES_DAS_FAMILIAS[familia]}: ${nivel}` }] : [];
-    }),
-  ];
+/** Que Maestrias subiram entre uma conta e a seguinte. O que se ganhou aparece na lista do saque. */
+export function maestriasQueSubiram(antes: Conta, depois: Conta): string[] {
+  return Object.entries(depois.maestrias).flatMap(([familia, pontos]) => {
+    const nivel = nivelDe(pontos);
+    return nivel > nivelDe(antes.maestrias[familia]) ? [`Maestria de ${NOMES_DAS_FAMILIAS[familia]}: ${nivel}`] : [];
+  });
 }
