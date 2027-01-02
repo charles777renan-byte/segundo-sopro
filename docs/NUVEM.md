@@ -31,7 +31,7 @@ O servidor só atende o próprio computador. Para testar, use outro arquivo de p
 
 ## Pendente em 1º de janeiro de 2027
 
-- **Ramo `corrida`:** a corrida no jeito de PoE2, 32% mais lenta, com os inimigos no mesmo ritmo (ver `DECISOES.md`). **O código está pronto, e os desenhos não:** as imagens do ramo ainda são as da corrida antiga. Para gerar o que falta, nesta ordem, na raiz do projeto:
+- **Ramo `corrida`:** a corrida no jeito de PoE2, 32% mais lenta, com os inimigos no mesmo ritmo (ver `DECISOES.md`). Os desenhos novos foram gerados na nuvem e estão no ramo `corrida-desenhos`, esperando o Charles ver e aprovar. Gerar tudo levou uns 90 minutos lá. Se a pose mudar, refaça nesta ordem, na raiz do projeto:
 
   ```
   npm ci
