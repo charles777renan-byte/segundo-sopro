@@ -167,3 +167,9 @@ export function sorteDoAtributo(item: Item, { id, valor }: Item['atributos'][num
   const [de, ate] = [Math.max(0.1, Math.round(minimo * faixa * 10) / 10), Math.round(maximo * faixa * 10) / 10];
   return { parte: Math.min(1, Math.max(0, (valor - de) / (ate - de || 1))), de, ate };
 }
+
+/** O lugar em poucas palavras, para caber embaixo do desenho. O cartão tem a frase inteira. */
+export const pistaCurta = (onde: string): string => {
+  const curta = onde.replace(/^O Antigo lembra del[ae] /, '').replace(/^No fundo de uma /, '').split(/[:,.]/)[0]!;
+  return curta[0]!.toUpperCase() + curta.slice(1);
+};

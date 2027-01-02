@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
 import { BASES, conjuntosDaConta, naBolsa } from '@segundo-sopro/itens';
-import { criarExemplo, sorteDoAtributo, valeMais } from '../src/repaginada/dados.ts';
+import { criarExemplo, pistaCurta, sorteDoAtributo, valeMais } from '../src/repaginada/dados.ts';
 import guia from '../src/repaginada/imagens/guia.json' with { type: 'json' };
 
 test('a conta de exemplo serve à luta e repete sempre a mesma bolsa', () => {
@@ -52,4 +52,10 @@ test('a peça em uso não se desmancha, e a outra rende material', () => {
 test('a amostra não entra no jogo, e as imagens dela ficam na pasta dela', () => {
   for (const arquivo of ['../index.html', '../src/main.ts']) expect(readFileSync(new URL(arquivo, import.meta.url), 'utf8')).not.toContain('repaginada');
   expect(Object.keys(guia)).toContain('janela');
+});
+
+test('a pista curta diz o lugar', () => {
+  expect(pistaCurta('O Antigo lembra dela na casa onde ele morava.')).toBe('Na casa onde ele morava');
+  expect(pistaCurta('No fundo de uma Fenda de Caça II, com o Carrasco.')).toBe('Fenda de Caça II');
+  expect(pistaCurta('Bosque da Divisa: acenda as três velas.')).toBe('Bosque da Divisa');
 });

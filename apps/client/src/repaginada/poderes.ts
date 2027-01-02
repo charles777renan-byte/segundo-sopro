@@ -7,7 +7,7 @@ import { nomeDaArma } from '../bolsa/textos.ts';
 import { precoEEspera } from '../interface/situacao.ts';
 import type { JanelaNova } from './bolsa.ts';
 import { arrastavel, comCartao, criarFolha, escolha, esconderCartao, figura, gesto, tecla } from './comum.ts';
-import { porNoBotao, type Exemplo } from './dados.ts';
+import { pistaCurta, porNoBotao, type Exemplo } from './dados.ts';
 
 // Os poderes: em cima, a barra como ela é na luta; embaixo, os seus primeiro e, depois, os que faltam, com a pista.
 
@@ -79,7 +79,7 @@ export function criarPoderes(onde: HTMLElement, exemplo: Exemplo, icones: Readon
     const meu = tem(id);
     const serve = combina(id, equipamento().arma);
     const em = ondeEsta(id);
-    const nome = no('span', {}, meu ? nomeDaEscolha(id) : TEXTOS_DOS_PODERES[id]!.onde.split(/[:,.]/)[0]!);
+    const nome = no('span', {}, meu ? nomeDaEscolha(id) : pistaCurta(TEXTOS_DOS_PODERES[id]!.onde));
     const b = no('button', { classe: 'poder', chave: `poder-${id}`, rotulo: meu ? nomeDaEscolha(id) : `Ainda não achado. ${TEXTOS_DOS_PODERES[id]!.onde}`, dados: { falta: meu ? undefined : '', serve: serve ? '' : undefined, posto: em ? '' : undefined, grande: ehGrande(id) ? '' : undefined } },
       no('span', { classe: 'casa-nova', dados: { raridade: 'vazia' } }, figura(icones[id])), nome);
     b.style.setProperty('--cor', corDe(id));
