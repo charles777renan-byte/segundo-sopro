@@ -11,7 +11,7 @@ O Charles viu a amostra, com a Vida em cima da barra e a bolsa no centro, e resp
 - **Letra:** 17 pontos em uma tela de 1080 e 23 em uma de 1440, nunca menos que 15. A pessoa aumenta ou diminui nas opções.
 - **Opções, no Esc:** tamanho da interface e da letra, lugar da Vida e da bolsa, tremor, medidor de quadros, missão na tela, e se a luta para com uma janela aberta. Ficam guardadas no navegador, não no personagem.
 - **Tela baixa:** em 1280×720 a janela pode cobrir a barra, e assim cabe sem rolagem.
-- **Cadeado e novidade** ficam no servidor. O progresso passa da versão 6 para a 7 ao abrir, com uma cópia do antigo ao lado. Peça trancada o servidor recusa desmanchar.
+- **Cadeado e novidade** ficam no servidor. O progresso passa da versão 6 para a 7 ao abrir, com uma cópia do antigo ao lado. Peça trancada o servidor recusa desmanchar. Depois de abrir este ramo, os ramos antigos recusam o progresso novo: para voltar a eles, feche o jogo e ponha a cópia `dados/jogo.sqlite.versao6` (ou `.versao5`, para quem vinha do `main`) no lugar do `jogo.sqlite`.
 - **Desmanchar várias** faz todas ou nenhuma. Continua sendo só perto da Gorete, como já era.
 - **O que caiu** aparece em uma lista que soma, no lugar dos avisos em texto.
 - **Oficina, mapa, diário, queda e criação** funcionam como antes, com a letra que cresce. O desenho novo delas espera uma amostra.
