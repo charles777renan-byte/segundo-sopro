@@ -50,6 +50,7 @@ import {
 import { FOLHAS_DE_CENARIO } from './folhasNovas/cenario.ts';
 import { FOLHAS_DE_INIMIGOS } from './folhasNovas/inimigos.ts';
 import { FOLHAS_DE_MORADORES } from './folhasNovas/moradores.ts';
+import { FOLHAS_DE_PODERES } from './folhasNovas/poderes.ts';
 import { AREA_DO_ICONE, desenharIcone, ICONES, type Icone } from './icones.ts';
 import { desenharCoruja, type Ponta } from './interface/coruja.ts';
 import {
@@ -122,6 +123,7 @@ export const FOLHAS: Readonly<Record<string, Folha>> = {
   ...FOLHAS_DE_INIMIGOS,
   ...FOLHAS_DE_CENARIO,
   ...FOLHAS_DE_MORADORES,
+  ...FOLHAS_DE_PODERES,
   guardiao: folhaDoHeroi(CONJUNTOS[0], COM_ESPADA),
   cacador: folhaDoHeroi(CONJUNTOS[1], COM_ARCO),
   arcanista: folhaDoHeroi(CONJUNTOS[2], COM_CAJADO),

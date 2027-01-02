@@ -177,6 +177,31 @@
   },
   "outrasPaletas": []
  },
+ "bafo": {
+  "larguraDoQuadro": 61,
+  "alturaDoQuadro": 59,
+  "colunas": 6,
+  "linhas": 5,
+  "ancoraX": 30,
+  "ancoraY": 29,
+  "direcoes": 1,
+  "porDirecao": 27,
+  "animacoes": {
+   "um": [
+    0,
+    9
+   ],
+   "dois": [
+    9,
+    9
+   ],
+   "tres": [
+    18,
+    9
+   ]
+  },
+  "outrasPaletas": []
+ },
  "barreira": {
   "larguraDoQuadro": 64,
   "alturaDoQuadro": 74,
@@ -446,6 +471,23 @@
   },
   "outrasPaletas": []
  },
+ "clarao": {
+  "larguraDoQuadro": 70,
+  "alturaDoQuadro": 70,
+  "colunas": 3,
+  "linhas": 2,
+  "ancoraX": 35,
+  "ancoraY": 35,
+  "direcoes": 1,
+  "porDirecao": 6,
+  "animacoes": {
+   "clarao": [
+    0,
+    6
+   ]
+  },
+  "outrasPaletas": []
+ },
  "coisas": {
   "larguraDoQuadro": 133,
   "alturaDoQuadro": 156,
@@ -621,6 +663,27 @@
    "direita": [
     1,
     1
+   ]
+  },
+  "outrasPaletas": []
+ },
+ "corvo": {
+  "larguraDoQuadro": 46,
+  "alturaDoQuadro": 43,
+  "colunas": 8,
+  "linhas": 8,
+  "ancoraX": 23,
+  "ancoraY": 23,
+  "direcoes": 8,
+  "porDirecao": 8,
+  "animacoes": {
+   "voar": [
+    0,
+    6
+   ],
+   "descer": [
+    6,
+    2
    ]
   },
   "outrasPaletas": []
@@ -945,6 +1008,23 @@
    ]
   ]
  },
+ "espinhos": {
+  "larguraDoQuadro": 155,
+  "alturaDoQuadro": 114,
+  "colunas": 3,
+  "linhas": 4,
+  "ancoraX": 79,
+  "ancoraY": 74,
+  "direcoes": 1,
+  "porDirecao": 10,
+  "animacoes": {
+   "brotar": [
+    0,
+    10
+   ]
+  },
+  "outrasPaletas": []
+ },
  "explosao": {
   "larguraDoQuadro": 152,
   "alturaDoQuadro": 112,
@@ -1000,6 +1080,23 @@
    "dividida": [
     2,
     1
+   ]
+  },
+  "outrasPaletas": []
+ },
+ "gelo": {
+  "larguraDoQuadro": 74,
+  "alturaDoQuadro": 72,
+  "colunas": 3,
+  "linhas": 2,
+  "ancoraX": 38,
+  "ancoraY": 58,
+  "direcoes": 1,
+  "porDirecao": 5,
+  "animacoes": {
+   "gelo": [
+    0,
+    5
    ]
   },
   "outrasPaletas": []
@@ -1234,6 +1331,84 @@
   },
   "outrasPaletas": []
  },
+ "iconesDePoderes": {
+  "larguraDoQuadro": 30,
+  "alturaDoQuadro": 30,
+  "colunas": 4,
+  "linhas": 3,
+  "ancoraX": 15,
+  "ancoraY": 15,
+  "direcoes": 1,
+  "porDirecao": 12,
+  "animacoes": {
+   "corvos": [
+    0,
+    1
+   ],
+   "semente": [
+    1,
+    1
+   ],
+   "sino": [
+    2,
+    1
+   ],
+   "forno": [
+    3,
+    1
+   ],
+   "aurora": [
+    4,
+    1
+   ],
+   "pele": [
+    5,
+    1
+   ],
+   "poco": [
+    6,
+    1
+   ],
+   "lua": [
+    7,
+    1
+   ],
+   "fio": [
+    8,
+    1
+   ],
+   "inverno": [
+    9,
+    1
+   ],
+   "sombra": [
+    10,
+    1
+   ],
+   "troca": [
+    11,
+    1
+   ]
+  },
+  "outrasPaletas": []
+ },
+ "jorro": {
+  "larguraDoQuadro": 238,
+  "alturaDoQuadro": 217,
+  "colunas": 4,
+  "linhas": 3,
+  "ancoraX": 119,
+  "ancoraY": 156,
+  "direcoes": 1,
+  "porDirecao": 10,
+  "animacoes": {
+   "subir": [
+    0,
+    10
+   ]
+  },
+  "outrasPaletas": []
+ },
  "labaredas": {
   "larguraDoQuadro": 29,
   "alturaDoQuadro": 59,
@@ -1357,6 +1532,23 @@
     11095900
    ]
   ]
+ },
+ "lua": {
+  "larguraDoQuadro": 46,
+  "alturaDoQuadro": 30,
+  "colunas": 3,
+  "linhas": 4,
+  "ancoraX": 23,
+  "ancoraY": 15,
+  "direcoes": 1,
+  "porDirecao": 12,
+  "animacoes": {
+   "girar": [
+    0,
+    12
+   ]
+  },
+  "outrasPaletas": []
  },
  "molduras": {
   "larguraDoQuadro": 36,
@@ -1548,6 +1740,23 @@
    "placa": [
     0,
     1
+   ]
+  },
+  "outrasPaletas": []
+ },
+ "poco": {
+  "larguraDoQuadro": 308,
+  "alturaDoQuadro": 154,
+  "colunas": 3,
+  "linhas": 4,
+  "ancoraX": 155,
+  "ancoraY": 77,
+  "direcoes": 1,
+  "porDirecao": 12,
+  "animacoes": {
+   "girar": [
+    0,
+    12
    ]
   },
   "outrasPaletas": []
@@ -2240,6 +2449,48 @@
     13223371
    ]
   ]
+ },
+ "semente": {
+  "larguraDoQuadro": 27,
+  "alturaDoQuadro": 20,
+  "colunas": 3,
+  "linhas": 2,
+  "ancoraX": 12,
+  "ancoraY": 13,
+  "direcoes": 1,
+  "porDirecao": 6,
+  "animacoes": {
+   "semente": [
+    0,
+    6
+   ]
+  },
+  "outrasPaletas": []
+ },
+ "sino": {
+  "larguraDoQuadro": 66,
+  "alturaDoQuadro": 76,
+  "colunas": 5,
+  "linhas": 3,
+  "ancoraX": 33,
+  "ancoraY": 70,
+  "direcoes": 1,
+  "porDirecao": 14,
+  "animacoes": {
+   "chegar": [
+    0,
+    5
+   ],
+   "parado": [
+    5,
+    1
+   ],
+   "tocar": [
+    6,
+    8
+   ]
+  },
+  "outrasPaletas": []
  },
  "sussurro": {
   "larguraDoQuadro": 46,

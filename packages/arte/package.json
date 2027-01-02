@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "exports": {
+    "./correntes": "./src/correntes.ts",
     "./fatias": "./src/cenario/fatias.ts",
     "./guia": "./src/guia.ts",
     "./interface": "./src/interface/medidas.ts",

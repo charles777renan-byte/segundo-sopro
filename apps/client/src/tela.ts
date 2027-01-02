@@ -29,7 +29,8 @@ export interface Tela {
   naPlaca(): { geometrias: number; texturas: number; programas: number };
 }
 
-export function criarTela(elemento: HTMLCanvasElement): Tela {
+/** Uma altura desejada menor deixa tudo mais perto. */
+export function criarTela(elemento: HTMLCanvasElement, alturaDesejada?: number): Tela {
   const renderizador = new WebGLRenderer({ canvas: elemento, antialias: false, powerPreference: 'high-performance' });
   if (renderizador.capabilities.maxTextureSize < MAIOR_LADO) throw new Error('A placa de vídeo não aceita as imagens do jogo');
   const cena = new Scene();
@@ -49,7 +50,7 @@ export function criarTela(elemento: HTMLCanvasElement): Tela {
   function ajustarTamanho(): void {
     renderizador.setPixelRatio(devicePixelRatio);
     renderizador.setSize(innerWidth, innerHeight, false);
-    uEscala.value = escolherEscala(elemento.height);
+    uEscala.value = escolherEscala(elemento.height, alturaDesejada);
     largura = elemento.width / uEscala.value;
     altura = elemento.height / uEscala.value;
     camera.right = largura;

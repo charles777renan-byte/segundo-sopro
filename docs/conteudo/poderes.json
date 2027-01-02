@@ -1,0 +1,724 @@
+{
+ "poderes": [
+  {
+   "nome": "Boca de Forno",
+   "corrente": "brasa",
+   "tipo": "Canalizado",
+   "usa": "Segure",
+   "faz": "Um sopro de fogo sai das mãos e segue o mouse. Quanto mais tempo aceso, mais longe chega.",
+   "tela": "Rolos de fogo que incham, escurecem e viram fumaça.",
+   "armas": "Cajados, cetros e armas de uma mão",
+   "onde": "Dada pelo mestre do fogo da oficina de Halmere"
+  },
+  {
+   "nome": "Forja Ambulante",
+   "corrente": "brasa",
+   "tipo": "Transformação",
+   "usa": "Aperte",
+   "faz": "Você vira um vulto de ferro em brasa: anda devagar, não é empurrado, e cada passo deixa uma pegada que queima. Parar por um segundo solta um anel de calor.",
+   "tela": "O corpo racha e a luz sai pelas juntas; pegadas acesas no chão.",
+   "armas": "Martelos, machados e manoplas",
+   "onde": "Forjador de Almas, chefe de fenda"
+  },
+  {
+   "nome": "Pavio",
+   "corrente": "brasa",
+   "tipo": "Marca que estoura",
+   "usa": "Aperte",
+   "faz": "Acende um pavio em um inimigo. Ele corre em pânico, e o que você causar nele até o fim do pavio se guarda para o estouro.",
+   "tela": "Um pavio que encurta nas costas dele e solta faíscas cada vez mais rápido.",
+   "armas": "Qualquer arma",
+   "onde": "Relíquias quebradas dos Montes Carreg"
+  },
+  {
+   "nome": "Muro que Marcha",
+   "corrente": "brasa",
+   "tipo": "Área que anda",
+   "usa": "Aperte",
+   "faz": "Uma muralha de chamas anda para a frente e empurra quem encontra. Bater nela com a arma a faz avançar de salto.",
+   "tela": "Uma fileira de labaredas que balança e tomba para a frente.",
+   "armas": "Cajados e lanças",
+   "onde": "Cânions Vermelhos, acampamento dos veteranos"
+  },
+  {
+   "nome": "Estopim",
+   "corrente": "brasa",
+   "tipo": "Armadilha",
+   "usa": "Aperte duas vezes",
+   "faz": "O primeiro aperto marca um ponto; o segundo, outro. Um rastro de pólvora liga os dois, e qualquer fogo o acende de ponta a ponta.",
+   "tela": "Uma linha escura no chão que vira um risco de fogo correndo.",
+   "armas": "Bestas, arcos e punhais",
+   "onde": "Contrabandistas da Costa Cinzenta"
+  },
+  {
+   "nome": "Cinza que Lembra",
+   "corrente": "brasa",
+   "tipo": "Invocação",
+   "usa": "Aperte",
+   "faz": "Quem caiu queimando há pouco se levanta feito de cinza e luta por você. Bater de novo no mesmo alvo os manda todos para lá.",
+   "tela": "Montes de cinza que tomam a forma do inimigo que eram.",
+   "armas": "Cajados e grimórios",
+   "onde": "Ordem da Cinza, no Mar de Sal"
+  },
+  {
+   "nome": "Marreta de Magma",
+   "corrente": "brasa",
+   "tipo": "Carregado",
+   "usa": "Segure e solte",
+   "faz": "A arma esquenta enquanto você segura e pode andar. Ao bater no chão, abre uma poça de magma do tamanho do calor juntado.",
+   "tela": "A arma vai do vermelho-escuro ao branco; o chão borbulha.",
+   "armas": "Martelos e machados",
+   "onde": "Vale das Bigornas, prova de um mestre"
+  },
+  {
+   "nome": "Brasas de Bolso",
+   "corrente": "brasa",
+   "tipo": "Cargas guardadas",
+   "usa": "Aperte",
+   "faz": "Cada inimigo que cai queimando vira uma brasa que gira em você, até oito. Apertar lança todas, uma em cada alvo.",
+   "tela": "Brasas em volta da cintura, que pulsam quando estão cheias.",
+   "armas": "Qualquer arma",
+   "onde": "Campos de Halmere, colheita que pegou fogo"
+  },
+  {
+   "nome": "Coração de Caldeira",
+   "corrente": "brasa",
+   "tipo": "Aura",
+   "usa": "Ligue e desligue",
+   "faz": "Ligado, você esquenta a cada golpe e queima em volta cada vez mais. Passar do ponto estoura tudo e desliga sozinho.",
+   "tela": "Um anel que sai do âmbar e fica branco, tremendo perto do limite.",
+   "armas": "Armas de perto",
+   "onde": "Mestres de Skarn, reputação alta"
+  },
+  {
+   "nome": "Fênix de Palha",
+   "corrente": "brasa",
+   "tipo": "Última chance",
+   "usa": "Ligue e desligue",
+   "faz": "Com ela ligada, o golpe que derrubaria você a consome: você vira chama, atravessa a horda e volta com um terço da vida.",
+   "tela": "Um pássaro de palha acesa no ombro, que se abre em asas.",
+   "armas": "Qualquer arma",
+   "onde": "Rei da Colheita Morta, chefe mundial"
+  },
+  {
+   "nome": "Chuva de Telhas",
+   "corrente": "brasa",
+   "tipo": "Área escolhida",
+   "usa": "Segure e desenhe",
+   "faz": "Segure e arraste o mouse: por onde a linha passar caem telhas em brasa, na ordem em que foi desenhada.",
+   "tela": "Um risco claro no chão e pedaços de telhado caindo em fila.",
+   "armas": "Cajados e cetros",
+   "onde": "Floresta de Brumal, a vila que queimou"
+  },
+  {
+   "nome": "Duas Mãos de Sol",
+   "corrente": "brasa",
+   "tipo": "Combo",
+   "usa": "Aperte três vezes",
+   "faz": "Uma palma acende o alvo, a outra o joga longe, e a terceira junta as mãos: quem está aceso estoura para a frente, em leque.",
+   "tela": "Duas mãos de luz maiores que o corpo, uma de cada lado.",
+   "armas": "Manoplas, adagas e mãos livres",
+   "onde": "Oásis de Zhul, mestre dos jardins"
+  },
+  {
+   "nome": "Poço da Maré",
+   "corrente": "mare",
+   "tipo": "Puxão",
+   "usa": "Aperte",
+   "faz": "A água abre um poço, arrasta a horda em espiral e estoura para cima. Cada inimigo preso deixa o estouro mais forte.",
+   "tela": "Um redemoinho deitado no chão e uma coroa de jatos no fim.",
+   "armas": "Cajados, cetros e arcos",
+   "onde": "Dama do Poço, chefe de fenda"
+  },
+  {
+   "nome": "Inverno em Volta",
+   "corrente": "mare",
+   "tipo": "Aura",
+   "usa": "Ligue e desligue",
+   "faz": "O frio anda com você. Quem fica perto demora a andar e vira gelo; bater em quem congelou estilhaça e fere em volta.",
+   "tela": "Um floco desenhado no chão, neve rodando e cristais que sobem.",
+   "armas": "Qualquer arma",
+   "onde": "Glaciar Mudo, a expedição congelada"
+  },
+  {
+   "nome": "Onda que Volta",
+   "corrente": "mare",
+   "tipo": "Projétil que volta",
+   "usa": "Aperte",
+   "faz": "Uma onda sai, chega ao fim e volta puxando tudo para você. Se você mudar de lugar, ela volta para onde você está.",
+   "tela": "Uma crista baixa com espuma, que se vira no fim do caminho.",
+   "armas": "Cetros, lanças e escudos",
+   "onde": "Costa Cinzenta, farol abandonado"
+  },
+  {
+   "nome": "Ponte de Gelo",
+   "corrente": "mare",
+   "tipo": "Terreno",
+   "usa": "Segure",
+   "faz": "O chão congela por onde você anda: você desliza e corre mais, e quem pisa escorrega para onde estava indo.",
+   "tela": "Uma trilha lisa com reflexo, que racha antes de sumir.",
+   "armas": "Qualquer arma",
+   "onde": "Fiordes de Skarn"
+  },
+  {
+   "nome": "Bolha",
+   "corrente": "mare",
+   "tipo": "Prisão",
+   "usa": "Aperte",
+   "faz": "Prende um inimigo em uma bolha que flutua. Empurrada, ela rola por cima dos outros; furada, molha todos em volta.",
+   "tela": "Uma bolha com o inimigo dentro, girando de cabeça para baixo.",
+   "armas": "Cetros, grimórios e bestas",
+   "onde": "Recifes Negros"
+  },
+  {
+   "nome": "Espelho d'Água",
+   "corrente": "mare",
+   "tipo": "Contra-ataque",
+   "usa": "Aperte na hora certa",
+   "faz": "Por um instante você fica imóvel e de água. O golpe que vier passa por você e sai do outro lado, contra quem está lá.",
+   "tela": "O corpo vira reflexo e ondula quando é atravessado.",
+   "armas": "Qualquer arma",
+   "onde": "Planície de Vidro, diante do próprio reflexo"
+  },
+  {
+   "nome": "Âncora",
+   "corrente": "mare",
+   "tipo": "Puxão de um só",
+   "usa": "Aperte duas vezes",
+   "faz": "Lança uma âncora com corrente. O segundo aperto escolhe: puxa o alvo leve até você ou leva você até o alvo pesado.",
+   "tela": "Corrente esticada, respingos e o tranco no fim.",
+   "armas": "Armas de uma mão e manoplas",
+   "onde": "Capitã sem Maré, chefe de fenda"
+  },
+  {
+   "nome": "Maré de Sangue",
+   "corrente": "mare",
+   "tipo": "Troca de vida",
+   "usa": "Segure",
+   "faz": "Gasta a sua vida em vez de Sopro para erguer água vermelha em volta, que devolve mais do que gastou se acertar muita gente.",
+   "tela": "Fios de água que sobem do chão e se fecham em espiral.",
+   "armas": "Foices, adagas e grimórios",
+   "onde": "Ilhas dos Náufragos"
+  },
+  {
+   "nome": "Chuva Guardada",
+   "corrente": "mare",
+   "tipo": "Totem",
+   "usa": "Aperte",
+   "faz": "Uma nuvem pequena fica parada onde você a pôs. Quem passa embaixo sai encharcado, e qualquer raio seu cai nela e se divide.",
+   "tela": "Uma nuvem baixa com chuva fina e sombra própria.",
+   "armas": "Cajados, cetros e arcos",
+   "onde": "Selva de Umbara"
+  },
+  {
+   "nome": "Cardume",
+   "corrente": "mare",
+   "tipo": "Invocação",
+   "usa": "Aperte",
+   "faz": "Peixes de água nadam no ar em fila atrás do mouse. Eles não atacam sozinhos: você os conduz por cima da horda.",
+   "tela": "Um cardume que vira junto, com rastro de gotas.",
+   "armas": "Cajados e grimórios",
+   "onde": "Porto Nacre, mercado flutuante"
+  },
+  {
+   "nome": "Granizo Paciente",
+   "corrente": "mare",
+   "tipo": "Carregado parado",
+   "usa": "Fique parado",
+   "faz": "Enquanto você não anda, pedras de gelo se juntam no alto. No primeiro passo, todas caem onde está o mouse.",
+   "tela": "Pedras girando acima da cabeça, uma a mais a cada instante.",
+   "armas": "Arcos, bestas e cajados",
+   "onde": "Montes Carreg, no inverno"
+  },
+  {
+   "nome": "Fundo do Mar",
+   "corrente": "mare",
+   "tipo": "Zona",
+   "usa": "Aperte",
+   "faz": "Um círculo afunda no escuro: tudo ali anda e cai devagar, flechas inimigas inclusive, menos você.",
+   "tela": "Luz azul ondulando, bolhas e bichos que passam no fundo.",
+   "armas": "Qualquer arma",
+   "onde": "Ondara Desperta, chefe mundial"
+  },
+  {
+   "nome": "Fio da Tormenta",
+   "corrente": "vendaval",
+   "tipo": "Corrente",
+   "usa": "Aperte",
+   "faz": "O raio salta por até nove inimigos e deixa todos amarrados. Ferir um amarrado fere os outros.",
+   "tela": "Raios quebrados e fios finos que tremem entre os alvos.",
+   "armas": "Cajados, cetros e arcos",
+   "onde": "Borda Partida"
+  },
+  {
+   "nome": "Troca de Lugar",
+   "corrente": "vendaval",
+   "tipo": "Troca",
+   "usa": "Aperte",
+   "faz": "Você e um inimigo trocam de lugar. Onde você estava, o ar se fecha e estoura em cima dele.",
+   "tela": "Dois fios de luz que se cruzam e um vazio que encolhe.",
+   "armas": "Qualquer arma",
+   "onde": "Sussurros dos Campos de Ninguém"
+  },
+  {
+   "nome": "Andarilho",
+   "corrente": "vendaval",
+   "tipo": "Área que anda",
+   "usa": "Aperte",
+   "faz": "Solta um tornado que anda sozinho e levanta os leves. Golpes seus o empurram, e dois tornados que se encostam viram um maior.",
+   "tela": "Um funil torto com palha, folhas e gente dentro.",
+   "armas": "Cajados, lanças e armas de duas mãos",
+   "onde": "Moinhos quebrados de Halmere"
+  },
+  {
+   "nome": "Passo do Trovão",
+   "corrente": "vendaval",
+   "tipo": "Movimento",
+   "usa": "Aperte",
+   "faz": "Você vira raio e reaparece no mouse; o trovão chega meio segundo depois, no lugar de saída e no de chegada.",
+   "tela": "Um risco reto, silêncio, e dois clarões no chão.",
+   "armas": "Qualquer arma",
+   "onde": "Planalto das Feras, no alto da mesa de pedra"
+  },
+  {
+   "nome": "Pipa",
+   "corrente": "vendaval",
+   "tipo": "Invocação presa",
+   "usa": "Segure",
+   "faz": "Uma pipa de papel sobe presa por uma linha. Segurando, você corre com ela; cada puxada na linha solta um raio embaixo dela.",
+   "tela": "Uma pipa com cauda de fitas e a linha até a sua mão.",
+   "armas": "Arcos, adagas e mãos livres",
+   "onde": "Uma criança de Halmere, em uma missão"
+  },
+  {
+   "nome": "Lâmina do Vento",
+   "corrente": "vendaval",
+   "tipo": "Ataque que muda",
+   "usa": "Ligue e desligue",
+   "faz": "Ligado, seus ataques comuns também cortam ao longe, mas você recua um passo a cada um.",
+   "tela": "Meias-luas de ar que levantam poeira no caminho.",
+   "armas": "Espadas, machados e foices",
+   "onde": "Copas de Ithirel"
+  },
+  {
+   "nome": "Para-raios",
+   "corrente": "vendaval",
+   "tipo": "Totem",
+   "usa": "Aperte",
+   "faz": "Finca uma haste. Todo dano elétrico perto dela fica guardado, e bater na haste solta tudo no alvo mais perto dela.",
+   "tela": "Uma haste torta com arcos subindo, mais brilhante quanto mais cheia.",
+   "armas": "Martelos, lanças e cajados",
+   "onde": "Vale das Bigornas"
+  },
+  {
+   "nome": "Salto de Falcão",
+   "corrente": "vendaval",
+   "tipo": "Salto",
+   "usa": "Segure e solte",
+   "faz": "Você sobe e fica no alto, fora de alcance, escolhendo onde cair. Quanto mais longa a queda, maior a batida.",
+   "tela": "A sombra no chão mostra onde você vai cair; penas de ar na descida.",
+   "armas": "Lanças, espadas e martelos",
+   "onde": "Jardins Suspensos"
+  },
+  {
+   "nome": "Corda Tensa",
+   "corrente": "vendaval",
+   "tipo": "Tiro entre pontos",
+   "usa": "Aperte duas vezes",
+   "faz": "Cada tiro finca uma estaca de ar. Duas estacas se ligam por uma corda que corta quem passa no meio.",
+   "tela": "Uma corda fina que vibra e brilha quando corta alguém.",
+   "armas": "Arcos e bestas",
+   "onde": "Bosque Prateado"
+  },
+  {
+   "nome": "Redoma de Estática",
+   "corrente": "vendaval",
+   "tipo": "Defesa",
+   "usa": "Aperte",
+   "faz": "Uma redoma que os tiros atravessam devagar. Ao acabar, tudo o que ficou preso nela volta para quem atirou.",
+   "tela": "Flechas paradas no ar, tremendo, com fagulhas.",
+   "armas": "Escudos, cetros e cajados",
+   "onde": "Juiz de Cinza, chefe de fenda"
+  },
+  {
+   "nome": "Pressa Emprestada",
+   "corrente": "vendaval",
+   "tipo": "Tempo",
+   "usa": "Aperte",
+   "faz": "Por quatro segundos você faz tudo mais rápido. Nos quatro seguintes, mais devagar. Derrubar inimigos encurta a parte lenta.",
+   "tela": "Linhas de vento em volta, e depois o ar pesado.",
+   "armas": "Qualquer arma",
+   "onde": "Vale sem Estações"
+  },
+  {
+   "nome": "Assobio",
+   "corrente": "vendaval",
+   "tipo": "Controle",
+   "usa": "Segure",
+   "faz": "Um assobio que só quem está de costas ouve: eles se viram, largam o que estavam fazendo e andam até o som.",
+   "tela": "Ondas finas que saem do ponto escolhido, e cabeças se virando.",
+   "armas": "Qualquer arma",
+   "onde": "Batedores da Guilda dos Andarilhos"
+  },
+  {
+   "nome": "Semente Faminta",
+   "corrente": "raiz",
+   "tipo": "Armadilha",
+   "usa": "Aperte",
+   "faz": "Sementes que brotam em espinhos quando alguém pisa e prendem quem está perto. Uma que brota acorda as vizinhas.",
+   "tela": "Bocas de casca no chão e garras verdes que rasgam a terra.",
+   "armas": "Arcos, bestas e cajados",
+   "onde": "Floresta de Brumal"
+  },
+  {
+   "nome": "Pele de Lobo",
+   "corrente": "raiz",
+   "tipo": "Transformação",
+   "usa": "Aperte",
+   "faz": "Você vira um lobo de Sopro: corre mais e ataca com botes. Cada queda estica o tempo; voltar solta um uivo que empurra.",
+   "tela": "Um lobo de luz com rastro e uma mordida que se fecha.",
+   "armas": "Qualquer arma; some enquanto dura",
+   "onde": "Bosque dos lobos, depois do líder"
+  },
+  {
+   "nome": "Bosque Andante",
+   "corrente": "raiz",
+   "tipo": "Invocação",
+   "usa": "Aperte",
+   "faz": "Três árvores novas andam devagar com você e recebem golpes no seu lugar. Paradas, criam raiz e curam.",
+   "tela": "Arvorezinhas de pernas tortas que balançam ao andar.",
+   "armas": "Cajados, cetros e escudos",
+   "onde": "Bosque Prateado"
+  },
+  {
+   "nome": "Cipó",
+   "corrente": "raiz",
+   "tipo": "Puxão para você",
+   "usa": "Segure",
+   "faz": "Prende até quatro inimigos por cipós. Andar arrasta todos com você, e bater um no outro fere os dois.",
+   "tela": "Cipós esticados que saem da sua mão, com folhas.",
+   "armas": "Armas de uma mão e manoplas",
+   "onde": "Selva de Umbara"
+  },
+  {
+   "nome": "Casca",
+   "corrente": "raiz",
+   "tipo": "Defesa",
+   "usa": "Aperte",
+   "faz": "Uma casca cobre você e guarda o dano que levou. Ao quebrar, devolve em farpas para todo lado.",
+   "tela": "Placas de madeira que racham mais a cada golpe.",
+   "armas": "Escudos, martelos e machados",
+   "onde": "Carvalhos velhos de Brumal"
+  },
+  {
+   "nome": "Jardim Doente",
+   "corrente": "raiz",
+   "tipo": "Zona que cresce",
+   "usa": "Aperte",
+   "faz": "Cogumelos brotam onde um inimigo cai, e cada um solta esporos. Quem cai nos esporos vira outro cogumelo.",
+   "tela": "Um tapete de cogumelos que se espalha com a luta.",
+   "armas": "Grimórios, cajados e foices",
+   "onde": "Minas da Raiz do Mundo"
+  },
+  {
+   "nome": "Terremoto em Três",
+   "corrente": "raiz",
+   "tipo": "Combo no chão",
+   "usa": "Aperte três vezes",
+   "faz": "Três batidas: a primeira abre uma fenda, a segunda levanta pedras, a terceira atira todas as pedras levantadas.",
+   "tela": "Rachaduras, blocos flutuando e o chão que afunda.",
+   "armas": "Martelos, machados e manoplas",
+   "onde": "Hroda, chefe mundial"
+  },
+  {
+   "nome": "Abelheira",
+   "corrente": "raiz",
+   "tipo": "Ente que muda de dono",
+   "usa": "Aperte",
+   "faz": "Joga uma colmeia. As abelhas ferem o alvo mais perto e, quando ele cai, passam para o próximo, em maior número.",
+   "tela": "Um enxame que engrossa e muda de forma.",
+   "armas": "Bestas, arcos e cetros",
+   "onde": "Trigais, no apiário perdido"
+  },
+  {
+   "nome": "Raízes Fundas",
+   "corrente": "raiz",
+   "tipo": "Plantar-se",
+   "usa": "Ligue e desligue",
+   "faz": "Ligado, você não sai do lugar, mas seus golpes saem também de raízes espalhadas em volta.",
+   "tela": "Você enraizado e brotos que copiam o movimento.",
+   "armas": "Cajados, arcos e armas de duas mãos",
+   "onde": "Três Rios, rito dos Kharu"
+  },
+  {
+   "nome": "Cavalo de Barro",
+   "corrente": "raiz",
+   "tipo": "Montaria de luta",
+   "usa": "Segure",
+   "faz": "Ergue um cavalo de barro que corre em linha reta, com você em cima. Soltar faz você pular, e ele segue e se parte.",
+   "tela": "Um cavalo que se forma do chão e esfarela na parede.",
+   "armas": "Lanças, espadas e machados",
+   "onde": "Planalto das Feras"
+  },
+  {
+   "nome": "Colheita",
+   "corrente": "raiz",
+   "tipo": "Golpe que gasta",
+   "usa": "Aperte",
+   "faz": "Um corte largo que só fere muito quem já está preso, marcado ou congelado, e devolve Sopro por cada um deles.",
+   "tela": "Uma foice de luz verde rente ao chão, e espigas caindo.",
+   "armas": "Foices, espadas e machados",
+   "onde": "Campos de Halmere, fim do Ato 1"
+  },
+  {
+   "nome": "Ninho",
+   "corrente": "raiz",
+   "tipo": "Aposta",
+   "usa": "Aperte",
+   "faz": "Um ovo no chão. Proteja-o por dez segundos e nasce uma fera ao seu lado até a próxima cidade. Se quebrarem, ela nasce brava.",
+   "tela": "Um ovo que balança e racha aos poucos.",
+   "armas": "Qualquer arma",
+   "onde": "Avó Presa-Longa, chefe mundial, se for acalmada"
+  },
+  {
+   "nome": "Bando de Corvos",
+   "corrente": "veu",
+   "tipo": "Invocação",
+   "usa": "Aperte",
+   "faz": "Seis corvos voam em volta de você. Cada um escolhe um alvo, mergulha, bica e volta.",
+   "tela": "Corvos roxos com rastro na descida e penas no fim.",
+   "armas": "Qualquer arma",
+   "onde": "Campos de Ninguém"
+  },
+  {
+   "nome": "Lua Errante",
+   "corrente": "veu",
+   "tipo": "Ricochete",
+   "usa": "Aperte",
+   "faz": "Uma lua crescente pula de inimigo em inimigo e nas paredes, cada vez mais rápida, e volta para você.",
+   "tela": "Uma lâmina roxa girando, com rastro curvo.",
+   "armas": "Qualquer arma",
+   "onde": "Colecionador de Rostos, chefe de fenda"
+  },
+  {
+   "nome": "Sombra Atrasada",
+   "corrente": "veu",
+   "tipo": "Eco",
+   "usa": "Aperte",
+   "faz": "Sua sombra anda um segundo atrás e repete cada golpe e cada poder, do lugar onde você estava.",
+   "tela": "Um vulto escuro de borda clara, com fumaça roxa.",
+   "armas": "Qualquer arma",
+   "onde": "Azhar, o Reflexo, chefe mundial"
+  },
+  {
+   "nome": "Nome Riscado",
+   "corrente": "veu",
+   "tipo": "Marca",
+   "usa": "Aperte",
+   "faz": "Risca o nome de um inimigo: os outros deixam de conhecê-lo e o atacam. Se ele cair assim, o risco passa para quem o derrubou.",
+   "tela": "Um nome escrito no ar sobre ele, com um traço por cima.",
+   "armas": "Grimórios, adagas e cetros",
+   "onde": "Biblioteca da Cidade Invertida"
+  },
+  {
+   "nome": "Porta Trancada",
+   "corrente": "veu",
+   "tipo": "Portais",
+   "usa": "Aperte duas vezes",
+   "faz": "Põe duas portas. Tudo atravessa: você, suas flechas e os inimigos, que saem tontos.",
+   "tela": "Duas portas velhas em pé, com a mesma luz por dentro.",
+   "armas": "Qualquer arma",
+   "onde": "Visitas, na Floresta de Brumal"
+  },
+  {
+   "nome": "Teatro de Fios",
+   "corrente": "veu",
+   "tipo": "Marionete",
+   "usa": "Segure",
+   "faz": "Você controla um inimigo por alguns segundos: o mouse o move, e o clique usa o ataque dele. Seu corpo fica parado.",
+   "tela": "Fios que descem do alto e mãos grandes de sombra.",
+   "armas": "Grimórios, cetros e cajados",
+   "onde": "Ator sem rosto, em Porto Nacre"
+  },
+  {
+   "nome": "Passo Vazio",
+   "corrente": "veu",
+   "tipo": "Esquiva que guarda",
+   "usa": "Aperte",
+   "faz": "Você some por um instante. Todo golpe que passaria por você vira um punhal parado no ar, e reaparecer lança todos.",
+   "tela": "Um recorte vazio no seu formato e punhais em volta.",
+   "armas": "Adagas, espadas e arcos",
+   "onde": "Sussurros de uma fenda profunda"
+  },
+  {
+   "nome": "Cemitério Portátil",
+   "corrente": "veu",
+   "tipo": "Zona",
+   "usa": "Aperte",
+   "faz": "Um pedaço de chão frio. Quem cai dentro dele deixa uma mão que segura o próximo que passar.",
+   "tela": "Lápides baixas, névoa e mãos que saem do chão.",
+   "armas": "Grimórios, foices e cajados",
+   "onde": "Mãe do Vazio"
+  },
+  {
+   "nome": "Máscaras",
+   "corrente": "veu",
+   "tipo": "Postura",
+   "usa": "Aperte para trocar",
+   "faz": "Três máscaras, uma de cada vez: a que ri deixa você rápido, a que chora cura a cada golpe, a que grita empurra. Trocar solta o efeito da que saiu.",
+   "tela": "Uma máscara grande que gira atrás da cabeça.",
+   "armas": "Qualquer arma",
+   "onde": "Colecionador de Rostos, sem levar dano dele"
+  },
+  {
+   "nome": "Poço de Vozes",
+   "corrente": "veu",
+   "tipo": "Silêncio",
+   "usa": "Aperte",
+   "faz": "Um círculo sem som: ninguém chama reforço, canta ou grita ali. As vozes presas se juntam e saem num grito só.",
+   "tela": "O chão fica cinza, e bocas brancas se abrem no ar.",
+   "armas": "Cetros, grimórios e cajados",
+   "onde": "Glaciar Mudo"
+  },
+  {
+   "nome": "Dívida",
+   "corrente": "veu",
+   "tipo": "Dano adiado",
+   "usa": "Ligue e desligue",
+   "faz": "Por cinco segundos nada fere você. Depois a conta chega, menos o que você derrubou no caminho.",
+   "tela": "Moedas escuras que se empilham ao seu lado e caem.",
+   "armas": "Qualquer arma",
+   "onde": "Consórcio das Marés, contrato assinado"
+  },
+  {
+   "nome": "Costura",
+   "corrente": "veu",
+   "tipo": "Ligação de dois",
+   "usa": "Aperte duas vezes",
+   "faz": "Costura dois inimigos: um leva o que o outro leva, e eles não conseguem se afastar. Costurar um inimigo ao chão também vale.",
+   "tela": "Um ponto de linha grossa entre os dois, que repuxa.",
+   "armas": "Adagas, bestas e grimórios",
+   "onde": "Pipa, a costureira de Halmere"
+  },
+  {
+   "nome": "Sino de Vigília",
+   "corrente": "alvor",
+   "tipo": "Totem",
+   "usa": "Aperte",
+   "faz": "Um sino sobe da terra e toca sozinho: empurra, deixa tonto e cura. Bater nele o faz tocar na hora.",
+   "tela": "Um sino dourado entre pilares e anéis de som no chão.",
+   "armas": "Qualquer arma",
+   "onde": "Sineiro Afogado, chefe de fenda"
+  },
+  {
+   "nome": "Lança da Aurora",
+   "corrente": "alvor",
+   "tipo": "Carregado",
+   "usa": "Segure e solte",
+   "faz": "Junte luz e solte uma lança que atravessa a horda. Cheia, rasga o chão, e o rasgo estoura depois.",
+   "tela": "Luz que corre para a mão, um feixe branco e colunas no rasgo.",
+   "armas": "Arcos, lanças e cajados",
+   "onde": "Farol de Halmere, no fim do Ato 1"
+  },
+  {
+   "nome": "Espadas de Vigia",
+   "corrente": "alvor",
+   "tipo": "Órbita",
+   "usa": "Aperte",
+   "faz": "Cinco espadas de luz giram em você e aparam golpes. Cada golpe aparado manda uma delas em quem bateu.",
+   "tela": "Espadas de pé em roda, que se viram antes de sair.",
+   "armas": "Espadas, escudos e cetros",
+   "onde": "Cavaleiros do Farol"
+  },
+  {
+   "nome": "Balança",
+   "corrente": "alvor",
+   "tipo": "Equilíbrio",
+   "usa": "Aperte",
+   "faz": "Todos na área ficam com a mesma parte de vida, tirando dos mais inteiros. Você conta como um deles.",
+   "tela": "Dois pratos de luz que sobem e descem até parar.",
+   "armas": "Cetros, grimórios e martelos",
+   "onde": "Juiz de Cinza, chefe de fenda"
+  },
+  {
+   "nome": "Prisma",
+   "corrente": "alvor",
+   "tipo": "Divisor",
+   "usa": "Aperte",
+   "faz": "Finca um cristal. Qualquer tiro ou feixe seu que passa por ele sai dividido em três, com as cores de outras correntes.",
+   "tela": "Um cristal girando e fachos coloridos no chão.",
+   "armas": "Arcos, bestas e cajados",
+   "onde": "Planície de Vidro"
+  },
+  {
+   "nome": "Vela para os Mortos",
+   "corrente": "alvor",
+   "tipo": "Conta regressiva",
+   "usa": "Aperte",
+   "faz": "Acende uma vela. Enquanto ela queima, quem você derruba vira uma chama na fila. Ao apagar, todas as chamas sobem e caem na horda.",
+   "tela": "Uma vela alta, a cera descendo e uma procissão de chamas.",
+   "armas": "Cetros, cajados e foices",
+   "onde": "Irmã Odália"
+  },
+  {
+   "nome": "Escada",
+   "corrente": "alvor",
+   "tipo": "Terreno",
+   "usa": "Segure",
+   "faz": "Degraus de luz se formam sob seus pés e levam você por cima da horda. Cada degrau cai em cima de quem está embaixo.",
+   "tela": "Degraus brancos que acendem ao pisar e despencam.",
+   "armas": "Qualquer arma",
+   "onde": "Copas de Ithirel"
+  },
+  {
+   "nome": "Juramento de Dois",
+   "corrente": "alvor",
+   "tipo": "Aliado",
+   "usa": "Aperte",
+   "faz": "Liga você a um aliado, ou ao seu invocado mais forte. Ficar perto cura os dois, e um escudo cobre quem estiver pior.",
+   "tela": "Uma fita dourada entre os dois, mais grossa quando estão perto.",
+   "armas": "Cetros, escudos e lanças",
+   "onde": "Lia Moreno, em uma missão"
+  },
+  {
+   "nome": "Meio-Dia",
+   "corrente": "alvor",
+   "tipo": "Hora do mundo",
+   "usa": "Aperte",
+   "faz": "Por alguns segundos é meio-dia: as sombras somem, os escondidos aparecem e todos os seus golpes acertam crítico pelas costas.",
+   "tela": "A luz da cena muda e as sombras encolhem até os pés.",
+   "armas": "Qualquer arma",
+   "onde": "Vale sem Estações"
+  },
+  {
+   "nome": "Mão do Antigo",
+   "corrente": "alvor",
+   "tipo": "Golpe do alto",
+   "usa": "Segure e solte",
+   "faz": "Uma mão enorme acompanha o mouse. Soltar faz a mão bater; arrastar antes de soltar varre a horda para o lado.",
+   "tela": "Uma mão de luz com anéis antigos e a marca da palma no chão.",
+   "armas": "Manoplas, cetros e cajados",
+   "onde": "O Antigo, conversa do Ato 2"
+  },
+  {
+   "nome": "Coro",
+   "corrente": "alvor",
+   "tipo": "Canalizado que soma",
+   "usa": "Segure no ritmo",
+   "faz": "Cada toque no ritmo soma uma voz. Com quatro vozes, o canto vira uma parede de luz que anda com você.",
+   "tela": "Figuras claras aparecem atrás de você, uma por voz.",
+   "armas": "Cetros, sinos e grimórios",
+   "onde": "Capela de Halmere"
+  },
+  {
+   "nome": "Segundo Sopro",
+   "corrente": "alvor",
+   "tipo": "Volta no tempo",
+   "usa": "Aperte",
+   "faz": "Você volta para onde estava há quatro segundos, com a vida que tinha. O que você deixou no caminho estoura de trás para a frente.",
+   "tela": "Vultos seus andando ao contrário até o ponto de volta.",
+   "armas": "Qualquer arma",
+   "onde": "O Primeiro Retornado, chefe mundial"
+  }
+ ]
+}

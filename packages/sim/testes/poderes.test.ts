@@ -1,0 +1,262 @@
+import { describe, expect, test } from 'vitest';
+import {
+  avancarComPoderes, criarMundo, criarPoderes, doJogador, DOS_PODERES, entrar, escolherPoder, FICHAS, nivelDaAurora, PODERES_EM_ORDEM, surgir, vestir, conjuntosIniciais,
+  type Arena, type Comandos, type IdDePoder, type Inimigo,
+} from '../src/index.ts';
+
+const CAMPO: Arena = { meiaLargura: 40, meiaProfundidade: 40, obstaculos: [] };
+const PARADO: Comandos = { moverX: 0, moverZ: 0, miraX: 0, miraZ: 8, atacar: false, principal: false, suprema: false, peito: false, elmo: false, botas: false, beber: false, conjunto: 0 };
+
+function preparar(poder: IdDePoder, { outro, arena = CAMPO }: { outro?: IdDePoder; arena?: Arena } = {}) {
+  const mundo = criarMundo(arena);
+  const jogador = entrar(mundo);
+  const poderes = criarPoderes();
+  escolherPoder(poderes, jogador.id, 0, poder);
+  if (outro) escolherPoder(poderes, jogador.id, 1, outro);
+  const eventos: string[] = [];
+  const meu = doJogador(poderes, jogador.id);
+  /** Passa o tempo com estes botões e esta mira. Quem joga não cai: aqui só interessa o que o poder faz. */
+  const passar = (segundos: number, botoes: boolean[] = [], comandos: Partial<Comandos> = {}) => {
+    for (let i = 0; i < Math.round(segundos * 60); i++) {
+      jogador.vida = 100;
+      avancarComPoderes(mundo, poderes, { [jogador.id]: { ...PARADO, ...comandos } }, { [jogador.id]: botoes });
+      eventos.push(...poderes.eventos.map((e) => e.tipo));
+    }
+  };
+  /** Um inimigo que aguenta muito e não sai do lugar. */
+  const boneco = (x: number, z: number, vida = 1000): Inimigo => surgir(mundo, 'rato', x, z, { vida, vidaMaxima: vida, lento: 0, preso: 1e6 });
+  return { mundo, jogador, poderes, meu, passar, boneco, eventos, feriu: (i: Inimigo, antes = i.vidaMaxima) => antes - i.vida };
+}
+const UM = [true];
+
+describe('usar', () => {
+  test('gasta Sopro e recarrega', () => {
+    const { jogador, passar, meu } = preparar('lua');
+    const antes = jogador.sopro;
+    passar(1 / 60, UM);
+    expect(jogador.sopro).toBeLessThan(antes - 20);
+    expect(meu.usos.lua).toMatchObject({ cargas: 0 });
+  });
+
+  test('sem Sopro não sai, e avisa', () => {
+    const { jogador, poderes, passar, eventos } = preparar('lua');
+    jogador.sopro = 0;
+    passar(1 / 60, UM);
+    expect(poderes.entes).toHaveLength(0);
+    expect(eventos).toContain('naoDeu');
+  });
+
+  test('o mesmo poder não fica em dois botões', () => {
+    const { poderes, jogador, meu } = preparar('lua', { outro: 'poco' });
+    escolherPoder(poderes, jogador.id, 0, 'poco');
+    expect(meu.escolhidos).toEqual(['poco', 'lua']);
+  });
+
+  test('todos saem com as três armas, sem quebrar', () => {
+    for (const conjunto of [1, 2, 3] as const) {
+      for (const poder of PODERES_EM_ORDEM) {
+        const { mundo, jogador, passar, boneco, eventos } = preparar(poder);
+        const conjuntos = conjuntosIniciais();
+        vestir(mundo, jogador.id, [conjuntos[conjunto - 1]!, conjuntos[1], conjuntos[2]]);
+        const alvo = boneco(0, 4);
+        passar(0.3, UM, { miraZ: 4 });
+        passar(4, [], { miraZ: 4 });
+        expect(eventos.includes('usou') || alvo.vida < alvo.vidaMaxima, `${poder} com ${jogador.equipamento.arma}`).toBe(true);
+        expect(Number.isFinite(jogador.x + jogador.z + alvo.vida)).toBe(true);
+      }
+    }
+  });
+});
+
+describe('cada um com a sua mecânica', () => {
+  test('os corvos caçam sozinhos, e vários ao mesmo tempo', () => {
+    const { passar, boneco, feriu, poderes } = preparar('corvos');
+    const alvos = [boneco(0, 5), boneco(5, 0), boneco(-5, 0)];
+    passar(1 / 60, UM);
+    expect(poderes.entes).toHaveLength(DOS_PODERES.corvos.quantos);
+    passar(5);
+    for (const alvo of alvos) expect(feriu(alvo)).toBeGreaterThan(0);
+  });
+
+  test('a semente espera alguém pisar, prende e acorda a vizinha', () => {
+    const { passar, boneco, feriu, poderes, eventos } = preparar('semente');
+    passar(1 / 60, UM, { miraX: 0, miraZ: 6 });
+    passar(0.5);
+    passar(1 / 60, UM, { miraX: 3, miraZ: 6 });
+    passar(2);
+    expect(eventos).not.toContain('brotou');
+    expect(poderes.entes).toHaveLength(2);
+    const [pisou, longe] = [boneco(-0.5, 6), boneco(4.5, 6)];
+    pisou.preso = longe.preso = 0;
+    passar(0.5);
+    expect(eventos.filter((e) => e === 'brotou')).toHaveLength(2);
+    expect(feriu(pisou)).toBeGreaterThan(0);
+    expect(feriu(longe)).toBeGreaterThan(0);
+    expect(pisou.preso).toBeGreaterThan(0);
+  });
+
+  test('o sino toca sozinho, e bater nele o faz tocar na hora', () => {
+    const { passar, boneco, eventos } = preparar('sino');
+    boneco(3, 1.6);
+    passar(1 / 60, UM, { miraZ: 1.6 });
+    passar(0.6);
+    expect(eventos.filter((e) => e === 'tocou')).toHaveLength(1);
+    passar(0.9, [], { atacar: true, miraZ: 1.6 });
+    expect(eventos.filter((e) => e === 'tocou').length).toBeGreaterThan(1);
+  });
+
+  test('a boca do forno queima enquanto se segura, e alcança mais longe com o tempo', () => {
+    const { passar, boneco, feriu, meu } = preparar('forno');
+    const [perto, longe] = [boneco(0, 2), boneco(0, 6)];
+    passar(0.3, UM);
+    expect(feriu(perto)).toBeGreaterThan(0);
+    expect(feriu(longe)).toBe(0);
+    passar(1.2, UM);
+    expect(feriu(longe)).toBeGreaterThan(0);
+    expect(perto.queimando).toBeGreaterThan(0);
+    passar(0.1);
+    expect(meu.segurando).toBeUndefined();
+  });
+
+  test('a lança só sai ao soltar; cheia, fere mais, e o rasgo estoura depois', () => {
+    const curta = preparar('aurora');
+    const cheia = preparar('aurora');
+    const [a, b] = [curta.boneco(0, 6), cheia.boneco(0, 6)];
+    curta.passar(0.1, UM);
+    cheia.passar(1.4, UM);
+    expect(cheia.feriu(b)).toBe(0);
+    curta.passar(0.05);
+    cheia.passar(0.05);
+    const primeiro = cheia.feriu(b);
+    expect(primeiro).toBeGreaterThan(curta.feriu(a) * 2);
+    cheia.passar(0.8);
+    expect(cheia.feriu(b)).toBeGreaterThan(primeiro);
+    expect([0, 0.6, 2].map(nivelDaAurora)).toEqual([0, 1, 2]);
+  });
+
+  test('como lobo, atacar é um bote que leva longe e morde; o fim empurra todos', () => {
+    const { passar, boneco, feriu, jogador, meu, eventos } = preparar('pele');
+    const alvo = boneco(0, 5);
+    passar(1 / 60, UM);
+    expect(meu.lobo).toBeGreaterThan(0);
+    passar(0.45, [], { atacar: true });
+    expect(jogador.z).toBeGreaterThan(3);
+    expect(feriu(alvo)).toBeGreaterThan(0);
+    passar(0.5);
+    passar(1 / 60, UM);
+    expect(meu.lobo).toBe(0);
+    expect(eventos).toContain('virouGente');
+  });
+
+  test('o poço junta quem está em volta, e a água fere mais com mais presos', () => {
+    const comQuantos = (quantos: number) => {
+      const t = preparar('poco');
+      const alvos = Array.from({ length: quantos }, (_, i) => t.boneco(Math.sin(i * 2) * 3.5, 8 + Math.cos(i * 2) * 3.5));
+      t.passar(1 / 60, UM);
+      t.passar(2.3);
+      const longe = Math.max(...alvos.map((a) => Math.hypot(a.x, a.z - 8)));
+      const antes = alvos[0]!.vida;
+      t.passar(0.5);
+      return { longe, jorro: antes - alvos[0]!.vida };
+    };
+    const [um, seis] = [comQuantos(1), comQuantos(6)];
+    expect(seis.longe).toBeLessThan(2);
+    expect(seis.jorro).toBeGreaterThan(um.jorro * 1.5);
+  });
+
+  test('a lua vai de um em um e quica na parede', () => {
+    const { passar, boneco, feriu } = preparar('lua');
+    const alvos = [boneco(0, 4), boneco(4, 6), boneco(-3, 8)];
+    passar(1 / 60, UM);
+    passar(2.5);
+    for (const alvo of alvos) expect(feriu(alvo)).toBeGreaterThan(0);
+
+    const fechado: Arena = { meiaLargura: 20, meiaProfundidade: 20, obstaculos: [{ tipo: 'parede', x: 0, z: 5, meiaLargura: 4, meiaProfundidade: 0.5 }] };
+    const comMuro = preparar('lua', { arena: fechado });
+    comMuro.passar(1 / 60, UM);
+    comMuro.passar(0.6);
+    expect(comMuro.eventos).toContain('batida');
+    expect(comMuro.poderes.entes.every((e) => e.z < 5)).toBe(true);
+  });
+
+  test('o fio amarra: ferir um fere os outros', () => {
+    const { passar, boneco, mundo } = preparar('fio');
+    const [a, b] = [boneco(0, 6), boneco(4, 6)];
+    passar(1 / 60, UM, { miraZ: 6 });
+    passar(0.3);
+    const antes = b.vida;
+    mundo.inimigos.find((i) => i.id === a.id)!.vida -= 100;
+    passar(1 / 60);
+    expect(antes - b.vida).toBeCloseTo(100 * DOS_PODERES.fio.partilha, 0);
+    const depois = b.vida;
+    passar(0.5);
+    // O que passou pelo fio não volta a passar: senão os dois cairiam sozinhos
+    expect(b.vida).toBe(depois);
+  });
+
+  test('o fio sem ninguém perto da mira não sai nem gasta', () => {
+    const { passar, jogador, eventos } = preparar('fio');
+    const antes = jogador.sopro;
+    passar(1 / 60, UM);
+    expect(eventos).toContain('naoDeu');
+    expect(jogador.sopro).toBe(antes);
+  });
+
+  test('o inverno congela quem fica perto, e o golpe que quebra o gelo fere em volta', () => {
+    const { passar, boneco, feriu, poderes, eventos } = preparar('inverno');
+    const [preso, vizinho] = [boneco(0, 3), boneco(0, 5.2)];
+    passar(1 / 60, UM);
+    passar(1.6);
+    expect(eventos).toContain('congelou');
+    expect(poderes.frio.get(preso.id)!.gelo).toBeGreaterThan(0);
+    preso.vida -= 10;
+    passar(1 / 60);
+    expect(eventos).toContain('quebrou');
+    expect(feriu(vizinho)).toBeGreaterThan(0);
+  });
+
+  test('a sombra repete os poderes do lugar onde se estava', () => {
+    const { passar, boneco, feriu, jogador, poderes } = preparar('sombra', { outro: 'aurora' });
+    passar(1 / 60, UM);
+    passar(0.4);
+    const alvo = boneco(0, 6);
+    passar(1 / 60, [false, true]);
+    passar(1 / 60);
+    const sozinho = feriu(alvo);
+    expect(sozinho).toBeGreaterThan(0);
+    // Quem joga já saiu dali
+    Object.assign(jogador, { x: 20, z: 0 });
+    passar(1.4);
+    expect(feriu(alvo) - sozinho).toBeCloseTo(sozinho * DOS_PODERES.sombra.fator, 0);
+    expect(poderes.entes).toHaveLength(0);
+  });
+
+  test('a troca põe cada um no lugar do outro, e o vazio se fecha onde se estava', () => {
+    const { passar, boneco, feriu, jogador } = preparar('troca');
+    const alvo = boneco(0, 7);
+    passar(1 / 60, UM, { miraZ: 7 });
+    expect(jogador.z).toBeCloseTo(7, 0);
+    expect(Math.hypot(alvo.x, alvo.z)).toBeLessThan(0.5);
+    passar(0.7);
+    expect(feriu(alvo)).toBeGreaterThan(0);
+  });
+
+  test('ninguém pesado é trocado nem arrastado', () => {
+    const { passar, mundo, eventos } = preparar('troca');
+    surgir(mundo, 'carrasco', 0, 7);
+    expect(FICHAS.carrasco.peso).toBeGreaterThanOrEqual(3);
+    passar(1 / 60, UM, { miraZ: 7 });
+    expect(eventos).toContain('naoDeu');
+  });
+});
+
+test('a mesma semente repete a mesma luta com poderes', () => {
+  const jogar = () => {
+    const { mundo, passar, poderes, jogador } = preparar('corvos', { outro: 'lua' });
+    for (let i = 0; i < 12; i++) surgir(mundo, 'rato', Math.sin(i) * 7, Math.cos(i) * 7);
+    passar(0.05, UM);
+    passar(4, [false, true], { atacar: true });
+    return JSON.stringify([mundo.semente, mundo.abatidos, poderes.entes.map((e) => [e.x, e.z]), jogador.x]);
+  };
+  expect(jogar()).toBe(jogar());
+});

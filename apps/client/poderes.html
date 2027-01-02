@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Poderes em movimento, Segundo Sopro</title>
+    <meta name="claude:search" content="Arena de um jogo em pixel art isométrica com doze poderes animados, como corvos, sino, redemoinho, lobo e gelo. As cenas tocam sozinhas, e no computador dá para jogar com teclado e mouse. Traz também um catálogo com 72 poderes, com o que cada um faz e como aparece na tela." />
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="/src/poderes/pagina.css" />
+  </head>
+  <body>
+    <canvas id="jogo"></canvas>
+    <section id="cartao" aria-live="polite">
+      <h1 id="nome"></h1>
+      <p id="sobre"></p>
+      <p id="faz"></p>
+      <p id="truque"></p>
+      <div class="corre"><i id="andou"></i></div>
+    </section>
+    <nav id="acoes">
+      <button type="button" id="modo">Jogar agora</button>
+      <button type="button" id="abrirCatalogo"></button>
+    </nav>
+    <p id="aviso" role="status" hidden></p>
+    <section id="baixo">
+      <div id="jogando">
+        <div id="espacos" role="group" aria-label="Seus quatro poderes"></div>
+        <div class="corre"><i id="sopro"></i></div>
+        <p id="ajuda"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> andar <kbd>Botão esquerdo</kbd> atacar <kbd>Espaço</kbd> esquivar <kbd>1</kbd><kbd>2</kbd><kbd>3</kbd> trocar de arma</p>
+      </div>
+      <div id="poderes" role="group" aria-label="Poderes"></div>
+    </section>
+    <dialog id="catalogo" aria-labelledby="tituloDoCatalogo">
+      <header>
+        <h2 id="tituloDoCatalogo"></h2>
+        <button type="button" id="fecharCatalogo">Fechar</button>
+      </header>
+      <div id="listaDoCatalogo"></div>
+    </dialog>
+    <p id="carregando">Abrindo a arena…</p>
+    <script type="module" src="/src/poderes/pagina.ts"></script>
+  </body>
+</html>

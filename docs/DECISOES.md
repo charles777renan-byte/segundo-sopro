@@ -28,6 +28,14 @@ Feito pela sessão da nuvem. **Falta a tela**, que espera o Charles escolher o v
 
 ## 1º de janeiro de 2027
 
+### Poderes: achar e escolher
+
+O Charles pediu "vários e vários e diversos poderes diferentes, e cada um com seu efeito e mecânica diferente", e disse que os três personagens da arena eram só de teste. Entre achar e escolher os poderes ou deixar cada um preso ao equipamento, ele escolheu **"Achar e escolher"**.
+
+- O jogador acha poderes pelo mundo e decide quais usar. A arma só diz quais combinam.
+- O catálogo está em `docs/PODERES.md`: 72 poderes, nenhum igual a outro com a cor trocada. **Doze já se mexem**, em http://localhost:5173/poderes.html.
+- **Ainda é sugestão:** quatro poderes escolhidos e um grande, habilidades da armadura virando poderes, entalhes no poder e a teia agindo pelo tipo. O combate do jogo só muda depois de ele ver e aprovar.
+
 ### Árvore de builds aprovada
 
 O Charles escolheu a árvore como a próxima parte, aprovou o plano e disse: "não se preocupe com o balanceamento das skills e etc, apenas quero que fique muito bom". Quem constrói é a sessão da nuvem, a partir do ramo `builds`.

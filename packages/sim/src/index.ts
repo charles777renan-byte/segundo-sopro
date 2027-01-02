@@ -32,3 +32,4 @@ export {
   AMEACAS, CORTE_DO_CARRASCO, ehAmeaca, MEIA_LARGURA_DAS_CHAMAS, RAIO_DA_VINGANCA, RAIO_DAS_CORDAS, RAIO_DO_TEMPORAL, SENTENCA,
   type TipoDeAmeaca, type Zona,
 } from './zonas.ts';
+export * from './poderes/index.ts';

@@ -1,5 +1,6 @@
 node_modules/
 dist/
+dist-poderes/
 # Mapa do código, refeito com "graphify update ."
 graphify-out/
 # Ajustes só deste computador

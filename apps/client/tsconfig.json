@@ -5,5 +5,5 @@
     "types": ["vite/client"],
     "resolveJsonModule": true
   },
-  "include": ["src", "testes", "vite.config.ts"]
+  "include": ["src", "testes", "vite.config.ts", "vite.poderes.config.ts"]
 }

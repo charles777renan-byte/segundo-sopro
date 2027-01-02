@@ -13,6 +13,10 @@ O Charles jogou, gostou e autorizou juntar ao `main` em 1º/1/2027, com as fases
 
 Regras, entalhes e salvamento prontos para a árvore de 150 pontos. O Charles escolheu a Mesa de Pedra e pediu uma árvore gigante: a teia nova, de 1.545 pontos, está em dados e em uma amostra clicável. **Espere ele aprovar a amostra antes de ligar a teia à luta e construir a tela.** O design: `docs/superpowers/specs/2026-12-31-sistema-de-builds-design.md`.
 
+## Poderes: uma amostra, no ramo `arvore`
+
+O Charles quer muitos poderes, todos diferentes, para **achar e escolher**. O catálogo e como ele encaixa no jogo: `docs/PODERES.md`. Doze já se mexem em `poderes.html`, ao lado do combate, sem mudá-lo. **Espere ele aprovar antes de mudar o combate do jogo.**
+
 ## Fase 3, itens: pronta e no `main`
 
 Ele liberou em 31/12/2026, antes de jogar a fase 2. O design, as regras e as provas: `docs/superpowers/specs/2026-12-31-itens-design.md`.
@@ -50,6 +54,8 @@ Passos:
 | http://localhost:5173/?mapa=arena | A arena de testes, com as ondas e os botões de 50, 150 e 300 |
 | http://localhost:5173/?hora=22&clima=chuva | Uma hora parada (0 a 24) e um clima: `limpo`, `nublado`, `chuva` ou `nevoa` |
 | http://localhost:5173/?fps | O jogo com o medidor de quadros |
+| http://localhost:5173/poderes.html | A arena dos poderes. `?poder=sino` abre em um deles |
+| `npm run poderes` | Junta a arena dos poderes em um arquivo só, em `apps/client/dist-poderes` |
 | `npm run mapas` | Gera e confere os mapas. Rode depois de mudar uma receita |
 | `npm run boneco` | Desenha de novo as camadas do personagem, em uns 11 minutos. `npm run boneco -- retrato` faz só os rostos |
 | `npm run carga` | Mede o servidor com dois jogadores simulados e 150 inimigos, em uns 40 segundos |
@@ -67,6 +73,7 @@ Passos:
   - `equipamento.ts`: peças, conjuntos e a ficha de cada habilidade (custo, recarga, cargas). `acoes.ts`: o que cada uma faz.
   - `atributos.ts`: o que a roupa muda em quem veste. `vestir(mundo, id, conjuntos)` troca as peças. `consumiveis.ts`: os da tecla F.
   - `build.ts` e `ficha.ts`: o que a árvore muda em quem luta. Toda regra pergunta à ficha (`ficha.tem`, `ficha.somas`), e nenhuma conhece a árvore. `Forca` é a foto de quem golpeou: flechas, áreas e ecos a levam com eles.
+  - `poderes/`: os poderes de achar e escolher. `fichas.ts` são os dados; `mecanicas.ts`, o que cada um faz, a partir de onde o golpe sai; `avancarComPoderes` embrulha o `avancar`. O jogo ainda não usa.
   - `estados.ts`: Queimando, Abalado, Preso e o que acontece quando se juntam.
   - `dano.ts`: quem fere quem, crítico e Queimando. `projeteis.ts`: flechas e fogo. `zonas.ts`: áreas que ficam no chão.
   - `mundo.eventos`: o que aconteceu no último passo. O cliente usa para efeitos; as regras não dependem disso.
@@ -96,6 +103,7 @@ Passos:
   - `bolsa/`: a janela de personagem, bolsa e oficina. `conta.ts` guarda o que o servidor contou e repete pedidos sem resposta; `textos.ts` são contas puras, com teste; `janela.ts` abre, fecha e desenha. Ela só pede: quem decide é o servidor. Sozinho na partida, a janela aberta pausa o jogo. `achados.ts`: as relíquias no chão.
   - `mundo/`: o que se faz fora da luta. `alvos.ts` decide o que a tecla G faz e para onde o diário aponta; `dialogo.ts`, `diario.ts`, `mapaGrande.ts` e `criacao.ts` são as janelas.
   - `luz/`: a hora do dia, as luzes e o clima. `hora.ts` e `clima.ts` são contas puras; `fontes.ts` acha os lampiões de cada mapa; `sombreado.ts` é o pedaço de sombreador que tudo usa para receber luz. Cada lote de sprites diz como recebe (`luz`); o que fica por cima de tudo usa `propria`.
+  - `poderes/`: a arena dos poderes, sem servidor. `desenho.ts` mostra cada um, `roteiro.ts` são as cenas que tocam sozinhas, `pincel.ts` pinta pixels na hora.
   - `passadas.ts`: quanto cada inimigo já andou e para onde está virado, só para o desenho.
   - `boneco/`: junta as camadas do que cada um veste, fora da página, em um Web Worker.
   - `projecao.ts`: conversão entre o chão (metros) e a tela (pixels de arte).
