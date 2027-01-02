@@ -4,6 +4,13 @@ O que foi decidido depois do GDD, da mais nova para a mais antiga. Se este arqui
 
 ## 2 de janeiro de 2027
 
+### A teia entrou no `main`
+
+O Charles confirmou: "Juntar arvore ao main". **Ele autorizou antes de jogar esta versão**, e a fluidez da teia ainda não foi medida no computador dele. O progresso salvo passa para o formato novo ao abrir o jogo, com cópia do antigo.
+
+- A arena dos 12 poderes (`poderes.html`) veio junto, separada do combate. Levar os poderes à luta continua esperando a aprovação dele.
+- A corrida nova ficou de fora.
+
 ### A árvore vira uma teia gigante, na Mesa de Pedra
 
 O Charles escolheu a Mesa de Pedra e pediu: "só que eu achei poucas skills, quero algo parecido mesmo com a do POE2, muitas e muitas". Do PoE2 vem só a ideia da estrutura; nomes, efeitos e desenho são nossos.
@@ -14,7 +21,7 @@ O Charles escolheu a Mesa de Pedra e pediu: "só que eu achei poucas skills, que
 
 ### A teia: cor na beirada, e dentro do jogo
 
-Entre três versões de cor, o Charles escolheu a **Cor na beirada**: a pedra é escura no centro e ganha a cor de cada região perto da borda. Com a escolha, a teia entrou no jogo, no ramo `arvore`. **O `main` só a recebe depois que ele jogar e gostar.** As amostras ficam no histórico do Git, no commit `9fcef55`.
+Entre três versões de cor, o Charles escolheu a **Cor na beirada**: a pedra é escura no centro e ganha a cor de cada região perto da borda. Com a escolha, a teia entrou no jogo. As amostras ficam no histórico do Git, no commit `9fcef55`.
 
 - **Tecla T.** Dá para olhar em qualquer lugar; para mexer, só na cidade ou perto de um Farol, fora de luta. Sozinho na partida, a janela aberta pausa o jogo.
 - **As seis regiões das correntes valem na luta.** As três das armas de teste (espada, arco e cajado) aparecem na mesa, mas estão **fechadas**: vão mudar para servir aos poderes novos, que ele ainda não respondeu. Abrir uma é acrescentar o nome dela em `REGIOES_ABERTAS`.

@@ -9,11 +9,11 @@ MMO RPG isekai de navegador, em pixel art 2D isométrica. Responda sempre em por
 
 O Charles jogou, gostou e autorizou juntar ao `main` em 1º/1/2027, com as fases 2 e 3 incluídas. Cidade, três mapas de caça, Fenda de Caça, criação de personagem, Ato 1, coleta e contratos. O que foi decidido: `docs/DECISOES.md`, em 1º de janeiro de 2027. Sem mercado, grupo e chat. **Não avance para a fase 5 sem a aprovação do Charles.** Trabalho novo vai em um ramo próprio; o `main` só muda depois de ele jogar e gostar.
 
-## Teia de builds: dentro do jogo, no ramo `arvore`
+## Teia de builds: dentro do jogo e no `main`
 
-A teia de 1.545 pontos, na Mesa de Pedra com a cor na beirada, abre na tecla T: tela, salvamento e as seis regiões das correntes valendo na luta. As três regiões das armas estão fechadas, à espera dos poderes novos (`REGIOES_ABERTAS`). **Espere o Charles jogar e gostar antes de juntar ao `main`**, e ele dizer se prefere "acende na hora" ou "marca, e eu confirmo". As regras: `docs/DECISOES.md`, em 2 de janeiro de 2027. O design antigo, com a árvore de 150 pontos: `docs/superpowers/specs/2026-12-31-sistema-de-builds-design.md`.
+A teia de 1.545 pontos, na Mesa de Pedra com a cor na beirada, abre na tecla T: tela, salvamento e as seis regiões das correntes valendo na luta. As três regiões das armas estão fechadas, à espera dos poderes novos (`REGIOES_ABERTAS`). O Charles autorizou juntar ao `main` em 2/1/2027, **antes de jogar esta versão**. Falta ele jogar e dizer se gostou, e se prefere "acende na hora" ou "marca, e eu confirmo". As regras: `docs/DECISOES.md`, em 2 de janeiro de 2027. O design antigo, com a árvore de 150 pontos: `docs/superpowers/specs/2026-12-31-sistema-de-builds-design.md`.
 
-## Poderes: uma amostra, no ramo `arvore`
+## Poderes: uma amostra, no `main`
 
 O Charles quer muitos poderes, todos diferentes, para **achar e escolher**. O catálogo e como ele encaixa no jogo: `docs/PODERES.md`. Doze já se mexem em `poderes.html`, ao lado do combate, sem mudá-lo. **Espere ele aprovar antes de mudar o combate do jogo.**
 
