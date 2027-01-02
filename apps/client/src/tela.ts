@@ -1,10 +1,9 @@
 import { Color, OrthographicCamera, Scene, WebGLRenderer } from 'three';
 import { MAIOR_LADO } from '@segundo-sopro/arte/guia';
 import { escolherEscala } from './escala.ts';
+import { criarFoco } from './foco.ts';
 import { uEscala } from './sprites.ts';
 
-/** Quanto maior, mais colada a câmera fica no personagem. */
-const FIRMEZA_DA_CAMERA = 10;
 /** Quanto maior, mais rápido o tremor acaba. */
 const DURACAO_INVERSA_DO_TREMOR = 14;
 
@@ -40,8 +39,7 @@ export function criarTela(elemento: HTMLCanvasElement): Tela {
   camera.position.z = 10000;
 
   let preparar: ((renderizador: WebGLRenderer) => void) | undefined;
-  let focoX = 0;
-  let focoY = 0;
+  const foco = criarFoco();
   let tremor = 0;
   let largura = 0;
   let altura = 0;
@@ -61,8 +59,9 @@ export function criarTela(elemento: HTMLCanvasElement): Tela {
   function posicionar(): void {
     const encaixar = (valor: number) => Math.round(valor * uEscala.value) / uEscala.value;
     const angulo = Math.random() * Math.PI * 2;
-    camera.position.x = encaixar(focoX - largura / 2 + Math.cos(angulo) * tremor);
-    camera.position.y = -encaixar(focoY - altura / 2 + Math.sin(angulo) * tremor);
+    const canto = foco.canto(largura, altura, uEscala.value);
+    camera.position.x = canto.x + encaixar(Math.cos(angulo) * tremor);
+    camera.position.y = -(canto.y + encaixar(Math.sin(angulo) * tremor));
   }
 
   addEventListener('resize', ajustarTamanho);
@@ -71,15 +70,12 @@ export function criarTela(elemento: HTMLCanvasElement): Tela {
   return {
     cena,
     seguir(x, y, segundos) {
-      const quanto = 1 - Math.exp(-FIRMEZA_DA_CAMERA * segundos);
-      focoX += (x - focoX) * quanto;
-      focoY += (y - focoY) * quanto;
+      foco.seguir(x, y, segundos);
       tremor = tremor < 0.2 ? 0 : tremor * Math.exp(-DURACAO_INVERSA_DO_TREMOR * segundos);
       posicionar();
     },
     irPara(x, y) {
-      focoX = x;
-      focoY = y;
+      foco.irPara(x, y);
       tremor = 0;
       posicionar();
     },

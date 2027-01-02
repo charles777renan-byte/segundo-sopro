@@ -14,6 +14,8 @@ O Charles, por voz: "ele está andando muito estranho [...] não mudou muito". O
 - **Passada de 3,8 metros** (eram 3,2): um ciclo dura perto de meio segundo, como nas referências de pixel art (480 a 640 milésimos). Antes eram 430.
 - **O corpo sobe de um salto e cai mais devagar,** em vez de um vaivém igual.
 - **Braços junto do corpo,** cotovelos para trás. A espada vai para trás, e não aberta para o lado.
+- **O personagem não treme mais na tela.** Câmera e personagem arredondavam a posição cada um por si, e o boneco ia e voltava um pixel enquanto corria. Agora a câmera se alinha a partir dele (`apps/client/src/foco.ts`).
+- **As passadas ainda não agradaram:** "estou achando feio as passadas". Ele vai escolher entre passo curto, trote calmo e corrida baixa.
 - Referências: guias de corrida do SLYNYRD (Pixelblog 8, 55, 58 e 60) e da Adobe. Só a técnica; nenhum desenho foi copiado.
 
 ### O jogo continua sem engine, com luz, clima e movimento novos
