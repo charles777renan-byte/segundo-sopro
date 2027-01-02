@@ -17,6 +17,10 @@ A teia de 1.545 pontos, na Mesa de Pedra com a cor na beirada, abre na tecla T: 
 
 O Charles mandou levar os 12 ao combate: quatro à escolha (direito, E, R, C) e um grande (Q). A janela abre na tecla P. As habilidades da arma e da armadura viraram poderes que se acham, e **isso espera a opinião dele**: `HABILIDADES_VEM_DA_PECA`, em `packages/sim/src/poderes/cinto.ts`, desfaz. **O `main` espera ele pedir de novo.** As regras: `docs/DECISOES.md`, em 2 de janeiro de 2027. O catálogo de 72: `docs/PODERES.md`.
 
+## Interface repaginada: uma amostra, no ramo `interface-amostra`
+
+O Charles achou a interface "bem crua" e pediu refinamento e qualidade de vida. A Clássica fica. A amostra põe a de hoje e a nova a um clique, com os mesmos dados: `apps/client/interface.html` e `apps/client/src/repaginada/`. **Ela não mexe no jogo e espera a opinião dele.** O levantamento e a ordem: `docs/INTERFACE-LEVANTAMENTO.md`.
+
 ## Fase 3, itens: pronta e no `main`
 
 Ele liberou em 31/12/2026, antes de jogar a fase 2. O design, as regras e as provas: `docs/superpowers/specs/2026-12-31-itens-design.md`.
@@ -57,6 +61,9 @@ Passos:
 | http://localhost:5173/?fps | O jogo com o medidor de quadros |
 | http://localhost:5173/poderes.html | A arena dos poderes. `?poder=sino` abre em um deles |
 | `npm run poderes` | Junta a arena dos poderes em um arquivo só, em `apps/client/dist-poderes` |
+| http://localhost:5173/interface.html | A amostra da interface repaginada |
+| `npm run interface` | Junta essa amostra em um arquivo só, em `apps/client/dist-interface` |
+| `npm run interface:arte` | Desenha de novo as molduras e os ícones dela |
 | `npm run mapas` | Gera e confere os mapas. Rode depois de mudar uma receita |
 | `npm run boneco` | Desenha de novo as camadas do personagem, em uns 11 minutos. `npm run boneco -- retrato` faz só os rostos |
 | `npm run carga` | Mede o servidor com dois jogadores simulados e 150 inimigos, em uns 40 segundos |

@@ -1,12 +1,12 @@
 import { defineConfig, type Plugin } from 'vite';
 
-/** Junta tudo em um arquivo só, para abrir a arena dos poderes sem o servidor do jogo. */
+/** Junta tudo em um arquivo só, para abrir a página sem o servidor do jogo. */
 const umArquivoSo = (): Plugin => ({
   name: 'um-arquivo-so',
   enforce: 'post',
   generateBundle(_, pacote) {
     const pagina = Object.values(pacote).find((p) => p.fileName.endsWith('.html'));
-    if (pagina?.type !== 'asset') throw new Error('A página dos poderes não foi montada');
+    if (pagina?.type !== 'asset') throw new Error('A página não foi montada');
     let html = String(pagina.source);
     for (const [nome, p] of Object.entries(pacote)) {
       if (p === pagina) continue;
@@ -23,14 +23,18 @@ const umArquivoSo = (): Plugin => ({
   },
 });
 
-export default defineConfig({
-  plugins: [umArquivoSo()],
-  build: {
-    target: 'es2023',
-    outDir: 'dist-poderes',
-    assetsInlineLimit: () => true,
-    modulePreload: false,
-    chunkSizeWarningLimit: 30000,
-    rollupOptions: { input: 'poderes.html' },
-  },
+/** A arena dos poderes ou a amostra da interface repaginada. */
+export default defineConfig(({ mode }) => {
+  const pagina = mode === 'interface' ? 'interface' : 'poderes';
+  return {
+    plugins: [umArquivoSo()],
+    build: {
+      target: 'es2023',
+      outDir: `dist-${pagina}`,
+      assetsInlineLimit: () => true,
+      modulePreload: false,
+      chunkSizeWarningLimit: 30000,
+      rollupOptions: { input: `${pagina}.html` },
+    },
+  };
 });

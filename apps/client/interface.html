@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Interface repaginada, Segundo Sopro</title>
+    <meta name="claude:search" content="Amostra clicável da interface de um RPG de ação em pixel art: tela de luta, bolsa com personagem, poderes e opções, com molduras de pedra e bronze. Um botão alterna entre a versão de antes e a nova, com os mesmos dados. Joga-se com teclado e mouse." />
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="/src/estilo.css" />
+    <link rel="stylesheet" href="/src/repaginada/nova.css" />
+  </head>
+  <body>
+    <canvas id="jogo"></canvas>
+    <div id="perigo" hidden></div>
+    <section id="luta" aria-label="Personagem">
+      <div id="voce" class="quadro">
+        <div id="vida" class="medidor" role="meter" aria-label="Vida" aria-valuemin="0"><canvas class="numeros"></canvas></div>
+        <div id="sopro" class="medidor" role="meter" aria-label="Sopro" aria-valuemin="0"><canvas class="numeros"></canvas></div>
+        <div class="moldura"></div>
+        <p class="nome"></p>
+        <div class="retrato"></div>
+      </div>
+      <div id="alvo" class="quadro" hidden>
+        <div id="vida-do-alvo" class="medidor" role="meter" aria-label="Vida do alvo" aria-valuemin="0"><canvas class="numeros"></canvas></div>
+        <div class="moldura"></div>
+        <p class="nome"></p>
+        <p class="sobre"></p>
+        <div class="retrato"></div>
+      </div>
+      <div id="mapa">
+        <canvas aria-hidden="true"></canvas>
+        <svg class="seta" viewBox="-6 -6 12 12" aria-hidden="true"><path d="M5 0-4-4-2 0-4 4Z" /></svg>
+        <div class="aro"></div>
+        <p class="nome"></p>
+        <p id="onda"></p>
+      </div>
+      <ol id="habilidades" aria-label="Habilidades"></ol>
+    </section>
+    <ol id="missoes" aria-label="Missões"></ol>
+    <div id="dica" role="tooltip" hidden></div>
+    <p id="ajuda">
+      <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> andar</span>
+      <span><kbd>Mouse</kbd> mirar</span>
+      <button type="button" data-abrir="personagem"><kbd>B</kbd> bolsa e personagem</button>
+      <button type="button" data-teia><kbd>T</kbd> <span>teia (31 pontos)</span></button>
+      <button type="button" data-poderes><kbd>P</kbd> poderes</button>
+      <span><kbd>J</kbd> diário</span>
+      <span><kbd>M</kbd> mapa</span>
+      <button type="button" data-abrir="restaurar"><kbd>O</kbd> oficina</button>
+    </p>
+    <div id="canto">
+      <ol id="conjuntos" aria-label="Conjuntos">
+        <li><kbd>1</kbd> <span></span></li>
+        <li><kbd>2</kbd> <span></span></li>
+        <li><kbd>3</kbd> <span></span></li>
+      </ol>
+    </div>
+    <ol id="recados" role="log" aria-label="Avisos"></ol>
+    <section id="janela" aria-label="Bolsa e oficina" hidden>
+      <header>
+        <div role="tablist">
+          <button type="button" role="tab" data-aba="personagem">Personagem</button>
+          <button type="button" role="tab" data-aba="restaurar">Restaurar</button>
+          <button type="button" role="tab" data-aba="criar">Criar</button>
+          <button type="button" role="tab" data-aba="loja">Loja</button>
+        </div>
+        <p class="prata"></p>
+        <button type="button" class="fechar">Fechar <kbd>Esc</kbd></button>
+      </header>
+      <p class="recado" role="status"></p>
+      <div class="corpo"></div>
+    </section>
+    <section id="dos-poderes" aria-label="Poderes" hidden>
+      <header>
+        <h1>Poderes</h1>
+        <div class="conjuntos" role="group" aria-label="Conjunto"></div>
+        <p class="quantos"></p>
+        <button type="button" class="fechar">Fechar <kbd>P</kbd></button>
+      </header>
+      <ol class="lugares" aria-label="O que está em cada tecla"></ol>
+      <ul class="lista" aria-label="Os poderes"></ul>
+      <div class="detalhe" aria-live="polite"></div>
+      <p class="recado" role="alert" hidden></p>
+    </section>
+    <div id="achou" role="status" hidden></div>
+    <div id="nova"></div>
+    <div id="amostra"></div>
+    <p id="carregando" role="status">Carregando…</p>
+    <script type="module" src="/src/repaginada/pagina.ts"></script>
+  </body>
+</html>

@@ -4,6 +4,16 @@ O que foi decidido depois do GDD, da mais nova para a mais antiga. Se este arqui
 
 ## 2 de janeiro de 2027
 
+### A interface vai ser repaginada: há uma amostra, no ramo `interface-amostra`
+
+O Charles disse que a interface "pegou a base do que eu queria", mas está "bem crua", e pediu refinamento e qualidade de vida. A Clássica fica. O levantamento e a ordem: `docs/INTERFACE-LEVANTAMENTO.md`. **Nada mudou no jogo ainda.**
+
+Esperando ele, na amostra:
+
+- Vida e Sopro no canto ou em cima da barra.
+- Bolsa no centro ou dos dois lados, com o jogo no meio.
+- A ordem de construir.
+
 ### Os 12 poderes no combate, no ramo `poderes`
 
 O Charles respondeu "Levar os 12 poderes" à pergunta "Levo os 12 para a luta, com quatro à sua escolha e um grande?". Está no ramo `poderes`, criado do `main`. **O `main` espera ele pedir de novo.** A corrida nova continua de fora.
