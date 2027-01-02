@@ -171,6 +171,8 @@ const LETRAS: Readonly<Record<string, readonly Traco[]>> = {
 export const PALAVRAS = {
   corvos: 'CRA!', semente: 'CROC!', sino: 'DOOM!', forno: 'FUUU!', aurora: 'ZUM!', pele: 'AUUU!', poco: 'CHUÁ!', lua: 'VUUM!', fio: 'ZRAK!',
   inverno: 'CREC!', sombra: 'SHHH!', troca: 'PLOC!', danca: 'SLASH!', esfera: 'BUM!', provocar: 'EI!', muralha: 'CLAN!',
+  // Ainda fora do jogo: só na página de efeitos
+  trovao: 'KABUM!', colheita: 'VLAP!', andarilho: 'VRUUU!',
 } as const;
 export const AREA_DAS_PALAVRAS: Area = { largura: 320, altura: 190, ancoraX: 160, ancoraY: 95 };
 export const QUADROS_DAS_PALAVRAS = 4;

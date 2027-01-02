@@ -56,7 +56,7 @@ As regiões do catálogo ainda não existem. Por isso os doze ficam, por enquant
 - A ficha dele fica em `packages/sim/src/poderes/fichas.ts`: nome, corrente, tipos, jeito de usar, custo e recarga.
 - O que ele faz é uma mecânica em `mecanicas.ts`. Ela recebe de onde o golpe sai, e não quem golpeia: por isso a Sombra Atrasada repete qualquer poder, até os que ainda não existem.
 - O jeito dele (Golpe, Projétil, Área, Companhia ou Constante) fica em `grupos.ts`. É por ele que a teia o serve.
-- O desenho fica em `packages/arte/src/efeitos/poderes.ts` e `apps/client/src/poderes/desenho.ts`.
+- O que se vê é uma receita em dados, em `apps/client/src/poderes/motor/receitas.ts`. O passo a passo: `docs/RECEITAS.md`.
 - Nenhum poder pode ser outro com a cor trocada. Se a mecânica já existe aqui, ele precisa de outra ideia.
 
 ## O catálogo

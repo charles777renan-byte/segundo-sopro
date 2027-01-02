@@ -293,11 +293,11 @@
   "larguraDoQuadro": 193,
   "alturaDoQuadro": 110,
   "colunas": 7,
-  "linhas": 10,
+  "linhas": 11,
   "ancoraX": 95,
   "ancoraY": 72,
   "direcoes": 1,
-  "porDirecao": 64,
+  "porDirecao": 76,
   "animacoes": {
    "corvos": [
     0,
@@ -361,6 +361,18 @@
    ],
    "muralha": [
     60,
+    4
+   ],
+   "trovao": [
+    64,
+    4
+   ],
+   "colheita": [
+    68,
+    4
+   ],
+   "andarilho": [
+    72,
     4
    ]
   },

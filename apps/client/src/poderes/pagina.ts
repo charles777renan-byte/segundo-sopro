@@ -6,9 +6,7 @@ import { CORES_DA_CORRENTE } from '@segundo-sopro/arte/correntes';
 import { DA_CORRENTE, DO_JEITO, TEXTOS_DOS_PODERES } from '@segundo-sopro/historia';
 import { enderecar, fotografar, lerFoto } from '@segundo-sopro/rede';
 import catalogo from '../../../../docs/conteudo/poderes.json' with { type: 'json' };
-import { carregarImagem, type Arte } from '../arte/carregar.ts';
 import { pixelsDoQuadro, quadroDe } from '../arte/folha.ts';
-import guia from '../arte/imagens/guia.json' with { type: 'json' };
 import { desenharSombra } from '../arte/sombra.ts';
 import { desenharAvisos } from '../avisos.ts';
 import { criarCenario } from '../cenario.ts';
@@ -26,26 +24,11 @@ import { criarTela } from '../tela.ts';
 import { criarZonas } from '../zonas.ts';
 import { criarSom } from '../som/index.ts';
 import { criarDesenhoDosPoderes } from './desenho.ts';
+import { carregarArteDaPagina } from './arteDaPagina.ts';
 import { carregarTintas } from './tintas.ts';
 import { CENAS, criarPalco } from './roteiro.ts';
 
 // A arena dos poderes: a luta e o desenho do jogo, rodando sozinhos no navegador, sem servidor e sem conta.
-
-const IMAGENS = import.meta.glob<string>(
-  '../arte/imagens/{guardiao,cacador,arcanista,rato,espantalho,desertor,lobo,rezadeira,capitao,sussurro,choro,carrasco,labaredas,explosao,flechas,bolasDeFogo,lagrima,chuva,chao,muros,cercas,feno,trigo,enfeites,corvo,semente,espinhos,sino,gelo,lua,poco,jorro,bafo,clarao,iconesDePoderes}.png',
-  { query: '?inline', import: 'default', eager: true },
-);
-
-/** As imagens vêm dentro da página: não há nada para buscar. */
-async function carregar(): Promise<Arte> {
-  const deDentro = async (endereco: string) => {
-    if (!endereco.startsWith('data:')) return fetch(endereco);
-    return new Response(Uint8Array.from(atob(endereco.slice(endereco.indexOf(',') + 1)), (c) => c.charCodeAt(0)));
-  };
-  const nomes = (Object.keys(guia) as (keyof typeof guia)[]).filter((nome) => IMAGENS[`../arte/imagens/${nome}.png`]);
-  const folhas = await Promise.all(nomes.map(async (nome) => [nome, await carregarImagem(nome, IMAGENS[`../arte/imagens/${nome}.png`]!, deDentro)] as const));
-  return Object.fromEntries(folhas) as Arte;
-}
 
 const TECLAS = ['Botão direito', 'Q', 'E', 'R'] as const;
 const CODIGOS: Record<string, number> = { KeyQ: 1, KeyE: 2, KeyR: 3 };
@@ -60,7 +43,7 @@ iniciar().catch((erro: unknown) => {
 });
 
 async function iniciar(): Promise<void> {
-  const arte = await carregar();
+  const arte = await carregarArteDaPagina();
   const som = criarSom();
   som.volume(0.6);
   const tela = criarTela(achar<HTMLCanvasElement>('jogo'), 400);

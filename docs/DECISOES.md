@@ -14,6 +14,7 @@ O Charles viu os três estilos da amostra de impacto e escolheu "Nanquim". O ram
 - **O perigo no chão aparece por cima da tinta**, e continua vermelho. A interface não muda de cor.
 - **No golpe forte a imagem para por 0,06 segundo.** A luta não para.
 - **Opções novas:** "Tinta nos golpes" (Cheia, Leve, sem a tela inteira, ou Mínima) e volume do som. Quem pede menos movimento ao computador já começa na Mínima.
+- **Cada poder é uma receita em dados**, e um motor a toca. Serve para os 72 do catálogo. Um teste recusa duas quase iguais. Como criar: `docs/RECEITAS.md`. Passo do Trovão, Colheita e Andarilho já têm o efeito, só na página de testes: no jogo, ainda não.
 - **Som:** feito na hora, em código, sem arquivos. Só os poderes têm som; passos, inimigos e música não.
 - **As 12 habilidades da arma e da armadura** ganharam traços e som no mesmo estilo, mais leves. O corte comum, as flechas, as bolas de fogo e os escudos seguem com a arte antiga.
 

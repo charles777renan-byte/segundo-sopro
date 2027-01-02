@@ -19,7 +19,7 @@ O Charles mandou levar os 12 ao combate: quatro à escolha (direito, E, R, C) e 
 
 ## Nanquim: os 12 poderes em tinta, no ramo `nanquim`
 
-O Charles escolheu o Nanquim entre três estilos. Os 12 estão em tinta no jogo, com som e opção de reduzir. O ramo inclui a interface nova. **O `main` espera ele jogar e gostar.** As regras: `docs/DECISOES.md`, em 2 de janeiro de 2027.
+O Charles escolheu o Nanquim entre três estilos. Os 12 estão em tinta no jogo, com som e opção de reduzir. Cada um é uma receita em dados, tocada por um motor: `docs/RECEITAS.md`. O ramo inclui a interface nova. **O `main` espera ele jogar e gostar.** As regras: `docs/DECISOES.md`, em 2 de janeiro de 2027.
 
 ## Interface nova: no jogo, no ramo `interface-nova`
 
@@ -64,6 +64,8 @@ Passos:
 | http://localhost:5173/?hora=22&clima=chuva | Uma hora parada (0 a 24) e um clima: `limpo`, `nublado`, `chuva` ou `nevoa` |
 | http://localhost:5173/?fps | O jogo com o medidor de quadros |
 | http://localhost:5173/poderes.html | A arena dos poderes. `?poder=sino` abre em um deles |
+| http://localhost:5173/efeitos.html | A bancada: mexe na receita de um efeito e vê na hora. `?efeito=sino` abre em um deles |
+| `npm run efeitos` | Junta a bancada em um arquivo só, em `apps/client/dist-efeitos` |
 | `npm run poderes` | Junta a arena dos poderes em um arquivo só, em `apps/client/dist-poderes` |
 | `npm run mapas` | Gera e confere os mapas. Rode depois de mudar uma receita |
 | `npm run boneco` | Desenha de novo as camadas do personagem, em uns 11 minutos. `npm run boneco -- retrato` faz só os rostos |
@@ -118,7 +120,7 @@ Passos:
   - `mundo/`: o que se faz fora da luta. `alvos.ts` decide o que a tecla G faz e para onde o diário aponta; `dialogo.ts`, `diario.ts`, `mapaGrande.ts` e `criacao.ts` são as janelas.
   - `teia/`: a janela da teia. `rascunho.ts` são contas puras: acende na hora, pede ao servidor e volta atrás se ele recusar. `mesa.ts` desenha, `camera.ts` anda e aproxima, `janela.ts` junta tudo.
   - `luz/`: a hora do dia, as luzes e o clima. `hora.ts` e `clima.ts` são contas puras; `fontes.ts` acha os lampiões de cada mapa; `sombreado.ts` é o pedaço de sombreador que tudo usa para receber luz. Cada lote de sprites diz como recebe (`luz`); o que fica por cima de tudo usa `propria`.
-  - `poderes/`: o desenho dos poderes e a arena deles, sem servidor. `desenho.ts` mostra cada um, com as ferramentas de `palco.ts` (estouro, risco, pincelada, palavra, mancha). `ritmo.ts` decide quando a tela inteira pode virar tinta, e tem teste. `lente.ts` é a tela de papel; `tintas.ts` carrega a arte. `roteiro.ts` são as cenas que tocam sozinhas, `pincel.ts` pinta pixels na hora.
+  - `poderes/`: o desenho dos poderes e a arena deles, sem servidor. `motor/receitas.ts` diz como cada um aparece, em dados; `motor/pecas.ts` são as peças, `motor/motor.ts` as toca e `motor/semelhanca.ts` acha duas iguais. `desenho.ts` só liga o que as regras contam às receitas. `palco.ts` são as ferramentas, `figuras.ts` os desenhos prontos, `bancada.ts` a página de testes. `ritmo.ts` decide quando a tela inteira pode virar tinta, e tem teste. `lente.ts` é a tela de papel; `tintas.ts` carrega a arte. `roteiro.ts` são as cenas que tocam sozinhas, `pincel.ts` pinta pixels na hora.
   - `som/`: os sons dos poderes, feitos em código. Não há arquivo de áudio.
   - `passadas.ts`: quanto cada inimigo já andou e para onde está virado, só para o desenho.
   - `boneco/`: junta as camadas do que cada um veste, fora da página, em um Web Worker.

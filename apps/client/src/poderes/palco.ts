@@ -1,18 +1,20 @@
 import { Color, Group, type WebGLRenderer } from 'three';
 import { COR_DA_TINTA, PAPEL, TINTA, TINTAS, type Tinta } from '@segundo-sopro/arte/tintas';
+import type { FolhaAnimada } from '../arte/carregar.ts';
 import { quadroDe } from '../arte/folha.ts';
 import type { DesenhoDosInimigos, GolpeNoCorpo } from '../inimigos.ts';
 import { paraTela, PIXELS_POR_METRO_DE_ALTURA as ALTO } from '../projecao.ts';
 import { SEM_SOM, type Som, type SomDoJogo } from '../som/index.ts';
 import { CAMADA_DAS_MARCAS, LoteDeSprites } from '../sprites.ts';
 import type { Tela } from '../tela.ts';
+import { quadroDaFigura, type NomeDeFigura } from './figuras.ts';
 import { criarFundo, criarLente } from './lente.ts';
 import { Graos, Pincel, type Tom } from './pincel.ts';
 import { Ritmo } from './ritmo.ts';
 import type { ArteDaTinta } from './tintas.ts';
 
 // As ferramentas do Nanquim: pincéis, carimbos, a câmera, o corpo de quem apanha, o som e a tela inteira em
-// tinta. Os poderes, em `desenho.ts`, só dizem o que querem; quem sabe a hora de dizer não é o `Ritmo`.
+// tinta. As peças do motor pedem; quem sabe a hora de dizer não é o `Ritmo`.
 
 /** Quantos pixels tem um metro do chão no lado mais largo do losango. */
 export const METRO = 24 * Math.SQRT2;
@@ -27,8 +29,19 @@ const SECA = 6;
 const TELA_CHEIA = 0.085;
 const TELA_VOLTA = 0.16;
 
-interface Instante { dura: number; tempo: number; espera: number; desenhar(t: number, tempo: number): void }
+interface Instante { dura: number; tempo: number; espera: number; visto: boolean; desenhar(t: number, tempo: number): void }
 interface Mancha { x: number; y: number; jeito: number; tempo: number; dura: number }
+
+/** Um desenho pronto que as receitas podem mostrar. */
+export interface Figura {
+  folha: FolhaAnimada;
+  /** Com menos do que isto na tela, ela ganha contorno. */
+  limite: number;
+  /** Tem uma paleta para cada tinta. */
+  tinge?: boolean;
+  por(x: number, y: number, quadro: number, chao: number, cor: Tinta, poucas: boolean): void;
+}
+interface Rolo { x: number; z: number; dirX: number; dirZ: number; rapido: number; tempo: number; dura: number; jeito: string; cor: Tinta }
 
 export interface PontoDoPincel { x: number; y: number; grosso: number }
 
@@ -47,6 +60,10 @@ export class Palco {
   som: SomDoJogo = SEM_SOM;
   /** 1 quando é de quem joga. O dos outros é mais baixo, não mexe na câmera e não enche a tela. */
   nosso = true;
+  readonly figuras = new Map<NomeDeFigura, Figura>();
+  aoSombrear: ((x: number, y: number, grande: boolean) => void) | undefined;
+  private contadas = new Map<string, { agora: number; antes: number }>();
+  private rolos: Rolo[] = [];
   private instantes: Instante[] = [];
   private manchas: Mancha[] = [];
   private tinta = 0;
@@ -56,7 +73,7 @@ export class Palco {
   private readonly tela: Tela;
   private readonly inimigos: DesenhoDosInimigos | undefined;
   readonly tintas: ArteDaTinta;
-  private readonly carimbos: Record<'estouro' | 'estouroMenor' | 'risco' | 'luaDeTinta' | 'corvoDeTinta' | 'espinho' | 'vagalhao' | 'rolo', LoteDeSprites>;
+  private readonly carimbos: Record<'estouro' | 'estouroMenor' | 'risco' | 'espinho' | 'vagalhao' | 'rolo', LoteDeSprites>;
   private readonly palavras: LoteDeSprites;
   private readonly respingos: LoteDeSprites;
 
@@ -69,8 +86,8 @@ export class Palco {
       return novo;
     };
     this.carimbos = {
-      estouro: lote('estouro', 12, ORDEM), estouroMenor: lote('estouroMenor', 40, ORDEM), risco: lote('risco', 50, ORDEM), luaDeTinta: lote('luaDeTinta', 12, ORDEM),
-      corvoDeTinta: lote('corvoDeTinta', 50, ORDEM), espinho: lote('espinho', 30), vagalhao: lote('vagalhao', 10), rolo: lote('rolo', 260),
+      estouro: lote('estouro', 12, ORDEM), estouroMenor: lote('estouroMenor', 40, ORDEM), risco: lote('risco', 50, ORDEM),
+      espinho: lote('espinho', 30), vagalhao: lote('vagalhao', 10), rolo: lote('rolo', 260),
     };
     this.palavras = lote('palavras', 8, ORDEM_DAS_PALAVRAS);
     this.respingos = lote('respingo', MANCHAS);
@@ -80,9 +97,20 @@ export class Palco {
   limpar(): void {
     this.instantes = [];
     this.manchas = [];
+    this.rolos = [];
     this.graos.limpar();
     this.cheia.resta = 0;
     this.congela = 0;
+  }
+
+  /** Um lote de fora que aparece e se limpa junto com os daqui. */
+  acrescentar(...lotes: LoteDeSprites[]): void {
+    this.lotes.push(...lotes);
+    this.grupo.add(...lotes.map((l) => l.malha));
+  }
+  /** Quantos desenhos soltos há agora. O motor usa para saber se cabe mais um. */
+  get quantos(): number {
+    return this.instantes.length;
   }
 
   // --- Lugares ---------------------------------------------------------------------------------------
@@ -99,7 +127,7 @@ export class Palco {
   // --- Tempo, câmera e som ---------------------------------------------------------------------------
 
   por(dura: number, desenhar: Instante['desenhar'], espera = 0): void {
-    this.instantes.push({ dura, tempo: 0, espera, desenhar });
+    this.instantes.push({ dura, tempo: 0, espera, visto: false, desenhar });
   }
   depois(espera: number, fazer: () => void): void {
     const nosso = this.nosso;
@@ -155,13 +183,28 @@ export class Palco {
   subirOnda(x: number, y: number, dura: number, cor: Tinta): void {
     this.animar('vagalhao', 'subir', x, y, dura, cor, y + 4);
   }
-  /** Um quadro solto de uma folha, para o que se mexe sozinho. */
-  sprite(nome: 'luaDeTinta' | 'corvoDeTinta' | 'rolo', quadro: number, x: number, y: number, camada: number, cor: Tinta): void {
-    this.carimbos[nome].por(x, y, quadro, camada, 0, TINTAS.indexOf(cor));
+  figura(nome: NomeDeFigura, animacao: string, tempo: number, repete: boolean, x: number, y: number, chao: number, olhar: { dirX: number; dirZ: number }, cor: Tinta): void {
+    const figura = this.figuras.get(nome);
+    if (!figura) return;
+    const conta = this.contadas.get(nome) ?? { agora: 0, antes: 0 };
+    this.contadas.set(nome, conta);
+    conta.agora++;
+    figura.por(x, y, quadroDaFigura(figura.folha, animacao, tempo, repete, olhar), chao, cor, conta.antes < figura.limite);
+  }
+  sombrear(x: number, y: number, grande: boolean): void {
+    this.aoSombrear?.(x, y, grande);
+  }
+  /** Caracóis de fogo que saem em leque e viram fumaça. */
+  soltarRolos(quantos: number, { x, z, dirX, dirZ }: { x: number; z: number; dirX: number; dirZ: number }, abre: number, alcance: number, cor: Tinta): void {
+    for (let k = Math.random(); k < quantos && this.rolos.length < 240; k++) {
+      const a = Math.atan2(dirX, dirZ) + (Math.random() - 0.5) * abre;
+      const dura = 0.34 + Math.random() * 0.18;
+      this.rolos.push({ x, z, dirX: Math.sin(a), dirZ: Math.cos(a), rapido: alcance / dura, tempo: 0, dura, jeito: ['um', 'dois', 'tres'][Math.floor(Math.random() * 3)]!, cor });
+    }
   }
   /** A onomatopeia bate grande, encolhe e treme. Uma por vez. */
   falar(qual: string, x: number, y: number, cor: Tinta, dura = 0.6): void {
-    if (!this.nosso || !this.ritmo.falar(qual)) return;
+    if (!this.nosso || !this.tintas.palavras.animacoes[qual] || !this.ritmo.falar(qual)) return;
     // Perto da beirada ela encosta para dentro: letra cortada não se lê
     const { x: x0, y: y0, largura, altura } = this.tela.quadro();
     const [px, py] = [Math.min(x0 + largura - 90, Math.max(x0 + 90, x)), Math.min(y0 + altura - 50, Math.max(y0 + 50, y))];
@@ -269,21 +312,46 @@ export class Palco {
     const agora = this.instantes;
     this.instantes = [];
     for (const i of agora) {
-      if (i.espera > 0) {
-        i.espera -= segundos;
-        continue;
-      }
-      i.tempo += segundos;
-      if (i.tempo < i.dura) i.desenhar(i.tempo / i.dura, i.tempo);
+      i.espera -= segundos;
+      if (i.espera > 0) continue;
+      i.tempo += Math.min(segundos, -i.espera);
+      // Um quadro demorado não pode engolir um golpe curto: cada um aparece ao menos uma vez
+      const tempo = i.visto ? i.tempo : Math.min(i.tempo, i.dura * 0.5);
+      i.visto = true;
+      if (tempo < i.dura) i.desenhar(tempo / i.dura, tempo);
     }
     this.instantes.push(...agora.filter((i) => i.espera > 0 || i.tempo < i.dura));
+    for (const r of this.rolos) {
+      r.tempo += segundos;
+      const t = r.tempo / r.dura;
+      if (t >= 1) continue;
+      const p = this.ponto(r.x + r.dirX * r.rapido * r.tempo, r.z + r.dirZ * r.rapido * r.tempo, 0.95 - t * 0.2);
+      this.carimbos.rolo.por(p.x, p.y, quadroDe(this.tintas.rolo, r.jeito, t * 7), p.chao + 4, 0, TINTAS.indexOf(r.cor));
+    }
+    this.rolos = this.rolos.filter((r) => r.tempo < r.dura);
     this.graos.desenhar(this.noAr, segundos);
     this.noChao.enviar();
     this.noAr.enviar();
     for (const lote of this.lotes) lote.enviar();
     // Há tinta no ar? Os avisos sobem na hora, e descem devagar para não piscarem
-    const ha = this.noAr.pintou || (['estouro', 'estouroMenor', 'risco', 'luaDeTinta', 'corvoDeTinta'] as const).some((n) => this.carimbos[n].malha.geometry.instanceCount > 0);
+    const ha = this.noAr.pintou || (['estouro', 'estouroMenor', 'risco'] as const).some((n) => this.carimbos[n].malha.geometry.instanceCount > 0) || this.contou('corvo') || this.contou('lua');
+    for (const conta of this.contadas.values()) [conta.antes, conta.agora] = [conta.agora, 0];
     this.tinta = ha ? 1 : Math.max(0, this.tinta - segundos * 3);
+  }
+
+  private contou(nome: NomeDeFigura): boolean {
+    return (this.contadas.get(nome)?.agora ?? 0) > 0;
+  }
+
+  /** O golpe segura a imagem por um instante. Verdadeiro: não desenhe este quadro. */
+  congelado(segundos: number): boolean {
+    if (this.congela <= 0) return false;
+    if (this.atePular > 0) {
+      this.atePular -= segundos;
+      return false;
+    }
+    this.congela -= segundos;
+    return this.congela > 0;
   }
 
   get telaCheia(): boolean {

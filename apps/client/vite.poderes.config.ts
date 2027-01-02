@@ -1,6 +1,6 @@
 import { defineConfig, type Plugin } from 'vite';
 
-/** Junta tudo em um arquivo só, para abrir a arena dos poderes sem o servidor do jogo. */
+/** Junta tudo em um arquivo só, para abrir a página sem o servidor do jogo. */
 const umArquivoSo = (): Plugin => ({
   name: 'um-arquivo-so',
   enforce: 'post',
@@ -23,14 +23,15 @@ const umArquivoSo = (): Plugin => ({
   },
 });
 
-export default defineConfig({
+/** `--mode efeitos` monta a bancada; sem isso, a arena dos poderes. */
+export default defineConfig(({ mode }) => ({
   plugins: [umArquivoSo()],
   build: {
     target: 'es2023',
-    outDir: 'dist-poderes',
+    outDir: mode === 'efeitos' ? 'dist-efeitos' : 'dist-poderes',
     assetsInlineLimit: () => true,
     modulePreload: false,
     chunkSizeWarningLimit: 30000,
-    rollupOptions: { input: 'poderes.html' },
+    rollupOptions: { input: mode === 'efeitos' ? 'efeitos.html' : 'poderes.html' },
   },
-});
+}));
