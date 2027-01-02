@@ -14,6 +14,16 @@ O Charles escolheu a Mesa de Pedra e pediu: "só que eu achei poucas skills, que
 - **Por confirmar com ele:** 100 pontos para gastar e até três Juramentos. É o que a amostra usa.
 - **Ordem:** primeiro a amostra clicável (`packages/arte/estudos/teia`); a luta, o salvamento e a tela do jogo só passam para a teia depois que ele aprovar. Até lá, as regras abaixo continuam ligadas à árvore de 150 pontos.
 
+### A teia: o Charles quer mudar as cores e o jeito de mexer
+
+Ele viu a amostra e pediu "as cores e o jeito de mexer". A amostra nova deixa comparar, com um clique:
+
+- **Três versões de cor:** pedra escura com a cor só nos pontos, cores vivas por região, e cor na beirada da mesa. As nove regiões ganharam cores bem separadas.
+- **Jeito de mexer:** a mesa desliza depois de solta, o zoom é contínuo e segue o mouse, W, A, S e D andam, os pontos levantam embaixo do mouse, e uma luz corre pelo caminho.
+- **Dois jeitos de acender:** na hora, ou marcar e confirmar.
+
+**Falta ele escolher.** Falta também decidir as três regiões das armas de teste (espada, arco e cajado), que devem mudar para servir aos poderes novos.
+
 ### Árvore de builds: as regras e o salvamento, no ramo `arvore`
 
 Feito pela sessão da nuvem. **Falta a tela**, que espera o Charles escolher o visual entre três amostras (`packages/arte/estudos/arvore`). Sem ela, ninguém pega pontos jogando: quem não tem build luta exatamente como antes.

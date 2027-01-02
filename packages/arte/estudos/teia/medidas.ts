@@ -11,6 +11,10 @@ export const LUGARES: ReadonlyMap<string, XY> = new Map<string, XY>([
   ...PONTOS_DA_TEIA.map((p): [string, XY] => [p.id, [Math.round(MEIO + p.x * PASSO), Math.round(MEIO + p.y * PASSO)]]),
 ]);
 
+/** As cores para o Charles comparar. */
+export const TEMAS = ['noite', 'viva', 'beirada'] as const;
+export type Tema = (typeof TEMAS)[number];
+
 export const LADO_DA_PECA = 52;
 export const TIPOS: readonly TipoDePonto[] = ['broto', 'fruto', 'final', 'juramento'];
 export const ESTADOS = ['apagado', 'perto', 'aceso'] as const;

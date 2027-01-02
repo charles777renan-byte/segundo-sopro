@@ -4,7 +4,7 @@ import {
 } from '@segundo-sopro/arvore';
 import { linhaEntre, type PixelDaLinha } from '../arvore/comum.ts';
 import { LADO_DO_SINAL, NOMES_DOS_SINAIS } from '../arvore/sinais.ts';
-import { LADO, LADO_DA_PECA, LUGARES, MEIO, PASSO, quadroDa, RAIO, type Estado, type XY } from './medidas.ts';
+import { LADO, LADO_DA_PECA, LUGARES, MEIO, PASSO, quadroDa, RAIO, TEMAS, type Estado, type Tema, type XY } from './medidas.ts';
 import { sinalDoPonto } from './sinais.ts';
 
 // A amostra da teia inteira na Mesa de Pedra. Serve para ver e mexer; ainda não fala com o servidor.
@@ -31,7 +31,11 @@ function folha(largura: number, altura: number, pintar: (c: CanvasRenderingConte
   return c;
 }
 /** Metades da mesa: de longe, encolher de uma vez só deixaria a pedra cheia de chuvisco. */
-const metade = folha(LADO / 2, LADO / 2, (c) => c.drawImage(figuras['mesa']!, 0, 0, LADO / 2, LADO / 2));
+const metades = Object.fromEntries(TEMAS.map((t) => [t, folha(LADO / 2, LADO / 2, (c) => c.drawImage(figuras[`mesa-${t}`]!, 0, 0, LADO / 2, LADO / 2))])) as Record<Tema, HTMLCanvasElement>;
+let tema: Tema = 'noite';
+const CORES_DOS_NOMES: Record<RegiaoDaTeia, string> = {
+  brasa: '#ffcf70', cajado: '#ffb4e0', mare: '#a8caff', alvor: '#fff0b8', veu: '#cdbcff', arco: '#c8f088', vendaval: '#e6edf8', raiz: '#9ce09c', espada: '#ffb0be',
+};
 const sinais = ['#f4ecd8', '#ffffff', '#06333c'].map((tinta) => folha(figuras['sinais']!.width, LADO_DO_SINAL, (c) => {
   c.drawImage(figuras['sinais']!, 0, 0);
   const dados = c.getImageData(0, 0, figuras['sinais']!.width, LADO_DO_SINAL);
@@ -48,6 +52,8 @@ const clarao = (raio: number, cor: string) => folha(raio * 2, raio * 2, (c) => {
   }
 });
 const CLAROES = { broto: clarao(15, '#2bbcb4'), fruto: clarao(32, '#2bbcb4'), final: clarao(44, '#7ef0d6'), juramento: clarao(56, '#7ef0d6') };
+/** O brilho de quem está embaixo do mouse, ainda apagado. */
+const BRILHOS = { broto: clarao(20, '#fff2ab'), fruto: clarao(34, '#fff2ab'), final: clarao(44, '#fff2ab'), juramento: clarao(56, '#fff2ab') };
 const TOQUE = { broto: 13, fruto: 19, final: 22, juramento: 25 };
 
 // --- O que a pessoa escolheu ------------------------------------------------------------------------
@@ -61,13 +67,17 @@ const acendeuEm = new Map<string, number>();
 const faiscas: { x: number; y: number; vx: number; vy: number; fim: number; cor: string }[] = [];
 const ondas: { x: number; y: number; comeco: number; grande: boolean }[] = [];
 const tem = (id: string) => id === COMECO_DA_TEIA || meus.has(id);
-const restam = () => PARA_GASTAR - meus.size;
+/** Com "marcar e confirmar", o que já foi clicado e ainda não foi pago. */
+let marcando = false;
+let marcados = new Set<string>();
+const comMarcados = () => new Set([...meus, ...marcados]);
+const restam = () => PARA_GASTAR - meus.size - marcados.size;
 const juramentosEm = (ids: Iterable<string>) => [...ids].filter((id) => PONTO_DA_TEIA.get(id)!.tipo === 'juramento').length;
 for (const id of ['brasa.r7.f', 'espada.r9.f', 'espada.j0.j']) for (const p of caminhoNaTeia(meus, id)) meus.add(p);
 
 function problemaDe(caminho: readonly string[]): string | undefined {
   if (caminho.length > restam()) return `Este caminho pede ${caminho.length} pontos, e você tem ${restam()}.`;
-  if (juramentosEm(caminho) + juramentosEm(meus) > MAXIMO_DE_JURAMENTOS) return `Dá para ter até ${MAXIMO_DE_JURAMENTOS} Juramentos.`;
+  if (juramentosEm(caminho) + juramentosEm(comMarcados()) > MAXIMO_DE_JURAMENTOS) return `Dá para ter até ${MAXIMO_DE_JURAMENTOS} Juramentos.`;
   return undefined;
 }
 function mudar(novos: Set<string>): void {
@@ -76,9 +86,19 @@ function mudar(novos: Set<string>): void {
   mostrar();
 }
 function acender(id: string): void {
-  const caminho = caminhoNaTeia(meus, id);
+  const caminho = caminhoNaTeia(comMarcados(), id);
   const problema = problemaDe(caminho);
   if (problema) return avisar(problema);
+  if (!marcando) return pagar(caminho);
+  marcados = new Set([...marcados, ...caminho]);
+  mostrar();
+}
+function desmarcar(id: string): void {
+  const ficam = semOPonto(comMarcados(), id);
+  marcados = new Set([...marcados].filter((m) => ficam.has(m)));
+  mostrar();
+}
+function pagar(caminho: readonly string[]): void {
   const agora = performance.now();
   // Um caminho comprido não demora mais do que um curto
   const passo = parado ? 0 : Math.min(150, 1400 / caminho.length);
@@ -91,6 +111,7 @@ function acender(id: string): void {
 function apagar(id: string): void {
   const ficam = semOPonto(meus, id);
   const levou = meus.size - ficam.size;
+  marcados = new Set();
   mudar(ficam);
   if (levou > 1) avisar(`${levou} pontos voltaram: os que só se ligavam por este foram juntos.`);
 }
@@ -131,6 +152,8 @@ const meioDaMesa = (): XY => [MEIO, MEIO + (BARRA * densidade()) / 2 / inteira()
 const paradas = (): number[] => [inteira(), ...[0.5, 0.75, 1, 1.5, 2, 3, 4, 6].map((n) => n * Math.max(1, Math.round(densidade()))).filter((z) => z > inteira() * 1.2 && z <= 3 * densidade() + 0.01)];
 function irA([x, y]: XY, zoom: number, pulo = false): void {
   Object.assign(alvo, { x, y, zoom });
+  ancora = undefined;
+  embalo.x = embalo.y = 0;
   if (pulo) Object.assign(camera, alvo);
 }
 const dePerto = () => paradas().find((z) => z >= densidade() * 0.99) ?? paradas().at(-1)!;
@@ -139,14 +162,46 @@ function irARegiao(regiao: RegiaoDaTeia): void {
   const r = 25 * PASSO;
   irA([MEIO + Math.cos(a) * r, MEIO + Math.sin(a) * r], paradas().find((z) => z >= densidade() * 0.7) ?? dePerto());
 }
-function aproximar(rumo: number, px = tela.width / 2, py = tela.height / 2): void {
-  const antes = alvo.zoom;
-  const lista = paradas();
-  const nova = rumo > 0 ? lista.find((z) => z > antes * 1.01) : lista.findLast((z) => z < antes * 0.99);
-  if (!nova) return;
-  alvo.zoom = nova;
-  alvo.x += (px - tela.width / 2) * (1 / antes - 1 / nova);
-  alvo.y += (py - tela.height / 2) * (1 / antes - 1 / nova);
+/** O ponto da mesa que fica preso embaixo do mouse enquanto o zoom anda. */
+let ancora: { px: number; py: number; x: number; y: number } | undefined;
+/** O embalo do arrasto, em pixels de tela por segundo. */
+const embalo = { x: 0, y: 0 };
+function zoomPara(zoom: number, px: number, py: number): void {
+  alvo.zoom = Math.max(inteira(), Math.min(paradas().at(-1)!, zoom));
+  ancora = alvo.zoom <= inteira() * 1.001 ? undefined : { px, py, x: (px - tela.width / 2) / camera.zoom + camera.x, y: (py - tela.height / 2) / camera.zoom + camera.y };
+  if (!ancora) [alvo.x, alvo.y] = meioDaMesa();
+}
+const aproximar = (rumo: number, px = tela.width / 2, py = tela.height / 2) => zoomPara(alvo.zoom * 1.3 ** rumo, px, py);
+/** Um passo da câmera: o embalo perde força, e o zoom gruda no mouse. */
+function andarCamera(dt: number): void {
+  const k = parado ? 1 : 1 - Math.exp(-dt * 11);
+  const rumo = [Number(teclas.has('d')) - Number(teclas.has('a')), Number(teclas.has('s')) - Number(teclas.has('w'))] as const;
+  const forte = 1 - Math.exp(-dt * 9);
+  if (rumo[0] || rumo[1]) {
+    embalo.x += (-rumo[0] * 1100 * densidade() - embalo.x) * forte;
+    embalo.y += (-rumo[1] * 1100 * densidade() - embalo.y) * forte;
+  }
+  if (!dedos.size && Math.hypot(embalo.x, embalo.y) > 4) {
+    for (const onde of [camera, alvo, ...(ancora ? [ancora] : [])]) {
+      onde.x -= (embalo.x * dt) / camera.zoom;
+      onde.y -= (embalo.y * dt) / camera.zoom;
+    }
+    const resta = Math.exp(-dt * 4.2);
+    embalo.x *= resta;
+    embalo.y *= resta;
+  }
+  camera.zoom *= (alvo.zoom / camera.zoom) ** k;
+  if (Math.abs(alvo.zoom / camera.zoom - 1) < 0.002) camera.zoom = alvo.zoom;
+  if (ancora) {
+    alvo.x = camera.x = ancora.x - (ancora.px - tela.width / 2) / camera.zoom;
+    alvo.y = camera.y = ancora.y - (ancora.py - tela.height / 2) / camera.zoom;
+    if (camera.zoom === alvo.zoom) ancora = undefined;
+  }
+  for (const eixo of ['x', 'y'] as const) {
+    alvo[eixo] = Math.max(MEIO - RAIO, Math.min(MEIO + RAIO, alvo[eixo]));
+    camera[eixo] += (alvo[eixo] - camera[eixo]) * k;
+    if (Math.abs(alvo[eixo] - camera[eixo]) < 0.05) camera[eixo] = alvo[eixo];
+  }
 }
 const doMundo = (px: number, py: number): XY => [(px * densidade() - tela.width / 2) / camera.zoom + camera.x, (py * densidade() - tela.height / 2) / camera.zoom + camera.y];
 const naTela = (x: number, y: number): XY => [((x - camera.x) * camera.zoom + tela.width / 2) / densidade(), ((y - camera.y) * camera.zoom + tela.height / 2) / densidade()];
@@ -165,13 +220,8 @@ let ultimo = performance.now();
 function pintar(agora: number): void {
   const dt = Math.min(0.05, (agora - ultimo) / 1000);
   ultimo = agora;
-  for (const eixo of ['x', 'y'] as const) alvo[eixo] = Math.max(MEIO - RAIO, Math.min(MEIO + RAIO, alvo[eixo]));
-  if (alvo.zoom <= inteira() * 1.01) [alvo.x, alvo.y] = meioDaMesa();
-  const k = parado ? 1 : 1 - Math.exp(-dt * 13);
-  for (const campo of ['x', 'y', 'zoom'] as const) {
-    camera[campo] += (alvo[campo] - camera[campo]) * k;
-    if (Math.abs(alvo[campo] - camera[campo]) < (campo === 'zoom' ? 0.003 : 0.05)) camera[campo] = alvo[campo];
-  }
+  andarCamera(dt);
+  aquecer(dt);
   const z = camera.zoom;
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.fillStyle = '#0d0b14';
@@ -179,33 +229,43 @@ function pintar(agora: number): void {
   ctx.setTransform(z, 0, 0, z, Math.round(tela.width / 2 - camera.x * z), Math.round(tela.height / 2 - camera.y * z));
   ctx.imageSmoothingEnabled = z % 1 !== 0;
   ctx.imageSmoothingQuality = 'high';
-  ctx.drawImage(z < 0.6 ? metade : figuras['mesa']!, 0, 0, LADO, LADO);
+  ctx.drawImage(z < 0.6 ? metades[tema] : figuras[`mesa-${tema}`]!, 0, 0, LADO, LADO);
   const [meiaL, meiaA] = [tela.width / 2 / z + 60, tela.height / 2 / z + 60];
   const vejo = ([x, y]: XY) => Math.abs(x - camera.x) < meiaL && Math.abs(y - camera.y) < meiaA;
 
+  const cabecas: XY[] = [];
   for (const [a, b] of LIGACOES_DA_TEIA) {
     const [ta, tb] = [tem(a), tem(b)];
-    const noCaminho = (ta || previsto.has(a)) && (tb || previsto.has(b)) && (previsto.has(a) || previsto.has(b));
-    if (!(ta && tb) && !noCaminho) continue;
+    const marcado = (id: string) => marcados.has(id);
+    const [ma, mb] = [ta || marcado(a), tb || marcado(b)];
+    const naMarca = ma && mb && !(ta && tb);
+    const noCaminho = !naMarca && (ma || previsto.has(a)) && (mb || previsto.has(b)) && (previsto.has(a) || previsto.has(b));
+    if (!(ta && tb) && !noCaminho && !naMarca) continue;
     const [pa, pb] = [LUGARES.get(a)!, LUGARES.get(b)!];
     if (!vejo(pa) && !vejo(pb)) continue;
-    if (z < 0.9) {
-      // De longe, uma linha cheia lê melhor do que os pixels dela
-      ctx.strokeStyle = noCaminho ? '#fff2ab' : '#5fe0cc';
-      ctx.lineWidth = noCaminho ? 4 : 5;
-      ctx.beginPath();
-      ctx.moveTo(...pa);
-      ctx.lineTo(...pb);
-      ctx.stroke();
-      continue;
-    }
-    if (noCaminho) {
-      ctx.fillStyle = '#fff2ab';
-      for (const { x, y, t, d } of pixelsDe(a, b)) if (Math.abs(d) < 1.6 && (t * 4 - (parado ? 0 : agora / 300) + 9e5) % 1 > 0.35) ctx.fillRect(x, y, 1, 1);
-      continue;
-    }
     const [da, db] = [acendeuEm.get(a) ?? 0, acendeuEm.get(b) ?? 0];
-    const cheio = Math.min(1, (agora - Math.max(da, db) + 150) / 150);
+    const cheio = noCaminho || naMarca ? 1 : Math.min(1, (agora - Math.max(da, db) + 150) / 150);
+    if (cheio <= 0) continue;
+    const [de, ate] = da > db ? [pb, pa] : [pa, pb];
+    const ponta: XY = [de[0] + (ate[0] - de[0]) * cheio, de[1] + (ate[1] - de[1]) * cheio];
+    if (cheio < 1) cabecas.push(ponta);
+    if (z < 0.9) {
+      // De longe, uma linha cheia lê melhor do que os pixels dela. Por baixo, um traço escuro a separa da pedra clara
+      for (const [cor, largura] of [['#0b0d13', 10], [noCaminho ? '#fff2ab' : naMarca ? '#ffd75e' : '#5fe0cc', noCaminho ? 4 : 5.5]] as const) {
+        ctx.strokeStyle = cor;
+        ctx.lineWidth = largura;
+        ctx.beginPath();
+        ctx.moveTo(...de);
+        ctx.lineTo(...ponta);
+        ctx.stroke();
+      }
+      continue;
+    }
+    if (noCaminho || naMarca) {
+      ctx.fillStyle = naMarca ? '#ffd75e' : '#fff2ab';
+      for (const { x, y, t, d } of pixelsDe(a, b)) if (Math.abs(d) < 1.6 && (naMarca || (t * 4 - (parado ? 0 : agora / 300) + 9e5) % 1 > 0.35)) ctx.fillRect(x, y, 1, 1);
+      continue;
+    }
     for (const { x, y, t, d } of pixelsDe(a, b)) {
       const u = da > db ? 1 - t : t;
       if (u > cheio) continue;
@@ -216,12 +276,41 @@ function pintar(agora: number): void {
   }
   comecoEm(agora);
   const alcance = new Set<string>();
-  if (restam() > 0) for (const [a, b] of LIGACOES_DA_TEIA) if (tem(a) !== tem(b)) alcance.add(tem(a) ? b : a);
+  if (restam() > 0) for (const [a, b] of LIGACOES_DA_TEIA) {
+    const [da, db] = [tem(a) || marcados.has(a), tem(b) || marcados.has(b)];
+    if (da !== db) alcance.add(da ? b : a);
+  }
   for (const { p, lugar, sinal } of desenhados) if (vejo(lugar)) pontoEm(p, lugar, sinal, alcance.has(p.id) || previsto.has(p.id), agora);
+  correr(cabecas);
   enfeitar(agora, dt);
   letreiros();
   mostrarDica();
   requestAnimationFrame(pintar);
+}
+
+/** Quanto cada ponto está levantado: o do mouse sobe inteiro, e os do caminho até ele, um pouco. */
+const calor = new Map<string, number>();
+function aquecer(dt: number): void {
+  for (const id of [...previsto, ...(sobre ? [sobre] : [])]) if (!calor.has(id)) calor.set(id, 0);
+  const k = parado ? 1 : 1 - Math.exp(-dt * 16);
+  for (const [id, antes] of calor) {
+    const agora = antes + ((id === sobre ? 1 : previsto.has(id) ? 0.4 : 0) - antes) * k;
+    if (agora < 0.01) calor.delete(id);
+    else calor.set(id, agora);
+  }
+}
+/** A luz que corre pelo caminho enquanto ele acende. */
+function correr(cabecas: readonly XY[]): void {
+  const raio = Math.max(1, 0.55 / camera.zoom);
+  for (const [x, y] of cabecas) {
+    const c = CLAROES.fruto;
+    ctx.drawImage(c, x - c.width * raio / 2, y - c.height * raio / 2, c.width * raio, c.height * raio);
+    for (const [cor, r] of [['#7ef0d6', 5], ['#ffffff', 3]] as const) {
+      ctx.fillStyle = cor;
+      ctx.fillRect(Math.round(x - r * raio), Math.round(y - r * raio), r * 2 * raio, r * 2 * raio);
+    }
+    if (Math.random() < 0.6) faiscas.push({ x, y, vx: (Math.random() - 0.5) * 50, vy: (Math.random() - 0.5) * 50 - 10, fim: performance.now() + 250 + Math.random() * 400, cor: SOPROS[3 + Math.floor(Math.random() * 3)]! });
+  }
 }
 
 function comecoEm(agora: number): void {
@@ -263,12 +352,24 @@ function pontoEm(p: PontoDaTeia, [x, y]: XY, sinal: number, alcanca: boolean, ag
   const achado = achados.has(p.id);
   // A busca apaga o resto: o que foi achado salta aos olhos mesmo de longe
   if (achados.size && !achado) ctx.globalAlpha = 0.35;
-  ctx.drawImage(figuras['pecas']!, c * LADO_DA_PECA, l * LADO_DA_PECA, LADO_DA_PECA, LADO_DA_PECA, x - LADO_DA_PECA / 2, y - LADO_DA_PECA / 2 + pulo, LADO_DA_PECA, LADO_DA_PECA);
-  if (sinal >= 0) ctx.drawImage(sinais[meu ? 2 : alcanca ? 1 : 0]!, sinal * LADO_DO_SINAL, 0, LADO_DO_SINAL, LADO_DO_SINAL, x - 6, y - 6 + pulo, LADO_DO_SINAL, LADO_DO_SINAL);
+  const quente = calor.get(p.id) ?? 0;
+  const escala = 1 + quente * 0.34;
+  const sobe = pulo - quente * 3;
+  if (quente > 0.05 && !meu) {
+    ctx.globalAlpha = quente * 0.8;
+    const o = BRILHOS[p.tipo];
+    ctx.drawImage(o, x - o.width / 2, y - o.height / 2);
+    ctx.globalAlpha = 1;
+  }
+  const lado = LADO_DA_PECA * escala;
+  ctx.drawImage(figuras[`pecas-${tema}`]!, c * LADO_DA_PECA, l * LADO_DA_PECA, LADO_DA_PECA, LADO_DA_PECA, x - lado / 2, y - lado / 2 + sobe, lado, lado);
+  const s = LADO_DO_SINAL * escala;
+  if (sinal >= 0) ctx.drawImage(sinais[meu ? 2 : alcanca ? 1 : 0]!, sinal * LADO_DO_SINAL, 0, LADO_DO_SINAL, LADO_DO_SINAL, x - s / 2, y - s / 2 + sobe, s, s);
   ctx.globalAlpha = 1;
-  if (sobre !== p.id && !achado) return;
-  const r = TOQUE[p.tipo] + 3 + (achado && !parado ? Math.round(Math.sin(agora / 180) * 2) : 0);
-  ctx.strokeStyle = achado ? '#ffffff' : '#fff2ab';
+  const marca = marcados.has(p.id);
+  if (sobre !== p.id && !achado && !marca) return;
+  const r = TOQUE[p.tipo] * (marca && sobre !== p.id ? 1 : escala) + (marca && sobre !== p.id ? 0 : 3) + (achado && !parado ? Math.round(Math.sin(agora / 180) * 2) : 0);
+  ctx.strokeStyle = achado ? '#ffffff' : marca ? '#ffd75e' : '#fff2ab';
   ctx.lineWidth = Math.max(2, 2 / camera.zoom);
   ctx.beginPath();
   ctx.arc(x, y, r, 0, Math.PI * 2);
@@ -324,7 +425,7 @@ function letreiros(): void {
     for (const regiao of REGIOES_DA_TEIA) {
       const a = anguloDaFatia(regiao);
       const [x, y] = naTela(MEIO + Math.cos(a) * 20 * PASSO, MEIO + Math.sin(a) * 20 * PASSO);
-      escrever(TEIA[regiao].nome, x, y + 6, innerWidth < 700 ? 13 : 21, '#ffd75e');
+      escrever(TEIA[regiao].nome, x, y + 6, innerWidth < 700 ? 13 : 21, CORES_DOS_NOMES[regiao]);
     }
     return;
   }
@@ -345,7 +446,7 @@ function mostrarDica(): void {
   const p = sobre ? PONTO_DA_TEIA.get(sobre) : undefined;
   dica.hidden = !p;
   if (!p) return void (dicaDe = '');
-  const chave = `${p.id}|${historico.length}|${meus.size}`;
+  const chave = `${p.id}|${historico.length}|${meus.size}|${marcados.size}|${marcando}`;
   if (chave !== dicaDe) {
     dicaDe = chave;
     const caminho = [...previsto];
@@ -354,7 +455,9 @@ function mostrarDica(): void {
     um('dica-tipo').textContent = `${NOMES_DOS_TIPOS[p.tipo]} · ${TEIA[p.regiao].nome}${armaDaRegiao(p.regiao) ? ', só com ela na mão' : ''}`.replace('Arco, só com ela', 'Arco, só com ele').replace('Brasa, só com ela', 'Brasa, só com ele');
     um('dica-texto').replaceChildren(...itens(p.efeitos.map((e) => `${textoDaTeia(e)}.`)));
     const custo = um('dica-custo');
-    custo.textContent = tem(p.id) ? 'É seu. O botão direito devolve.' : (problema ?? (caminho.length === 1 ? 'Clique para acender: 1 ponto.' : `Clique para acender o caminho: ${caminho.length} pontos.`));
+    const verbo = marcando ? 'marcar' : 'acender';
+    custo.textContent = tem(p.id) ? 'É seu. O botão direito devolve.' : marcados.has(p.id) ? 'Marcado. Clique de novo para tirar.'
+      : (problema ?? (caminho.length === 1 ? `Clique para ${verbo}: 1 ponto.` : `Clique para ${verbo} o caminho: ${caminho.length} pontos.`));
     custo.className = tem(p.id) ? 'seu' : problema ? 'nao' : '';
   }
   const [px, py] = naTela(...LUGARES.get(p.id)!);
@@ -366,13 +469,15 @@ function mostrarDica(): void {
 function apontar(id: string | undefined): void {
   if (id === sobre) return;
   sobre = id;
-  previsto = new Set(id ? caminhoNaTeia(meus, id) : []);
+  previsto = new Set(id && !marcados.has(id) ? caminhoNaTeia(comMarcados(), id) : []);
 }
 function mostrar(): void {
-  previsto = new Set(sobre ? caminhoNaTeia(meus, sobre) : []);
+  previsto = new Set(sobre && !marcados.has(sobre) ? caminhoNaTeia(comMarcados(), sobre) : []);
   um('resta').textContent = String(restam());
-  um<HTMLButtonElement>('desfazer').disabled = historico.length === 0;
-  um<HTMLButtonElement>('limpar').disabled = meus.size === 0;
+  um<HTMLButtonElement>('desfazer').disabled = historico.length === 0 && !marcados.size;
+  um('confirmar').hidden = um('cancelar').hidden = !marcados.size;
+  um('confirmar').textContent = `Confirmar ${marcados.size} ${marcados.size === 1 ? 'ponto' : 'pontos'}`;
+  um<HTMLButtonElement>('limpar').disabled = meus.size === 0 && !marcados.size;
   const { numeros, especiais } = resumoDaTeia(meus);
   const titulo = (texto: string) => Object.assign(document.createElement('h3'), { textContent: texto });
   const lista = (li: HTMLElement[]) => {
@@ -416,10 +521,13 @@ function pontoPerto(px: number, py: number): string | undefined {
 const dedos = new Map<number, XY>();
 let arrastou = 0;
 let pinca = 0;
+let moveuEm = 0;
+const teclas = new Set<string>();
 tela.addEventListener('pointerdown', (e) => {
   tela.setPointerCapture(e.pointerId);
   dedos.set(e.pointerId, [e.clientX, e.clientY]);
-  arrastou = pinca = 0;
+  arrastou = pinca = embalo.x = embalo.y = 0;
+  moveuEm = e.timeStamp;
 });
 tela.addEventListener('pointermove', (e) => {
   const antes = dedos.get(e.pointerId);
@@ -434,40 +542,50 @@ tela.addEventListener('pointermove', (e) => {
   if (dedos.size === 2) {
     const [[ax, ay], [bx, by]] = [...dedos.values()] as [XY, XY];
     const abertos = Math.hypot(ax - bx, ay - by);
-    if (pinca && Math.abs(abertos / pinca - 1) < 0.22) return;
-    if (pinca) aproximar(abertos - pinca, ((ax + bx) / 2) * densidade(), ((ay + by) / 2) * densidade());
+    if (pinca) zoomPara((alvo.zoom * abertos) / pinca, ((ax + bx) / 2) * densidade(), ((ay + by) / 2) * densidade());
     pinca = abertos;
   } else if (arrastou >= 5) {
     tela.style.cursor = 'grabbing';
+    ancora = undefined;
     alvo.x = camera.x -= (dx * densidade()) / camera.zoom;
     alvo.y = camera.y -= (dy * densidade()) / camera.zoom;
+    // A velocidade da mão, alisada: é com ela que a mesa sai deslizando
+    const passou = Math.max(1, e.timeStamp - moveuEm) / 1000;
+    const peso = Math.min(1, passou * 22);
+    embalo.x += ((dx * densidade()) / passou - embalo.x) * peso;
+    embalo.y += ((dy * densidade()) / passou - embalo.y) * peso;
+    moveuEm = e.timeStamp;
   }
 });
 tela.addEventListener('pointerup', (e) => {
   dedos.delete(e.pointerId);
+  // Parou a mão antes de soltar: fica onde está
+  if (parado || e.timeStamp - moveuEm > 70) embalo.x = embalo.y = 0;
   if (arrastou >= 5) return;
+  embalo.x = embalo.y = 0;
   const id = pontoPerto(e.clientX, e.clientY);
   const jaEra = sobre === id;
   apontar(id);
   if (!id || (e.pointerType === 'touch' && !jaEra)) return;
-  if (e.button === 2) tem(id) && apagar(id);
+  if (e.button === 2) marcados.has(id) ? desmarcar(id) : meus.has(id) && apagar(id);
+  else if (marcados.has(id)) desmarcar(id);
   else if (!tem(id)) acender(id);
   else if (e.pointerType === 'touch') apagar(id);
 });
 tela.addEventListener('pointercancel', (e) => dedos.delete(e.pointerId));
 tela.addEventListener('contextmenu', (e) => e.preventDefault());
 tela.addEventListener('pointerleave', () => apontar(undefined));
-let roda = 0;
 tela.addEventListener('wheel', (e) => {
   e.preventDefault();
-  // Um touchpad manda muitos passos pequenos: junta até dar um clique de roda
-  roda = Math.sign(roda) === Math.sign(e.deltaY) ? roda + e.deltaY : e.deltaY;
-  if (Math.abs(roda) < 50) return;
-  aproximar(-roda, e.clientX * densidade(), e.clientY * densidade());
-  roda = 0;
+  // Um clique de roda vale 100; um touchpad manda muitos passos pequenos, e cada um conta pelo tamanho
+  const quanto = Math.max(-150, Math.min(150, e.deltaY * (e.deltaMode === 1 ? 33 : 1)));
+  zoomPara(alvo.zoom * Math.exp(-quanto * 0.0026), e.clientX * densidade(), e.clientY * densidade());
 }, { passive: false });
+addEventListener('blur', () => teclas.clear());
+addEventListener('keyup', (e) => teclas.delete(e.key.toLowerCase()));
 addEventListener('keydown', (e) => {
   if (e.target instanceof HTMLInputElement || e.ctrlKey || e.metaKey || e.altKey) return;
+  if ('wasd'.includes(e.key.toLowerCase())) return void teclas.add(e.key.toLowerCase());
   const rumo = ({ ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] } as Record<string, XY>)[e.key];
   if (rumo) {
     e.preventDefault();
@@ -482,16 +600,43 @@ addEventListener('keydown', (e) => {
     apontar(melhor);
     if (sobre) irA(LUGARES.get(sobre)!, Math.max(alvo.zoom, dePerto()));
   } else if (e.key === 'Enter' && sobre && !(e.target instanceof HTMLButtonElement)) {
-    if (!tem(sobre)) acender(sobre);
-  } else if ((e.key === 'Backspace' || e.key === 'Delete') && sobre && tem(sobre)) apagar(sobre);
+    if (marcados.has(sobre)) desmarcar(sobre);
+    else if (!tem(sobre)) acender(sobre);
+  } else if ((e.key === 'Backspace' || e.key === 'Delete') && sobre) marcados.has(sobre) ? desmarcar(sobre) : meus.has(sobre) && apagar(sobre);
   else if (e.key === '+' || e.key === '=') aproximar(1);
   else if (e.key === '-') aproximar(-1);
 });
+const escolher = (grupo: string, ao: (valor: string) => void) => {
+  const botoes = [...document.querySelectorAll<HTMLButtonElement>(`#${grupo} button`)];
+  for (const b of botoes) b.onclick = () => {
+    for (const outro of botoes) outro.setAttribute('aria-pressed', String(outro === b));
+    ao(b.value);
+  };
+};
+escolher('cores', (valor) => (tema = valor as Tema));
+escolher('clique', (valor) => {
+  marcando = valor === 'marcar';
+  marcados = new Set();
+  mostrar();
+});
+um('confirmar').onclick = () => {
+  const caminho = [...marcados];
+  marcados = new Set();
+  pagar(caminho);
+};
+um('cancelar').onclick = () => {
+  marcados = new Set();
+  mostrar();
+};
 um('desfazer').onclick = () => {
+  if (marcados.size) return um('cancelar').click();
   meus = historico.pop() ?? meus;
   mostrar();
 };
-um('limpar').onclick = () => mudar(new Set());
+um('limpar').onclick = () => {
+  marcados = new Set();
+  mudar(new Set());
+};
 um('tudo').onclick = () => irA(meioDaMesa(), inteira());
 um('centro').onclick = () => irA([MEIO, MEIO], dePerto());
 um<HTMLInputElement>('busca').oninput = (e) => {
