@@ -1,5 +1,5 @@
 import { Group } from 'three';
-import { emAndamento, FRASES_DOS_SUSSURROS, type Jornada, type Servico } from '@segundo-sopro/historia';
+import { emAndamento, FRASES_DOS_SUSSURROS, type Jornada, type Luz, type Servico } from '@segundo-sopro/historia';
 import type { MapaPronto } from '@segundo-sopro/mapas';
 import type { Interacao, Novidade, Pessoa, RespostaDaInteracao, SalaNaFoto, Situacao } from '@segundo-sopro/rede';
 import type { Evento } from '@segundo-sopro/sim';
@@ -20,7 +20,7 @@ import { criarNomes } from './nomes.ts';
 import { criarQuadro } from './quadro.ts';
 
 const OURO = '#ffd75e';
-const CORES = { portal: '#b68cff', farol: '#f2ead8', morador: '#d8c79a', fenda: '#7f5bd6' };
+const CORES = { portal: '#b68cff', farol: '#f2ead8', morador: '#d8c79a', fenda: '#7f5bd6', luz: '#ffffff' };
 /** Segundos entre uma frase de Sussurro e a próxima. */
 const ENTRE_FRASES = [5, 11] as const;
 const OUVE_O_SUSSURRO = 8;
@@ -59,10 +59,12 @@ export interface AjudaDoMundo {
   /** Outra janela está aberta: a tecla G é dela. */
   outraJanela(): boolean;
   fecharOutraJanela(): void;
+  /** As luzes que guardam um poder que falta aprender, em todos os mapas. */
+  luzes(): readonly Luz[];
 }
 
 /** Tudo o que se faz fora da luta: conversas, diário, coleta, mapa e os nomes das pessoas. */
-export function criarMundo(arte: Arte, tela: Tela, { interagir, avisar, abrirServico, outraJanela, fecharOutraJanela, rosto }: AjudaDoMundo): Mundo {
+export function criarMundo(arte: Arte, tela: Tela, { interagir, avisar, abrirServico, outraJanela, fecharOutraJanela, rosto, luzes }: AjudaDoMundo): Mundo {
   const achar = (id: string) => document.querySelector<HTMLElement>(`#${id}`)!;
   const nomes = criarNomes(achar('nomes'), tela);
   const moradores = criarMoradores(arte);
@@ -150,7 +152,7 @@ export function criarMundo(arte: Arte, tela: Tela, { interagir, avisar, abrirSer
     fecharOutraJanela();
     quadro.fechar();
     const { x, z } = vista.jogador;
-    mapaGrande.abrir({ aqui: mapa.id, mapa, x, z, farois: situacao.farois, destinos: destinos(situacao.jornada).flat() });
+    mapaGrande.abrir({ aqui: mapa.id, mapa, x, z, farois: situacao.farois, destinos: destinos(situacao.jornada).flat(), luzes: luzes() });
   }
 
   addEventListener('keydown', (e) => {
@@ -257,7 +259,7 @@ export function criarMundo(arte: Arte, tela: Tela, { interagir, avisar, abrirSer
       }
       nomes.terminar(segundos);
 
-      alvo = mapa && situacao ? oQueHaPerto({ mapa, jogador, jornada: situacao.jornada, coletasVazias, salas }) : undefined;
+      alvo = mapa && situacao ? oQueHaPerto({ mapa, jogador, jornada: situacao.jornada, coletasVazias, salas, luzes: luzes().filter((l) => l.mapa === mapa!.id) }) : undefined;
       const colhendo = performance.now() < colhendoAte;
       if (colhendo && Math.hypot(jogador.velX, jogador.velZ) > 1) colhendoAte = 0;
       marcar(agir, 'hidden', !alvo || dialogo.aberto || quadro.aberto || mapaGrande.aberto || outraJanela());
@@ -271,6 +273,8 @@ export function criarMundo(arte: Arte, tela: Tela, { interagir, avisar, abrirSer
         ...mapa.pontos.filter(({ tipo }) => tipo === 'farol' || tipo === 'fenda').map(({ x, z, tipo }) => ({ x, z, cor: CORES[tipo as 'farol' | 'fenda'], tamanho: 4 })),
         ...mapa.moradores.map(({ x, z }) => ({ x, z, cor: CORES.morador, tamanho: 2 })),
       ];
+      // Só aparece perto: de longe, quem conta é o mapa grande
+      for (const luz of luzes()) if (luz.mapa === mapa.id) lista.push({ x: luz.x, z: luz.z, cor: CORES.luz, tamanho: 3 });
       if (situacao && ehMapa(mapa.id)) {
         // A primeira do diário encosta na beirada do mapa, e aponta o caminho mesmo de longe
         destinos(situacao.jornada).forEach((lugares, i) => {

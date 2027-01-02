@@ -4,12 +4,14 @@ import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { afterEach, describe, expect, test } from 'vitest';
 import { CONTA_DE_TESTES } from '@segundo-sopro/arvore';
-import type { PedidoDosPoderes } from '@segundo-sopro/historia';
+import { PODERES_DE_ACHAR, type PedidoDosPoderes } from '@segundo-sopro/historia';
 import { PODERES_EM_ORDEM, type Cinto } from '@segundo-sopro/sim';
 import { abrirContas, type Contas } from '../src/conta/contas.ts';
 
 let contas: Contas;
 let n = 0;
+/** Com o que uma conta nova começa. */
+const COMECO: Cinto[] = [{ principal: 'corteQueAvanca' }, { principal: 'flechaDividida' }, { principal: 'esfera' }];
 const abrir = (caminho = ':memory:') => (contas = abrirContas(caminho, () => 0.5));
 const escolher = (conta: number, conjunto: 1 | 2 | 3, cinto: Cinto, chave = `teste-${n++}`) => contas.pedirNosPoderes(conta, chave, { tipo: 'escolher', conjunto, cinto } satisfies PedidoDosPoderes);
 afterEach(() => {
@@ -26,8 +28,36 @@ describe('os poderes de uma conta', () => {
     expect(contas.acharPoder(ana, 'lua')).toBe(false);
     expect(contas.poderes(ana).achados).toContain('lua');
     expect(escolher(ana, 1, { principal: 'lua' })).toEqual({ ok: true });
-    expect(contas.poderes(ana).cintos).toEqual([{ principal: 'lua' }, {}, {}]);
+    expect(contas.poderes(ana).cintos).toEqual([{ principal: 'lua' }, { ...COMECO[1], quarto: 'lua' }, { ...COMECO[2], quarto: 'lua' }]);
     expect(contas.poderes(contas.entrar('bia')).achados).not.toContain('lua');
+  });
+
+  test('quem começa sabe uma habilidade por arma, e cada uma já está na tecla', () => {
+    abrir();
+    const ana = contas.entrar('ana');
+    expect(contas.poderes(ana)).toEqual({ achados: ['corteQueAvanca', 'flechaDividida', 'esfera'], cintos: COMECO });
+    for (const id of ['muralha', 'instinto', 'danca', 'sino', 'forno'] as const) contas.acharPoder(ana, id);
+    // Cada uma só no conjunto que tinha aquela peça; o grande vai para o Q se ele está livre; o forno não combina com o arco
+    expect(contas.poderes(ana).cintos).toEqual([
+      { principal: 'corteQueAvanca', peito: 'muralha', suprema: 'danca', quarto: 'forno' },
+      { principal: 'flechaDividida', peito: 'instinto', suprema: 'sino' },
+      { principal: 'esfera', suprema: 'sino', quarto: 'forno' },
+    ]);
+  });
+
+  test('quem troca de arma fica com a habilidade da nova', () => {
+    abrir();
+    const ana = contas.entrar('ana');
+    const arco = contas.ver(ana).vestidos[2].arma!;
+    expect(contas.pedir(ana, 'troca', { tipo: 'vestir', conjunto: 1, item: arco })).toMatchObject({ ok: true });
+    expect(contas.poderes(ana).cintos[0]).toEqual({ principal: 'flechaDividida' });
+  });
+
+  test('a conta de testes começa com as teclas cheias', () => {
+    abrir();
+    const { achados, cintos } = contas.poderes(contas.entrar(CONTA_DE_TESTES));
+    expect(achados).toEqual(PODERES_DE_ACHAR);
+    expect(cintos[0]).toEqual({ principal: 'corteQueAvanca', suprema: 'danca', peito: 'muralha', elmo: 'provocar' });
   });
 
   test('a arma de cada conjunto é que diz o que combina', () => {
@@ -37,7 +67,7 @@ describe('os poderes de uma conta', () => {
     expect(escolher(testes, 1, { elmo: 'poco' })).toMatchObject({ ok: false });
     expect(escolher(testes, 2, { elmo: 'poco', suprema: 'corvos' })).toEqual({ ok: true });
     expect(escolher(testes, 3, { elmo: 'forno' })).toEqual({ ok: true });
-    expect(contas.poderes(testes).cintos).toEqual([{}, { elmo: 'poco', suprema: 'corvos' }, { elmo: 'forno' }]);
+    expect(contas.poderes(testes).cintos.slice(1)).toEqual([{ elmo: 'poco', suprema: 'corvos' }, { elmo: 'forno' }]);
   });
 
   test('o progresso da versão 4 fica inteiro, ganha os poderes e deixa uma cópia ao lado', () => {
@@ -50,7 +80,7 @@ describe('os poderes de uma conta', () => {
       const antes = contas.ver(ana);
       contas.fechar();
       const velho = new DatabaseSync(caminho);
-      velho.exec('DROP TABLE poderes; DROP TABLE cintos; PRAGMA user_version = 4;');
+      velho.exec('DROP TABLE poderes; DROP TABLE cintos; ALTER TABLE contas DROP COLUMN botoes_das_pecas; PRAGMA user_version = 4;');
       velho.close();
       abrir(caminho);
       expect(contas.ver(ana)).toEqual(antes);
@@ -59,7 +89,10 @@ describe('os poderes de uma conta', () => {
       expect(escolher(ana, 1, { quarto: 'troca' })).toEqual({ ok: true });
       contas.fechar();
       abrir(caminho);
-      expect(contas.poderes(ana)).toMatchObject({ cintos: [{ quarto: 'troca' }, {}, {}] });
+      expect(contas.poderes(ana).cintos[0]).toEqual({ quarto: 'troca' });
+      // A habilidade de cada peça já estava no botão dela, e o achado novo entrou na tecla livre
+      expect(contas.poderes(ana).cintos[2]).toEqual({ principal: 'esfera', suprema: 'chamas', peito: 'barreira', elmo: 'recuperar', quarto: 'troca' });
+      expect(contas.poderes(ana).achados).toHaveLength(13);
     } finally {
       contas.fechar();
       rmSync(pasta, { recursive: true, force: true });

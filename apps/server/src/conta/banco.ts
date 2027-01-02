@@ -2,7 +2,7 @@ import { existsSync, mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 
-const VERSAO = 5;
+const VERSAO = 6;
 /** Depois disto, ninguém mais repete um pedido antigo. */
 const DIAS_DOS_PEDIDOS = 7;
 
@@ -128,6 +128,15 @@ CREATE TABLE cintos (
   conta INTEGER PRIMARY KEY REFERENCES contas (id),
   cintos TEXT NOT NULL
 ) STRICT;
+`,
+  // As habilidades deixaram de vir das peças. Quem já jogava fica com todas, e 'contas.ts' põe cada uma no botão em que já estava
+  `
+INSERT INTO poderes (conta, id, dia)
+  SELECT contas.id, dela.value, date('now')
+  FROM contas, json_each('["corteQueAvanca","danca","muralha","provocar","flechaDividida","temporal","instinto","marcar","esfera","chamas","barreira","recuperar"]') AS dela
+  WHERE true ON CONFLICT DO NOTHING;
+ALTER TABLE contas ADD COLUMN botoes_das_pecas INTEGER NOT NULL DEFAULT 0;
+UPDATE contas SET botoes_das_pecas = 1;
 `,
 ];
 

@@ -21,7 +21,7 @@ import { FICHAS, type Inimigo } from './inimigos.ts';
 import { custoDe, podePagar, pontoDaMira, soproMaximo, trocarRoupa, vidaMaxima, type Eco, type Jogador } from './jogador.ts';
 import { mudarDeEstado } from './locomocao.ts';
 import type { Mundo } from './mundo.ts';
-import { ehPoder, noBotao } from './poderes/cinto.ts';
+import { BOTOES_DE_PODER, combina, ehPoder, noBotao, type Escolha } from './poderes/cinto.ts';
 import { apertarPoder, comecarPasso, terminarPasso } from './poderes/index.ts';
 import { atirar, estourarNaHora } from './projeteis.ts';
 import { acenderChamas, cairTemporal } from './zonas.ts';
@@ -134,7 +134,10 @@ export function avancarAcoes(mundo: Mundo, jogador: Jogador, comandos: Comandos)
   terminarPasso(mundo, jogador, comandos);
 }
 
-function passarTempo(mundo: Mundo, jogador: Jogador, { principal }: Comandos): void {
+/** Estas fazem outra coisa quando são apertadas de novo. */
+const QUE_VOLTAM: ReadonlySet<Escolha> = new Set<Escolha>(['corteQueAvanca', 'esfera']);
+
+function passarTempo(mundo: Mundo, jogador: Jogador, comandos: Comandos): void {
   for (const campo of [
     'invulneravel',
     'muralha',
@@ -170,9 +173,10 @@ function passarTempo(mundo: Mundo, jogador: Jogador, { principal }: Comandos): v
   jogador.semAtirar += DT;
   jogador.folgaDeSopro = Math.min(FOLGA.sopro, jogador.folgaDeSopro + FOLGA.sopro * DT);
   jogador.folgaDeCura = Math.min(FOLGA.cura, jogador.folgaDeCura + FOLGA.cura * DT);
-  // Com o botão segurado a principal se repete; apertar de novo é outra coisa
-  if (principal && !jogador.principalPresa) jogador.reaperto = MEMORIA_DO_APERTO;
-  jogador.principalPresa = principal ? 1 : 0;
+  // Com o botão segurado a habilidade se repete; apertar de novo é outra coisa
+  const presa = BOTOES_DE_PODER.some((botao) => comandos[botao] && QUE_VOLTAM.has(noBotao(jogador, botao)!));
+  if (presa && !jogador.principalPresa) jogador.reaperto = MEMORIA_DO_APERTO;
+  jogador.principalPresa = presa ? 1 : 0;
   if (tem.has('seiva') && jogador.semDano >= NUMEROS.seiva.espera) {
     const maxima = vidaMaxima(jogador);
     jogador.vida = Math.min(maxima, jogador.vida + maxima * NUMEROS.seiva.porSegundo * jogador.atributos.curaRecebida * DT);
@@ -270,10 +274,10 @@ function comMaisUmGolpe({ duracao, etapas }: Pick<Acao, 'duracao' | 'etapas'>): 
   return { duracao: duracao + DANCA.intervalo, etapas: [...etapas, etapas.at(-1)! + DANCA.intervalo] };
 }
 
-/** O Reagir: as do peito e do elmo saem quando a vida cai abaixo da metade. */
+/** O Reagir: a habilidade sai sozinha quando a vida cai abaixo da metade. */
 function reagirSozinha(mundo: Mundo, jogador: Jogador, comandos: Comandos): void {
   if (jogador.vida >= vidaMaxima(jogador) / 2) return;
-  for (const botao of ['peito', 'elmo'] as const) {
+  for (const botao of BOTOES_DE_PODER) {
     const id = noBotao(jogador, botao);
     if (id && !ehPoder(id) && jogador.ficha.habilidades[id].entalhes.has('reagir')) usar(mundo, jogador, comandos, botao, true);
   }
@@ -304,14 +308,14 @@ function usar(mundo: Mundo, jogador: Jogador, comandos: Comandos, botao: Botao, 
   const { eventos } = mundo;
   const id = noBotao(jogador, botao);
   // Um lobo não tem mãos
-  if (!id || ehPoder(id) || (botao !== 'botas' && jogador.poderes.lobo > 0)) return false;
+  if (!id || ehPoder(id) || (botao !== 'botas' && (jogador.poderes.lobo > 0 || !combina(id, jogador.equipamento.arma)))) return false;
   const custo = custoDe(jogador, id);
   const recarga = recargaDe(jogador, id);
   const uso = jogador.usos[id];
   const pronta = jogador.ficha.habilidades[id];
   const plantado = botao === 'botas' && jogador.ficha.tem.has('plantado');
   if (pronta.entalhes.has('reagir') && !sozinha) return false;
-  if (botao === 'principal' && usarDeNovo(mundo, jogador, id)) {
+  if (QUE_VOLTAM.has(id) && usarDeNovo(mundo, jogador, id)) {
     jogador.reaperto = 0;
     return true;
   }
@@ -338,7 +342,7 @@ function usar(mundo: Mundo, jogador: Jogador, comandos: Comandos, botao: Botao, 
   // Sair do lugar cancela o ataque em andamento
   if (botao === 'botas') jogador.acao = undefined;
   if (ficha) comecar(jogador, id, ficha);
-  if (botao === 'principal') jogador.reaperto = 0;
+  if (QUE_VOLTAM.has(id)) jogador.reaperto = 0;
   if (pronta.entalhes.has('proteger')) proteger(mundo, jogador);
   if (botao === 'botas' && jogador.ficha.tem.has('peLeve')) jogador.ligeiro = Math.max(jogador.ligeiro, NUMEROS.peLeve.tempo);
   if (botao === 'botas') jogador.aposBotas = NUMEROS.quando.botas;

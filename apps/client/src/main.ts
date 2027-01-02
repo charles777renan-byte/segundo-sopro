@@ -1,4 +1,4 @@
-import { ARENA_DE_HALMERE, criarRelogio, type Evento } from '@segundo-sopro/sim';
+import { ARENA_DE_HALMERE, cintosDaLuta, criarRelogio, type Evento } from '@segundo-sopro/sim';
 import type { PedidoDosPoderes } from '@segundo-sopro/historia';
 import { conjuntosDaConta, pecasDoConjunto, type Conta } from '@segundo-sopro/itens';
 import { arenaDe, type MapaPronto } from '@segundo-sopro/mapas';
@@ -141,6 +141,7 @@ async function iniciar(): Promise<void> {
     abrirServico: (servico) => janela.abrir(servico === 'loja' ? 'loja' : 'restaurar'),
     outraJanela: () => janela.aberta || criacao.aberta || teia.aberta || poderes.aberta,
     fecharOutraJanela: janela.fechar,
+    luzes: () => poderes.luzes(),
   });
   const criacao = criarCriacao(achar('criacao'), (personagem) => pedidos.pedir({ tipo: 'criar', personagem }), (aparencia, pecas) =>
     // Na criação o rosto fica à mostra, seja qual for a roupa
@@ -242,7 +243,7 @@ async function iniciar(): Promise<void> {
       teia.receber(arvore);
     },
     aoMudarPoderes(novos) {
-      partida.escolher(novos.cintos);
+      partida.escolher(cintosDaLuta(novos.cintos));
       poderes.receber(novos);
     },
     aoAchar: conta.receberAchados,
@@ -424,7 +425,7 @@ async function iniciar(): Promise<void> {
     auras.atualizar(vista.jogador, heroi.lugar, segundos, marcas);
     efeitos.atualizar(vista.jogador, segundos, marcas);
     dosPoderes.atualizar(vista, fracao, segundos, marcas);
-    achados.atualizar(conta.achados, segundos, marcas);
+    achados.atualizar(conta.achados, poderes.luzes().filter((l) => l.mapa === lugarAtual?.id), segundos, marcas);
     marcas.enviar();
     tela.seguir(heroi.lugar.x, heroi.lugar.y, segundos);
     // Depois da câmera: só aparece o que está perto dela

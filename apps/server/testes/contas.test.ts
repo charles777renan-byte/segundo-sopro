@@ -38,7 +38,7 @@ describe('conta nova', () => {
     expect(conta).toMatchObject({ nome: 'ana', prata: 0, pilhas: {}, maestrias: {} });
     expect(conta.itens).toHaveLength(12);
     expect(naBolsa(conta)).toEqual([]);
-    expect(conjuntosDaConta(conta).map((c) => c.atributos)).toEqual([atributosBase(), atributosBase(), atributosBase()]);
+    expect(conjuntosDaConta(conta).map((c) => c.atributos)).toEqual([0.15, 0.08, 0.04].map((resistencia) => ({ ...atributosBase(), resistencia })));
   });
   test('entrar de novo não dá as peças outra vez', () => {
     expect(contas.entrar('ana')).toBe(ana);

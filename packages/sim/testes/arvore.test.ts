@@ -312,8 +312,9 @@ describe('Raiz', () => {
     mundo.jogador.vida = 20;
     for (let i = 0; i < 12; i++) alvo(mundo, (i - 6) * 0.2, 1.5, 'rato', 1);
     passar(mundo, 0.15, { atacar: true });
-    expect(mundo.jogador.vida).toBeGreaterThan(24.9);
-    expect(mundo.jogador.vida).toBeLessThan(26);
+    // Os cinco da seiva, e mais cinco do elmo do Guardião, que cura a cada oito quedas
+    expect(mundo.jogador.vida).toBeGreaterThan(29.9);
+    expect(mundo.jogador.vida).toBeLessThan(31);
     const antes = mundo.jogador.vida;
     passar(mundo, 0.1, { beber: true });
     expect([mundo.jogador.vida, mundo.jogador.pocoes]).toEqual([antes, 3]);

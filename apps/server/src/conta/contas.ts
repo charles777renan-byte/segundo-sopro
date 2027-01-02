@@ -40,10 +40,12 @@ import {
   type ArvoreDaConta, type Historia, type NumeroDaPlanta, type PedidoDaArvore, type Planta,
 } from '@segundo-sopro/arvore';
 import {
-  arrumarCintos, chaveDoNome, jornadaNova, problemaDoCinto, TEXTOS_DOS_PODERES,
+  arrumarCintos, chaveDoNome, encaixar, jornadaNova, PODERES_DE_ACHAR, PODERES_DO_COMECO, problemaDoCinto,
   type Aparencia, type IdDeBencao, type Jornada, type PedidoDosPoderes, type Personagem, type PersonagemNovo, type PoderesDaConta,
 } from '@segundo-sopro/historia';
-import { ENTALHES, type Build, type Cintos, type Escolha, type IdDeConsumivel, type IdDeEntalhe, type TipoDeArma } from '@segundo-sopro/sim';
+import {
+  BOTOES_DE_PODER, cintoDasPecas, ENTALHES, habilidadeDoBotao, type Build, type Cintos, type Equipamento, type Escolha, type IdDeConsumivel, type IdDeEntalhe, type TipoDeArma,
+} from '@segundo-sopro/sim';
 import { abrirBanco, hoje } from './banco.ts';
 
 /** O que a luta rendeu desde a última vez. */
@@ -70,10 +72,12 @@ export interface Estado {
   lugar?: { mapa: string; x: number; z: number; conjunto: NumeroDoConjunto };
   /** Os lugares escondidos que já achou: cada um vale um ponto da árvore. */
   descobertas: string[];
+  /** Inimigos de nome próprio derrubados sem achar o poder que um deles guarda. */
+  elites: number;
   /** Segundos de jogo. */
   jogado: number;
 }
-export const estadoNovo = (): Estado => ({ jornada: jornadaNova(), farois: ['halmere'], farol: 'halmere', fenda: 0, pagos: [], descobertas: [], jogado: 0 });
+export const estadoNovo = (): Estado => ({ jornada: jornadaNova(), farois: ['halmere'], farol: 'halmere', fenda: 0, pagos: [], descobertas: [], elites: 0, jogado: 0 });
 
 export interface Premio extends Lucro {
   itens?: readonly ItemNovo[];
@@ -299,15 +303,17 @@ export function abrirContas(caminho: string, sorte: () => number = Math.random):
           const { familia, nivel } = maestriaPedida(item)!;
           recusar(`Pede Maestria ${nivel}. A sua é ${nivelDe(maestrias[familia])}.`);
         }
+        const roupa = conjuntosDaConta(ver(conta))[pedido.conjunto - 1]!.equipamento;
         sql(
           'INSERT INTO vestidos (conta, conjunto, lugar, item) VALUES (?, ?, ?, ?) ON CONFLICT DO UPDATE SET item = excluded.item',
           conta, pedido.conjunto, BASES[item.base]!.lugar, item.id,
         );
+        trocarHabilidadesDaArma(conta, pedido.conjunto, roupa);
         return exigirLugarNaBolsa(conta, antes);
       }
       case 'tirar': {
         const { conjunto, lugar } = pedido;
-        if ((LUGARES_FIXOS as readonly Lugar[]).includes(lugar)) recusar('Dessa peça vêm habilidades: vista outra no lugar.');
+        if ((LUGARES_FIXOS as readonly Lugar[]).includes(lugar)) recusar('Essa peça não pode faltar: vista outra no lugar.');
         const tirados = sql('DELETE FROM vestidos WHERE conta = ? AND conjunto = ? AND lugar = ? RETURNING item', conta, conjunto, lugar);
         if (tirados.length === 0) recusar('Não há nada nesse lugar.');
         return exigirLugarNaBolsa(conta, antes);
@@ -455,7 +461,7 @@ export function abrirContas(caminho: string, sorte: () => number = Math.random):
 
   // --- Os poderes ------------------------------------------------------------------------------------
 
-  const TODOS = Object.keys(TEXTOS_DOS_PODERES) as Escolha[];
+  const TODOS: readonly Escolha[] = PODERES_DE_ACHAR;
 
   function poderes(conta: number): PoderesDaConta {
     const guardados = new Set(sql<{ id: string }>('SELECT id FROM poderes WHERE conta = ?', conta).map(({ id }) => id));
@@ -470,6 +476,30 @@ export function abrirContas(caminho: string, sorte: () => number = Math.random):
     const problema = problemaDoCinto(cinto, arma, achados);
     if (problema) recusar(problema);
     guardarCintos(conta, cintos.map((antes, i) => (i === conjunto - 1 ? cinto : antes)) as unknown as Cintos);
+  }
+
+  /** Aprende, e põe na tecla de quem a tem livre. Diz se era novo. */
+  function acharPoder(conta: number, id: Escolha): boolean {
+    if (sql('INSERT INTO poderes (conta, id, dia) VALUES (?, ?, ?) ON CONFLICT DO NOTHING RETURNING id', conta, id, hoje()).length === 0) return false;
+    const { cintos } = poderes(conta);
+    const roupas = conjuntosDaConta(ver(conta));
+    guardarCintos(conta, cintos.map((cinto, i) => encaixar(cinto, id, roupas[i]!.equipamento)) as unknown as Cintos);
+    return true;
+  }
+
+  /** Quem trocou de arma fica com a habilidade da nova no lugar da que só servia à antiga, se já a achou. */
+  function trocarHabilidadesDaArma(conta: number, conjunto: NumeroDoConjunto, antes: Equipamento): void {
+    const { achados, cintos } = poderes(conta);
+    const agora = conjuntosDaConta(ver(conta))[conjunto - 1]!.equipamento;
+    if (agora.arma === antes.arma) return;
+    const cinto = { ...cintos[conjunto - 1]! };
+    for (const botao of BOTOES_DE_PODER) {
+      const grupo = (['principal', 'suprema'] as const).find((qual) => cinto[botao] === habilidadeDoBotao(antes, qual));
+      if (!grupo) continue;
+      const nova = habilidadeDoBotao(agora, grupo);
+      if (achados.includes(nova) && !Object.values(cinto).includes(nova)) cinto[botao] = nova;
+    }
+    guardarCintos(conta, cintos.map((c, i) => (i === conjunto - 1 ? cinto : c)) as unknown as Cintos);
   }
 
   function guardarCintos(conta: number, cintos: Cintos): void {
@@ -500,6 +530,15 @@ export function abrirContas(caminho: string, sorte: () => number = Math.random):
     };
   }
 
+  // Uma vez só, para quem jogava antes: o botão vazio fica com a habilidade que a peça dava
+  transacao(() => {
+    for (const { id } of sql<{ id: number }>('SELECT id FROM contas WHERE botoes_das_pecas = 1')) {
+      const roupas = conjuntosDaConta(ver(id));
+      guardarCintos(id, poderes(id).cintos.map((cinto, i) => ({ ...cintoDasPecas(roupas[i]!.equipamento), ...cinto })) as unknown as Cintos);
+      sql('UPDATE contas SET botoes_das_pecas = 0 WHERE id = ?', id);
+    }
+  });
+
   return {
     entrar(nome) {
       return transacao(() => {
@@ -512,6 +551,9 @@ export function abrirContas(caminho: string, sorte: () => number = Math.random):
             sql('INSERT INTO vestidos (conta, conjunto, lugar, item) VALUES (?, ?, ?, ?)', id, i + 1, BASES[base]!.lugar, item);
           }
         });
+        for (const poder of PODERES_DO_COMECO) acharPoder(id, poder);
+        // A de testes já sabe tudo: começa com as teclas cheias
+        if (nome === CONTA_DE_TESTES) guardarCintos(id, conjuntosDaConta(ver(id)).map(({ equipamento }) => cintoDasPecas(equipamento)) as unknown as Cintos);
         return id;
       });
     },
@@ -596,7 +638,7 @@ export function abrirContas(caminho: string, sorte: () => number = Math.random):
     pedirNaArvore: (conta, chave, pedido) => executar(conta, chave, () => atenderNaArvore(conta, pedido)),
 
     poderes,
-    acharPoder: (conta, id) => sql('INSERT INTO poderes (conta, id, dia) VALUES (?, ?, ?) ON CONFLICT DO NOTHING RETURNING id', conta, id, hoje()).length > 0,
+    acharPoder: (conta, id) => transacao(() => acharPoder(conta, id)),
     pedirNosPoderes: (conta, chave, pedido) => executar(conta, chave, () => atenderNosPoderes(conta, pedido)),
 
     conferir() {

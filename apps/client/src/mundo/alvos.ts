@@ -1,4 +1,4 @@
-import { podeUsar, type Jornada, type Passo } from '@segundo-sopro/historia';
+import { podeUsar, type Jornada, type Luz, type Passo } from '@segundo-sopro/historia';
 import type { IdDeMapa, MapaPronto } from '@segundo-sopro/mapas';
 import type { Interacao, SalaNaFoto } from '@segundo-sopro/rede';
 import { vidaMaxima, type Jogador } from '@segundo-sopro/sim';
@@ -6,7 +6,7 @@ import { ehMapa, MAPAS, portalPara } from '../mapas.ts';
 import { MORADORES } from '@segundo-sopro/historia';
 
 /** Um pouco menos do que o servidor aceita, para o pedido nunca ser recusado por um passo. */
-const ALCANCE = { conversa: 3.4, uso: 2.9, coleta: 2.2, farol: 6, fenda: 4.5 };
+const ALCANCE = { conversa: 3.4, uso: 2.9, coleta: 2.2, luz: 2.8, farol: 6, fenda: 4.5 };
 const COLETAS = { cobre: 'Minerar cobre', ferro: 'Minerar ferro', linho: 'Colher linho', ervas: 'Colher ervas', la: 'Juntar lã' };
 const USOS: readonly [comeco: string, texto: string][] = [
   ['enxada', 'Olhar a enxada'], ['vela', 'Acender a vela'], ['chave', 'Abrir o baú do posto'], ['alavanca', 'Puxar a alavanca'],
@@ -27,10 +27,12 @@ export interface Arredores {
   jornada: Jornada;
   coletasVazias: ReadonlySet<number>;
   salas: readonly SalaNaFoto[];
+  /** As luzes deste mapa que guardam um poder ainda não aprendido. */
+  luzes: readonly Luz[];
 }
 
 /** O que a tecla G faria agora: o que estiver mais perto. O Farol é grande, e só ganha quando não há mais nada. */
-export function oQueHaPerto({ mapa, jogador, jornada, coletasVazias, salas }: Arredores): AlvoPerto | undefined {
+export function oQueHaPerto({ mapa, jogador, jornada, coletasVazias, salas, luzes }: Arredores): AlvoPerto | undefined {
   if (jogador.vida <= 0) return undefined;
   let achado: AlvoPerto | undefined;
   let menor = Infinity;
@@ -47,6 +49,8 @@ export function oQueHaPerto({ mapa, jogador, jornada, coletasVazias, salas }: Ar
   mapa.coletas.forEach(({ tipo, x, z }, qual) => {
     if (!coletasVazias.has(qual)) olhar(x, z, ALCANCE.coleta, COLETAS[tipo], { tipo: 'colher', qual });
   });
+  // Aprender pede calma: com alguém atrás, o servidor recusa
+  if (jogador.emCombate <= 0) for (const { poder, x, z } of luzes) olhar(x, z, ALCANCE.luz, 'Aprender o que a luz guarda', { tipo: 'aprender', poder });
   const ferido = jogador.vida < vidaMaxima(jogador) || jogador.pocoes < 3;
   for (const { id, x, z, tipo } of mapa.pontos) {
     if (tipo === 'farol' && ferido && jogador.emCombate <= 0) olhar(x, z, ALCANCE.farol, 'Descansar no Farol', { tipo: 'descansar' }, 10);

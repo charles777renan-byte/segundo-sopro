@@ -1,4 +1,15 @@
 {
+  "armaduras": [
+    {"id": "guardiao-peito", "nome": "Ferro que aprende", "defesa": 8, "efeito": "Cada golpe que chega deixa os próximos 5% mais fracos por 4 s, até 20%"},
+    {"id": "guardiao-elmo", "nome": "Voz de comando", "defesa": 4, "efeito": "A cada 8 inimigos derrubados, recupera 5 de vida"},
+    {"id": "guardiao-botas", "nome": "Carga", "defesa": 3, "efeito": "A esquiva, no Espaço: investida com o corpo, que fere, empurra e não recebe dano"},
+    {"id": "cacador-peito", "nome": "Sangue-frio", "defesa": 4, "efeito": "Cada acerto crítico deixa você 6% mais rápido por 3 s, até 18%"},
+    {"id": "cacador-elmo", "nome": "Faro", "defesa": 2, "efeito": "Mais 15% de dano em quem está com menos de um terço da vida"},
+    {"id": "cacador-botas", "nome": "Rolamento", "defesa": 2, "efeito": "A esquiva, no Espaço: rola sem receber dano. Guarda duas cargas"},
+    {"id": "arcanista-peito", "nome": "Manto que bebe", "defesa": 2, "efeito": "Um golpe que chega devolve 6 de Sopro, até uma vez por segundo"},
+    {"id": "arcanista-elmo", "nome": "Mente acesa", "defesa": 1, "efeito": "Recupera mais 1 de Sopro por segundo"},
+    {"id": "arcanista-botas", "nome": "Teleporte", "defesa": 1, "efeito": "A esquiva, no Espaço: aparece até 5,5 m adiante"}
+  ],
   "habilidades": [
     {"id": "corteQueAvanca", "familia": "espadaLonga", "botao": "principal", "efeito": "Avança cortando em arco tudo o que está na frente"},
     {"id": "danca", "familia": "espadaLonga", "botao": "suprema", "efeito": "Sete cortes seguidos em volta; o último é o mais forte"},

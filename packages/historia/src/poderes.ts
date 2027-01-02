@@ -1,6 +1,6 @@
 import {
-  BOTAO_GRANDE, BOTOES_DE_PODER, combina, ehHabilidade, ehPoder, fichaDoPoder, nomeDaEscolha,
-  type BotaoDePoder, type Cinto, type Cintos, type Corrente, type Escolha, type Jeito, type TipoDeArma,
+  BOTAO_GRANDE, BOTOES_DE_PODER, combina, ehGrande, ehPoder, habilidadeDoBotao, HABILIDADES_DE_ACHAR, nomeDaEscolha,
+  type BotaoDePoder, type Cinto, type Cintos, type Corrente, type Equipamento, type Escolha, type Jeito, type TipoDeArma,
 } from '@segundo-sopro/sim';
 import poderes from '../textos/poderes.json' with { type: 'json' };
 
@@ -11,6 +11,8 @@ export interface TextoDePoder {
   tipo: string;
   faz: string;
   truque: string;
+  /** A pista de quem ainda não o achou. */
+  onde: string;
 }
 /** O Charles pode reescrever tudo em `textos/poderes.json`. */
 export const TEXTOS_DOS_PODERES = poderes as Readonly<Record<string, TextoDePoder>>;
@@ -24,8 +26,7 @@ export interface PoderesDaConta {
   cintos: Cintos;
 }
 
-const ehEscolha = (valor: unknown): valor is Escolha => typeof valor === 'string' && (ehPoder(valor) || ehHabilidade(valor));
-export const ehGrande = (id: Escolha): boolean => ehPoder(id) && fichaDoPoder(id).grande === true;
+const ehEscolha = (valor: unknown): valor is Escolha => typeof valor === 'string' && (ehPoder(valor) || (HABILIDADES_DE_ACHAR as readonly string[]).includes(valor));
 
 /** Por que este poder não fica neste botão, ou nada se fica. */
 export function problemaNoBotao(id: Escolha, botao: BotaoDePoder, arma: TipoDeArma, achados: readonly Escolha[]): string | undefined {
@@ -52,7 +53,7 @@ export function problemaDoCinto(cinto: Cinto, arma: TipoDeArma, achados: readonl
 
 /** O cinto com este poder neste botão. Se ele estava em outro, os dois trocam de lugar quando dá. */
 export function porNoBotao(cinto: Cinto, botao: BotaoDePoder, id: Escolha | undefined): Cinto {
-  const novo: Partial<Record<BotaoDePoder, Escolha>> = { ...cinto };
+  const novo: Partial<Record<BotaoDePoder, Escolha | null>> = { ...cinto };
   const saiu = cinto[botao];
   delete novo[botao];
   if (!id) return novo;
@@ -63,6 +64,14 @@ export function porNoBotao(cinto: Cinto, botao: BotaoDePoder, id: Escolha | unde
   }
   novo[botao] = id;
   return novo;
+}
+
+/** Quem acaba de achar um poder já o recebe na tecla, se ela está livre: a habilidade vai para a dela, e o resto, para o C ou o Q. */
+export function encaixar(cinto: Cinto, id: Escolha, roupa: Equipamento): Cinto {
+  const daPeca = BOTOES_DE_PODER.find((botao) => botao !== 'quarto' && habilidadeDoBotao(roupa, botao) === id);
+  const botao = ehPoder(id) ? (ehGrande(id) ? BOTAO_GRANDE : 'quarto') : daPeca;
+  if (!botao || cinto[botao] || !combina(id, roupa.arma) || BOTOES_DE_PODER.some((b) => cinto[b] === id)) return cinto;
+  return { ...cinto, [botao]: id };
 }
 
 /** Os botões de um conjunto, todos de uma vez. */

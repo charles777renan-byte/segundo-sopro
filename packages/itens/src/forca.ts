@@ -1,5 +1,5 @@
 import { atributosBase, type TipoDeArma, type Vestido } from '@segundo-sopro/sim';
-import { BASES, ehLinha, GRAUS, type FamiliaDeArma, type IdDeAtributo } from './catalogo.ts';
+import { armaduraDe, BASES, ehLinha, GRAUS, type FamiliaDeArma, type IdDeAtributo } from './catalogo.ts';
 import type { Item, Pecas } from './item.ts';
 
 // O único lugar que transforma peças em números. Regras, servidor e tela só usam a resposta.
@@ -15,6 +15,9 @@ const MAIOR_RESISTENCIA = 0.5;
 export function fatorDoItem({ base, qualidade, durabilidade }: Item): number {
   return GRAUS[BASES[base]!.grau].forca * (1 + qualidade) * (durabilidade > 0 ? 1 : VALOR_DE_GASTA);
 }
+
+/** A parte do dano que a peça segura, em porcento: cresce com o Grau e a qualidade, como a vida. */
+export const defesaDoItem = (item: Item): number => (armaduraDe(BASES[item.base]!)?.defesa ?? 0) * fatorDoItem(item);
 
 /** O que quatro peças, e até três acessórios, fazem de quem as veste. */
 export function forcaDoConjunto(pecas: Pecas): Vestido {
@@ -40,7 +43,7 @@ export function forcaDoConjunto(pecas: Pecas): Vestido {
       velocidade: mais('velocidadeForaDeCombate'),
       chanceDeCritico: base.chanceDeCritico + soma('chanceDeCritico') / 100,
       danoCritico: base.danoCritico + soma('danoCritico') / 100,
-      resistencia: Math.min(MAIOR_RESISTENCIA, soma('resistencia') / 100),
+      resistencia: Math.min(MAIOR_RESISTENCIA, (soma('resistencia') + defesaDoItem(peito) + defesaDoItem(elmo) + defesaDoItem(botas)) / 100),
       vidaMaxima: Math.round(base.vidaMaxima * vida * mais('vidaMaxima')),
       soproMaximo: Math.round(base.soproMaximo * mais('soproMaximo')),
       soproPorMorte: soma('soproPorMorte'),

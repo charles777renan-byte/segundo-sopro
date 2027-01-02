@@ -1,13 +1,14 @@
 import type { Acao } from './acoes.ts';
+import { DA_ARMADURA } from './armadura.ts';
 import type { TipoDeArma } from './armas.ts';
 import { atributosBase, type Atributos } from './atributos.ts';
 import {
   DO_GOLPE, LIMITES, NUMEROS, SEM_BUILD, SEM_EXTRAS, SOMAS, type Build, type Efeitos, type Extras, type Gatilho, type IdDeEntalhe, type Regra, type Soma, type SomaDaHora,
 } from './build.ts';
 import { extrasDe } from './condicoes.ts';
-import { HABILIDADES, habilidadeDoBotao, TIPOS_DA_HABILIDADE, type Botao, type IdDeHabilidade } from './equipamento.ts';
+import { CONJUNTOS, HABILIDADES, habilidadeDoBotao, TIPOS_DA_HABILIDADE, type Botao, type Equipamento, type IdDeHabilidade } from './equipamento.ts';
 import type { Jogador } from './jogador.ts';
-import { BOTOES_DE_PODER, ehPoder, SEM_CINTO, type Cinto, type Escolha } from './poderes/cinto.ts';
+import { BOTOES_DE_PODER, ehPoder, HABILIDADES_VEM_DA_PECA, SEM_CINTO, type Cinto, type Escolha } from './poderes/cinto.ts';
 import { fichaDoPoder, PODERES_EM_ORDEM, type IdDePoder } from './poderes/fichas.ts';
 
 // A ficha pronta: a árvore e os entalhes já somados, para uma arma. É feita uma vez para cada arma de
@@ -53,32 +54,32 @@ export interface Ficha {
   poderes: Readonly<Record<IdDePoder, FichaPronta>>;
 }
 
-const prontas = new WeakMap<Build, WeakMap<Cinto, Partial<Record<TipoDeArma, Ficha>>>>();
+const prontas = new WeakMap<Build, WeakMap<Cinto, Record<string, Ficha>>>();
 
 /** O cinto diz em que botão está cada poder: é por ele que um ponto da principal serve ao que estiver nela. */
-export function fichaDe(build: Build, arma: TipoDeArma, cinto: Cinto = SEM_CINTO): Ficha {
+export function fichaDe(build: Build, roupa: Equipamento, cinto: Cinto = SEM_CINTO): Ficha {
   let dela = prontas.get(build);
   if (!dela) prontas.set(build, (dela = new WeakMap()));
   let doCinto = dela.get(cinto);
   if (!doCinto) dela.set(cinto, (doCinto = {}));
-  return (doCinto[arma] ??= montar(build, arma, cinto));
+  return (doCinto[`${roupa.arma} ${roupa.peito} ${roupa.elmo}`] ??= montar(build, roupa, cinto));
 }
 
 const SEM_EFEITOS: Efeitos = { somas: {}, regras: [] };
 
-function montar({ tronco, galhos, entalhes }: Build, arma: TipoDeArma, cinto: Cinto): Ficha {
-  const galho = galhos[arma] ?? SEM_EFEITOS;
-  const somas = Object.fromEntries(SOMAS.map((soma) => [soma, (tronco.somas[soma] ?? 0) + (galho.somas[soma] ?? 0)])) as Record<Soma, number>;
-  const tem = new Set<Regra>([...tronco.regras, ...galho.regras]);
+function montar({ tronco, galhos, entalhes }: Build, { arma, peito, elmo }: Equipamento, cinto: Cinto): Ficha {
+  const partes = [tronco, galhos[arma] ?? SEM_EFEITOS, ...(HABILIDADES_VEM_DA_PECA ? [] : [DA_ARMADURA.peito[peito], DA_ARMADURA.elmo[elmo]])];
+  const somas = Object.fromEntries(SOMAS.map((soma) => [soma, partes.reduce((total, parte) => total + (parte.somas[soma] ?? 0), 0)])) as Record<Soma, number>;
+  const tem = new Set<Regra>(partes.flatMap(({ regras }) => regras));
   const ids = Object.keys(HABILIDADES) as IdDeHabilidade[];
   const habilidades = Object.fromEntries(ids.map((id) => [id, prepararHabilidade(id, botaoDe(id, arma, cinto), somas, tem, entalhes[id] ?? [])]));
   const poderes = Object.fromEntries(PODERES_EM_ORDEM.map((id) => [id, prepararPoder(id, botaoDe(id, arma, cinto), somas, tem)]));
-  const horas = [...(tronco.daHora ?? []), ...(galho.daHora ?? [])];
+  const horas = partes.flatMap(({ daHora = [] }) => daHora);
   return {
     somas, tem, habilidades: habilidades as Record<IdDeHabilidade, FichaPronta>, poderes: poderes as Record<IdDePoder, FichaPronta>,
     daHora: horas.filter(({ quando }) => !DO_GOLPE.has(quando)),
     doGolpe: horas.filter(({ quando }) => DO_GOLPE.has(quando)),
-    gatilhos: [...(tronco.gatilhos ?? []), ...(galho.gatilhos ?? [])],
+    gatilhos: partes.flatMap(({ gatilhos: dela = [] }) => dela),
   };
 }
 
@@ -86,7 +87,7 @@ function montar({ tronco, galhos, entalhes }: Build, arma: TipoDeArma, cinto: Ci
 function botaoDe(id: Escolha, arma: TipoDeArma, cinto: Cinto): Botao | undefined {
   for (const botao of BOTOES_DE_PODER) if (cinto[botao] === id) return botao;
   const daPeca = lugarNaPeca(id, arma);
-  return daPeca && daPeca !== 'botas' && cinto[daPeca] ? undefined : daPeca;
+  return daPeca && daPeca !== 'botas' && cinto[daPeca] !== undefined ? undefined : daPeca;
 }
 function lugarNaPeca(id: Escolha, arma: TipoDeArma): Exclude<Botao, 'quarto'> | undefined {
   if (ehPoder(id)) return undefined;
@@ -279,5 +280,5 @@ export function forcaDe(jogador: Jogador, origem: Forca['origem'], uso: Uso = no
 
 /** De quem já saiu do jogo. */
 export const FORCA_DE_NINGUEM: Forca = {
-  origem: 'reacao', atributos: atributosBase(), ficha: fichaDe(SEM_BUILD, 'espada'), soma: 0, agora: SEM_EXTRAS, fator: 1, uso: novoUso(),
+  origem: 'reacao', atributos: atributosBase(), ficha: fichaDe(SEM_BUILD, CONJUNTOS[0]), soma: 0, agora: SEM_EXTRAS, fator: 1, uso: novoUso(),
 };

@@ -1,6 +1,6 @@
 import { randomInt, randomUUID } from 'node:crypto';
 import {
-  acontecer, contratosDoTurno, conversar, emAndamento, podeUsar, respostaDe, turnoDe, type Fato, type Missao, type PedidoDosPoderes,
+  acontecer, ALCANCE_DA_LUZ, contratosDoTurno, conversar, emAndamento, LUZES, poderesMerecidos, PODERES_DOS_ELITES, podeUsar, respostaDe, SORTE_DO_ELITE, turnoDe, type Fato, type Missao, type PedidoDosPoderes,
   type PoderesDaConta, type Premio as PremioDaMissao,
 } from '@segundo-sopro/historia';
 import {
@@ -14,7 +14,7 @@ import {
 } from '@segundo-sopro/rede';
 import {
   apressarVolta, cabe, CONSUMIVEIS, criarMundo, DT, escolherNaSala, fendaVencida, PASSOS_POR_SEGUNDO, reviver, soproMaximo, surgir, vestir, vidaMaxima,
-  type Evento, type Jogador, type Mundo, type TipoDeInimigo,
+  type Escolha, type Evento, type Jogador, type Mundo, type TipoDeInimigo,
 } from '@segundo-sopro/sim';
 import { criarAventuras, type Aventuras } from './aventuras.ts';
 import { estadoNovo, type Contas, type Estado, type Premio } from './conta/contas.ts';
@@ -288,6 +288,28 @@ export function criarMundoAberto(
     const { jornada, farois, farol, fenda } = v.estado;
     v.tela.situacao({ personagem: contas.personagem(v.conta)?.personagem, jornada, farois, farol, fenda, ofertas: ofertas(v) });
     mostrarArvore(v);
+    garantir(v.porGuardar, () => ensinar(v, poderesMerecidos({ missoes: jornada.feitas, fenda })));
+    mostrarPoderes(v);
+  }
+
+  /** Aprender não se repete: pedir de novo um que já é da pessoa não faz nada. */
+  function ensinar(v: Viajante, quais: readonly Escolha[]): void {
+    const { achados } = contas.poderes(v.conta);
+    const novos = quais.filter((id) => !achados.includes(id) && contas.acharPoder(v.conta, id));
+    // O que entrou em uma tecla livre já vale na luta
+    if (novos.length > 0) v.lugar?.aventuras.mudou(v.id);
+  }
+
+  /** Um inimigo de nome próprio caiu. Na quarta vez sem sorte, o poder vem do mesmo jeito. */
+  function tentarNoElite(v: Viajante): void {
+    const { achados } = contas.poderes(v.conta);
+    const faltam = PODERES_DOS_ELITES.filter((id) => !achados.includes(id));
+    if (faltam.length === 0) return;
+    const elites = v.estado.elites + 1;
+    const achou = elites >= SORTE_DO_ELITE.certeza || sorte() < SORTE_DO_ELITE.chance;
+    if (achou) ensinar(v, [faltam[Math.floor(sorte() * faltam.length)]!]);
+    v.estado = { ...v.estado, elites: achou ? 0 : elites };
+    contas.guardar(v.conta, '', v.estado);
     mostrarPoderes(v);
   }
 
@@ -443,6 +465,7 @@ export function criarMundoAberto(
         if (!v || !evento.elite) return;
         const eu = corpo(v);
         if (eu && contas.personagem(v.conta)?.personagem.bencao === 'fome') eu.pressa = PRESSA_DA_FOME;
+        garantir(v.porGuardar, () => tentarNoElite(v));
         return garantir(v.porGuardar, () => contar(v, { tipo: 'elite' }));
       }
       case 'ferido': {
@@ -604,6 +627,15 @@ export function criarMundoAberto(
         if (!perto(v, mapa.coletas[qual], ALCANCE.coleta)) return nao('Chegue mais perto.');
         if (lugar.vazias.has(qual)) return nao('Não sobrou nada aqui.');
         v.colhendo = { qual, ate: mundo.passo + PASSOS_DA_COLETA, x: eu.x, z: eu.z };
+        return { ok: true };
+      }
+      case 'aprender': {
+        const luz = LUZES.find(({ poder, mapa: onde }) => poder === pedido.poder && onde === mapa.id);
+        if (!perto(v, luz, ALCANCE_DA_LUZ)) return nao('Chegue mais perto.');
+        if (contas.poderes(v.conta).achados.includes(luz!.poder)) return nao('Você já aprendeu este.');
+        if (eu.emCombate > 0) return nao('Com alguém atrás de você, não dá para aprender.');
+        ensinar(v, [luz!.poder]);
+        mostrarPoderes(v);
         return { ok: true };
       }
       case 'descansar': {

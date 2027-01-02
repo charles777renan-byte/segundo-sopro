@@ -1608,6 +1608,8 @@ body:has(#dialogo:not([hidden])) :is(#habilidades, #agir, #ajuda, #canto, #vozes
 #mapa-grande .destino { --cor: var(--ouro); z-index: 1; }
 #mapa-grande .voce { --cor: #7ef0d6; z-index: 2; }
 #mapa-grande .voce i { border-radius: 50%; }
+#mapa-grande .luz { --cor: #fff; z-index: 2; translate: 0 -20px; }
+#mapa-grande .luz i { width: 23px; height: 23px; clip-path: polygon(50% 0, 61% 39%, 100% 50%, 61% 61%, 50% 100%, 39% 61%, 0 50%, 39% 39%); }
 #mapa-grande .destino i { rotate: 45deg; width: 13px; height: 13px; }
 
 /* --- Criação de personagem -------------------------------------------------- */

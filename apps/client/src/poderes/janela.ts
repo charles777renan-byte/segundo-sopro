@@ -1,12 +1,12 @@
 import './janela.css';
 import { CORES_DA_CORRENTE } from '@segundo-sopro/arte/correntes';
 import {
-  DA_CORRENTE, DO_JEITO, ehGrande, porNoBotao, problemaDoCinto, problemaNoBotao, TEXTOS_DOS_PODERES,
-  type PedidoDosPoderes, type PoderesDaConta,
+  DA_CORRENTE, DO_JEITO, LUZES, PODERES_DE_ACHAR, porNoBotao, problemaDoCinto, problemaNoBotao, TEXTOS_DOS_PODERES,
+  type Luz, type PedidoDosPoderes, type PoderesDaConta,
 } from '@segundo-sopro/historia';
-import { DESCRICOES, type Resposta } from '@segundo-sopro/itens';
+import type { Resposta } from '@segundo-sopro/itens';
 import {
-  BOTAO_GRANDE, ehPoder, fichaDoPoder, habilidadeDoBotao, nomeDaEscolha, PODERES_EM_ORDEM, SEM_CINTO,
+  ARMA_DA_HABILIDADE, BOTAO_GRANDE, ehGrande, ehPoder, fichaDoPoder, habilidadeDoBotao, HABILIDADES_VEM_DA_PECA, nomeDaEscolha, SEM_CINTO,
   type BotaoDePoder, type Cinto, type Conjuntos, type Escolha, type Jogador, type TipoDeArma,
 } from '@segundo-sopro/sim';
 import type { Arte } from '../arte/carregar.ts';
@@ -26,6 +26,8 @@ const MOSTRA_O_ACHADO = 7000;
 
 export interface JanelaDosPoderes {
   readonly aberta: boolean;
+  /** As luzes que guardam um poder que falta aprender, em todos os mapas. */
+  luzes(): readonly Luz[];
   receber(poderes: PoderesDaConta): void;
   abrir(): void;
   fechar(): void;
@@ -47,6 +49,7 @@ export function criarJanelaDosPoderes(elemento: HTMLElement, botao: HTMLElement,
   let botaoEscolhido: BotaoDePoder = 'principal';
   let vendo: Escolha | undefined;
   /** O que foi pedido e ainda não voltou: o clique seguinte já conta com ele. */
+  let faltam: readonly Luz[] = [];
   let pedindo: { conjunto: 1 | 2 | 3; cinto: Cinto } | undefined;
 
   const equipamento = () => conjuntos()?.[conjunto - 1]?.equipamento;
@@ -59,7 +62,7 @@ export function criarJanelaDosPoderes(elemento: HTMLElement, botao: HTMLElement,
   const corDe = (id: Escolha): string => (ehPoder(id) ? CORES_DA_CORRENTE[fichaDoPoder(id).corrente][3] : '#cdbb97');
   const daPeca = (lugar: BotaoDePoder): Escolha | undefined => {
     const roupa = equipamento();
-    return roupa && lugar !== 'quarto' ? habilidadeDoBotao(roupa, lugar) : undefined;
+    return HABILIDADES_VEM_DA_PECA && roupa && lugar !== 'quarto' ? habilidadeDoBotao(roupa, lugar) : undefined;
   };
 
   function avisar(texto: string): void {
@@ -80,14 +83,14 @@ export function criarJanelaDosPoderes(elemento: HTMLElement, botao: HTMLElement,
       return b;
     }));
     achar('.lugares').replaceChildren(...LUGARES.map(mostrarLugar));
-    achar('.lista').replaceChildren(...PODERES_EM_ORDEM.map(mostrarPoder));
-    achar('.quantos').textContent = `${PODERES_EM_ORDEM.filter((id) => poderes?.achados.includes(id)).length} de ${PODERES_EM_ORDEM.length} achados`;
+    achar('.lista').replaceChildren(...PODERES_DE_ACHAR.map(mostrarPoder));
+    achar('.quantos').textContent = `${PODERES_DE_ACHAR.filter((id) => poderes?.achados.includes(id)).length} de ${PODERES_DE_ACHAR.length} achados`;
     mostrarDetalhe();
     if (foco) elemento.querySelector<HTMLElement>(`[data-foco="${foco}"]`)?.focus();
   }
 
   function mostrarLugar(lugar: BotaoDePoder): HTMLElement {
-    const escolhido = cinto()[lugar];
+    const escolhido = cinto()[lugar] ?? undefined;
     const id = escolhido ?? daPeca(lugar);
     const b = no('button', { aoClicar: () => escolherLugar(lugar), dados: { foco: lugar, lugar } },
       no('kbd', {}, LETRA[lugar]), icone(id), no('strong', {}, id ? nomeDaEscolha(id) : 'Livre'),
@@ -129,19 +132,23 @@ export function criarJanelaDosPoderes(elemento: HTMLElement, botao: HTMLElement,
     if (!id) return detalhe.replaceChildren(no('p', { classe: 'dicas' }, 'Passe o mouse por um poder para ver o que ele faz. Clique para pôr na tecla escolhida, ou aperte E, R, C ou Q com o mouse em cima dele.'));
     detalhe.style.setProperty('--cor', corDe(id));
     const eu = jogador();
-    const meu = !ehPoder(id) || poderes?.achados.includes(id) === true;
+    const meu = poderes?.achados.includes(id) === true;
     if (!meu) {
-      return detalhe.replaceChildren(icone(undefined), no('h2', {}, 'Ainda não achado'), no('p', { classe: 'tipo' }, TEXTOS_DOS_PODERES[id]!.tipo));
+      return detalhe.replaceChildren(
+        icone(undefined), no('h2', {}, 'Ainda não achado'), no('p', { classe: 'tipo' }, TEXTOS_DOS_PODERES[id]!.tipo),
+        no('p', {}, 'Onde procurar:'), no('p', { classe: 'truque' }, TEXTOS_DOS_PODERES[id]!.onde),
+      );
     }
-    const texto = TEXTOS_DOS_PODERES[id];
+    const texto = TEXTOS_DOS_PODERES[id]!;
     const ficha = ehPoder(id) ? fichaDoPoder(id) : undefined;
-    const armas = ficha?.armas;
+    const daArma = ehPoder(id) ? undefined : ARMA_DA_HABILIDADE[id];
+    const armas = daArma ? [daArma] : ficha?.armas;
     detalhe.replaceChildren(
       icone(id),
       no('h2', {}, nomeDaEscolha(id)),
-      no('p', { classe: 'tipo' }, ficha ? `${texto!.tipo} · ${DA_CORRENTE[ficha.corrente]} · ${DO_JEITO[ficha.jeito]}` : 'Vem da peça que você veste'),
-      no('p', {}, texto?.faz ?? (ehPoder(id) ? '' : DESCRICOES[id].efeito)),
-      ...(texto ? [no('p', { classe: 'truque' }, texto.truque)] : []),
+      no('p', { classe: 'tipo' }, ficha ? `${texto.tipo} · ${DA_CORRENTE[ficha.corrente]} · ${DO_JEITO[ficha.jeito]}` : `${texto.tipo} · Lembrança do caçador · ${DO_JEITO.toque}`),
+      no('p', {}, texto.faz),
+      no('p', { classe: 'truque' }, texto.truque),
       no('ul', {}, ...(eu ? precoEEspera(eu, id) : []).map((linha) => no('li', {}, linha)),
         no('li', {}, armas ? `Combina com ${armas.map((a) => NOMES_DAS_ARMAS[a].toLowerCase()).join(' e ')}` : 'Combina com qualquer arma'),
         ...(ehGrande(id) ? [no('li', {}, 'É grande: só cabe na tecla Q')] : [])),
@@ -259,16 +266,19 @@ export function criarJanelaDosPoderes(elemento: HTMLElement, botao: HTMLElement,
       icone(id),
       no('div', {}, no('small', {}, 'Você achou um poder'), no('strong', {}, nomeDaEscolha(id)), no('p', {}, TEXTOS_DOS_PODERES[id]?.faz ?? ''), no('p', { classe: 'como' }, no('kbd', {}, 'P'), ' para pôr em uma tecla')),
     );
-    espera = window.setTimeout(mostrarCartao, MOSTRA_O_ACHADO);
+    // Três lembranças juntas não podem tapar a tela por vinte segundos
+    espera = window.setTimeout(mostrarCartao, fila.length > 0 ? MOSTRA_O_ACHADO / 2 : MOSTRA_O_ACHADO);
   }
 
   return {
     get aberta() {
       return !elemento.hidden;
     },
+    luzes: () => faltam,
     receber(novos) {
       const antes = poderes;
       poderes = novos;
+      faltam = LUZES.filter(({ poder }) => !novos.achados.includes(poder));
       pedindo = undefined;
       if (antes) {
         fila.push(...novos.achados.filter((id) => !antes.achados.includes(id)));

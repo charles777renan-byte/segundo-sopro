@@ -12,7 +12,7 @@ import {
 } from '@segundo-sopro/itens';
 import { FICHAS_DOS_ENTALHES, partidoDe, pontosDa, rolarEntalhe, temFruto, type ArvoreDaConta, type PedidoDaArvore } from '@segundo-sopro/arvore';
 import type { PedidoDosPoderes } from '@segundo-sopro/historia';
-import { vestir, type Build, type Cintos, type Conjuntos, type Evento, type IdDeConsumivel, type Jogador, type Mundo } from '@segundo-sopro/sim';
+import { cintosDaLuta, vestir, type Build, type Cintos, type Conjuntos, type Evento, type IdDeConsumivel, type Jogador, type Mundo } from '@segundo-sopro/sim';
 import type { Contas, Lucro } from './conta/contas.ts';
 
 /** Passos entre uma gravação e outra do que a luta rendeu: um segundo. */
@@ -64,7 +64,7 @@ export function criarAventuras(contas: Contas, sorte: () => number = Math.random
 
   function bagagem(numero: number, conta: Conta): Bagagem {
     const { consumivel } = conta;
-    return { conjuntos: conjuntosDaConta(conta), build: contas.build(numero), cintos: contas.poderes(numero).cintos, consumivel, guardados: (consumivel && conta.pilhas[consumivel]) ?? 0 };
+    return { conjuntos: conjuntosDaConta(conta), build: contas.build(numero), cintos: cintosDaLuta(contas.poderes(numero).cintos), consumivel, guardados: (consumivel && conta.pilhas[consumivel]) ?? 0 };
   }
 
   /** Lê a conta de novo e leva o que mudou para o jogador e para a tela. */

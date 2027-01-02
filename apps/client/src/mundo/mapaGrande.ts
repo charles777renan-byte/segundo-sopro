@@ -1,3 +1,4 @@
+import type { Luz } from '@segundo-sopro/historia';
 import type { MapaPronto } from '@segundo-sopro/mapas';
 import { no } from '../bolsa/pecas.ts';
 import { pintarMapa, type MapaPintado } from '../interface/mapa.ts';
@@ -17,6 +18,8 @@ export interface SobreOMapa {
   farois: readonly string[];
   /** Para onde o diário manda, em cada mapa. */
   destinos: readonly { mapa: string; x: number; z: number }[];
+  /** As luzes que guardam um poder que falta aprender, em todos os mapas. */
+  luzes: readonly Luz[];
 }
 
 export interface MapaGrande {
@@ -68,6 +71,7 @@ export function criarMapaGrande(elemento: HTMLElement, cores: readonly number[])
       ...mapa.acampamentos.map(({ x, z, nome }) => marca('acampamento', x, z, nome)),
       ...mapa.pontos.filter(({ tipo }) => tipo !== 'uso').map(({ x, z, nome, tipo }) => marca(tipo, x, z, nome)),
       ...mapa.portais.map(({ x, z, para, fechado }) => marca(fechado ? 'fechado' : 'portal', x, z, daFenda ? 'Saída' : nomeDoDestino(para))),
+      ...sobre.luzes.filter((l) => l.mapa === mapa.id).map(({ x, z }) => marca('luz', x, z)),
       ...sobre.destinos.filter((d) => d.mapa === mapa.id).map(({ x, z }) => marca('destino', x, z)),
       ...(estou ? [marca('voce', sobre.x, sobre.z, 'Você')] : []),
     );
@@ -88,7 +92,7 @@ export function criarMapaGrande(elemento: HTMLElement, cores: readonly number[])
         no('button', { classe: 'fechar', aoClicar: fechar }, 'Fechar ', no('kbd', {}, 'M')),
       ),
       papel,
-      no('p', { classe: 'dito' }, mapa.seguro ? 'Cidade. Ninguém luta aqui.' : `Nível ${mapa.nivel}.`, !daFenda && ' O losango dourado é para onde o diário manda.'),
+      no('p', { classe: 'dito' }, mapa.seguro ? 'Cidade. Ninguém luta aqui.' : `Nível ${mapa.nivel}.`, !daFenda && ' O losango dourado é para onde o diário manda.', !daFenda && sobre.luzes.some((l) => l.mapa === mapa.id) && ' A estrela branca guarda um poder.'),
     );
   }
 

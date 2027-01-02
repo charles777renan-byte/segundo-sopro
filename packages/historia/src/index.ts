@@ -1,3 +1,4 @@
+export * from './achar.ts';
 export * from './contratos.ts';
 export * from './jornada.ts';
 export {

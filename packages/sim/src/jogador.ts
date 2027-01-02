@@ -145,7 +145,7 @@ const PRESSA = 0.05;
 const ANDANDO = 0.5;
 
 export function criarJogador(id: number, { equipamento, atributos: dasPecas }: Vestido = conjuntosIniciais()[0], build: Build = SEM_BUILD, cinto: Cinto = SEM_CINTO): Jogador {
-  const ficha = fichaDe(build, equipamento.arma, cinto);
+  const ficha = fichaDe(build, equipamento, cinto);
   const atributos = comArvore(dasPecas, ficha);
   const ids = Object.keys(HABILIDADES) as IdDeHabilidade[];
   const usos = Object.fromEntries(ids.map((id) => [id, { cargas: ficha.habilidades[id].cargas, recarga: 0, descanso: 0 }]));
@@ -248,7 +248,7 @@ export function trocarRoupa(jogador: Jogador, { equipamento, atributos }: Vestid
   jogador.cinto = cinto;
   // O que não está mais nos botões não tem como ser desligado
   if (jogador.poderes.inverno && !Object.values(cinto).includes('inverno')) jogador.poderes.inverno = false;
-  jogador.ficha = fichaDe(build, equipamento.arma, cinto);
+  jogador.ficha = fichaDe(build, equipamento, cinto);
   jogador.atributos = comArvore(atributos, jogador.ficha);
   if (jogador.ficha !== antes) manterGatilhos(jogador, antes);
   // Sem mudança não há conta: a divisão deixa restos

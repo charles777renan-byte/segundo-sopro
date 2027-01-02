@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { jornadaNova, type Jornada } from '@segundo-sopro/historia';
+import { jornadaNova, LUZES, type Jornada } from '@segundo-sopro/historia';
 import { criarMundo, entrar } from '@segundo-sopro/sim';
 import { MAPAS, portalPara } from '../src/mapas.ts';
 import { lugaresDoPasso, oQueHaPerto, rumo, type Arredores } from '../src/mundo/alvos.ts';
@@ -8,7 +8,7 @@ import { criarPedidos } from '../src/mundo/pedidos.ts';
 const alguem = entrar(criarMundo());
 const { halmere, trigais, bosque } = MAPAS;
 const em = (mapa: Arredores['mapa'], x: number, z: number, resto: Partial<Arredores> = {}, corpo = {}) =>
-  oQueHaPerto({ mapa, jogador: { ...alguem, x, z, ...corpo }, jornada: jornadaNova(), coletasVazias: new Set(), salas: [], ...resto });
+  oQueHaPerto({ mapa, jogador: { ...alguem, x, z, ...corpo }, jornada: jornadaNova(), coletasVazias: new Set(), salas: [], luzes: [], ...resto });
 const ponto = (mapa: Arredores['mapa'], id: string) => mapa.pontos.find((p) => p.id === id)!;
 const diario = (andamento: Jornada['andamento'], feitas: string[] = []): Jornada => ({ ...jornadaNova(), feitas, andamento });
 
@@ -21,6 +21,12 @@ describe('o que a tecla G faz', () => {
   test('quem caiu não faz nada', () => {
     const { x, z } = halmere.moradores[0]!;
     expect(em(halmere, x, z, {}, { vida: 0 })).toBeUndefined();
+  });
+  test('aprende o que a luz guarda, mas não no meio de uma luta', () => {
+    const luz = LUZES.find(({ mapa }) => mapa === 'trigais')!;
+    expect(em(trigais, luz.x + 1, luz.z, { luzes: [luz] })?.fazer).toEqual({ tipo: 'aprender', poder: luz.poder });
+    expect(em(trigais, luz.x + 1, luz.z, { luzes: [luz] }, { emCombate: 2 })).toBeUndefined();
+    expect(em(trigais, luz.x + 1, luz.z)).toBeUndefined();
   });
   test('colhe o que ainda está lá', () => {
     const { x, z } = trigais.coletas[0]!;

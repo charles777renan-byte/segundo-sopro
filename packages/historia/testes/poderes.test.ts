@@ -1,12 +1,22 @@
 import { describe, expect, test } from 'vitest';
-import { PODERES_EM_ORDEM, type Cinto } from '@segundo-sopro/sim';
-import { arrumarCintos, lerPedidoDosPoderes, porNoBotao, problemaDoCinto, TEXTOS_DOS_PODERES } from '../src/index.ts';
+import { HABILIDADES_DE_ACHAR, PODERES_EM_ORDEM, type Cinto } from '@segundo-sopro/sim';
+import { arrumarCintos, MISSOES, ONDE_SE_ACHA, PODERES_DE_ACHAR, lerPedidoDosPoderes, porNoBotao, problemaDoCinto, TEXTOS_DOS_PODERES } from '../src/index.ts';
 
 const TODOS = PODERES_EM_ORDEM;
+const DE_ACHAR = [...HABILIDADES_DE_ACHAR, ...PODERES_EM_ORDEM];
 
 describe('poderes', () => {
   test('todo poder tem texto, e todo texto tem poder', () => {
-    for (const id of TODOS) for (const campo of ['tipo', 'faz', 'truque'] as const) expect(TEXTOS_DOS_PODERES[id]?.[campo].length, id).toBeGreaterThan(2);
+    expect([...PODERES_DE_ACHAR].sort()).toEqual([...DE_ACHAR].sort());
+    expect(Object.keys(TEXTOS_DOS_PODERES).sort()).toEqual([...DE_ACHAR].sort());
+    for (const id of DE_ACHAR) for (const campo of ['tipo', 'faz', 'truque', 'onde'] as const) expect(TEXTOS_DOS_PODERES[id]?.[campo].length, id).toBeGreaterThan(2);
+  });
+
+  test('o que vem de uma missão vem de uma que existe', () => {
+    for (const id of PODERES_DE_ACHAR) {
+      const onde = ONDE_SE_ACHA[id];
+      if (onde.tipo === 'missao') expect(MISSOES.map((m) => m.id), id).toContain(onde.id);
+    }
   });
 
   test('o que dá para pôr nos botões', () => {

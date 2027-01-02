@@ -1,4 +1,4 @@
-import { CONSUMIVEIS, HABILIDADES, type Botao, type IdDeConsumivel, type IdDeHabilidade, type Linha } from '@segundo-sopro/sim';
+import { CONSUMIVEIS, HABILIDADES, HABILIDADES_VEM_DA_PECA, type Botao, type IdDeConsumivel, type IdDeHabilidade, type Linha } from '@segundo-sopro/sim';
 import habilidades from './catalogo/habilidades.json' with { type: 'json' };
 import materiais from './catalogo/materiais.json' with { type: 'json' };
 import pecas from './catalogo/pecas.json' with { type: 'json' };
@@ -77,6 +77,15 @@ export interface HabilidadeDescrita {
   botao: Botao;
   efeito: string;
 }
+/** O que uma peça de armadura faz o tempo todo. As regras ficam em `packages/sim/src/armadura.ts`; aqui, a defesa e o texto. */
+export interface Armadura {
+  /** Linha e lugar: `guardiao-peito`. */
+  id: string;
+  nome: string;
+  /** Parte do dano que não chega, em porcento, com a peça comum do primeiro Grau. */
+  defesa: number;
+  efeito: string;
+}
 export interface Dados {
   graus: Grau[];
   raridades: Raridade[];
@@ -86,6 +95,7 @@ export interface Dados {
   materiais: Material[];
   consumiveis: ConsumivelDaLoja[];
   habilidades: HabilidadeDescrita[];
+  armaduras: Armadura[];
 }
 
 type Forma = 'texto' | 'numero' | 'lista' | 'numero?' | 'lista?';
@@ -100,9 +110,10 @@ const FORMAS: { [L in keyof Dados]: Record<keyof Required<Dados[L][number]>, For
   materiais: { id: 'texto', nome: 'texto', tipo: 'texto', grau: 'numero', vem: 'texto', preco: 'numero?' },
   consumiveis: { id: 'texto', efeito: 'texto', preco: 'numero' },
   habilidades: { id: 'texto', familia: 'texto', botao: 'texto', efeito: 'texto' },
+  armaduras: { id: 'texto', nome: 'texto', defesa: 'numero', efeito: 'texto' },
 };
 const CHAVE: { [L in keyof Dados]: string } = {
-  graus: 'n', raridades: 'id', atributos: 'id', bases: 'id', famosas: 'nome', materiais: 'id', consumiveis: 'id', habilidades: 'id',
+  graus: 'n', raridades: 'id', atributos: 'id', bases: 'id', famosas: 'nome', materiais: 'id', consumiveis: 'id', habilidades: 'id', armaduras: 'id',
 };
 
 function temForma(valor: unknown, forma: Forma): boolean {
@@ -155,6 +166,7 @@ export function conferirCatalogo(dados: Dados): void {
   for (const { id, familia } of dados.habilidades) um(`habilidade ${id}`, familia, [...familias]);
   mesmos('habilidades', dados.habilidades, Object.keys(HABILIDADES));
   mesmos('consumiveis', dados.consumiveis, Object.keys(CONSUMIVEIS));
+  mesmos('armaduras', dados.armaduras, dados.bases.filter(({ familia }) => ehLinha(familia)).map(({ familia, lugar }) => `${familia}-${lugar}`));
 
   function mesmos(lista: string, linhas: readonly { id: string }[], doJogo: readonly string[]): void {
     for (const { id } of linhas) um(lista, id, doJogo);
@@ -175,6 +187,9 @@ export const BASES = porId(DADOS.bases);
 export const FAMOSAS: readonly Famosa[] = DADOS.famosas;
 export const MATERIAIS = porId(DADOS.materiais);
 export const LOJA_DE_CONSUMIVEIS = porId(DADOS.consumiveis) as Record<IdDeConsumivel, ConsumivelDaLoja>;
+const ARMADURAS = porId(DADOS.armaduras);
+/** O efeito sempre ligado de uma peça, ou nada se ela não é de armadura. */
+export const armaduraDe = ({ familia, lugar }: Base): Armadura | undefined => (HABILIDADES_VEM_DA_PECA ? undefined : ARMADURAS[`${familia}-${lugar}`]);
 export const DESCRICOES = porId(DADOS.habilidades) as Record<IdDeHabilidade, HabilidadeDescrita>;
 
 /** O que cada conta nova recebe: os três conjuntos que as teclas 1, 2 e 3 sempre tiveram. */

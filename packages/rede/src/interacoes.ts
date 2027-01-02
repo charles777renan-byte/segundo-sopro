@@ -8,6 +8,8 @@ export type Interacao =
   | { tipo: 'ouvi'; com: string; opcao?: string }
   | { tipo: 'usar'; alvo: string }
   | { tipo: 'colher'; qual: number }
+  /** A luz no chão que guarda um poder. */
+  | { tipo: 'aprender'; poder: string }
   /** No Farol: vida, Sopro e poções cheias. */
   | { tipo: 'descansar' }
   | { tipo: 'entrarNaFenda'; nivel: 1 | 2 | 3 }
@@ -69,7 +71,7 @@ const ehId = (valor: unknown): valor is string => typeof valor === 'string' && /
 /** Lê uma interação sem confiar em nada. O que não faz sentido vira `undefined`. */
 export function lerInteracao(valor: unknown): Interacao | undefined {
   if (typeof valor !== 'object' || valor === null) return undefined;
-  const { tipo, personagem, com, opcao, alvo, qual, nivel, contrato } = valor as Record<string, unknown>;
+  const { tipo, personagem, com, opcao, alvo, qual, nivel, contrato, poder } = valor as Record<string, unknown>;
   switch (tipo) {
     case 'criar': {
       const lido = lerPersonagem(personagem);
@@ -83,6 +85,8 @@ export function lerInteracao(valor: unknown): Interacao | undefined {
       return ehId(opcao) ? { tipo, com, opcao } : undefined;
     case 'usar':
       return ehId(alvo) ? { tipo, alvo } : undefined;
+    case 'aprender':
+      return ehId(poder) ? { tipo, poder } : undefined;
     case 'colher':
       return Number.isInteger(qual) && (qual as number) >= 0 && (qual as number) < 1000 ? { tipo, qual: qual as number } : undefined;
     case 'entrarNaFenda':

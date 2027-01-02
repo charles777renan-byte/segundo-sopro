@@ -4,10 +4,11 @@ import { avancar, criarPartida, PARADO, type Partida } from './apoio.ts';
 
 // Gravado em 31/12/2026, antes de as regras aceitarem mais de um jogador. Com um só, a mesma
 // semente tem de repetir a mesma partida. Se uma regra mudar de propósito, grave de novo.
+// Gravado de novo em 2/1/2027: a armadura passou a ter um efeito sempre ligado.
 const GRAVADAS: Record<1 | 2 | 3, string> = {
-  1: '925016670 onda 3 abatidos 62 vida 59',
-  2: '2278645112 onda 2 abatidos 15 vida 0',
-  3: '3179123014 onda 3 abatidos 40 vida 58',
+  1: '1080443198 onda 3 abatidos 62 vida 76',
+  2: '396837679 onda 2 abatidos 29 vida 0',
+  3: '3305300456 onda 3 abatidos 40 vida 58',
 };
 
 /** Um piloto que não olha para o mundo: só o passo decide o que ele aperta. */
@@ -52,5 +53,5 @@ test.each([1, 2, 3] as const)('com o conjunto %i, a partida de um jogador é a m
     if (passo % 10 === 0) soma = resumir(mundo, soma);
   }
   const { abatidos, chegada, jogador } = mundo;
-  expect(`${soma} onda ${chegada.onda} abatidos ${abatidos} vida ${jogador.vida}`).toBe(GRAVADAS[conjunto]);
+  expect(`${soma} onda ${chegada.onda} abatidos ${abatidos} vida ${jogador.vida.toFixed(2)}`).toBe(GRAVADAS[conjunto]);
 });

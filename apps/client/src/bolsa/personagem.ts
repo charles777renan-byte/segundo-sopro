@@ -1,5 +1,5 @@
 import {
-  BASES, custoDeConsertar, escreverAtributo, FAMOSAS, GRAUS, LOJA_DE_CONSUMIVEIS, LUGARES_FIXOS, LUGARES_NA_BOLSA, maestriaPedida, materialDoDesmanche,
+  armaduraDe, BASES, custoDeConsertar, defesaDoItem, escreverAtributo, FAMOSAS, GRAUS, LOJA_DE_CONSUMIVEIS, LUGARES_FIXOS, LUGARES_NA_BOLSA, maestriaPedida, materialDoDesmanche,
   MATERIAIS, naBolsa, nivelDe, nomeDoItem, pecasDoConjunto, podeVestir, pontosAte, RARIDADES, vestidosEmAlgum, conjuntosDaConta,
   type Conta, type Item, type Lugar, type NumeroDoConjunto, type Pedido,
 } from '@segundo-sopro/itens';
@@ -114,6 +114,7 @@ export function desenharMaestrias({ maestrias }: Conta, familias: readonly strin
 function desenharCartao(c: Contexto, item: Item): HTMLElement[] {
   const { conta, conjunto, ocupado } = c;
   const { lugar, grau } = BASES[item.base]!;
+  const feitio = armaduraDe(BASES[item.base]!);
   const vestidoAqui = conta.vestidos[conjunto][lugar] === item.id;
   const emUso = vestidosEmAlgum(conta).has(item.id);
   const pedida = maestriaPedida(item);
@@ -133,6 +134,8 @@ function desenharCartao(c: Contexto, item: Item): HTMLElement[] {
       ...item.atributos.map((atributo) => no('p', { classe: 'atributo' }, escreverAtributo(atributo))),
       item.qualidade > 0 && no('p', { classe: 'atributo' }, `Qualidade do artesão +${porCento(item.qualidade)}`),
       !item.quebrada && no('p', { classe: item.durabilidade === 0 ? 'falta' : '' }, `Durabilidade ${item.durabilidade} de ${item.durabilidadeMaxima}`),
+      feitio !== undefined && no('p', { classe: 'atributo' }, `Resistência ${porCento(defesaDoItem(item) / 100)}`),
+      feitio !== undefined && no('p', {}, no('b', {}, feitio.nome), `: ${feitio.efeito}`),
       pedida !== undefined && nivel < pedida.nivel &&
         no('p', { classe: 'falta' }, `Pede Maestria ${pedida.nivel} de ${NOMES_DAS_FAMILIAS[pedida.familia]}. A sua é ${nivel}.`),
       lembranca !== undefined && no('p', { classe: 'lembranca' }, lembranca),

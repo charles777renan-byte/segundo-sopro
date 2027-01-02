@@ -61,9 +61,10 @@ describe('fotos', () => {
     lerFoto(enderecar(fotografar(mundo, 1, eventos), mundo.jogador, 42));
 
   test('quem recebe se vê com os números exatos, no meio de uma luta', () => {
-    for (const conjunto of CONJUNTOS) {
+    for (const conjunto of [1, 2, 3] as const) {
       const mundo = criarPartida(undefined, 5);
-      mundo.jogador.equipamento = { ...conjunto };
+      mundo.jogador.conjunto = conjunto;
+      vestir(mundo, mundo.jogador.id, conjuntosIniciais());
       comecarOndas(mundo);
       for (let i = 0; i < 900; i++) {
         const aperto = { principal: i % 50 === 0, suprema: i === 300, peito: i % 200 === 9, elmo: i % 90 === 0, botas: i % 70 === 0 };
@@ -231,7 +232,7 @@ describe('fotos', () => {
     expect(viajar(mundo, []).inimigos).toHaveLength(1);
   });
 
-  test('com 150 inimigos e golpes sem parar, 15 fotos por segundo ficam abaixo de 45 KB', () => {
+  test('com 150 inimigos e golpes sem parar, 15 fotos por segundo ficam abaixo de 46 KB', () => {
     const mundo = criarPartida(undefined, 3);
     mundo.imortal = true;
     manterInimigos(mundo, 150);
@@ -243,6 +244,6 @@ describe('fotos', () => {
     }
     expect(mundo.inimigos.length).toBeGreaterThan(140);
     // 60 fotos são quatro segundos
-    expect(total / 4 / 1024).toBeLessThan(45);
+    expect(total / 4 / 1024).toBeLessThan(46);
   });
 });

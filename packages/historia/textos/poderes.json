@@ -2,61 +2,145 @@
   "corvos": {
     "tipo": "Invocação",
     "faz": "Seis corvos voam em volta de você. Cada um escolhe um inimigo, mergulha, bica e volta.",
-    "truque": "Eles caçam sozinhos: suas mãos ficam livres para outro poder."
+    "truque": "Eles caçam sozinhos: suas mãos ficam livres para outro poder.",
+    "onde": "Trigais do Rei: onde o trigo fala, no fim da estrada."
   },
   "semente": {
     "tipo": "Armadilha",
     "faz": "Jogue sementes no chão. Quem pisa faz os espinhos brotarem e fica preso neles.",
-    "truque": "Uma semente que brota acorda as vizinhas. Faça uma trilha e veja tudo subir em fila."
+    "truque": "Uma semente que brota acorda as vizinhas. Faça uma trilha e veja tudo subir em fila.",
+    "onde": "Bosque da Divisa: na trilha dos três, ao sul."
   },
   "sino": {
     "tipo": "Totem",
     "faz": "Um sino sobe da terra e toca sozinho. O som empurra, deixa tonto e cura você.",
-    "truque": "Bata nele com a sua arma: ele toca na hora."
+    "truque": "Bata nele com a sua arma: ele toca na hora.",
+    "onde": "No fundo de uma Fenda de Caça I, com o Carrasco."
   },
   "forno": {
     "tipo": "Canalizado",
     "faz": "Enquanto você segura, um sopro de fogo sai das suas mãos e segue o mouse.",
-    "truque": "Quanto mais tempo aceso, mais longe ele chega."
+    "truque": "Quanto mais tempo aceso, mais longe ele chega.",
+    "onde": "Com Gorete, na oficina de Halmere, depois de ouvir a relíquia."
   },
   "aurora": {
     "tipo": "Carregado",
     "faz": "Junte luz e solte uma lança que atravessa a horda inteira. São três forças.",
-    "truque": "Cheia, ela rasga o chão, e o rasgo estoura logo depois."
+    "truque": "Cheia, ela rasga o chão, e o rasgo estoura logo depois.",
+    "onde": "No Farol de Halmere, no fim do Ato 1."
   },
   "pele": {
     "tipo": "Transformação",
     "faz": "Você vira um lobo de Sopro. Corre mais, e o ataque comum vira um bote com mordida.",
-    "truque": "Cada queda estica o tempo. Aperte de novo para voltar com um uivo que empurra todos."
+    "truque": "Cada queda estica o tempo. Aperte de novo para voltar com um uivo que empurra todos.",
+    "onde": "Bosque da Divisa: na toca rasa dos lobos, ao norte."
   },
   "poco": {
     "tipo": "Puxão",
     "faz": "A água abre um poço, arrasta a horda em espiral para o meio e estoura para cima.",
-    "truque": "Cada inimigo preso deixa o estouro mais forte."
+    "truque": "Cada inimigo preso deixa o estouro mais forte.",
+    "onde": "No fundo de uma Fenda de Caça II, com o Carrasco."
   },
   "lua": {
     "tipo": "Ricochete",
     "faz": "Uma lua crescente bate em um inimigo, procura outro e bate de novo. Também quica nas paredes.",
-    "truque": "Ela acelera a cada batida e volta para você. Pegue-a para usar de novo mais cedo."
+    "truque": "Ela acelera a cada batida e volta para você. Pegue-a para usar de novo mais cedo.",
+    "onde": "Bosque da Divisa: acenda as três velas."
   },
   "fio": {
     "tipo": "Corrente",
     "faz": "O raio salta por até nove inimigos e deixa todos amarrados por fios.",
-    "truque": "Ferir um amarrado fere todos os outros."
+    "truque": "Ferir um amarrado fere todos os outros.",
+    "onde": "Moinhos Quebrados: faça o moinho girar de novo."
   },
   "inverno": {
     "tipo": "Aura",
     "faz": "Ligado, o frio anda com você. Quem fica perto demora a andar e acaba virando gelo.",
-    "truque": "Bata em quem congelou: o gelo estilhaça e fere quem está em volta."
+    "truque": "Bata em quem congelou: o gelo estilhaça e fere quem está em volta.",
+    "onde": "Moinhos Quebrados: no porão frio, ao sul."
   },
   "sombra": {
     "tipo": "Eco",
     "faz": "Sua sombra anda um segundo atrás de você e repete cada golpe e cada poder, do lugar onde você estava.",
-    "truque": "Use junto com outro poder: ele sai duas vezes, de dois lugares."
+    "truque": "Use junto com outro poder: ele sai duas vezes, de dois lugares.",
+    "onde": "No fundo de uma Fenda de Caça III, com o Carrasco."
   },
   "troca": {
     "tipo": "Troca",
     "faz": "Você e um inimigo trocam de lugar. Onde você estava, o ar se fecha e estoura em cima dele.",
-    "truque": "Serve para fugir de um cerco e, ao mesmo tempo, jogar alguém no meio dele."
+    "truque": "Serve para fugir de um cerco e, ao mesmo tempo, jogar alguém no meio dele.",
+    "onde": "Com os inimigos de nome próprio, os mais fortes de cada bando. Um deles a guarda."
+  },
+  "corteQueAvanca": {
+    "tipo": "Corte",
+    "faz": "Avança cortando em arco tudo o que está na frente.",
+    "truque": "O avanço também serve para alcançar quem foge.",
+    "onde": "O corpo já sabia: você acorda com ela."
+  },
+  "danca": {
+    "tipo": "Combo",
+    "faz": "Sete cortes seguidos em volta de você. O último é o mais forte.",
+    "truque": "Dá para andar enquanto dança: leve os golpes até a horda.",
+    "onde": "O Antigo lembra dela depois dos ratos do celeiro de Bento."
+  },
+  "muralha": {
+    "tipo": "Defesa",
+    "faz": "Recebe 65% menos dano por 5 segundos.",
+    "truque": "Use antes de entrar no meio da horda, e não depois.",
+    "onde": "O Antigo lembra dela quando você conhece a chama do Farol."
+  },
+  "provocar": {
+    "tipo": "Comando",
+    "faz": "Todos por perto atacam você por 4 segundos.",
+    "truque": "Junta a horda para um golpe em área.",
+    "onde": "O Antigo lembra dela na casa onde ele morava."
+  },
+  "flechaDividida": {
+    "tipo": "Projétil",
+    "faz": "Uma flecha que vira cinco no meio do caminho.",
+    "truque": "De longe o leque abre; de perto as cinco acertam o mesmo alvo.",
+    "onde": "O corpo já sabia: você acorda com ela."
+  },
+  "temporal": {
+    "tipo": "Área",
+    "faz": "Chove flecha em uma área por 3 segundos, e quem está nela fica lento.",
+    "truque": "Ponha entre você e a horda, e atire em quem ficar preso nela.",
+    "onde": "O Antigo lembra dele depois dos ratos do celeiro de Bento."
+  },
+  "instinto": {
+    "tipo": "Foco",
+    "faz": "Mais 50% de chance de crítico por 6 segundos.",
+    "truque": "Ligue logo antes de um poder que acerta muitas vezes.",
+    "onde": "O Antigo lembra dele quando você conhece a chama do Farol."
+  },
+  "marcar": {
+    "tipo": "Marca",
+    "faz": "A presa recebe 60% mais dano por 8 segundos e devolve Sopro ao cair.",
+    "truque": "Marque o mais forte, e não o mais perto.",
+    "onde": "O Antigo lembra dela na casa onde ele morava."
+  },
+  "esfera": {
+    "tipo": "Explosão",
+    "faz": "Explode no primeiro inimigo e deixa todos em volta queimando.",
+    "truque": "Mire em quem está no meio do bando.",
+    "onde": "O corpo já sabia: você acorda com ela."
+  },
+  "chamas": {
+    "tipo": "Parede",
+    "faz": "Uma parede de fogo anda para a frente por 3 segundos.",
+    "truque": "Ande atrás dela: quem passa chega queimando.",
+    "onde": "O Antigo lembra dela depois dos ratos do celeiro de Bento."
+  },
+  "barreira": {
+    "tipo": "Escudo",
+    "faz": "Uma barreira absorve 45 de dano por 7 segundos.",
+    "truque": "Gaste quando o aviso vermelho já está no chão.",
+    "onde": "O Antigo lembra dela quando você conhece a chama do Farol."
+  },
+  "recuperar": {
+    "tipo": "Fôlego",
+    "faz": "Recupera 45 de Sopro na hora.",
+    "truque": "Guarde para logo depois de um poder grande.",
+    "onde": "O Antigo lembra dele na casa onde ele morava."
   }
 }

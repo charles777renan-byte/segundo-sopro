@@ -5,14 +5,14 @@ import { DatabaseSync } from 'node:sqlite';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { caminhoNaTeia, DESCOBERTAS, type ArvoreDaConta, type PedidoDaArvore } from '@segundo-sopro/arvore';
 import { itemNovo, type Conta } from '@segundo-sopro/itens';
-import type { IdDeMapa } from '@segundo-sopro/mapas';
+import { arenaDe, chegadas, type IdDeMapa } from '@segundo-sopro/mapas';
 import { lerFoto, type Foto, type Novidade, type Pessoa, type Situacao } from '@segundo-sopro/rede';
 import { cabe, colocar, DT, PASSOS_POR_SEGUNDO, surgir, vidaMaxima, type Comandos } from '@segundo-sopro/sim';
 import { PARADO } from '../../../packages/sim/testes/apoio.ts';
 import { abrirContas, estadoNovo, type Contas, type Estado } from '../src/conta/contas.ts';
 import { MAPAS } from '../src/mapas.ts';
 import { criarMundoAberto, type MundoAberto } from '../src/mundoAberto.ts';
-import type { PedidoDosPoderes, PoderesDaConta } from '@segundo-sopro/historia';
+import { LUZES, ONDE_SE_ACHA, PODERES_DE_ACHAR, type PedidoDosPoderes, type PoderesDaConta } from '@segundo-sopro/historia';
 import { contarPartidas } from '../src/partida.ts';
 
 const APARENCIA = { raca: 'humano', corpo: 0, pele: 2, cabelo: 3, corDoCabelo: 1, barba: 0, orelhas: 0, cauda: 0, pelagem: 0, rosto: 0, olhos: 0, corDosOlhos: 0, marca: 0 } as const;
@@ -455,7 +455,7 @@ test('o banco da versão 1 ganha as tabelas novas, guarda os itens e deixa uma c
     const antes = contas.ver(numero);
     contas.fechar();
     const velho = new DatabaseSync(caminho);
-    velho.exec('DROP TABLE personagens; DROP TABLE arvores; DROP TABLE entalhes; DROP TABLE poderes; DROP TABLE cintos; PRAGMA user_version = 1;');
+    velho.exec('DROP TABLE personagens; DROP TABLE arvores; DROP TABLE entalhes; DROP TABLE poderes; DROP TABLE cintos; ALTER TABLE contas DROP COLUMN botoes_das_pecas; PRAGMA user_version = 1;');
     velho.close();
 
     contas = abrirContas(caminho);
@@ -735,7 +735,9 @@ test('trocar de poder dá em qualquer lugar fora da luta, vale na hora e fica gu
   ana.corpo().emCombate = 0;
   expect(ana.escolher({ conjunto: 1, cinto })).toEqual({ ok: true });
   expect(ana.poderes.cintos[0]).toEqual(cinto);
-  expect(ana.corpo().cinto).toEqual(cinto);
+  // Na luta, a tecla sem nada fica vazia: a habilidade não vem mais da peça
+  const naLuta = { principal: null, suprema: null, peito: null, elmo: null, quarto: 'lua' };
+  expect(ana.corpo().cinto).toEqual(naLuta);
   ana.passar(DT, { quarto: true, miraX: ana.corpo().x, miraZ: ana.corpo().z + 5 });
   ana.passar(0.1);
   expect(ana.foto.entes).toMatchObject([{ tipo: 'lua', dono: ana.id }]);
@@ -745,5 +747,68 @@ test('trocar de poder dá em qualquer lugar fora da luta, vale na hora e fica gu
   mundo.sair(ana.id);
   const deNovo = ligar(mundo, ana.conta);
   deNovo.passar();
-  expect(deNovo.corpo().cinto).toEqual(cinto);
+  expect(deNovo.corpo().cinto).toEqual(naLuta);
+});
+
+describe('achar poderes', () => {
+  test('toda luz fica em chão livre, e se chega a ela a pé', () => {
+    abrir();
+    for (const { poder, mapa: id, x, z } of LUZES) {
+      const mapa = MAPAS[id as IdDeMapa];
+      const arena = arenaDe(mapa);
+      expect(cabe({ arena }, x, z, 0.5), poder).toBe(true);
+      for (const portal of mapa.portais) expect(chegadas(arena, portal.chegadaX, portal.chegadaZ).chega(x, z, 0.5), poder).toBe(true);
+    }
+    expect(PODERES_DE_ACHAR).toHaveLength(24);
+  });
+
+  test('a luz ensina quem chega perto e sem ninguém atrás, uma vez só', () => {
+    abrir();
+    const mundo = criarSala();
+    const ana = chegar(mundo, 'Ana', 'trigais');
+    const luz = LUZES.find(({ mapa }) => mapa === 'trigais')!;
+    const aprender = () => ana.fazer({ tipo: 'aprender', poder: luz.poder });
+    ana.sossegar();
+    expect(aprender()).toMatchObject({ ok: false, porque: 'Chegue mais perto.' });
+    ana.ir(luz);
+    ana.sossegar();
+    ana.corpo().emCombate = 3;
+    expect(aprender()).toMatchObject({ ok: false });
+    ana.corpo().emCombate = 0;
+    expect(aprender()).toEqual({ ok: true });
+    expect(ana.poderes.achados).toContain(luz.poder);
+    // O Q estava livre: o grande já sai dele
+    expect(ana.corpo().cinto.suprema).toBe(luz.poder);
+    expect(aprender()).toMatchObject({ ok: false, porque: 'Você já aprendeu este.' });
+    // Uma luz de outro mapa não atende daqui
+    expect(ana.fazer({ tipo: 'aprender', poder: 'pele' }).ok).toBe(false);
+  });
+
+  test('quem já tinha feito as missões e as fendas recebe na hora o que mereceu', () => {
+    abrir();
+    const mundo = criarSala();
+    const ana = chegar(mundo, 'Ana');
+    mundo.sair(ana.id);
+    contas.guardar(ana.conta, '', { ...estadoNovo(), fenda: 2, jornada: { ...estadoNovo().jornada, feitas: ['acordar', 'coelho', 'trigo', 'velas'] } });
+    const { achados } = ligar(mundo, ana.conta).poderes;
+    expect(achados).toEqual(expect.arrayContaining(['muralha', 'provocar', 'danca', 'temporal', 'chamas', 'lua', 'sino', 'poco']));
+    for (const id of ['sombra', 'forno', 'aurora', 'troca', 'corvos'] as const) expect(achados, id).not.toContain(id);
+  });
+
+  test('um inimigo de nome próprio guarda um, e no quarto ele vem com certeza', () => {
+    abrir();
+    const mundo = criarSala();
+    const ana = chegar(mundo, 'Ana', 'trigais');
+    ana.sossegar();
+    const derrubar = () => {
+      const { x, z } = ana.corpo();
+      Object.assign(surgir(mundo.ver(ana.id)!.mundo, 'espantalho', x, z + 1.5), { vida: 1, atordoado: 99, elite: true });
+      ana.passar(1, { atacar: true, miraX: x, miraZ: z + 50 });
+    };
+    const guardado = PODERES_DE_ACHAR.find((id) => ONDE_SE_ACHA[id].tipo === 'elite')!;
+    for (let i = 0; i < 3; i++) derrubar();
+    expect(ana.poderes.achados).not.toContain(guardado);
+    derrubar();
+    expect(ana.poderes.achados).toContain(guardado);
+  });
 });

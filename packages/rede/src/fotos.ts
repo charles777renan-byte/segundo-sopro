@@ -511,7 +511,7 @@ function lerJogador(l: Leitor, numero: () => number, soMeus: boolean): Jogador {
     impulso = { id: HABILIDADES_EM_ORDEM[qualImpulso - 1]!, velX, velZ, resta, atingidos: [] };
   }
   const poderes = lerPoderes(l, numero, soMeus);
-  const ficha = fichaDe(SEM_BUILD, equipamento.arma);
+  const ficha = fichaDe(SEM_BUILD, equipamento);
   return { id, ...numeros, ...meus, pedidos, ladoDoGolpe, proximoConjunto, equipamento, atributos, ficha, conjunto, consumivel, usos, acao, impulso, ecos: [], gatilhos, poderes, cinto: SEM_CINTO };
 }
 

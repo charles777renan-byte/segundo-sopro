@@ -50,7 +50,7 @@ export function criarPrevisao(arena: Arena, inicial: Jogador, comeco = 0): Previ
 
   function comFicha(jogador: Jogador): void {
     jogador.cinto = mundo.cintos[inicial.id]![jogador.conjunto - 1]!;
-    jogador.ficha = fichaDe(mundo.builds[inicial.id]!, jogador.equipamento.arma, jogador.cinto);
+    jogador.ficha = fichaDe(mundo.builds[inicial.id]!, jogador.equipamento, jogador.cinto);
   }
 
   function dar1Passo(comandos: Comandos): Evento[] {

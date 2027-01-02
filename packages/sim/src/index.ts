@@ -4,6 +4,7 @@ export * from './arena.ts';
 export * from './atributos.ts';
 export { TRAVA_DA_MIRA, VELOCIDADE_DA_FLECHA } from './arqueiro.ts';
 export * from './armas.ts';
+export * from './armadura.ts';
 export * from './build.ts';
 export { DURACAO_DO_TOQUE, RAIO_DO_SABRE } from './capitao.ts';
 export { GOLPES_DO_CARRASCO } from './carrasco.ts';

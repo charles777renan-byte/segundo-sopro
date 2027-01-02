@@ -62,7 +62,7 @@ describe('o que a tela diz', () => {
     expect(comparar(conta, 1, item)).toEqual([{ nome: 'Golpe básico', de: '15', para: '10', melhor: false }]);
   });
   test('a ficha sempre mostra golpe, vida, Sopro e crítico, e o resto só quando existe', () => {
-    expect(fichaDoConjunto(contaNova(), 1).map(({ nome }) => nome)).toEqual(['Golpe básico', 'Vida', 'Sopro', 'Chance de crítico', 'Dano crítico']);
+    expect(fichaDoConjunto(contaNova(), 1).map(({ nome }) => nome)).toEqual(['Golpe básico', 'Vida', 'Sopro', 'Chance de crítico', 'Dano crítico', 'Resistência']);
   });
   test('o que falta separa o que a loja vende do que só cai de monstro', () => {
     const conta = { ...contaNova(), prata: 50, pilhas: { cobre: 4 } };

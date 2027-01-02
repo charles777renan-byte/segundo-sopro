@@ -36,6 +36,14 @@ export type IdDeHabilidade =
   | (typeof DO_ELMO)[Linha]
   | (typeof DAS_BOTAS)[Linha];
 
+/** A arma de cada habilidade que nasceu em uma. As do peito e do elmo servem a qualquer uma. */
+export const ARMA_DA_HABILIDADE: Readonly<Partial<Record<IdDeHabilidade, TipoDeArma>>> = Object.fromEntries(
+  (Object.keys(DA_ARMA) as TipoDeArma[]).flatMap((arma) => Object.values(DA_ARMA[arma]).map((id) => [id, arma])),
+);
+/** São a esquiva: vêm sempre das botas, e ninguém as escolhe. */
+export const DAS_BOTAS_TODAS: readonly IdDeHabilidade[] = Object.values(DAS_BOTAS);
+export const DAS_ARMAS_GRANDES: readonly IdDeHabilidade[] = Object.values(DA_ARMA).map(({ suprema }) => suprema);
+
 export function habilidadeDoBotao(equipamento: Equipamento, botao: Exclude<Botao, 'quarto'>): IdDeHabilidade {
   switch (botao) {
     case 'principal':

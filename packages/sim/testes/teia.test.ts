@@ -128,7 +128,8 @@ describe('os números de certa hora', () => {
     const mundo = com({ hora: ['defesa', 0.5, 'vidaCheia'] });
     ferir(mundo, 20);
     ferir(mundo, 20);
-    expect(mundo.jogador.vida).toBe(70);
+    // A couraça do Guardião segura mais 5% do segundo golpe
+    expect(mundo.jogador.vida).toBe(71);
   });
 });
 
