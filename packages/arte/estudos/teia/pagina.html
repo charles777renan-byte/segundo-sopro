@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A Mesa de Pedra, no tamanho de verdade</title>
+<meta name="claude:search" content="Amostra jogável da árvore de habilidades gigante de um RPG em pixel art: uma mesa de pedra redonda com mais de 1.500 pontos ligados, nove regiões, busca por efeito e caminho aceso até o mouse. Passive tree, árvore de talentos, build.">
+<style>
+:root { color-scheme: dark; --texto: #f6efdf; --apagado: #cfc6b6; --ouro: #ffd75e; --sopro: #7ef0d6; font: 16px/1.42 'Palatino Linotype', Palatino, 'Book Antiqua', Georgia, serif; }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { height: 100%; margin: 0; overflow: hidden; background: #0d0b14; color: var(--texto); user-select: none; }
+#tela { position: fixed; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: grab; }
+.painel { background: #16131d; border: 2px solid #96602a; outline: 2px solid #0a080e; box-shadow: inset 0 2px 0 rgb(246 216 138 / 0.28); }
+button, input { font: inherit; color: inherit; }
+button { min-height: 40px; padding: 4px 12px; background: #35313f; border: 1px solid #8a8492; cursor: pointer; }
+button:hover:not(:disabled) { border-color: var(--ouro); background: #423d4e; }
+button[aria-pressed='true'] { color: var(--ouro); border-color: var(--ouro); background: #100e16; }
+button:disabled { opacity: 0.5; cursor: default; }
+:focus-visible { outline: 2px solid #ffffff; outline-offset: 2px; }
+#lado { position: fixed; top: 14px; right: 14px; width: 316px; max-height: calc(100vh - 110px); display: flex; flex-direction: column; padding: 10px 14px 12px; }
+#conta { display: flex; align-items: baseline; justify-content: space-between; }
+#resta { font-size: 30px; font-weight: bold; color: var(--sopro); line-height: 1.1; }
+#abrir { margin-top: 8px; }
+#build { overflow: auto; margin-top: 8px; font-size: 15px; scrollbar-color: #96602a #16131d; }
+#build h3 { margin: 10px 0 2px; font-size: 15px; color: var(--ouro); } #build ul { list-style: none; margin: 0; padding: 0; }
+#build li { padding: 5px 0; border-top: 1px solid rgb(255 255 255 / 0.13); color: var(--apagado); } #build b { color: var(--texto); } #build .juramento b, #build .final b { color: var(--sopro); }
+#regioes { position: fixed; top: 14px; left: 14px; width: 190px; padding: 8px; display: grid; gap: 4px; }
+#regioes button { text-align: left; min-height: 34px; padding: 2px 10px; display: flex; justify-content: space-between; gap: 8px; } #regioes span { color: var(--sopro); font-weight: bold; }
+#baixo { position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%); padding: 8px 10px; display: flex; gap: 8px; align-items: center; justify-content: center; width: max-content; max-width: calc(100vw - 28px); flex-wrap: wrap; }
+#busca { width: 230px; min-height: 40px; padding: 4px 10px; background: #0a080e; border: 1px solid #8a8492; }
+#busca::placeholder { color: #a79fb3; }
+#achados { min-width: 92px; color: var(--apagado); font-size: 15px; }
+#dica { position: fixed; top: 0; left: 0; width: 310px; padding: 10px 14px 12px; pointer-events: none; }
+#dica h2 { margin: 0; font-size: 20px; color: var(--ouro); line-height: 1.2; } #dica-tipo { color: var(--apagado); font-size: 14px; }
+#dica ul { margin: 6px 0; padding: 0; list-style: none; } #dica li + li { margin-top: 3px; }
+#dica-custo { margin: 0; color: #fff2ab; font-size: 15px; } #dica-custo.seu { color: var(--sopro); } #dica-custo.nao { color: #ffb0c0; }
+#aviso { position: fixed; bottom: 92px; left: 50%; transform: translateX(-50%); padding: 8px 16px; color: #ffb9c8; }
+#carregando { position: fixed; inset: 0; display: grid; place-content: center; background: #0d0b14; font-size: 20px; }
+@media (max-width: 1000px) { #regioes { display: none; } #lado { left: 8px; right: 8px; top: 8px; width: auto; max-height: 55vh; padding: 6px 12px; } #conta { float: left; gap: 10px; } #abrir { margin: 0; } #baixo { bottom: 8px; } #dica { width: 260px; } #achados:empty { display: none; } }
+@media (max-width: 1000px) { #lado { flex-direction: column; } }
+</style>
+</head>
+<body>
+<canvas id="tela" tabindex="0" aria-label="A teia de pontos. Arraste para andar e use a roda do mouse para aproximar. No teclado: setas escolhem um ponto, Enter acende, Backspace devolve, mais e menos aproximam."></canvas>
+<nav id="regioes" class="painel" aria-label="Regiões"></nav>
+<section id="lado" class="painel" aria-label="A sua build">
+  <div id="conta"><span>Pontos para gastar</span><span id="resta"></span></div>
+  <button id="abrir" aria-expanded="false">O que sua build faz</button>
+  <div id="build" hidden></div>
+</section>
+<div id="baixo" class="painel">
+  <input id="busca" type="search" placeholder="Buscar: crítico, botas, cura" aria-label="Buscar por nome ou efeito">
+  <span id="achados" role="status"></span>
+  <button id="tudo">Ver tudo</button><button id="centro">Ir ao centro</button><button id="desfazer">Desfazer</button><button id="limpar">Apagar tudo</button>
+</div>
+<div id="dica" class="painel" role="status" hidden><h2 id="dica-nome"></h2><div id="dica-tipo"></div><ul id="dica-texto"></ul><p id="dica-custo"></p></div>
+<div id="aviso" class="painel" role="alert" hidden></div>
+<div id="carregando">Abrindo a mesa…</div>
+<script>const IMAGENS = /*IMAGENS*/{};</script>
+<script type="module">/*CODIGO*/</script>
+</body>
+</html>

@@ -34,7 +34,7 @@ export const LADO_DO_SINAL = 12;
 /** Um número por pixel: 0 vazio, 1 meio tom, 2 claro. */
 export const sinal = (nome: Sinal): number[] => [...SINAIS[nome].replaceAll('|', '')].map((c) => '.+#'.indexOf(c));
 
-const DOS_PONTOS: Readonly<Record<string, Sinal>> = {
+export const DOS_PONTOS: Readonly<Record<string, Sinal>> = {
   Faísca: 'fogo', 'Lenha seca': 'tempo', Fagulha: 'raio', Fornalha: 'area', 'Calor de perto': 'punho', 'Cinza quente': 'gota', Pira: 'chama', 'Corpo em brasa': 'raio',
   Rajada: 'vento', 'Pé leve': 'bota', 'Olho atento': 'olho', 'Vento nas costas': 'seta', 'Pés inquietos': 'bota', 'Golpe de ar': 'vento', 'Sem parar': 'bota', 'Tudo ou nada': 'alvo',
   Laço: 'laco', 'Casca grossa': 'escudo', Seiva: 'gota', 'Tronco firme': 'coracao', 'Muro vivo': 'muralha', 'Meu chão': 'escudo', Plantado: 'folha', 'Última seiva': 'coracao',

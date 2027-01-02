@@ -4,6 +4,16 @@ O que foi decidido depois do GDD, da mais nova para a mais antiga. Se este arqui
 
 ## 2 de janeiro de 2027
 
+### A árvore vira uma teia gigante, na Mesa de Pedra
+
+O Charles escolheu a Mesa de Pedra e pediu: "só que eu achei poucas skills, quero algo parecido mesmo com a do POE2, muitas e muitas". Do PoE2 vem só a ideia da estrutura; nomes, efeitos e desenho são nossos.
+
+- **Uma teia só, com 1.545 pontos,** no lugar do tronco de 60 e dos três galhos de 30: nove regiões (as seis correntes do Sopro, todas abertas, e uma para cada arma), 126 Frutos e 27 Juramentos, todos diferentes. Está em `packages/arvore/src/teia`.
+- **Os pontos das regiões de arma só valem com ela na mão.** O caminho automático evita gastar neles sem precisar.
+- **Cada efeito é feito de peças** ("quando", "ao fazer", "acontece"), e o texto sai delas. A luta vai ler as mesmas peças.
+- **Por confirmar com ele:** 100 pontos para gastar e até três Juramentos. É o que a amostra usa.
+- **Ordem:** primeiro a amostra clicável (`packages/arte/estudos/teia`); a luta, o salvamento e a tela do jogo só passam para a teia depois que ele aprovar. Até lá, as regras abaixo continuam ligadas à árvore de 150 pontos.
+
 ### Árvore de builds: as regras e o salvamento, no ramo `arvore`
 
 Feito pela sessão da nuvem. **Falta a tela**, que espera o Charles escolher o visual entre três amostras (`packages/arte/estudos/arvore`). Sem ela, ninguém pega pontos jogando: quem não tem build luta exatamente como antes.

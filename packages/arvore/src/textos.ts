@@ -3,13 +3,13 @@ import type { Caminho, Efeito, Ponto, Regiao, TipoDePonto } from './pontos.ts';
 
 // Os textos saem dos mesmos números que as regras usam: a tela nunca promete uma coisa e faz outra.
 
-const numero = (n: number) => String(Math.round(n * 100) / 100).replace('.', ',');
-const porcento = (n: number) => `${numero(Math.abs(n) * 100)}%`;
-const segundos = (n: number) => `${numero(n)} ${Math.abs(n) >= 2 ? 'segundos' : 'segundo'}`;
-const maior = (n: number) => (n > 0 ? 'maior' : 'menor');
-const mais = (n: number) => (n > 0 ? 'mais' : 'menos');
+export const numero = (n: number) => String(Math.round(n * 100) / 100).replace('.', ',');
+export const porcento = (n: number) => `${numero(Math.abs(n) * 100)}%`;
+export const segundos = (n: number) => `${numero(n)} ${Math.abs(n) >= 2 ? 'segundos' : 'segundo'}`;
+export const maior = (n: number) => (n > 0 ? 'maior' : 'menor');
+export const mais = (n: number) => (n > 0 ? 'mais' : 'menos');
 
-const DAS_SOMAS: Record<Soma, (n: number) => string> = {
+export const DAS_SOMAS: Record<Soma, (n: number) => string> = {
   area: (n) => `Habilidades em área ficam ${porcento(n)} ${maior(n)}es`,
   danoDePerto: (n) => `${porcento(n)} ${mais(n)} dano em quem está a até ${NUMEROS.danoDePerto.distancia} metros`,
   danoDoFogo: (n) => `Queimando causa ${porcento(n)} ${mais(n)} dano`,
@@ -39,7 +39,7 @@ const DAS_SOMAS: Record<Soma, (n: number) => string> = {
 };
 
 const N = NUMEROS;
-const DAS_REGRAS: Record<Regra, string> = {
+export const DAS_REGRAS: Record<Regra, string> = {
   faisca: 'Sua principal deixa Queimando quem ela acerta',
   fagulha: 'Quem morre Queimando passa o fogo ao inimigo mais perto, uma vez',
   cinzaQuente: `Derrubar quem está Queimando devolve ${N.cinzaQuente.sopro} de Sopro`,
@@ -105,9 +105,9 @@ export const JEITO_DAS_REGIOES: Record<Regiao, string> = {
 export const NOMES_DOS_CAMINHOS: Record<Caminho, string> = { basico: 'Ataque básico', principal: 'Principal', suprema: 'Suprema' };
 export const NOMES_DOS_TIPOS: Record<TipoDePonto, string> = { broto: 'Broto', fruto: 'Fruto', final: 'Fruto final', juramento: 'Juramento' };
 
-const semAcento = (texto: string) => texto.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+export const semAcento = (texto: string) => texto.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 /** Palavras que a pessoa usa e os textos não. */
-const TAMBEM: Readonly<Record<string, string>> = { fogo: 'queimando', esquiva: 'botas', pulo: 'botas', cura: 'vida', defesa: 'sofre' };
+export const TAMBEM: Readonly<Record<string, string>> = { fogo: 'queimando', esquiva: 'botas', pulo: 'botas', cura: 'vida', defesa: 'sofre' };
 
 /** A busca da tela: pelo nome, pelo efeito ou pela região. */
 export function combina(ponto: Ponto, busca: string): boolean {

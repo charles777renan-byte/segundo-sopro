@@ -11,7 +11,7 @@ O Charles jogou, gostou e autorizou juntar ao `main` em 1º/1/2027, com as fases
 
 ## Árvore de builds: em construção, no ramo `arvore`
 
-Regras, entalhes e salvamento prontos. A tela espera o Charles escolher o visual: **não a construa antes disso**. O design: `docs/superpowers/specs/2026-12-31-sistema-de-builds-design.md`.
+Regras, entalhes e salvamento prontos para a árvore de 150 pontos. O Charles escolheu a Mesa de Pedra e pediu uma árvore gigante: a teia nova, de 1.545 pontos, está em dados e em uma amostra clicável. **Espere ele aprovar a amostra antes de ligar a teia à luta e construir a tela.** O design: `docs/superpowers/specs/2026-12-31-sistema-de-builds-design.md`.
 
 ## Fase 3, itens: pronta e no `main`
 
@@ -76,6 +76,7 @@ Passos:
   - `forca.ts`: **o único lugar** que transforma peças em números. `item.ts`: o que é um item e o sorteio de relíquias. `saque.ts`: o que cada inimigo deixa. `oficina.ts`: custos. `maestria.ts`: níveis de 1 a 100.
 - `packages/arvore`: a árvore de builds em dados. Não guarda nada e não sabe de rede.
   - `pontos.ts`: os 150 pontos e o que cada um muda. `textos.ts`: o que o Charles pode reescrever. `escolhas.ts`: o que dá para pegar e devolver. `entalhes.ts` e `feitos.ts`: os entalhes e o que rende pontos. `conta.ts`: o que se guarda, os pedidos e os custos.
+  - `teia/`: a teia nova, que ainda não está ligada à luta. `conteudo.ts` é o que há em cada região, `efeitos.ts` são as peças dos efeitos e o texto delas, `teia.ts` põe tudo no lugar e acha caminhos.
   - Mudou ou tirou um ponto? Aumente `VERSAO_DA_ARVORE`: o que sumiu volta para a pessoa gastar.
 - `packages/mapas`: as receitas dos mapas, o gerador e quem confere se dá para chegar a tudo. `prontos/*.json` é o resultado; não edite à mão. `fenda.ts` monta a Fenda de Caça a partir de uma semente: o servidor manda só a semente, e o navegador monta a mesma.
 - `packages/historia`: diário, conversas, contratos e criação de personagem. `textos/*.json` são os textos que o Charles pode mudar. `jornada.ts` são contas puras: recebe um fato e responde o diário novo.
