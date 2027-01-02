@@ -1,12 +1,12 @@
 import { describe, expect, test } from 'vitest';
 import {
   atributosBase, CONJUNTOS, custoDe, LIMITES, MOMENTOS, QUANDOS, recargaDe, SEM_BUILD, soproMaximo, surgir, vestir, vidaMaxima,
-  type Acontece, type Atributos, type Build, type Conjuntos, type Evento, type Gatilho, type Inimigo, type Momento, type Quando, type Regra, type Soma, type TipoDeInimigo,
+  type Acontece, type Atributos, type Build, type Maos, type Evento, type Gatilho, type Inimigo, type Momento, type Quando, type Regra, type Soma, type TipoDeInimigo,
 } from '../src/index.ts';
 import { ferirJogador } from '../src/dano.ts';
 import { abalar, queimar } from '../src/estados.ts';
 import { forcaDe } from '../src/ficha.ts';
-import { CAMPO_ABERTO, contar, criarPartida, passar, type Partida } from './apoio.ts';
+import { CAMPO_ABERTO, contar, criarPartida, passar, trocarDeArma, type Partida } from './apoio.ts';
 
 interface Pedido {
   regras?: Regra[];
@@ -27,9 +27,9 @@ const build = ({ regras = [], somas = {}, hora, ao }: Pedido): Build => ({
 function com({ atributos = {}, conjunto = 1, ...pedido }: Pedido): Partida {
   const mundo = criarPartida({ ...CAMPO_ABERTO });
   const vestido = (i: 0 | 1 | 2) => ({ equipamento: CONJUNTOS[i], atributos: { ...atributosBase(), chanceDeCritico: 0, ...atributos } });
-  const conjuntos: Conjuntos = [vestido(0), vestido(1), vestido(2)];
-  mundo.jogador.conjunto = conjunto;
-  vestir(mundo, mundo.jogador.id, conjuntos, build(pedido));
+  // A arma pedida na mão, e outra na reserva
+  const maos: Maos = [vestido((conjunto - 1) as 0 | 1 | 2), vestido(conjunto === 2 ? 0 : 1)];
+  vestir(mundo, mundo.jogador.id, maos, build(pedido));
   return Object.assign(mundo, { jogador: Object.assign(mundo.jogador, { vida: vidaMaxima(mundo.jogador), sopro: soproMaximo(mundo.jogador) }) });
 }
 /** Parado, de frente para o jogador e com muita vida. */
@@ -213,8 +213,8 @@ describe('ao fazer isto, acontece aquilo', () => {
   test('trocar de arma guarda a conta do que vale com todas', () => {
     const mundo = com({ ao: ['botas', { soma: 'dano', valor: 1, tempo: 9 }] });
     passar(mundo, 1, { botas: true });
-    passar(mundo, 0.1, { conjunto: 2 });
-    expect(mundo.jogador.conjunto).toBe(2);
+    trocarDeArma(mundo);
+    expect(mundo.jogador.mao).toBe(2);
     expect(mundo.jogador.gatilhos[0]?.vezes).toBe(1);
     vestir(mundo, mundo.jogador.id, mundo.roupas[mundo.jogador.id]!, SEM_BUILD);
     expect(mundo.jogador.gatilhos).toEqual({});

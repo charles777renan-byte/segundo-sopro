@@ -1,6 +1,6 @@
 import { ARENA_DE_HALMERE, cintosDaLuta, criarRelogio, type Evento } from '@segundo-sopro/sim';
 import type { PedidoDosPoderes, PoderesDaConta } from '@segundo-sopro/historia';
-import { conjuntosDaConta, pecasDoConjunto, type Conta } from '@segundo-sopro/itens';
+import { maosDaConta } from '@segundo-sopro/itens';
 import { arenaDe, type MapaPronto } from '@segundo-sopro/mapas';
 import { CONTA_PRINCIPAL, ehModo, ehNomeDeConta, type Modo, type Pessoa } from '@segundo-sopro/rede';
 import { criarAchados } from './achados.ts';
@@ -14,7 +14,7 @@ import { maestriasQueSubiram } from './bolsa/textos.ts';
 import { APARENCIA_PADRAO, type PecasDoVisual, type Visual } from './boneco/index.ts';
 import { carregarRetratos } from './boneco/retrato.ts';
 import { criarCenario } from './cenario.ts';
-import { criarControles, soAndar } from './controles.ts';
+import { criarControles, PARADO, soAndar } from './controles.ts';
 import { criarEfeitos } from './efeitos.ts';
 import { criarHeroi } from './heroi.ts';
 import { criarInimigos } from './inimigos.ts';
@@ -24,8 +24,9 @@ import { recortar } from './interface/pecas.ts';
 import { carregarPecas, vestirPagina } from './janelas/arte.ts';
 import { criarBolsa } from './janelas/bolsa.ts';
 import { ganhosEntre } from './janelas/contas.ts';
+import { lerOpcoes } from './janelas/guardadas.ts';
 import { criarHud, criarMenu } from './janelas/hud.ts';
-import { criarOpcoes, lerOpcoes } from './janelas/opcoes.ts';
+import { criarOpcoes } from './janelas/opcoes.ts';
 import { criarPoderes } from './janelas/poderes.ts';
 import { escolherTamanhos } from './janelas/tamanhos.ts';
 import { criarLugar } from './lugar/index.ts';
@@ -40,10 +41,12 @@ import { criarMostrador } from './mostrador.ts';
 import { criarOutros } from './outros.ts';
 import { criarPainel } from './painel.ts';
 import { criarDesenhoDosPoderes } from './poderes/desenho.ts';
+import { carregarTintas } from './poderes/tintas.ts';
 import { criarProjeteis } from './projeteis.ts';
 import { criarLigacao } from './rede/ligacao.ts';
 import { criarPartidaRemota, type PartidaRemota } from './rede/partida.ts';
 import type { Vista } from './rede/vista.ts';
+import { criarSom } from './som/index.ts';
 import { uFuro } from './sprites.ts';
 import { criarTela } from './tela.ts';
 import { criarJanelaDaTeia } from './teia/janela.ts';
@@ -83,8 +86,10 @@ async function iniciar(): Promise<void> {
   /** A arena das ondas continua aqui, para testar a luta e o desempenho. */
   const naArena = endereco.get('mapa') === 'arena';
   document.documentElement.toggleAttribute('data-arena', naArena);
-  document.documentElement.toggleAttribute('data-medir', naArena || endereco.has('fps'));
-  const [arte, retratista, pecas] = await Promise.all([carregarArte(), carregarRetratos(), carregarPecas()]);
+  /** O medidor e os botões de ondas são para quem testa: sem `?teste` no endereço, não aparecem em lugar nenhum. */
+  const emTeste = endereco.has('teste');
+  document.documentElement.toggleAttribute('data-teste', emTeste);
+  const [arte, retratista, pecas, tintas] = await Promise.all([carregarArte(), carregarRetratos(), carregarPecas(), carregarTintas()]);
   vestirPagina(pecas);
   const achar = (id: string) => document.querySelector<HTMLElement>(`#${id}`)!;
   const semServidor = achar('ligacao');
@@ -102,10 +107,14 @@ async function iniciar(): Promise<void> {
   const auras = criarAuras(arte);
   const marcas = criarMarcas();
   const efeitos = criarEfeitos(arte);
-  const dosPoderes = criarDesenhoDosPoderes(arte, tela);
+  const som = criarSom();
+  const dosPoderes = criarDesenhoDosPoderes(arte, tela, tintas, { inimigos, som });
+  tela.depoisDeDesenhar(dosPoderes.revelar);
   const opcoes = lerOpcoes();
   const tremer = tela.tremer;
   tela.tremer = (forca) => void (opcoes.tremor && tremer(forca));
+  const chutar = tela.chutar;
+  tela.chutar = (x, y) => void (opcoes.tremor && chutar(x, y));
   const luta = criarInterfaceDeLuta(arte, (largura, altura) => escolherTamanhos(largura, altura, devicePixelRatio, opcoes));
   const desenhos = {
     icones: { ...recortar(arte.icones), ...recortar(arte.iconesDePoderes) },
@@ -125,7 +134,8 @@ async function iniciar(): Promise<void> {
   );
   const ocupada = () => criacao.aberta || mundo.conversando;
   const bolsa = criarBolsa(achar('telas'), conta, desenhos, {
-    visual: (conjunto) => visuais.get(partida.vista?.jogador.id ?? 0)?.tres[conjunto - 1],
+    visual: (mao) => visuais.get(partida.vista?.jogador.id ?? 0)?.maos[mao - 1],
+    trocar: controles.trocar,
     aviso: hud.aviso,
     aoAbrir: fecharJanelas,
     bloqueada: ocupada,
@@ -150,7 +160,7 @@ async function iniciar(): Promise<void> {
     },
     bloqueada: () => ocupada() || teia.aberta || !partida.vista,
     jogador: () => partida.vista?.jogador,
-    conjuntos: () => conta.conta && conjuntosDaConta(conta.conta),
+    maos: () => conta.conta && maosDaConta(conta.conta),
     aoAbrir: fecharJanelas,
   });
   const mundo = criarMundo(arte, tela, {
@@ -192,7 +202,8 @@ async function iniciar(): Promise<void> {
     raiz.dataset['vida'] = opcoes.vida;
     raiz.dataset['bolsa'] = opcoes.bolsa;
     raiz.toggleAttribute('data-sem-missoes', !opcoes.missoes);
-    raiz.toggleAttribute('data-medir', opcoes.quadros || naArena || endereco.has('fps'));
+    dosPoderes.configurar(opcoes);
+    som.volume(opcoes.som);
     hud.porVida(opcoes.vida);
     luta.ajustar();
   }
@@ -319,7 +330,7 @@ async function iniciar(): Promise<void> {
       if (situacao.personagem) return criacao.fechar();
       if (naArena) return;
       carregando.remove();
-      if (conta.conta) criacao.abrir(roupasDe(conta.conta));
+      criacao.abrir();
     },
     aoSaber: mundo.saber,
     aoMudarColetas: mundo.receberColetas,
@@ -328,14 +339,6 @@ async function iniciar(): Promise<void> {
       vestirTodos(gente);
     },
   });
-
-  /** As bases do que cada conjunto veste, para o boneco da criação. */
-  function roupasDe(daConta: Conta): PecasDoVisual[] {
-    return ([1, 2, 3] as const).map((n) => {
-      const pecas = pecasDoConjunto(daConta, n);
-      return pecasDe(Object.fromEntries(Object.entries(pecas).map(([lugar, item]) => [lugar, item.base])));
-    });
-  }
 
   function pecasDe({ arma = '', peito = '', elmo = '', botas = '', capa }: Readonly<Record<string, string>>): PecasDoVisual {
     return { arma, peito, elmo, botas, ...(capa !== undefined && { capa }) };
@@ -346,7 +349,7 @@ async function iniciar(): Promise<void> {
 
   function meuRosto(): string | undefined {
     const meu = visuais.get(partida.vista?.jogador.id ?? 0);
-    return rostoDe(meu?.tres[meu.conjunto - 1]);
+    return rostoDe(meu?.maos[meu.mao - 1]);
   }
 
   /** O nome e o rosto no quadro de cima, com o que se veste agora. */
@@ -354,8 +357,8 @@ async function iniciar(): Promise<void> {
     luta.identificar(mundo.situacao?.personagem?.nome, meuRosto());
   }
 
-  /** Os três visuais de cada pessoa. Os mesmos objetos enquanto nada mudar: o desenho compara por eles. */
-  const visuais = new Map<number, { dito: string; tres: Visual[]; conjunto: number }>();
+  /** Cada pessoa com a arma da mão e com a reserva. Os mesmos objetos enquanto nada mudar: o desenho compara por eles. */
+  const visuais = new Map<number, { dito: string; maos: Visual[]; mao: number }>();
   function vestirTodos(gente: readonly Pessoa[]): void {
     for (const id of visuais.keys()) {
       if (gente.some((pessoa) => pessoa.id === id)) continue;
@@ -366,19 +369,20 @@ async function iniciar(): Promise<void> {
       const dito = JSON.stringify([aparencia, roupas]);
       if (visuais.get(id)?.dito === dito) continue;
       const daqui = aparencia as Visual['aparencia'];
-      visuais.set(id, { dito, tres: roupas.map((roupa) => ({ aparencia: daqui, pecas: pecasDe(roupa), mostrarElmo: true })), conjunto: 0 });
+      visuais.set(id, { dito, maos: roupas.map((roupa) => ({ aparencia: daqui, pecas: pecasDe(roupa), mostrarElmo: true })), mao: 0 });
     }
   }
 
-  /** Só quando alguém troca de conjunto ou de peça. */
+  /** Só quando alguém troca de arma ou de peça. */
   function trocarVisuais({ jogador, outros: resto }: Vista): void {
     for (const quem of [jogador, ...resto]) {
       const dele = visuais.get(quem.id);
-      if (!dele || dele.conjunto === quem.conjunto) continue;
-      dele.conjunto = quem.conjunto;
-      const visual = dele.tres[quem.conjunto - 1]!;
+      const visual = dele?.maos[quem.mao - 1];
+      // A reserva acabou de entrar ou de sair, e a outra metade da notícia ainda não chegou
+      if (!dele || !visual || dele.mao === quem.mao) continue;
+      dele.mao = quem.mao;
       if (quem === jogador) {
-        heroi.usarVisual(visual, dele.tres);
+        heroi.usarVisual(visual, dele.maos);
         identificar();
       }
       else outros.usarVisual(quem.id, visual);
@@ -386,10 +390,9 @@ async function iniciar(): Promise<void> {
   }
 
   conta.aoMudar((agora, antes) => {
-    const novos = conjuntosDaConta(agora);
-    partida.vestir(novos);
+    partida.vestir(maosDaConta(agora));
     hud.receber(agora, cintos);
-    if (!naArena && mundo.situacao && !mundo.situacao.personagem) criacao.abrir(roupasDe(agora));
+    if (!naArena && mundo.situacao && !mundo.situacao.personagem) criacao.abrir();
     const novas = agora.itens.filter(({ nova }) => nova).length;
     menu.dizer('bolsa', novas === 0 ? 'O que você veste e carrega' : novas === 1 ? '1 peça nova' : `${novas} peças novas`, novas > 0);
     if (!antes) return;
@@ -410,6 +413,19 @@ async function iniciar(): Promise<void> {
     }
   }
 
+  /** Com o jogo parado ainda dá para trocar de arma: o mundo anda só os passos que isso leva. */
+  function trocarParado(passos: number): void {
+    // Sem passo para simular, o aperto espera o próximo quadro
+    if (passos === 0) return;
+    let { trocar } = controles.ler();
+    for (let i = 0; i < passos && partida.vista; i++) {
+      const { jogador } = partida.vista;
+      if (!trocar && !jogador.vaiTrocar) return;
+      for (const evento of partida.passar({ ...PARADO, miraX: jogador.miraX, miraZ: jogador.miraZ, trocar })) contar(evento, partida.vista);
+      trocar = false;
+    }
+  }
+
   /** Espalha um acontecimento por quem desenha. O que é de outro jogador não mexe na nossa interface. */
   function contar(evento: Evento, { jogador, outros: resto }: Vista): void {
     const id = 'jogador' in evento ? evento.jogador : 0;
@@ -417,9 +433,10 @@ async function iniciar(): Promise<void> {
     const dono = nosso ? jogador : resto.find((outro) => outro.id === id);
     inimigos.ouvir(evento);
     if (evento.tipo === 'poder') {
-      dosPoderes.ouvir(evento.que, dono);
+      dosPoderes.ouvir(evento.que, dono, nosso);
       if (evento.que.tipo === 'naoDeu' && nosso) avisarSemAlvo();
     }
+    else dosPoderes.ouvirLuta(evento, nosso);
     // Quem já saiu não tem mais desenho
     if (!dono) return;
     efeitos.ouvir(evento, dono);
@@ -472,15 +489,18 @@ async function iniciar(): Promise<void> {
     // Sem servidor, o jogo fica parado onde estava, com o aviso por cima
     if (!ligado || !partida.vista || !cena) return;
     // O que foi apertado na janela não pode virar golpe quando ela fechar
-    if (pausado) controles.ler();
+    if (pausado) trocarParado(passos);
     else simular(passos);
     // A teia cobre a tela toda: desenhar o jogo por baixo dela só gastaria
     if (teia.aberta && pausado) return;
+    // O golpe forte segura a imagem por um instante. A luta continua por baixo
+    if (!pausado && dosPoderes.congelado(segundos)) return;
     const { vista } = partida;
     const fracao = pausado ? 1 : relogio.fracao();
     trocarVisuais(vista);
     marcas.limpar();
     desenharAvisos(vista, marcas);
+    heroi.destacar(dosPoderes.telaCheia);
     heroi.atualizar(vista.jogador, fracao, segundos);
     outros.atualizar(vista.outros, fracao, segundos, marcas);
     inimigos.atualizar(vista, fracao, segundos, marcas);
@@ -499,7 +519,7 @@ async function iniciar(): Promise<void> {
     if (!naArena) mundo.atualizar(vista, segundos);
     mostrador.atualizar(vista, farolDaVolta());
     hud.atualizar(vista, luta.atualizar(vista, segundos, mundo.marcos(vista)));
-    bolsa.usar(vista.jogador.conjunto);
+    bolsa.usar(vista.jogador.mao);
     menu.dizer('poderes', poderes.temLugar ? 'Há uma tecla livre e um poder que serve nela' : 'O que está em cada tecla', poderes.temLugar);
     if (naArena) {
       if (ehModo(vista.chegada.quantos)) modo = vista.chegada.quantos;
@@ -508,7 +528,7 @@ async function iniciar(): Promise<void> {
     tela.desenhar();
     carregando.remove();
 
-    painel.registrar(duracao, performance.now() - inicio, vista.inimigos.length);
+    if (emTeste) painel.registrar(duracao, performance.now() - inicio, vista.inimigos.length);
   }
   obedecer();
   requestAnimationFrame(quadro);

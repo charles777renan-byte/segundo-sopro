@@ -10,9 +10,9 @@ const SEGUNDOS = 30;
 const esperar = (ms: number) => new Promise((pronto) => setTimeout(pronto, ms));
 
 const servidor = await ligar(PORTA_DA_CARGA);
-const a = await entrarSimulado({ porta: PORTA_DA_CARGA, conjunto: 1 });
+const a = await entrarSimulado({ porta: PORTA_DA_CARGA });
 a.sala.send(MENSAGEM.recomecar, 150);
-const b = await entrarSimulado({ porta: PORTA_DA_CARGA, conjunto: 3 });
+const b = await entrarSimulado({ porta: PORTA_DA_CARGA });
 await esperar(6000);
 
 const demora = monitorEventLoopDelay({ resolution: 1 });

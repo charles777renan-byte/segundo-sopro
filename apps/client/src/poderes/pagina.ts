@@ -1,14 +1,12 @@
 import {
-  ARENA_DE_HALMERE, avancar, BOTOES_DE_PODER, conjuntosIniciais, criarMundo, criarRelogio, entrar, fichaDoPoder, PODERES, PODERES_EM_ORDEM, soproMaximo, surgir, vestir,
-  vidaMaxima, type Cintos, type Comandos, type Evento, type IdDePoder, type Jogador,
+  ARENA_DE_HALMERE, avancar, BOTOES_DE_PODER, criarMundo, criarRelogio, entrar, fichaDoPoder, maosCom, PODERES, PODERES_EM_ORDEM, soproMaximo, surgir, vestir,
+  vidaMaxima, type Cintos, type Comandos, type Evento, type IdDePoder, type Jogador, type TipoDeArma,
 } from '@segundo-sopro/sim';
 import { CORES_DA_CORRENTE } from '@segundo-sopro/arte/correntes';
 import { DA_CORRENTE, DO_JEITO, TEXTOS_DOS_PODERES } from '@segundo-sopro/historia';
 import { enderecar, fotografar, lerFoto } from '@segundo-sopro/rede';
 import catalogo from '../../../../docs/conteudo/poderes.json' with { type: 'json' };
-import { carregarImagem, type Arte } from '../arte/carregar.ts';
 import { pixelsDoQuadro, quadroDe } from '../arte/folha.ts';
-import guia from '../arte/imagens/guia.json' with { type: 'json' };
 import { desenharSombra } from '../arte/sombra.ts';
 import { desenharAvisos } from '../avisos.ts';
 import { criarCenario } from '../cenario.ts';
@@ -19,37 +17,26 @@ import { criarMarcas } from '../marcas.ts';
 import { criarMira } from '../mira.ts';
 import { paraTela } from '../projecao.ts';
 import { criarProjeteis } from '../projeteis.ts';
-import { animarHeroi, ROUPA_DA_ARMA } from '../quadros.ts';
+import { animarHeroi, ROUPA_DO_JEITO, roupaDaArma } from '../quadros.ts';
 import { criarVista, mostrar } from '../rede/vista.ts';
 import { CAMADA_DAS_SOMBRAS, LoteDeSprites, uFuro } from '../sprites.ts';
 import { criarTela } from '../tela.ts';
 import { criarZonas } from '../zonas.ts';
+import { criarSom } from '../som/index.ts';
 import { criarDesenhoDosPoderes } from './desenho.ts';
+import { carregarArteDaPagina } from './arteDaPagina.ts';
+import { carregarTintas } from './tintas.ts';
 import { CENAS, criarPalco } from './roteiro.ts';
 
 // A arena dos poderes: a luta e o desenho do jogo, rodando sozinhos no navegador, sem servidor e sem conta.
-
-const IMAGENS = import.meta.glob<string>(
-  '../arte/imagens/{guardiao,cacador,arcanista,rato,espantalho,desertor,lobo,rezadeira,capitao,sussurro,choro,carrasco,labaredas,explosao,flechas,bolasDeFogo,lagrima,chuva,chao,muros,cercas,feno,trigo,enfeites,corvo,semente,espinhos,sino,gelo,lua,poco,jorro,bafo,clarao,iconesDePoderes}.png',
-  { query: '?inline', import: 'default', eager: true },
-);
-
-/** As imagens vêm dentro da página: não há nada para buscar. */
-async function carregar(): Promise<Arte> {
-  const deDentro = async (endereco: string) => {
-    if (!endereco.startsWith('data:')) return fetch(endereco);
-    return new Response(Uint8Array.from(atob(endereco.slice(endereco.indexOf(',') + 1)), (c) => c.charCodeAt(0)));
-  };
-  const nomes = (Object.keys(guia) as (keyof typeof guia)[]).filter((nome) => IMAGENS[`../arte/imagens/${nome}.png`]);
-  const folhas = await Promise.all(nomes.map(async (nome) => [nome, await carregarImagem(nome, IMAGENS[`../arte/imagens/${nome}.png`]!, deDentro)] as const));
-  return Object.fromEntries(folhas) as Arte;
-}
 
 const TECLAS = ['Botão direito', 'Q', 'E', 'R'] as const;
 const CODIGOS: Record<string, number> = { KeyQ: 1, KeyE: 2, KeyR: 3 };
 const NO_COMECO: IdDePoder[] = ['poco', 'fio', 'aurora', 'sombra'];
 /** Quantos inimigos ficam em volta de quem joga. */
 const QUANTOS = 30;
+/** A outra arma de quem joga aqui, na tecla 1. */
+const RESERVA: TipoDeArma = 'espada';
 const achar = <T extends HTMLElement>(id: string) => document.querySelector<T>(`#${id}`)!;
 
 iniciar().catch((erro: unknown) => {
@@ -58,7 +45,9 @@ iniciar().catch((erro: unknown) => {
 });
 
 async function iniciar(): Promise<void> {
-  const arte = await carregar();
+  const arte = await carregarArteDaPagina();
+  const som = criarSom();
+  som.volume(0.6);
   const tela = criarTela(achar<HTMLCanvasElement>('jogo'), 400);
   const controles = criarControles(tela);
   const marcas = criarMarcas();
@@ -66,10 +55,11 @@ async function iniciar(): Promise<void> {
   const projeteis = criarProjeteis(arte);
   const zonas = criarZonas(arte);
   const efeitos = criarEfeitos(arte);
-  const dosPoderes = criarDesenhoDosPoderes(arte, tela);
+  const dosPoderes = criarDesenhoDosPoderes(arte, tela, await carregarTintas(), { inimigos, som });
+  tela.depoisDeDesenhar(dosPoderes.revelar);
   const cenario = criarCenario(ARENA_DE_HALMERE, arte);
   const mira = criarMira();
-  const corpos = Object.values(ROUPA_DA_ARMA).map((linha) => ({ linha, corpo: new LoteDeSprites(arte[linha], 1) }));
+  const corpos = Object.values(ROUPA_DO_JEITO).map((linha) => ({ linha, corpo: new LoteDeSprites(arte[linha], 1) }));
   const silhuetas = corpos.map(({ corpo }) => corpo.criarSilhueta('#2bbcb4'));
   const sombra = new LoteDeSprites(desenharSombra(16), 1, { transparente: true });
   const animar = animarHeroi(arte);
@@ -90,14 +80,14 @@ async function iniciar(): Promise<void> {
   /** Aqui qualquer poder entra em qualquer botão: é para experimentar. */
   function cintosDe(quais: readonly (IdDePoder | undefined)[]): Cintos {
     const cinto = Object.fromEntries(quais.flatMap((id, i) => (id ? [[BOTOES_DE_PODER[i]!, id]] : [])));
-    return [cinto, cinto, cinto];
+    return [cinto, cinto];
   }
 
   // --- Palco ---------------------------------------------------------------------------------------
 
-  function montarPalco(conjunto: 1 | 2 | 3, quais: readonly (IdDePoder | undefined)[], longe = 7): void {
+  function montarPalco(arma: TipoDeArma, quais: readonly (IdDePoder | undefined)[], longe = 7): void {
     mundo = criarMundo(ARENA_DE_HALMERE, ++sorteio);
-    jogador = entrar(mundo, { conjunto, x: 0, z: 1, cintos: cintosDe(quais) });
+    jogador = entrar(mundo, { maos: maosCom(arma, RESERVA), x: 0, z: 1, cintos: cintosDe(quais) });
     for (let i = 0; i < 24; i++) chegar(longe + (i % 3) * 1.7, i / 24);
     for (const parte of [inimigos, zonas, efeitos, dosPoderes]) parte.limpar();
     vista = criarVista(mundo.arena, lerFoto(enderecar(fotografar(mundo, sorteio % 200, []), jogador, 0)));
@@ -189,7 +179,7 @@ async function iniciar(): Promise<void> {
     const antes = escolhidos.indexOf(id);
     if (antes >= 0) escolhidos[antes] = escolhidos[espaco]!;
     escolhidos[espaco] = id;
-    vestir(mundo, jogador.id, conjuntosIniciais(), undefined, cintosDe(escolhidos));
+    vestir(mundo, jogador.id, mundo.roupas[jogador.id]!, undefined, cintosDe(escolhidos));
     qual = id;
     atualizarPagina();
   }
@@ -230,8 +220,8 @@ async function iniciar(): Promise<void> {
   function comecarCena(id: IdDePoder): void {
     qual = id;
     tempo = 0;
-    const { conjunto, junto = [], longe } = CENAS[id];
-    montarPalco(conjunto, [id, ...junto], longe);
+    const { arma, junto = [], longe } = CENAS[id];
+    montarPalco(arma, [id, ...junto], longe);
     atualizarPagina();
   }
 
@@ -241,7 +231,7 @@ async function iniciar(): Promise<void> {
     escolhidos[0] = qual;
     for (let i = 1; i < 4; i++) if (escolhidos[i] === qual) escolhidos[i] = NO_COMECO.find((id) => !escolhidos.includes(id)) ?? 'lua';
     // Todos combinam com o cajado
-    montarPalco(3, escolhidos);
+    montarPalco('cajado', escolhidos);
     espaco = 0;
     atualizarPagina();
   }
@@ -366,7 +356,7 @@ async function iniciar(): Promise<void> {
     const numero = animar(jogador, segundos);
     for (const { linha, corpo } of corpos) {
       corpo.limpar();
-      if (meu.lobo <= 0 && linha === ROUPA_DA_ARMA[jogador.equipamento.arma]) corpo.por(p.x, p.y, numero, p.y);
+      if (meu.lobo <= 0 && linha === roupaDaArma(jogador.equipamento.arma)) corpo.por(p.x, p.y, numero, p.y);
       corpo.enviar();
     }
     sombra.limpar();
@@ -408,4 +398,4 @@ async function iniciar(): Promise<void> {
   Object.assign(window, { arena: { medida, comecarCena, jogar, get mundo() { return mundo; }, get poderes() { return mundo.poderes; }, get tempo() { return tempo; } } });
 }
 
-const PARADO: Comandos = { moverX: 0, moverZ: 0, miraX: 0, miraZ: 0, atacar: false, principal: false, suprema: false, peito: false, elmo: false, quarto: false, presos: 0, botas: false, beber: false, conjunto: 0 };
+const PARADO: Comandos = { moverX: 0, moverZ: 0, miraX: 0, miraZ: 0, atacar: false, principal: false, suprema: false, peito: false, elmo: false, quarto: false, presos: 0, botas: false, beber: false, trocar: false };

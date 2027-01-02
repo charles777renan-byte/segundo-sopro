@@ -7,7 +7,8 @@
     "dev": "vite",
     "build": "vite build",
     "poderes": "vite build --config vite.poderes.config.ts",
-    "telas": "vite build --config vite.poderes.config.ts --mode telas"
+    "telas": "vite build --config vite.poderes.config.ts --mode telas",
+    "efeitos": "vite build --config vite.poderes.config.ts --mode efeitos"
   },
   "dependencies": {
     "@colyseus/sdk": "^0.18.11",

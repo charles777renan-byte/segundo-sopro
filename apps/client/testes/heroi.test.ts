@@ -21,7 +21,7 @@ const comandos: Comandos = {
   presos: 0,
   botas: false,
   beber: false,
-  conjunto: 0,
+  trocar: false,
 };
 
 test('trocar de roupa e teleportar no mesmo instante deixa vultos da roupa nova, em uma pose dela', () => {

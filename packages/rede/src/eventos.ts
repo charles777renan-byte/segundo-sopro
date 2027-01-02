@@ -23,7 +23,7 @@ const CAMPOS: Record<Tipo, readonly (readonly [campo: string, forma: Forma])[]> 
     ['alvoZ', 'metros'],
   ],
   semSopro: [['jogador', 'byte']],
-  troca: [['jogador', 'byte'], ['conjunto', 'byte']],
+  troca: [['jogador', 'byte'], ['mao', 'byte']],
   acerto: [
     ['jogador', 'byte'],
     ['dano', 'decimo'],

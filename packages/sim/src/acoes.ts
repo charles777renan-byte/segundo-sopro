@@ -1,4 +1,5 @@
-import { ARCO, ARMAS, CAJADO_DE_BRASA, ESPADA_LONGA, type TipoDeArma } from './armas.ts';
+import { armaDe, tiroDe, type TipoDeArma } from './armas.ts';
+import { outraMao } from './atributos.ts';
 import { alcanceAPe } from './alcance.ts';
 import { resolverParedes } from './colisao.ts';
 import type { Comandos } from './comandos.ts';
@@ -112,7 +113,7 @@ export function avancarAcoes(mundo: Mundo, jogador: Jogador, comandos: Comandos)
   }
   avancarEcos(mundo, jogador);
   // Entre o fim de um golpe e o começo do próximo, para trocar mesmo com o ataque segurado
-  trocarConjunto(mundo, jogador, comandos.conjunto);
+  trocarDeArma(mundo, jogador, comandos.trocar);
 
   const { pedidos } = jogador;
   pedidos.basico = comandos.atacar ? MEMORIA_DO_APERTO : Math.max(0, pedidos.basico - DT);
@@ -217,16 +218,18 @@ function maisPerto({ inimigos }: Mundo, { x, z }: Jogador, raio: number): Inimig
   return dentro.sort((a, b) => longe(a) - longe(b) || a.id - b.id).slice(0, LIMITE_DE_ALVOS);
 }
 
-function trocarConjunto({ eventos, roupas, builds, cintos }: Mundo, jogador: Jogador, pedido: Comandos['conjunto']): void {
-  if (pedido !== 0) jogador.proximoConjunto = pedido;
-  const conjunto = jogador.proximoConjunto;
-  if (conjunto === 0 || jogador.acao || jogador.impulso || jogador.recargaDaTroca > 0) return;
-  jogador.proximoConjunto = 0;
-  if (conjunto === jogador.conjunto) return;
-  jogador.conjunto = conjunto;
-  trocarRoupa(jogador, roupas[jogador.id]![conjunto - 1]!, builds[jogador.id], cintos[jogador.id]?.[conjunto - 1]);
+function trocarDeArma({ eventos, roupas, builds, cintos }: Mundo, jogador: Jogador, pediu: boolean): void {
+  if (pediu) jogador.vaiTrocar = true;
+  if (!jogador.vaiTrocar || jogador.acao || jogador.impulso || jogador.recargaDaTroca > 0) return;
+  jogador.vaiTrocar = false;
+  const mao = outraMao(jogador.mao);
+  const roupa = roupas[jogador.id]?.[mao - 1];
+  // Sem nada na reserva, a tecla não faz nada
+  if (!roupa) return;
+  jogador.mao = mao;
+  trocarRoupa(jogador, roupa, builds[jogador.id], cintos[jogador.id]?.[mao - 1]);
   jogador.recargaDaTroca = RECARGA_DA_TROCA;
-  eventos.push({ tipo: 'troca', jogador: jogador.id, conjunto });
+  eventos.push({ tipo: 'troca', jogador: jogador.id, mao });
 }
 
 const POCOES: ReadonlySet<string> = new Set(['pocaoVermelha', 'pocaoDeSopro']);
@@ -246,14 +249,14 @@ function beber(mundo: Mundo, jogador: Jogador, pediu: boolean): void {
 
 function atacar(jogador: Jogador): void {
   const { arma } = jogador.equipamento;
-  const { duracao, instante, passo } = ARMAS[arma];
+  const { duracao, instante, passo, jeito } = armaDe(arma);
   const { somas, tem } = jogador.ficha;
   const ritmo = 1 + somas.ritmoDoBasico + extra(jogador, 'ritmoDoBasico');
   jogador.ladoDoGolpe = jogador.ladoDoGolpe ? 0 : 1;
   // Conta até doze: serve para quem espera o terceiro e para quem espera o quarto
   jogador.seguidos = jogador.semAtirar > FIM_DA_SEQUENCIA ? 1 : (jogador.seguidos % 12) + 1;
-  const acao = comecar(jogador, 'basico', { duracao: duracao / ritmo, passo: arma === 'arco' && tem.has('tiroAndando') ? PASSO_DO_TIRO_ANDANDO : passo, etapas: [instante / ritmo] });
-  acao.uso.perfeita = arma === 'arco' && tem.has('flechaPerfeita') && jogador.semAtirar >= NUMEROS.flechaPerfeita.espera;
+  const acao = comecar(jogador, 'basico', { duracao: duracao / ritmo, passo: jeito === 'flecha' && tem.has('tiroAndando') ? PASSO_DO_TIRO_ANDANDO : passo, etapas: [instante / ritmo] });
+  acao.uso.perfeita = jeito === 'flecha' && tem.has('flechaPerfeita') && jogador.semAtirar >= NUMEROS.flechaPerfeita.espera;
   jogador.semAtirar = 0;
 }
 
@@ -502,17 +505,18 @@ function atacarComArma(mundo: Mundo, jogador: Jogador, { arma, dirX, dirZ, uso }
   const comOleo = jogador.oleo > 0;
   const { somas, tem } = forca.ficha;
   const { seguidos } = jogador;
-  switch (arma) {
-    case 'espada': {
+  const dela = armaDe(arma);
+  switch (dela.jeito) {
+    case 'corte': {
       const terceiro = seguidos % 3 === 0;
-      const abertura = terceiro && tem.has('voltaInteira') ? Math.PI * 2 : ESPADA_LONGA.abertura;
-      golpear(mundo, jogador, { ...ESPADA_LONGA, comOleo, forca }, ESPADA_LONGA.alcance * (1 + somas.alcanceDoBasico), abertura, dirX, dirZ);
+      const abertura = terceiro && tem.has('voltaInteira') ? Math.PI * 2 : dela.abertura;
+      golpear(mundo, jogador, { dano: dela.dano, empurrao: dela.empurrao, comOleo, forca }, dela.alcance * (1 + somas.alcanceDoBasico), abertura, dirX, dirZ);
       if (terceiro && tem.has('laminaDeSopro')) atirar(mundo, 'onda', jogador.id, { x: jogador.x, z: jogador.z, olharX: dirX, olharZ: dirZ }, { ...ONDA, forca });
       return;
     }
-    case 'arco': {
-      const perfura = ARCO.perfura + (tem.has('cordaTensa') && seguidos % NUMEROS.cordaTensa.cada === 0 ? NUMEROS.cordaTensa.atravessa : 0);
-      const perfeita = uso.perfeita && { dano: ARCO.dano * NUMEROS.flechaPerfeita.dano, perfura: ATRAVESSA_TODOS };
+    case 'flecha': {
+      const perfura = (dela.perfura ?? 0) + (tem.has('cordaTensa') && seguidos % NUMEROS.cordaTensa.cada === 0 ? NUMEROS.cordaTensa.atravessa : 0);
+      const perfeita = uso.perfeita && { dano: dela.dano * NUMEROS.flechaPerfeita.dano, perfura: ATRAVESSA_TODOS };
       const { sopro, flechas, abertura } = NUMEROS.aljavaDeSopro;
       const tres = tem.has('aljavaDeSopro');
       if (tres) {
@@ -520,13 +524,13 @@ function atacarComArma(mundo: Mundo, jogador: Jogador, { arma, dirX, dirZ, uso }
         jogador.sopro -= sopro;
       }
       for (let i = 0; i < (tres ? flechas : 1); i++) {
-        atirar(mundo, 'flecha', jogador.id, tres ? girar(jogador, (i - 1) * abertura) : jogador, { ...ARCO, perfura, comOleo, forca, ...perfeita });
+        atirar(mundo, 'flecha', jogador.id, tres ? girar(jogador, (i - 1) * abertura) : jogador, { ...tiroDe(dela), perfura, comOleo, forca, ...perfeita });
       }
       return;
     }
-    case 'cajado': {
+    case 'brasa': {
       const lados = tem.has('brasaDupla') && seguidos % NUMEROS.brasaDupla.cada === 0 ? [-LADO_DA_BRASA_DUPLA, LADO_DA_BRASA_DUPLA] : [0];
-      for (const lado of lados) atirar(mundo, 'brasa', jogador.id, girar(jogador, lado), { ...CAJADO_DE_BRASA, ...(tem.has('fogoManso') && { perfura: ATRAVESSA_TODOS }), forca });
+      for (const lado of lados) atirar(mundo, 'brasa', jogador.id, girar(jogador, lado), { ...tiroDe(dela), ...(tem.has('fogoManso') && { perfura: ATRAVESSA_TODOS }), forca });
     }
   }
 }

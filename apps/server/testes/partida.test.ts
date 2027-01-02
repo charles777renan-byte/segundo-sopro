@@ -77,7 +77,7 @@ describe('uma partida no servidor', () => {
 
   test('comandos que se juntam não perdem nenhum aperto', () => {
     const { partida, ids } = arrumar();
-    const lista = Array.from({ length: 12 }, (_, i) => ({ numero: i + 1, comandos: { ...PARADO, conjunto: i === 0 ? (2 as const) : (0 as const) } }));
+    const lista = Array.from({ length: 12 }, (_, i) => ({ numero: i + 1, comandos: { ...PARADO, trocar: i === 0 } }));
     partida.receber(ids[0]!, lista);
     partida.tentar(100);
     expect(partida.mundo.jogadores[0]!.equipamento.arma).toBe('arco');
@@ -95,11 +95,11 @@ describe('uma partida no servidor', () => {
 
   test('recomeçar troca de partida, guarda a roupa e aceita o modo de teste', () => {
     const { partida, ids, fotos, mandar, esperar } = arrumar();
-    mandar(0, { conjunto: 3 });
+    mandar(0, { trocar: true });
     expect(partida.recomecar(ids[0]!, 150)).toBe(true);
     const foto = fotos[0]!.at(-1)!;
     expect(foto).toMatchObject({ partida: 1, passo: 0, modo: 'constante' });
-    expect(foto.eu.equipamento.arma).toBe('cajado');
+    expect(foto.eu.equipamento.arma).toBe('arco');
     expect(partida.mundo.imortal).toBe(true);
     esperar(DT);
     mandar(0, {});

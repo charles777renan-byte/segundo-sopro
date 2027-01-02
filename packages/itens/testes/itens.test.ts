@@ -1,8 +1,8 @@
 import { describe, expect, test } from 'vitest';
 import { atributosBase, CONJUNTOS } from '@segundo-sopro/sim';
 import {
-  ATRIBUTOS, BASES, conferirCatalogo, custoDeConsertar, custoDeCriar, custoDeRestaurar, DADOS, forcaDoConjunto, itemComum, lerPedido,
-  materialDoDesmanche, nivelDe, nomeDoItem, PECAS_INICIAIS, podeVestir, pontosAte, qualidadeDaOficina, sortearReliquia,
+  ATRIBUTOS, BASES, conferirCatalogo, custoDeConsertar, custoDeCriar, custoDeRestaurar, DADOS, forcaDasPecas, itemComum, lerPedido,
+  materialDoDesmanche, nivelDe, nomeDoItem, PECAS_DO_COMECO, podeVestir, pontosAte, qualidadeDaOficina, sortearReliquia,
   type Dados, type Item, type Pecas,
 } from '../src/index.ts';
 
@@ -37,24 +37,24 @@ describe('catálogo', () => {
     dados.habilidades.pop();
     expect(() => conferirCatalogo(dados)).toThrow(/carga/);
   });
-  test('as peças iniciais são os três conjuntos de sempre', () => {
-    PECAS_INICIAIS.forEach((ids, i) => expect(forcaDoConjunto(vestir(...ids)).equipamento).toEqual(CONJUNTOS[i]));
+  test('as roupas da arca são as de sempre', () => {
+    Object.values(PECAS_DO_COMECO).forEach((ids, i) => expect(forcaDasPecas(vestir(...ids)).equipamento).toEqual(CONJUNTOS[i]));
   });
 });
 
 describe('força', () => {
   test('o conjunto comum do primeiro Grau vale os números de sempre', () => {
-    expect(forcaDoConjunto(vestir(...GUARDIAO)).atributos).toEqual({ ...atributosBase(), resistencia: 0.15 });
+    expect(forcaDasPecas(vestir(...GUARDIAO)).atributos).toEqual({ ...atributosBase(), resistencia: 0.15 });
   });
   test('a armadura segura parte do dano: a do Guardião mais, a do Arcanista menos, e gasta vale metade', () => {
-    const defesa = (pecas: ReturnType<typeof vestir>) => forcaDoConjunto(pecas).atributos.resistencia;
-    expect(PECAS_INICIAIS.map((ids) => Math.round(defesa(vestir(...ids)) * 100))).toEqual([15, 8, 4]);
+    const defesa = (pecas: ReturnType<typeof vestir>) => forcaDasPecas(pecas).atributos.resistencia;
+    expect(Object.values(PECAS_DO_COMECO).map((ids) => Math.round(defesa(vestir(...ids)) * 100))).toEqual([15, 8, 4]);
     const pecas = vestir(...GUARDIAO);
     pecas.peito = com(pecas.peito!, { durabilidade: 0 });
     expect(defesa(pecas)).toBeCloseTo(0.11);
   });
   test('o segundo Grau dá 12% a mais de dano e de vida', () => {
-    const { atributos } = forcaDoConjunto(vestir('espadaLonga2', 'guardiaoPeito2', 'guardiaoElmo2', 'guardiaoBotas2'));
+    const { atributos } = forcaDasPecas(vestir('espadaLonga2', 'guardiaoPeito2', 'guardiaoElmo2', 'guardiaoBotas2'));
     expect(atributos.dano).toBeCloseTo(1.12);
     expect(atributos.vidaMaxima).toBe(112);
   });
@@ -63,25 +63,25 @@ describe('força', () => {
     pecas.arma = com(pecas.arma!, { qualidade: 0.1, atributos: [{ id: 'danoDaArma', valor: 5 }] });
     pecas.elmo = com(pecas.elmo!, { atributos: [{ id: 'chanceDeCritico', valor: 2 }] });
     pecas.anel = com(itemComum(9, 'anelLiso1'), { atributos: [{ id: 'chanceDeCritico', valor: 1 }] });
-    const { atributos } = forcaDoConjunto(pecas);
+    const { atributos } = forcaDasPecas(pecas);
     expect(atributos.dano).toBeCloseTo(1.1 * 1.05);
     expect(atributos.chanceDeCritico).toBeCloseTo(0.08);
   });
   test('peça gasta vale metade e perde os atributos', () => {
     const pecas = vestir(...GUARDIAO);
     pecas.arma = com(pecas.arma!, { durabilidade: 0, atributos: [{ id: 'danoDaArma', valor: 5 }] });
-    expect(forcaDoConjunto(pecas).atributos.dano).toBeCloseTo(0.5);
+    expect(forcaDasPecas(pecas).atributos.dano).toBeCloseTo(0.5);
   });
   test('recarga para em 40% e resistência em 50%', () => {
     const pecas = vestir(...GUARDIAO);
     pecas.elmo = com(pecas.elmo!, { atributos: [{ id: 'reducaoDeRecarga', valor: 90 }, { id: 'resistencia', valor: 90 }] });
-    expect(forcaDoConjunto(pecas).atributos).toMatchObject({ recarga: 0.6, resistencia: 0.5 });
+    expect(forcaDasPecas(pecas).atributos).toMatchObject({ recarga: 0.6, resistencia: 0.5 });
   });
   test('todo atributo do catálogo muda alguma coisa', () => {
     for (const { id } of ATRIBUTOS) {
       const pecas = vestir(...GUARDIAO);
       pecas.arma = com(pecas.arma!, { atributos: [{ id, valor: 10 }] });
-      expect(forcaDoConjunto(pecas).atributos, id).not.toEqual(forcaDoConjunto(vestir(...GUARDIAO)).atributos);
+      expect(forcaDasPecas(pecas).atributos, id).not.toEqual(forcaDasPecas(vestir(...GUARDIAO)).atributos);
     }
   });
 });

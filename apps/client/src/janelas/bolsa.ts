@@ -1,14 +1,14 @@
 import {
   armaduraDe, BASES, custoDeConsertar, defesaDoItem, escreverAtributo, FAMOSAS, GRAUS, LOJA_DE_CONSUMIVEIS, LUGARES_FIXOS, LUGARES_NA_BOLSA, maestriaPedida, materialDoDesmanche, MATERIAIS, naBolsa, nivelDe, nomeDoItem,
-  pecasDoConjunto, podeVestir, pontosAte, RARIDADES, vestidosEmAlgum, conjuntosDaConta,
-  type Conta, type Item, type Lugar, type NumeroDoConjunto, type Pedido,
+  lugarDaMao, maosDaConta, pecasDaMao, podeVestir, pontosAte, RARIDADES, vestidosNoCorpo,
+  type Conta, type Item, type Lugar, type LugarNoCorpo, type Pedido,
 } from '@segundo-sopro/itens';
-import { CONSUMIVEIS, type IdDeConsumivel } from '@segundo-sopro/sim';
+import { CONSUMIVEIS, outraMao, type IdDeConsumivel, type Mao } from '@segundo-sopro/sim';
 import type { FolhaAnimada } from '../arte/carregar.ts';
 import { bonecosDoJogo, desenharBoneco, type Visual } from '../boneco/index.ts';
 import type { ContaRemota } from '../bolsa/conta.ts';
 import { no } from '../bolsa/pecas.ts';
-import { comparar, desenhoDaPeca, escreverNumero, fichaDoConjunto, nomeDaArma, nomeDaRoupa, NOMES_DAS_FAMILIAS, NOMES_DOS_LUGARES, porCento } from '../bolsa/textos.ts';
+import { comparar, desenhoDaPeca, escreverNumero, fichaDaMao, nomeDaRoupa, NOMES_DAS_FAMILIAS, NOMES_DOS_LUGARES, porCento } from '../bolsa/textos.ts';
 import { arrastavel, comCartao, criarFolha, escolha, esconderCartao, figura, gesto, largarFoco, tecla, teclaSolta } from './comum.ts';
 import { sorteDoAtributo, valeMais } from './contas.ts';
 import { GASTA, type DesenhosDaInterface } from './hud.ts';
@@ -31,26 +31,27 @@ const DE_FRENTE = 1;
 
 export interface JanelaDaBolsa {
   readonly aberta: boolean;
-  /** O conjunto em uso na luta: é o que ela mostra ao abrir. */
-  usar(conjunto: NumeroDoConjunto): void;
+  /** A arma que está na mão, a cada quadro: é com ela que a bolsa compara. */
+  usar(mao: Mao): void;
   abrir(): void;
   fechar(): void;
   /** Chamar em cada quadro: o personagem respira, mesmo com o jogo parado. */
   atualizar(segundos: number): void;
 }
 
-export function criarBolsa(onde: HTMLElement, remota: ContaRemota, desenhos: DesenhosDaInterface, { visual, aviso, aoAbrir, bloqueada, naOficina }: {
-  /** Como a pessoa fica com um dos conjuntos. Vazio até o servidor dizer. */
-  visual(conjunto: NumeroDoConjunto): Visual | undefined;
+export function criarBolsa(onde: HTMLElement, remota: ContaRemota, desenhos: DesenhosDaInterface, { visual, aviso, aoAbrir, bloqueada, naOficina, trocar }: {
+  /** Como a pessoa fica com uma das armas. Vazio até o servidor dizer. */
+  visual(mao: Mao): Visual | undefined;
   aviso(texto: string): void;
   aoAbrir(): void;
   bloqueada(): boolean;
   /** A Gorete está por perto: só com ela se desmancha. */
   naOficina(): boolean;
+  /** Troca a arma da mão pela reserva, como a tecla da luta. */
+  trocar(): void;
 }): JanelaDaBolsa {
   let conta!: Conta;
-  let emUso: NumeroDoConjunto = 1;
-  let conjunto: NumeroDoConjunto = 1;
+  let mao: Mao = 1;
   let filtro: Filtro = 'tudo';
   let ordem: Ordem = 'novas';
   let busca = '';
@@ -93,7 +94,7 @@ export function criarBolsa(onde: HTMLElement, remota: ContaRemota, desenhos: Des
   let folha: FolhaAnimada | undefined;
   let daFolha: Visual | undefined;
   function desenharCorpo(): void {
-    const agora = visual(conjunto);
+    const agora = visual(mao);
     if (!agora) return;
     // Enquanto a roupa nova não fica pronta, continua a antiga
     if (agora !== daFolha) {
@@ -116,7 +117,11 @@ export function criarBolsa(onde: HTMLElement, remota: ContaRemota, desenhos: Des
     if (!resposta.ok) aviso(resposta.porque);
     else if (feito) aviso(feito);
   };
-  const vestir = (item: Item): void => void pedir({ tipo: 'vestir', conjunto, item: item.id });
+  const ehArma = (item: Item): boolean => BASES[item.base]!.lugar === 'arma';
+  /** Com a reserva vazia, uma arma nova vai para ela: é melhor do que tirar a da mão. */
+  const maoPara = (item: Item): Mao => (ehArma(item) && conta.vestidos.segunda === undefined ? 2 : mao);
+  const vestir = (item: Item, qual = maoPara(item)): void => void pedir({ tipo: 'vestir', mao: qual, item: item.id });
+  const podeTirar = (item: Item): boolean => (ehArma(item) ? conta.vestidos.segunda !== undefined : !(LUGARES_FIXOS as readonly Lugar[]).includes(BASES[item.base]!.lugar));
   const trancar = (item: Item): void => {
     void pedir({ tipo: 'trancar', item: item.id, trancada: !item.trancada });
   };
@@ -142,12 +147,14 @@ export function criarBolsa(onde: HTMLElement, remota: ContaRemota, desenhos: Des
 
   function cartaoDe(item: Item): (Node | string | false)[] {
     const { lugar, grau } = BASES[item.base]!;
-    const vestidaAqui = conta.vestidos[conjunto][lugar] === item.id;
-    const atual = pecasDoConjunto(conta, conjunto)[lugar];
+    const noCorpo = vestidosNoCorpo(conta).has(item.id);
+    const naReserva = conta.vestidos[lugarDaMao(outraMao(mao))] === item.id;
+    const atual = pecasDaMao(conta, mao)[lugar];
+    const paraReserva = maoPara(item) !== mao;
     const feitio = armaduraDe(BASES[item.base]!);
     const pedida = maestriaPedida(item);
     const nivel = pedida ? nivelDe(conta.maestrias[pedida.familia]) : 0;
-    const mudancas = vestidaAqui ? [] : comparar(conta, conjunto, { ...item, quebrada: false });
+    const mudancas = noCorpo && !naReserva ? [] : comparar(conta, mao, { ...item, quebrada: false });
     const lembranca = FAMOSAS.find(({ nome }) => nome === item.famosa)?.lembranca;
     const gasta = item.durabilidade / item.durabilidadeMaxima;
     return [
@@ -166,17 +173,18 @@ export function criarBolsa(onde: HTMLElement, remota: ContaRemota, desenhos: Des
       mudancas.length > 0 && no('div', { classe: 'troca' },
         no('small', {}, atual ? `${item.quebrada ? 'Depois de restaurada, no' : 'No'} lugar de ${nomeDoItem(atual)}` : 'Nesse lugar não há nada'),
         ...mudancas.map(({ nome, de, para, melhor }) => no('p', { classe: melhor ? 'melhor' : 'pior' }, no('span', {}, nome), no('b', {}, `${de} › ${para}`)))),
-      vestidaAqui && no('p', { classe: 'dito' }, 'Você está usando.'),
+      noCorpo && no('p', { classe: 'dito' }, naReserva ? 'Na reserva.' : lugar === 'arma' ? 'Na sua mão.' : 'Você está usando.'),
       !item.quebrada && gasta < 1 && no('p', { classe: gasta < GASTA ? 'pior solto' : 'dito' }, item.durabilidade === 0 ? 'Gasta: vale metade até consertar.' : `Durabilidade ${item.durabilidade} de ${item.durabilidadeMaxima}`),
       pedida !== undefined && nivel < pedida.nivel && no('p', { classe: 'pior solto' }, `Pede Maestria ${pedida.nivel} de ${NOMES_DAS_FAMILIAS[pedida.familia]}. A sua é ${nivel}.`),
       lembranca !== undefined && no('p', { classe: 'lembranca' }, lembranca),
       confirmar === item.id
         ? no('footer', { classe: 'certeza' }, no('span', {}, `Desmanchar rende ${escreverRendimento(render([item]))}. Não tem volta.`), gesto('X', 'de novo para desmanchar'))
         : no('footer', {},
-          !vestidaAqui && !item.quebrada && podeVestir(item, conta.maestrias) && gesto('Botão direito', 'veste'),
-          vestidaAqui && !(LUGARES_FIXOS as readonly Lugar[]).includes(lugar) && gesto('Botão direito', 'tira'),
+          !noCorpo && !item.quebrada && podeVestir(item, conta.maestrias) && gesto('Botão direito', lugar !== 'arma' ? 'veste' : paraReserva ? 'põe na reserva' : 'põe na mão'),
+          !noCorpo && !item.quebrada && lugar === 'arma' && !paraReserva && gesto('Arraste', 'para escolher mão ou reserva'),
+          noCorpo && podeTirar(item) && gesto('Botão direito', lugar === 'arma' ? 'guarda na bolsa' : 'tira'),
           gesto('L', item.trancada ? 'destranca' : 'tranca'),
-          !vestidosEmAlgum(conta).has(item.id) && gesto('X', naOficina() ? 'desmancha' : 'desmancha, com a Gorete')),
+          !noCorpo && gesto('X', naOficina() ? 'desmancha' : 'desmancha, com a Gorete')),
     ];
   }
 
@@ -191,7 +199,7 @@ export function criarBolsa(onde: HTMLElement, remota: ContaRemota, desenhos: Des
     if (!viva) return casa;
     if (BASES[item.base]!.grau === 2) casa.append(no('b', { classe: 'grau' }, 'II'));
     if (item.quebrada) casa.append(figura(desenhos.sinais['martelo'], 'sinal baixo'));
-    else if (valeMais(conta, conjunto, item)) casa.append(figura(desenhos.sinais['melhora'], 'sinal baixo'));
+    else if (valeMais(conta, mao, item)) casa.append(figura(desenhos.sinais['melhora'], 'sinal baixo'));
     if (item.trancada) casa.append(figura(desenhos.sinais['trancado'], 'sinal alto'));
     else if (item.nova) casa.append(figura(desenhos.sinais['novo'], 'sinal alto'));
     if (!item.quebrada && gasta < GASTA) casa.append(figura(desenhos.sinais['gasta'], 'sinal esquerdo'));
@@ -215,12 +223,19 @@ export function criarBolsa(onde: HTMLElement, remota: ContaRemota, desenhos: Des
       }
     });
     const { lugar } = BASES[item.base]!;
-    const usar = (): void => {
+    const usar = (alvo?: string): void => {
+      if (alvo === 'arma' || alvo === 'segunda') return vestir(item, alvo === 'arma' ? 1 : 2);
       if (!doCorpo) return vestir(item);
-      if (!(LUGARES_FIXOS as readonly Lugar[]).includes(lugar)) void pedir({ tipo: 'tirar', conjunto, lugar });
+      const onde = (Object.keys(conta.vestidos) as LugarNoCorpo[]).find((l) => conta.vestidos[l] === item.id);
+      if (onde && podeTirar(item)) void pedir({ tipo: 'tirar', lugar: onde });
+    };
+    const aceita = (solta: string | undefined): boolean => {
+      if (doCorpo && solta === 'bolsa') return podeTirar(item);
+      if (ehArma(item)) return (solta === 'arma' || solta === 'segunda') && conta.vestidos[solta] !== item.id && (!doCorpo || conta.vestidos.segunda !== undefined);
+      return !doCorpo && solta === lugar;
     };
     casa.addEventListener('contextmenu', (e) => (e.preventDefault(), usar()));
-    casa.addEventListener('dblclick', usar);
+    casa.addEventListener('dblclick', () => usar());
     casa.addEventListener('click', () => {
       if (!marcando || doCorpo) return;
       if (item.trancada) return aviso('Ela está trancada. Aperte L para destrancar.');
@@ -228,7 +243,7 @@ export function criarBolsa(onde: HTMLElement, remota: ContaRemota, desenhos: Des
       confirmar = undefined;
       desenhar();
     });
-    arrastavel(casa, () => desenhos.icones[desenhoDaPeca(item.base)]!, (alvo) => (doCorpo ? alvo.dataset['solta'] === 'bolsa' : alvo.dataset['solta'] === lugar), () => usar());
+    arrastavel(casa, () => desenhos.icones[desenhoDaPeca(item.base)]!, (alvo) => aceita(alvo.dataset['solta']), (alvo) => usar(alvo.dataset['solta']));
     return casa;
   }
 
@@ -237,19 +252,27 @@ export function criarBolsa(onde: HTMLElement, remota: ContaRemota, desenhos: Des
   const ficha = no('dl', { classe: 'numeros-novos' });
   /** Os números mudam ali mesmo enquanto o mouse está em uma peça. */
   function compararNaFicha(item: Item | undefined): void {
-    const mudancas = item && !item.quebrada ? comparar(conta, conjunto, item) : [];
-    const linhas = new Map(fichaDoConjunto(conta, conjunto).map(({ nome, valor }) => [nome, valor]));
+    const mudancas = item && !item.quebrada ? comparar(conta, mao, item) : [];
+    const linhas = new Map(fichaDaMao(conta, mao).map(({ nome, valor }) => [nome, valor]));
     for (const { nome, de } of mudancas) if (!linhas.has(nome)) linhas.set(nome, de);
     ficha.replaceChildren(...[...linhas].flatMap(([nome, valor]) => {
       const m = mudancas.find((x) => x.nome === nome);
       return [no('dt', {}, nome), no('dd', { classe: m ? (m.melhor ? 'melhor' : 'pior') : '' }, m ? m.para : valor)];
     }));
   }
-  function lugarDe(lugar: Lugar): HTMLElement {
-    const item = pecasDoConjunto(conta, conjunto)[lugar];
-    const caixa = no('div', { classe: 'lugar', dados: { solta: lugar } });
+  /** Uma das duas armas, com o nome do que ela é agora: na mão ou na reserva. */
+  function lugarDaArma(qual: Mao): HTMLElement {
+    const naMao = qual === mao;
+    const caixa = lugarCom('arma', pecasDaMao(conta, qual).arma, lugarDaMao(qual), naMao ? 'Na mão' : 'Reserva');
+    caixa.toggleAttribute('data-reserva', !naMao);
+    caixa.append(no('small', {}, naMao ? 'Na mão' : 'Reserva'));
+    return caixa;
+  }
+  const lugarDe = (lugar: Lugar): HTMLElement => lugarCom(lugar, pecasDaMao(conta, mao)[lugar], lugar, NOMES_DOS_LUGARES[lugar]);
+  function lugarCom(lugar: Lugar, item: Item | undefined, solta: LugarNoCorpo, nome: string): HTMLElement {
+    const caixa = no('div', { classe: 'lugar', dados: { solta } });
     if (!item) {
-      caixa.append(comCartao(no('span', { classe: 'casa-nova', dados: { raridade: 'vazia' } }, figura(desenhos.silhuetas[lugar])), () => [no('strong', {}, NOMES_DOS_LUGARES[lugar]), no('p', { classe: 'dito' }, 'Vazio. Arraste uma peça para cá.')]));
+      caixa.append(comCartao(no('span', { classe: 'casa-nova', dados: { raridade: 'vazia' } }, figura(desenhos.silhuetas[lugar])), () => [no('strong', {}, nome), no('p', { classe: 'dito' }, lugar !== 'arma' ? 'Vazio. Arraste uma peça para cá.' : 'Vazia. Arraste para cá outra arma, de qualquer tipo.')]));
       return caixa;
     }
     const barra = no('i', { classe: 'uso' });
@@ -259,25 +282,22 @@ export function criarBolsa(onde: HTMLElement, remota: ContaRemota, desenhos: Des
     return caixa;
   }
   function desenharPersonagem(): void {
-    const { equipamento } = conjuntosDaConta(conta)[conjunto - 1]!;
-    const armas = conjuntosDaConta(conta).map((c, i) => {
-      const n = (i + 1) as NumeroDoConjunto;
-      const b = no('button', { classe: 'aba-nova', aoClicar: () => verConjunto(n), rotulo: `Conjunto ${n}: ${nomeDaArma(c.equipamento)}` }, figura(desenhos.icones[c.equipamento.arma]), tecla(String(n)));
-      b.setAttribute('aria-pressed', String(n === conjunto));
-      if (n === emUso) b.append(no('small', {}, 'em uso'));
-      return b;
-    });
-    const gastas = Object.values(pecasDoConjunto(conta, conjunto)).filter((p) => p.durabilidade < p.durabilidadeMaxima);
+    const equipamento = (maosDaConta(conta)[mao - 1] ?? maosDaConta(conta)[0]).equipamento;
+    const noCorpo = vestidosNoCorpo(conta);
+    const gastas = conta.itens.filter((p) => noCorpo.has(p.id) && p.durabilidade < p.durabilidadeMaxima);
     const custo = gastas.reduce((s, p) => s + custoDeConsertar(p), 0);
     compararNaFicha(undefined);
     boneco.corpo.replaceChildren(
-      no('div', { classe: 'abas-novas', rotulo: 'Conjuntos' }, ...armas),
       no('div', { classe: 'vestiario' },
-        no('div', {}, ...ESQUERDA.map(lugarDe)),
-        no('figure', {}, tela, no('figcaption', {}, nomeDaRoupa(equipamento)), lugarDe('arma')),
-        no('div', {}, ...DIREITA.map(lugarDe))),
+        no('div', {}, ...ESQUERDA.map((l) => lugarDe(l))),
+        no('figure', {}, tela, no('figcaption', {}, nomeDaRoupa(equipamento))),
+        no('div', {}, ...DIREITA.map((l) => lugarDe(l)))),
+      no('div', { classe: 'duas-armas' },
+        lugarDaArma(mao),
+        no('button', { classe: 'botao-novo', desligado: !conta.vestidos.segunda, aoClicar: trocar, rotulo: 'Trocar a arma da mão pela reserva (1)' }, 'Trocar ', tecla('1')),
+        lugarDaArma(outraMao(mao))),
       ficha,
-      no('ul', { classe: 'maestrias-novas' }, ...[...new Set(['arma', 'peito'].map((l) => BASES[pecasDoConjunto(conta, conjunto)[l as Lugar]!.base]!.familia))].map((familia) => {
+      no('ul', { classe: 'maestrias-novas' }, ...[...new Set(['arma', 'peito'].map((l) => BASES[pecasDaMao(conta, mao)[l as Lugar]!.base]!.familia))].map((familia) => {
         const pontos = conta.maestrias[familia] ?? 0;
         const nivel = nivelDe(pontos);
         const [de, ate] = [pontosAte(nivel), pontosAte(nivel + 1)];
@@ -294,7 +314,7 @@ export function criarBolsa(onde: HTMLElement, remota: ContaRemota, desenhos: Des
   const serve = (item: Item): boolean => {
     const { lugar } = BASES[item.base]!;
     if (filtro === 'quebrada' ? !item.quebrada : filtro === 'arma' ? lugar !== 'arma' : filtro === 'armadura' ? !['peito', 'elmo', 'botas'].includes(lugar) : filtro === 'acessorio' ? !['capa', 'amuleto', 'anel'].includes(lugar) : false) return false;
-    if (soMelhora && !valeMais(conta, conjunto, item)) return false;
+    if (soMelhora && !valeMais(conta, mao, item)) return false;
     const texto = limpo([nomeDoItem(item), NOMES_DOS_LUGARES[lugar], ...item.atributos.map(escreverAtributo)].join(' '));
     return limpo(busca).split(' ').every((p) => texto.includes(p));
   };
@@ -302,7 +322,7 @@ export function criarBolsa(onde: HTMLElement, remota: ContaRemota, desenhos: Des
   const ORDEM_DOS_LUGARES: readonly Lugar[] = ['arma', 'elmo', 'peito', 'botas', 'capa', 'amuleto', 'anel'];
   const comparadores: Record<Ordem, (a: Item, b: Item) => number> = {
     novas: (a, b) => b.id - a.id,
-    melhora: (a, b) => Number(valeMais(conta, conjunto, b)) - Number(valeMais(conta, conjunto, a)) || PESO_DA_RARIDADE[b.raridade] - PESO_DA_RARIDADE[a.raridade],
+    melhora: (a, b) => Number(valeMais(conta, mao, b)) - Number(valeMais(conta, mao, a)) || PESO_DA_RARIDADE[b.raridade] - PESO_DA_RARIDADE[a.raridade],
     raridade: (a, b) => PESO_DA_RARIDADE[b.raridade] - PESO_DA_RARIDADE[a.raridade] || BASES[b.base]!.grau - BASES[a.base]!.grau,
     lugar: (a, b) => ORDEM_DOS_LUGARES.indexOf(BASES[a.base]!.lugar) - ORDEM_DOS_LUGARES.indexOf(BASES[b.base]!.lugar) || PESO_DA_RARIDADE[b.raridade] - PESO_DA_RARIDADE[a.raridade],
   };
@@ -326,7 +346,7 @@ export function criarBolsa(onde: HTMLElement, remota: ContaRemota, desenhos: Des
       ordem = ordenar.value as Ordem;
       desenharMochila();
     });
-    const melhoras = todos.filter((i) => valeMais(conta, conjunto, i)).length;
+    const melhoras = todos.filter((i) => valeMais(conta, mao, i)).length;
     const chave = no('button', { classe: 'ficha-nova', chave: 'melhora', aoClicar: () => ((soMelhora = !soMelhora), desenharMochila()) }, figura(desenhos.sinais['melhora'], 'sinal'), `Melhora (${melhoras})`);
     chave.setAttribute('aria-pressed', String(soMelhora));
     const comFoco = document.activeElement instanceof HTMLElement && bolsa.raiz.contains(document.activeElement) ? document.activeElement.dataset['chave'] : undefined;
@@ -352,7 +372,7 @@ export function criarBolsa(onde: HTMLElement, remota: ContaRemota, desenhos: Des
       const escolhidas = todos.filter((i) => marcando!.has(i.id));
       const rende = render(escolhidas);
       const sugerir = () => {
-        marcando = new Set(todos.filter((i) => !i.trancada && i.raridade !== 'rara' && !valeMais(conta, conjunto, i)).map((i) => i.id));
+        marcando = new Set(todos.filter((i) => !i.trancada && i.raridade !== 'rara' && !valeMais(conta, mao, i)).map((i) => i.id));
         desenhar();
       };
       return resto.replaceChildren(no('div', { classe: 'varias' },
@@ -400,10 +420,6 @@ export function criarBolsa(onde: HTMLElement, remota: ContaRemota, desenhos: Des
     if (dela?.contains(document.elementFromPoint(mouse.x, mouse.y))) dela.dispatchEvent(new PointerEvent('pointerenter'));
     else sob = undefined;
   }
-  const verConjunto = (n: NumeroDoConjunto): void => {
-    conjunto = n;
-    desenhar();
-  };
 
   bolsa.cabeca.querySelector('h1')!.after(
     no('span', { classe: 'quantos-novo' }),
@@ -414,7 +430,6 @@ export function criarBolsa(onde: HTMLElement, remota: ContaRemota, desenhos: Des
   function abrir(): void {
     if (!raiz.hidden || !remota.conta) return;
     aoAbrir();
-    conjunto = emUso;
     raiz.hidden = false;
     desenhar();
   }
@@ -424,18 +439,20 @@ export function criarBolsa(onde: HTMLElement, remota: ContaRemota, desenhos: Des
     if (e.code === 'KeyB') return raiz.hidden ? void (bloqueada() || abrir()) : fechar();
     if (raiz.hidden) return;
     if (e.code === 'Escape') return fechar();
-    const numero = Number(/^Digit([123])$/.exec(e.code)?.[1]);
-    if (numero) return verConjunto(numero as NumeroDoConjunto);
     if (!sob) return;
     if (e.code === 'KeyL') trancar(sob);
-    else if (e.code === 'KeyX' && !vestidosEmAlgum(conta).has(sob.id)) desmanchar(sob);
+    else if (e.code === 'KeyX' && !vestidosNoCorpo(conta).has(sob.id)) desmanchar(sob);
   });
 
   return {
     get aberta() {
       return !raiz.hidden;
     },
-    usar: (qual) => void (emUso = qual),
+    usar(qual) {
+      if (qual === mao) return;
+      mao = qual;
+      desenhar();
+    },
     abrir,
     fechar,
     atualizar(segundos) {

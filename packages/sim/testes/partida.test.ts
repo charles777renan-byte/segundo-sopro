@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { comecarOndas, type Comandos } from '../src/index.ts';
+import { comecarOndas, CONJUNTOS, maosCom, vestir, type Comandos } from '../src/index.ts';
 import { avancar, criarPartida, PARADO, type Partida } from './apoio.ts';
 
 // Gravado em 31/12/2026, antes de as regras aceitarem mais de um jogador. Com um só, a mesma
@@ -27,7 +27,7 @@ function pilotar(passo: number, conjunto: 1 | 2 | 3): Comandos {
     elmo: passo % 330 === 200,
     botas: passo % 260 === 90,
     beber: passo % 400 === 399,
-    conjunto: passo === 1 ? conjunto : 0,
+    trocar: passo === 1 && conjunto !== 1,
   };
 }
 
@@ -46,6 +46,8 @@ function resumir({ semente, inimigos, projeteis, zonas, jogador }: Partida, soma
 
 test.each([1, 2, 3] as const)('com o conjunto %i, a partida de um jogador é a mesma de antes', (conjunto) => {
   const mundo = criarPartida(undefined, 40 + conjunto);
+  // Começa com a espada e troca no primeiro passo, como quem apertava a tecla do conjunto
+  vestir(mundo, mundo.jogador.id, maosCom('espada', CONJUNTOS[conjunto - 1]!.arma));
   comecarOndas(mundo);
   let soma = 0x811c9dc5;
   for (let passo = 1; passo <= 60 * 90; passo++) {

@@ -19,7 +19,7 @@ const PARADO: Comandos = {
   presos: 0,
   botas: false,
   beber: false,
-  conjunto: 0,
+  trocar: false,
 };
 
 /** Quantas estrelas aparecem ao mesmo tempo, no pior quadro, com o bando em cima do jogador. */

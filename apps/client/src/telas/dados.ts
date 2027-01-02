@@ -1,7 +1,7 @@
 import { contratosDoTurno, jornadaNova, type Jornada } from '@segundo-sopro/historia';
 import {
-  BASES, custoDeConsertar, custoDeCriar, custoDeRestaurar, itemComum, itemNovo, LOJA_DE_CONSUMIVEIS, MATERIAIS, nivelDe, OFICINA, PECAS_INICIAIS, PONTOS_DA_OFICINA, pontosAte, qualidadeDaOficina,
-  sortearAtributos, sortearReliquia, vestidosEmAlgum, type Conta, type Custo, type Item, type NumeroDoConjunto, type Pedido, type Resposta,
+  BASES, custoDeConsertar, custoDeCriar, custoDeRestaurar, itemComum, itemNovo, LOJA_DE_CONSUMIVEIS, MATERIAIS, nivelDe, OFICINA, PECAS_DO_COMECO, PONTOS_DA_OFICINA, pontosAte, qualidadeDaOficina,
+  sortearAtributos, sortearReliquia, vestidosNoCorpo, type Conta, type Custo, type Item, type LugarNoCorpo, type Pedido, type Resposta,
 } from '@segundo-sopro/itens';
 import type { Situacao } from '@segundo-sopro/rede';
 import { criarContaRemota, type ContaRemota } from '../bolsa/conta.ts';
@@ -17,12 +17,15 @@ function criarSorte(semente: number): () => number {
 export function criarConta(): ContaRemota {
   const sorte = criarSorte(77);
   let id = 0;
-  const vestidos: Conta['vestidos'] = { 1: {}, 2: {}, 3: {} };
+  const vestidos: Partial<Record<LugarNoCorpo, number>> = {};
   const itens: Item[] = [];
-  PECAS_INICIAIS.forEach((pecas, i) => pecas.forEach((base) => {
+  // Uma armadura, a arma da mão e outra na reserva
+  const vestir = (base: string, lugar: LugarNoCorpo): void => {
     itens.push({ ...itemComum(++id, base), durabilidade: [92, 28, 71, 100][id % 4]! });
-    vestidos[(i + 1) as NumeroDoConjunto][BASES[base]!.lugar] = id;
-  }));
+    vestidos[lugar] = id;
+  };
+  for (const base of PECAS_DO_COMECO.espada!) vestir(base, BASES[base]!.lugar);
+  vestir('arco1', 'segunda');
   for (let i = 0; i < 9; i++) itens.push({ id: ++id, ...sortearReliquia(sorte, i % 3 ? 1 : 2, i % 4 === 0 ? 'rara' : 'incomum') });
   const conta: Conta & { maestrias: Record<string, number> } = {
     nome: 'exemplo', prata: 486, itens, vestidos, consumivel: undefined, raca: 'humano',
@@ -51,7 +54,7 @@ export function criarConta(): ContaRemota {
       return { ok: true };
     }
     if (p.tipo === 'consertarTudo' || p.tipo === 'consertar') {
-      const quais = item ? [item] : conta.itens.filter((i) => vestidosEmAlgum(conta).has(i.id));
+      const quais = item ? [item] : conta.itens.filter((i) => vestidosNoCorpo(conta).has(i.id));
       const prata = quais.reduce((s, i) => s + custoDeConsertar(i), 0);
       if (prata > conta.prata) return nao('Falta prata.');
       conta.prata -= prata;

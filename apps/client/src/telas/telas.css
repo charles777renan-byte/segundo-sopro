@@ -202,8 +202,6 @@
 #telas .cartao-de-escolha:hover { background: #201c2d; }
 #telas .cartao-de-escolha[aria-pressed='true'] { background: #532f14; border-color: #cf9a45; }
 .cartao-de-escolha strong { display: block; color: var(--ouro); }
-.tres-armas { display: flex; gap: calc(5 * var(--p)); }
-.tres-armas kbd { position: absolute; z-index: 2; right: -2px; bottom: -2px; }
 .nome-novo { display: grid; gap: 3px; }
 #telas .nome-novo input { font: 600 calc(var(--t) * 1.2)/1.2 inherit; font-family: inherit; padding: 0.35em 0.6em; color: var(--claro); background: #0c0a12; border: calc(1 * var(--p)) solid #444250; }
 #telas .nome-novo input:focus { border-color: #cf9a45; outline: none; }

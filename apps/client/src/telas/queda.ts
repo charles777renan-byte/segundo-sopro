@@ -1,4 +1,4 @@
-import { nomeDoItem, pecasDoConjunto } from '@segundo-sopro/itens';
+import { nomeDoItem, pecasDaMao } from '@segundo-sopro/itens';
 import type { ContaRemota } from '../bolsa/conta.ts';
 import { no } from '../bolsa/pecas.ts';
 import { desenhoDaPeca } from '../bolsa/textos.ts';
@@ -20,7 +20,7 @@ export function criarQuedaNova(onde: HTMLElement, remota: ContaRemota, desenhos:
   onde.append(raiz);
   function desenhar(): void {
     const [ultimo] = GOLPES;
-    const pecas = Object.values(pecasDoConjunto(remota.conta!, 1));
+    const pecas = Object.values(pecasDaMao(remota.conta!, 1));
     corpo.replaceChildren(
       no('div', { classe: 'quem-derrubou' }, figura(retratos[ultimo.desenho], 'rosto-dela'), no('div', {}, no('small', {}, 'Quem derrubou você'), no('h2', {}, ultimo.nome), no('p', {}, `Foi ${ultimo.como}: ${ultimo.dano} de dano com 21 de Vida.`))),
       no('h3', {}, 'Os últimos golpes'),

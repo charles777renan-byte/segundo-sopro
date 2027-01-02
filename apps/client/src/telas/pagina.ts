@@ -1,5 +1,4 @@
 import { emAndamento, LUZES } from '@segundo-sopro/historia';
-import { pecasDoConjunto } from '@segundo-sopro/itens';
 import { carregarImagem, type Arte } from '../arte/carregar.ts';
 import guia from '../arte/imagens/guia.json' with { type: 'json' };
 import { criarJanela } from '../bolsa/janela.ts';
@@ -89,7 +88,7 @@ async function iniciar(): Promise<void> {
       mapa.raiz.querySelectorAll<HTMLElement>('.missoes-do-mapa button')[qual]?.click();
     } }),
     queda: criarQuedaNova(onde, conta, desenhos, recortar(arte.retratos), () => aviso('No jogo, você acordaria no Farol.')),
-    criacao: criarCriacaoNova(onde, retratista, desenhos, { aviso }),
+    criacao: criarCriacaoNova(onde, retratista, { aviso }),
   };
 
   // --- As de hoje ------------------------------------------------------------------------------------
@@ -106,8 +105,7 @@ async function iniciar(): Promise<void> {
     diario: () => quadro.abrir('Diário', ...desenharDiario(situacao, () => undefined)),
     queda: () => quedaVelha.show(),
     criacao() {
-      const { arma, peito, botas } = pecasDoConjunto(conta.conta!, 1);
-      criacaoVelha.abrir(Array.from({ length: 3 }, () => ({ arma: arma!.base, peito: peito!.base, elmo: '', botas: botas!.base })));
+      criacaoVelha.abrir();
       achar('criacao').querySelector<HTMLElement>('[data-chave="abrir-os-olhos"]')?.click();
     },
   };

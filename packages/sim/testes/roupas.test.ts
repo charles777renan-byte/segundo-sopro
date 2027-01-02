@@ -1,18 +1,18 @@
 import { describe, expect, test } from 'vitest';
 import {
-  atributosBase, CONJUNTOS, conjuntosIniciais, CONSUMIVEIS, custoDe, entrar, criarMundo, HABILIDADES, surgir, vestir, vidaMaxima,
-  type Atributos, type Conjuntos, type Inimigo,
+  atributosBase, CONJUNTOS, CONSUMIVEIS, custoDe, entrar, criarMundo, maosCom, HABILIDADES, surgir, vestir, vidaMaxima,
+  type Atributos, type Maos, type Inimigo,
 } from '../src/index.ts';
-import { CAMPO_ABERTO, contar, criarPartida, passar, type Partida } from './apoio.ts';
+import { CAMPO_ABERTO, contar, criarPartida, passar, trocarDeArma, type Partida } from './apoio.ts';
 
-function conjuntos(atributos: Partial<Atributos>, noSegundo: Partial<Atributos> = atributos): Conjuntos {
+function maos(atributos: Partial<Atributos>, noSegundo: Partial<Atributos> = atributos): Maos {
   const com = (i: 0 | 1 | 2, a: Partial<Atributos>) => ({ equipamento: CONJUNTOS[i], atributos: { ...atributosBase(), chanceDeCritico: 0, ...a } });
-  return [com(0, atributos), com(1, noSegundo), com(2, atributos)];
+  return [com(0, atributos), com(1, noSegundo)];
 }
 
 function com(atributos: Partial<Atributos>, noSegundo?: Partial<Atributos>): Partida {
   const mundo = criarPartida(CAMPO_ABERTO);
-  vestir(mundo, mundo.jogador.id, conjuntos(atributos, noSegundo));
+  vestir(mundo, mundo.jogador.id, maos(atributos, noSegundo));
   return mundo;
 }
 
@@ -38,8 +38,9 @@ describe('atributos das peças', () => {
   });
   test('o dano de Brasa só vale para o fogo', () => {
     expect(espadada(com({ danoDeBrasa: 2 }))).toBe(15);
-    const mundo = com({ danoDeBrasa: 2 });
-    passar(mundo, 0.1, { conjunto: 3 });
+    const mundo = criarPartida(CAMPO_ABERTO);
+    const { equipamento, atributos } = maosCom('cajado')[0];
+    vestir(mundo, mundo.jogador.id, [{ equipamento, atributos: { ...atributos, chanceDeCritico: 0, danoDeBrasa: 2 } }]);
     const inimigo = alvo(mundo, 0, 3);
     passar(mundo, 0.45, { atacar: true });
     expect(1000 - inimigo.vida).toBe(22);
@@ -88,25 +89,26 @@ describe('atributos das peças', () => {
 describe('trocar de roupa', () => {
   test('quem entra vestido começa com a vida cheia da roupa', () => {
     const mundo = criarMundo(CAMPO_ABERTO);
-    expect(entrar(mundo, { conjuntos: conjuntos({ vidaMaxima: 130 }) }).vida).toBe(130);
+    expect(entrar(mundo, { maos: maos({ vidaMaxima: 130 }) }).vida).toBe(130);
   });
-  test('trocar de conjunto troca os atributos e guarda a parte da vida que resta', () => {
+  test('trocar de arma troca os atributos e guarda a parte da vida que resta', () => {
     const mundo = com({ vidaMaxima: 100 }, { vidaMaxima: 200, dano: 3 });
     mundo.jogador.vida = 50;
-    passar(mundo, 0.1, { conjunto: 2 });
-    expect(mundo.jogador).toMatchObject({ vida: 100, conjunto: 2, atributos: { dano: 3 }, equipamento: CONJUNTOS[1] });
-    passar(mundo, 0.6, { conjunto: 1 });
+    trocarDeArma(mundo);
+    expect(mundo.jogador).toMatchObject({ vida: 100, mao: 2, atributos: { dano: 3 }, equipamento: CONJUNTOS[1] });
+    passar(mundo, 0.5);
+    trocarDeArma(mundo);
     expect(mundo.jogador.vida).toBe(50);
   });
   test('vestir no meio da partida vale na hora', () => {
     const mundo = com({});
-    vestir(mundo, mundo.jogador.id, conjuntos({ dano: 2 }));
+    vestir(mundo, mundo.jogador.id, maos({ dano: 2 }));
     expect(espadada(mundo)).toBe(30);
   });
   test('vestir não levanta quem caiu', () => {
     const mundo = com({});
     mundo.jogador.vida = 0;
-    vestir(mundo, mundo.jogador.id, conjuntos({ vidaMaxima: 200 }));
+    vestir(mundo, mundo.jogador.id, maos({ vidaMaxima: 200 }));
     expect(mundo.jogador.vida).toBe(0);
   });
 });
@@ -126,12 +128,12 @@ describe('consumíveis na tecla F', () => {
     passar(mundo, 0.02, { beber: true });
     expect(mundo.jogador.pocoes).toBe(2);
   });
-  test('com a vida cheia nenhuma poção é gasta, nem depois de trocar de conjunto e voltar', () => {
+  test('com a vida cheia nenhuma poção é gasta, nem depois de trocar de arma e voltar', () => {
     for (let vida = 101; vida <= 160; vida++) {
       const mundo = com({ vidaMaxima: vida });
-      mundo.roupas[mundo.jogador.id] = [conjuntos({ vidaMaxima: vida })[0], conjuntosIniciais()[1], conjuntosIniciais()[2]];
-      passar(mundo, 0.6, { conjunto: 2 });
-      passar(mundo, 0.6, { conjunto: 1 });
+      mundo.roupas[mundo.jogador.id] = [maos({ vidaMaxima: vida })[0], maosCom('arco')[0]];
+      trocarDeArma(mundo, 0.5);
+      trocarDeArma(mundo, 0.5);
       Object.assign(mundo.jogador, { consumivel: 'pocaoVermelha', guardados: 1 });
       expect(contar(passar(mundo, 0.1, { beber: true }), 'consumo'), `vida ${vida}`).toBe(0);
     }

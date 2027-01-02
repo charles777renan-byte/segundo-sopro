@@ -9,13 +9,20 @@ export type Tons = readonly [Tom, Tom, Tom, Tom, Tom];
 
 const ORDEM = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map((n) => (n + 0.5) / 16);
 
+/** O tom na ordem dos bytes da textura, opaco. */
+const EMPACOTAR = (tom: Tom): number => ((255 << 24) | ((tom & 255) << 16) | (tom & 0xff00) | (tom >> 16)) >>> 0;
+
 /**
  * Uma folha do tamanho da tela, em pixels de arte, pintada de novo a cada quadro. É onde ficam os efeitos que
  * mudam de forma: raios, feixes, anéis e partículas. Nada esmaece: o que some vai perdendo pixels.
  */
 export class Pincel {
   readonly malha: Mesh<BufferGeometry, ShaderMaterial>;
+  /** Algum ponto apareceu neste quadro. */
+  pintou = false;
   private pixels = new Uint8Array(4);
+  /** Os mesmos bytes, um pixel por vez: encher um disco assim é bem mais rápido. */
+  private inteiros = new Uint32Array(this.pixels.buffer);
   private largura = 1;
   private altura = 1;
   private x0 = 0;
@@ -53,15 +60,17 @@ export class Pincel {
 
   /** Limpa a folha e a põe em cima do pedaço da cena que aparece agora. */
   comecar({ x, y, largura, altura }: { x: number; y: number; largura: number; altura: number }): void {
+    this.pintou = false;
     const [l, a] = [Math.ceil(largura) + 2, Math.ceil(altura) + 2];
     if (l !== this.largura || a !== this.altura) {
       [this.largura, this.altura] = [l, a];
       this.pixels = new Uint8Array(l * a * 4);
+      this.inteiros = new Uint32Array(this.pixels.buffer);
       this.textura.dispose();
       this.textura = new DataTexture(this.pixels, l, a);
       this.uFolha.value = this.textura;
       this.tamanho.value = [l, a];
-    } else this.pixels.fill(0);
+    } else this.inteiros.fill(0);
     this.x0 = Math.floor(x);
     this.y0 = Math.floor(y);
     this.canto.value = [this.x0, this.y0];
@@ -76,6 +85,7 @@ export class Pincel {
     const [a, b] = [Math.floor(x) - this.x0, Math.floor(y) - this.y0];
     if (a < 0 || b < 0 || a >= this.largura || b >= this.altura) return;
     if (quanto < 1 && ORDEM[(Math.floor(x) & 3) + (Math.floor(y) & 3) * 4]! > quanto) return;
+    this.pintou = true;
     const i = (b * this.largura + a) * 4;
     this.pixels[i] = tom >> 16;
     this.pixels[i + 1] = (tom >> 8) & 255;
@@ -97,6 +107,22 @@ export class Pincel {
 
   disco(x: number, y: number, raio: number, tom: Tom, quanto = 1, achatado = 1): void {
     const ry = raio * achatado;
+    if (quanto >= 1) {
+      const cor = EMPACOTAR(tom);
+      const y1 = Math.max(Math.ceil(y - ry - 0.5), this.y0);
+      const y2 = Math.min(Math.floor(y + ry - 0.5), this.y0 + this.altura - 1);
+      for (let b = y1; b <= y2; b++) {
+        const v = (b + 0.5 - y) / ry;
+        const meia = raio * Math.sqrt(Math.max(0, 1 - v * v));
+        const x1 = Math.max(Math.ceil(x - meia - 0.5), this.x0);
+        const x2 = Math.min(Math.floor(x + meia - 0.5), this.x0 + this.largura - 1);
+        if (x2 < x1) continue;
+        const linha = (b - this.y0) * this.largura - this.x0;
+        this.inteiros.fill(cor, linha + x1, linha + x2 + 1);
+        this.pintou = true;
+      }
+      return;
+    }
     this.pintar(x - raio, y - ry, raio * 2, ry * 2, (a, b) => (((a - x) / raio) ** 2 + ((b - y) / ry) ** 2 <= 1 ? tom : undefined), quanto);
   }
 

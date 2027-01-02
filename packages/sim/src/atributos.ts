@@ -1,3 +1,4 @@
+import type { TipoDeArma } from './armas.ts';
 import { CHANCE_DE_CRITICO, MULTIPLICADOR_DO_CRITICO, SOPRO_MAXIMO, VIDA_DO_JOGADOR } from './constantes.ts';
 import { CONJUNTOS, type Equipamento } from './equipamento.ts';
 
@@ -42,16 +43,19 @@ export function atributosBase(): Atributos {
   };
 }
 
-/** Um conjunto pronto para vestir. */
+/** O corpo vestido, com uma arma na mão. */
 export interface Vestido {
   equipamento: Equipamento;
   atributos: Atributos;
 }
-/** Os das teclas 1, 2 e 3. */
-export type Conjuntos = readonly [Vestido, Vestido, Vestido];
+/** Qual das duas armas está em uso. */
+export type Mao = 1 | 2;
+export const outraMao = (mao: Mao): Mao => (mao === 1 ? 2 : 1);
+/** A mesma armadura com a arma de cada mão. A segunda é a reserva, e pode não haver. */
+export type Maos = readonly [Vestido, Vestido?];
 
-export function conjuntosIniciais(): Conjuntos {
-  const [a, b, c] = CONJUNTOS;
-  const vestido = (equipamento: Equipamento): Vestido => ({ equipamento: { ...equipamento }, atributos: atributosBase() });
-  return [vestido(a), vestido(b), vestido(c)];
+/** A roupa de teste que usa esta arma. */
+export function vestidoCom(arma: TipoDeArma): Vestido {
+  return { equipamento: { ...(CONJUNTOS.find((roupa) => roupa.arma === arma) ?? CONJUNTOS[0]), arma }, atributos: atributosBase() };
 }
+export const maosCom = (naMao: TipoDeArma = 'espada', reserva?: TipoDeArma): Maos => (reserva ? [vestidoCom(naMao), vestidoCom(reserva)] : [vestidoCom(naMao)]);

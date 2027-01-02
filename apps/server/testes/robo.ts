@@ -39,7 +39,7 @@ export function criarRobo(semente: number) {
     cacar() {
       passos++;
       agora += DT;
-      const comandos = decidir(foto, passos, 1);
+      const comandos = decidir(foto, passos);
       const [achado] = achados;
       // Vai buscar o que brilha
       if (achado) {
@@ -70,7 +70,7 @@ export function usarAOficina(robo: Robo): string | undefined {
     const feitos = [
       falta === 0 || robo.pedir({ tipo: 'comprar', id: material, quantos: falta }).ok,
       robo.pedir({ tipo: 'restaurar', item: item.id }).ok,
-      robo.pedir({ tipo: 'vestir', conjunto: 1, item: item.id }).ok,
+      robo.pedir({ tipo: 'vestir', mao: 1, item: item.id }).ok,
     ];
     if (feitos.includes(false)) throw new Error(`a oficina recusou: ${feitos}`);
     return nomeDoItem(item);

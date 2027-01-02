@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { comecarOndas, CONJUNTOS, conjuntosIniciais, DT, manterInimigos, novoUso, PODERES_EM_ORDEM, surgir, vestir, type Comandos, type Evento } from '@segundo-sopro/sim';
+import { comecarOndas, CONJUNTOS, maosCom, DT, manterInimigos, novoUso, PODERES_EM_ORDEM, surgir, vestir, type Comandos, type Evento } from '@segundo-sopro/sim';
 import { marcarSentenca } from '../../sim/src/zonas.ts';
 import { avancar, criarPartida, PARADO, passar } from '../../sim/testes/apoio.ts';
 import { arredondar, enderecar, escreverComandos, fotografar, lerComandos, lerFoto, MAXIMO_POR_MENSAGEM } from '../src/index.ts';
@@ -7,7 +7,7 @@ import { arredondar, enderecar, escreverComandos, fotografar, lerComandos, lerFo
 const SALA = { nome: '', tipo: 'escolha' as const, x: 0, z: 0, meiaLargura: 1, meiaProfundidade: 1, levas: [], elites: 0, bocas: [], portas: [] };
 const TUDO: Comandos = {
   moverX: -1, moverZ: 0.5, miraX: 12.25, miraZ: -3.5, atacar: true, principal: false, suprema: true,
-  peito: false, elmo: true, quarto: true, presos: 21, botas: false, beber: true, conjunto: 3,
+  peito: false, elmo: true, quarto: true, presos: 21, botas: false, beber: true, trocar: true,
 };
 
 describe('comandos', () => {
@@ -63,8 +63,7 @@ describe('fotos', () => {
   test('quem recebe se vê com os números exatos, no meio de uma luta', () => {
     for (const conjunto of [1, 2, 3] as const) {
       const mundo = criarPartida(undefined, 5);
-      mundo.jogador.conjunto = conjunto;
-      vestir(mundo, mundo.jogador.id, conjuntosIniciais());
+      vestir(mundo, mundo.jogador.id, maosCom(CONJUNTOS[conjunto - 1]!.arma, 'arco'));
       comecarOndas(mundo);
       for (let i = 0; i < 900; i++) {
         const aperto = { principal: i % 50 === 0, suprema: i === 300, peito: i % 200 === 9, elmo: i % 90 === 0, botas: i % 70 === 0 };
@@ -145,7 +144,7 @@ describe('fotos', () => {
       { tipo: 'golpe', jogador: 2, lado: 1, alcance: 2.1, ...lugar, ...frente },
       { tipo: 'habilidade', jogador: 1, id: 'teleporte', alvoX: 3, alvoZ: -4, ...lugar, ...frente },
       { tipo: 'semSopro', jogador: 1 },
-      { tipo: 'troca', jogador: 1, conjunto: 3 },
+      { tipo: 'troca', jogador: 1, mao: 2 },
       { tipo: 'acerto', jogador: 1, dano: 25.6, critico: true, queimadura: false, ...lugar, dirX: 0, dirZ: 0 },
       { tipo: 'abate', jogador: 2, inimigo: 'arqueiro', ...lugar, ...frente, olharX: 0, olharZ: 1, elite: true, semSaque: false, casa: -1 },
       { tipo: 'ferido', jogador: 1, dano: 6, ...lugar },
@@ -207,7 +206,7 @@ describe('fotos', () => {
     for (const poder of PODERES_EM_ORDEM) {
       const mundo = criarPartida(undefined, 3);
       const { jogador } = mundo;
-      vestir(mundo, jogador.id, [conjuntosIniciais()[2], conjuntosIniciais()[1], conjuntosIniciais()[0]], undefined, [{ principal: poder, suprema: 'sombra' }, {}, {}]);
+      vestir(mundo, jogador.id, maosCom('cajado'), undefined, [{ principal: poder, suprema: 'sombra' }, {}]);
       for (let i = 0; i < 8; i++) surgir(mundo, 'rato', Math.sin(i) * 3, 5 + Math.cos(i) * 3, { vida: 900, vidaMaxima: 900 });
       if (poder !== 'sombra') passar(mundo, DT, { suprema: true });
       passar(mundo, 0.5, { miraZ: 5 });

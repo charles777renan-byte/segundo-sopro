@@ -1,12 +1,12 @@
 import type { Acao } from './acoes.ts';
 import { DA_ARMADURA } from './armadura.ts';
 import type { TipoDeArma } from './armas.ts';
-import { atributosBase, type Atributos } from './atributos.ts';
+import { atributosBase, vestidoCom, type Atributos } from './atributos.ts';
 import {
   DO_GOLPE, LIMITES, NUMEROS, SEM_BUILD, SEM_EXTRAS, SOMAS, type Build, type Efeitos, type Extras, type Gatilho, type IdDeEntalhe, type Regra, type Soma, type SomaDaHora,
 } from './build.ts';
 import { extrasDe } from './condicoes.ts';
-import { CONJUNTOS, HABILIDADES, habilidadeDoBotao, TIPOS_DA_HABILIDADE, type Botao, type Equipamento, type IdDeHabilidade } from './equipamento.ts';
+import { DAS_ARMAS_GRANDES, DAS_ARMAS_PRINCIPAIS, HABILIDADES, habilidadeDoBotao, TIPOS_DA_HABILIDADE, type Botao, type Equipamento, type IdDeHabilidade } from './equipamento.ts';
 import type { Jogador } from './jogador.ts';
 import { BOTOES_DE_PODER, ehPoder, HABILIDADES_VEM_DA_PECA, SEM_CINTO, type Cinto, type Escolha } from './poderes/cinto.ts';
 import { fichaDoPoder, PODERES_EM_ORDEM, type IdDePoder } from './poderes/fichas.ts';
@@ -101,8 +101,6 @@ function lugarNaPeca(id: Escolha, arma: TipoDeArma): Exclude<Botao, 'quarto'> | 
 }
 
 const BOTAS: readonly IdDeHabilidade[] = ['carga', 'rolamento', 'teleporte'];
-const PRINCIPAIS: readonly IdDeHabilidade[] = ['corteQueAvanca', 'flechaDividida', 'esfera'];
-const SUPREMAS: readonly IdDeHabilidade[] = ['danca', 'temporal', 'chamas'];
 const ELMOS: readonly IdDeHabilidade[] = ['provocar', 'marcar', 'recuperar'];
 /** As do peito: o efeito tem de acabar, e passar um tempo, antes de valer outra vez. */
 export const COM_DESCANSO: ReadonlySet<IdDeHabilidade> = new Set(['muralha', 'instinto', 'barreira']);
@@ -164,7 +162,7 @@ function prepararHabilidade(id: IdDeHabilidade, botao: Botao | undefined, somas:
     perfura: 0,
     projeteis: 0,
     entalhes: new Set(postos),
-    daArma: grupoDo(botao) ?? (PRINCIPAIS.includes(id) ? 'principal' : SUPREMAS.includes(id) ? 'suprema' : undefined),
+    daArma: grupoDo(botao) ?? (DAS_ARMAS_PRINCIPAIS.includes(id) ? 'principal' : DAS_ARMAS_GRANDES.includes(id) ? 'suprema' : undefined),
     grupos: gruposDe(id),
   };
   doGrupo(id, botao, ficha, somas, tem);
@@ -313,5 +311,5 @@ export function forcaDe(jogador: Jogador, origem: Forca['origem'], uso: Uso = no
 
 /** De quem já saiu do jogo. */
 export const FORCA_DE_NINGUEM: Forca = {
-  origem: 'reacao', atributos: atributosBase(), ficha: fichaDe(SEM_BUILD, CONJUNTOS[0]), soma: 0, agora: SEM_EXTRAS, fator: 1, uso: novoUso(),
+  origem: 'reacao', atributos: atributosBase(), ficha: fichaDe(SEM_BUILD, vestidoCom('espada').equipamento), soma: 0, agora: SEM_EXTRAS, fator: 1, uso: novoUso(),
 };

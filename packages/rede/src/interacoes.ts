@@ -62,8 +62,8 @@ export interface Pessoa {
   nome: string;
   titulo?: string;
   aparencia?: Aparencia;
-  /** As bases vestidas em cada um dos três conjuntos, por lugar. */
-  roupas: [Readonly<Record<string, string>>, Readonly<Record<string, string>>, Readonly<Record<string, string>>];
+  /** As bases vestidas, por lugar: com a arma da mão e, se houver, com a da reserva. */
+  roupas: Readonly<Record<string, string>>[];
 }
 
 const ehId = (valor: unknown): valor is string => typeof valor === 'string' && /^[\w-]{1,40}$/.test(valor);

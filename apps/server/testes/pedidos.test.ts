@@ -47,7 +47,7 @@ async function entrar(conta: string) {
 
 test('quem entra recebe a própria conta, e um pedido estranho só é recusado', async () => {
   const { sala, visto, respostas, pedir } = await entrar('nova');
-  await expect.poll(() => visto.conta?.itens.length).toBe(12);
+  await expect.poll(() => visto.conta?.itens.length).toBe(4);
   const chave = randomUUID();
   pedir(chave, { tipo: 'comprar', id: '__proto__', quantos: -5 });
   await expect.poll(() => respostas.get(chave)).toMatchObject({ ok: false });
@@ -59,7 +59,7 @@ test('abrir a mesma conta em outra aba fecha a primeira', async () => {
   const fechou = new Promise<number>((pronto) => primeira.sala.onLeave(pronto));
   const segunda = await entrar('duas');
   expect(await fechou).toBe(FECHOU_POR_OUTRA_ABA);
-  await expect.poll(() => segunda.visto.conta?.itens.length).toBe(12);
+  await expect.poll(() => segunda.visto.conta?.itens.length).toBe(4);
   await segunda.sala.leave();
 });
 

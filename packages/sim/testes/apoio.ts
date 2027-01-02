@@ -27,7 +27,7 @@ export const PARADO: Comandos = {
   presos: 0,
   botas: false,
   beber: false,
-  conjunto: 0,
+  trocar: false,
 };
 
 /** Um mundo com um jogador só, sempre à mão. */
@@ -53,6 +53,12 @@ export function passar(partida: Partida, segundos: number, comandos: Partial<Com
     eventos.push(...partida.eventos);
   }
   return eventos;
+}
+
+/** Um aperto na tecla de trocar de arma, e o tempo de a troca acontecer. */
+export function trocarDeArma(partida: Partida, segundos = 0.1): Evento[] {
+  avancar(partida, { ...PARADO, trocar: true });
+  return [...partida.eventos, ...passar(partida, segundos)];
 }
 
 export function contar(eventos: Evento[], tipo: Evento['tipo']): number {

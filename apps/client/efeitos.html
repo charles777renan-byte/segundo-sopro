@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Bancada de efeitos, Segundo Sopro</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="/src/poderes/bancada.css" />
+  </head>
+  <body>
+    <nav id="lista" aria-label="Efeitos"></nav>
+    <main>
+      <canvas id="jogo"></canvas>
+      <header>
+        <h1 id="nome"></h1>
+        <p id="traco"></p>
+        <p id="parecida"></p>
+      </header>
+      <div id="opcoes">
+        <label>Tinta <select id="tinta"><option value="cheia">Cheia</option><option value="leve">Leve</option><option value="minima">Mínima</option></select></label>
+        <label><input type="checkbox" id="som" /> Som</label>
+        <label><input type="checkbox" id="devagar" /> Devagar</label>
+        <button type="button" id="denovo">Tocar de novo</button>
+      </div>
+    </main>
+    <aside aria-label="Receita">
+      <div id="cabeca">
+        <label>Cor <select id="cor"></select></label>
+        <label>Palavra <select id="palavra"></select></label>
+      </div>
+      <div id="momentos" role="group" aria-label="Momentos"></div>
+      <div id="pecas"></div>
+      <form id="novaPeca"><label>Nova peça <select id="qualPeca"></select></label><button>Pôr</button></form>
+      <details id="emTexto">
+        <summary>A receita em texto</summary>
+        <textarea id="texto" spellcheck="false" aria-label="A receita em texto"></textarea>
+        <ul id="erros" role="alert"></ul>
+      </details>
+      <footer>
+        <button type="button" id="copiar">Copiar receita</button>
+        <button type="button" id="voltar">Voltar à original</button>
+      </footer>
+    </aside>
+    <p id="carregando">Abrindo a bancada…</p>
+    <script type="module" src="/src/poderes/bancada.ts"></script>
+  </body>
+</html>

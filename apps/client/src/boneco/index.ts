@@ -24,7 +24,7 @@ export type Juntador = (pedido: PedidoDeJuncao) => Promise<FolhaJunta>;
 
 /** Bytes de folhas montadas que ficam guardadas: umas oito folhas. */
 const MAXIMO_GUARDADO = 200_000_000;
-/** Os três conjuntos de quem joga, e o que ele está experimentando. */
+/** As duas armas de quem joga, e o que ele está experimentando, com folga. */
 const MINIMO_GUARDADO = 4;
 /** Milissegundos até tentar de novo o que não carregou. */
 const ESPERA_DEPOIS_DE_FALHAR = 5000;

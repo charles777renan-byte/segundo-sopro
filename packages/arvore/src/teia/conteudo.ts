@@ -1,4 +1,4 @@
-import type { Acontece, Momento, Quando, Regra, Soma, TipoDeArma } from '@segundo-sopro/sim';
+import { ehTipoDeArma, type Acontece, type Momento, type Quando, type Regra, type Soma, type TipoDeArma } from '@segundo-sopro/sim';
 import type { EfeitoDaTeia } from './efeitos.ts';
 
 // O que há em cada região da teia. Cada linha é uma roda de pontos: o nome e o efeito do Fruto, e os dois
@@ -10,7 +10,7 @@ export type RegiaoDaTeia = (typeof REGIOES_DA_TEIA)[number];
 
 /** A arma que precisa estar na mão, nas três regiões das armas. */
 export function armaDaRegiao(regiao: RegiaoDaTeia): TipoDeArma | undefined {
-  return regiao === 'espada' || regiao === 'arco' || regiao === 'cajado' ? regiao : undefined;
+  return ehTipoDeArma(regiao) ? regiao : undefined;
 }
 /**
  * As regiões em que já dá para pegar pontos. As das armas agem pelo jeito do poder (`gruposDe`), e não pelo

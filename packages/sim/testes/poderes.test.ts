@@ -1,18 +1,18 @@
 import { describe, expect, test } from 'vitest';
 import {
-  atributosBase, avancar, BOTOES_DE_PODER, combina, conjuntosIniciais, criarMundo, DOS_PODERES, entrar, FICHAS, fichaDoPoder, LIMITES, mudarDeMundo, nivelDaAurora, noBotao, PODERES_EM_ORDEM,
+  atributosBase, avancar, BOTOES_DE_PODER, combina, CONJUNTOS, criarMundo, DOS_PODERES, entrar, FICHAS, fichaDoPoder, LIMITES, maosCom, mudarDeMundo, nivelDaAurora, noBotao, PODERES_EM_ORDEM,
   recargaDe, SEM_BUILD, surgir, vestir, vidaMaxima,
   type Arena, type Build, type Cinto, type Cintos, type Comandos, type IdDePoder, type Inimigo,
 } from '../src/index.ts';
 
 const CAMPO: Arena = { meiaLargura: 40, meiaProfundidade: 40, obstaculos: [] };
-const PARADO: Comandos = { moverX: 0, moverZ: 0, miraX: 0, miraZ: 8, atacar: false, principal: false, suprema: false, peito: false, elmo: false, quarto: false, presos: 0, botas: false, beber: false, conjunto: 0 };
-const todos = (cinto: Cinto): Cintos => [cinto, cinto, cinto];
+const PARADO: Comandos = { moverX: 0, moverZ: 0, miraX: 0, miraZ: 8, atacar: false, principal: false, suprema: false, peito: false, elmo: false, quarto: false, presos: 0, botas: false, beber: false, trocar: false };
+const todos = (cinto: Cinto): Cintos => [cinto, cinto];
 
 /** O poder fica na principal, e o outro, no botão grande. Sem dizer a arma, é o cajado: todos combinam com ele. */
 function preparar(poder: IdDePoder, { outro, arena = CAMPO, conjunto = 3, build = SEM_BUILD, botao = 'principal' }: { outro?: IdDePoder; arena?: Arena; conjunto?: 1 | 2 | 3; build?: Build; botao?: 'principal' | 'quarto' } = {}) {
   const mundo = criarMundo(arena);
-  const jogador = entrar(mundo, { conjunto, build, cintos: todos({ [botao]: poder, ...(outro && { suprema: outro }) }) });
+  const jogador = entrar(mundo, { maos: maosCom(CONJUNTOS[conjunto - 1]!.arma), build, cintos: todos({ [botao]: poder, ...(outro && { suprema: outro }) }) });
   // Sem crítico, as contas dos testes saem sempre iguais
   jogador.atributos.chanceDeCritico = 0;
   const { poderes } = mundo;
@@ -253,12 +253,13 @@ describe('nos botões', () => {
     expect(noBotao(jogador, 'botas')).toBe('teleporte');
   });
 
-  test('cada conjunto tem os seus, e o que estava ligado se desliga com a troca', () => {
+  test('cada arma tem os seus, e o que estava ligado se desliga com a troca', () => {
     const mundo = criarMundo(CAMPO);
-    const jogador = entrar(mundo, { cintos: [{ principal: 'inverno' }, { principal: 'lua' }, {}] });
+    const jogador = entrar(mundo, { cintos: [{ principal: 'inverno' }, { principal: 'lua' }] });
     avancar(mundo, { [jogador.id]: { ...PARADO, presos: 1 } });
     expect(jogador.poderes.inverno).toBe(true);
-    for (let i = 0; i < 40; i++) avancar(mundo, { [jogador.id]: { ...PARADO, conjunto: 2 } });
+    avancar(mundo, { [jogador.id]: { ...PARADO, trocar: true } });
+    for (let i = 0; i < 40; i++) avancar(mundo, { [jogador.id]: PARADO });
     expect(noBotao(jogador, 'principal')).toBe('lua');
     expect(jogador.poderes.inverno).toBe(false);
   });
@@ -330,9 +331,8 @@ describe('com o resto da luta', () => {
     passar(1 / 60, UM, { miraZ: 6 });
     passar(1);
     const fraco = { ...atributosBase(), dano: 0.1, chanceDeCritico: 0 };
-    const [conjunto] = conjuntosIniciais();
-    const vestido = { equipamento: conjunto.equipamento, atributos: fraco };
-    vestir(mundo, jogador.id, [vestido, vestido, vestido]);
+    const vestido = { equipamento: CONJUNTOS[0], atributos: fraco };
+    vestir(mundo, jogador.id, [vestido, vestido]);
     const alvo = boneco(0, 6);
     passar(0.3);
     expect(feriu(alvo)).toBeCloseTo(DOS_PODERES.semente.dano, 0);

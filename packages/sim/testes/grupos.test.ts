@@ -1,20 +1,20 @@
 import { describe, expect, test } from 'vitest';
 import {
-  atributosBase, avancar, CONJUNTOS, criarMundo, entrar, GRUPOS, gruposDe, HABILIDADES, LIMITES, NUMEROS, PODERES_EM_ORDEM, recargaDe, SEM_BUILD, surgir, vidaMaxima,
+  atributosBase, avancar, CONJUNTOS, criarMundo, entrar, GRUPOS, gruposDe, HABILIDADES, LIMITES, maosCom, NUMEROS, PODERES_EM_ORDEM, recargaDe, SEM_BUILD, surgir, vidaMaxima,
   type Arena, type Build, type Comandos, type Escolha, type Gatilho, type IdDeHabilidade, type Inimigo, type Regra, type Soma,
 } from '../src/index.ts';
 
 // As regiões das armas na teia agem pelo jeito do poder. O nome dele não importa.
 
 const CAMPO: Arena = { meiaLargura: 40, meiaProfundidade: 40, obstaculos: [] };
-const PARADO: Comandos = { moverX: 0, moverZ: 0, miraX: 0, miraZ: 4, atacar: false, principal: false, suprema: false, peito: false, elmo: false, quarto: false, presos: 0, botas: false, beber: false, conjunto: 0 };
+const PARADO: Comandos = { moverX: 0, moverZ: 0, miraX: 0, miraZ: 4, atacar: false, principal: false, suprema: false, peito: false, elmo: false, quarto: false, presos: 0, botas: false, beber: false, trocar: false };
 interface Pedido { regras?: Regra[]; somas?: Partial<Record<Soma, number>>; gatilhos?: Gatilho[]; conjunto?: 1 | 2 | 3; botao?: 'principal' | 'suprema' | 'quarto' }
 
 function com(poder: Escolha, { regras = [], somas = {}, gatilhos = [], conjunto = 3, botao = 'principal' }: Pedido = {}) {
   const mundo = criarMundo(CAMPO);
   const build: Build = { ...SEM_BUILD, tronco: { regras, somas, gatilhos } };
   const cinto = { principal: null, peito: null, elmo: null, quarto: null, suprema: null, [botao]: poder };
-  const jogador = entrar(mundo, { conjunto, build, cintos: [cinto, cinto, cinto] });
+  const jogador = entrar(mundo, { maos: maosCom(CONJUNTOS[conjunto - 1]!.arma), build, cintos: [cinto, cinto] });
   jogador.atributos.chanceDeCritico = 0;
   const passar = (segundos: number, comandos: Partial<Comandos> = {}) => {
     for (let i = 0; i < Math.round(segundos * 60); i++) avancar(mundo, { [jogador.id]: { ...PARADO, ...comandos } });

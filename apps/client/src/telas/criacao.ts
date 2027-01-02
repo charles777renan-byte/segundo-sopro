@@ -5,8 +5,7 @@ import { no } from '../bolsa/pecas.ts';
 import { APARENCIA_PADRAO, bonecosDoJogo, desenharBoneco, type PecasDoVisual, type Visual } from '../boneco/index.ts';
 import { CORES_DO_CABELO, PELES } from '../boneco/opcoes.ts';
 import type { Retratista } from '../boneco/retrato.ts';
-import { criarFolha, escolha, figura, tecla } from '../janelas/comum.ts';
-import type { DesenhosDaInterface } from '../janelas/hud.ts';
+import { criarFolha, escolha, tecla } from '../janelas/comum.ts';
 
 // A criação: o personagem grande no meio do palco, e cada escolha mostrada no próprio rosto dele.
 
@@ -20,7 +19,7 @@ const POVOS = [{ id: 'humano', nome: 'Humanos', texto: 'Aprendem depressa: +5% d
 const PECAS: PecasDoVisual = { arma: 'espadaLonga1', peito: 'guardiaoPeito1', elmo: '', botas: 'guardiaoBotas1' };
 const RITMO = 4;
 
-export function criarCriacaoNova(onde: HTMLElement, retratista: Retratista, desenhos: DesenhosDaInterface, { aviso }: { aviso(texto: string): void }) {
+export function criarCriacaoNova(onde: HTMLElement, retratista: Retratista, { aviso }: { aviso(texto: string): void }) {
   const palco = no('div', { classe: 'palco-novo' });
   const { raiz: painel, corpo } = criarFolha('criacao-nova', 'De quem é este corpo?', 'Esc', () => undefined);
   painel.querySelector('.x')!.remove();
@@ -115,7 +114,7 @@ export function criarCriacaoNova(onde: HTMLElement, retratista: Retratista, dese
       vida: () => [
         no('section', {}, no('h2', {}, 'Quem ele era'), no('p', {}, no('strong', {}, `${ORIGENS[0]!.nome}. `), ORIGENS[0]!.texto)),
         no('section', {}, no('h2', {}, 'O que você trouxe'), no('div', { classe: 'cartoes em-pe' }, ...BENCAOS.map(({ id, nome: dela, texto }) => cartao(`bencao-${id}`, id === bencao, dela, texto, () => ((bencao = id), desenhar()))))),
-        no('section', {}, no('h2', {}, 'Com o que você começa'), no('div', { classe: 'tres-armas' }, ...(['espada', 'arco', 'cajado'] as const).map((a, i) => no('span', { classe: 'casa-nova', dados: { raridade: 'comum' } }, figura(desenhos.icones[a]), tecla(String(i + 1))))), no('p', { classe: 'dito' }, 'As três armas são suas. Troca-se nas teclas 1, 2 e 3.')),
+        no('section', {}, no('h2', {}, 'Com o que você começa'), no('p', {}, 'Ao acordar, você escolhe uma roupa da arca, com a arma dela. Depois, cabem duas armas com você, de qualquer tipo: uma na mão e uma na reserva.')),
         no('section', {}, no('h2', {}, 'O seu nome'), campoDoNome()),
       ],
     };

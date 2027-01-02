@@ -90,7 +90,7 @@ describe('poeira dos pés', () => {
     presos: 0,
     botas: false,
     beber: false,
-    conjunto: 0,
+    trocar: false,
     ...mudancas,
   });
   function contar(segundos: number, mudancas: Partial<Comandos>) {

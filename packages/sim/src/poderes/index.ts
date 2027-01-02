@@ -1,6 +1,5 @@
 import type { Acao } from '../acoes.ts';
-import type { TipoDeArma } from '../armas.ts';
-import { ARCO, CAJADO_DE_BRASA, ESPADA_LONGA } from '../armas.ts';
+import { armaDe, tiroDe, type JeitoDeBater } from '../armas.ts';
 import type { Comandos } from '../comandos.ts';
 import { DT } from '../constantes.ts';
 import { ferirNoArco } from '../dano.ts';
@@ -165,18 +164,18 @@ export function nivelDaAurora(tempo: number): number {
 
 // --- As mãos -----------------------------------------------------------------------------------------
 
-/** Os movimentos que cada arma já tem, um para lançar e outro para o que nasce no chão. */
+/** Os movimentos que cada jeito de bater já tem, um para lançar e outro para o que nasce no chão. */
 const POSES = {
-  espada: { lancar: 'corteQueAvanca', chao: 'corteQueAvanca' },
-  arco: { lancar: 'flechaDividida', chao: 'temporal' },
-  cajado: { lancar: 'esfera', chao: 'chamas' },
-} as const satisfies Record<TipoDeArma, Record<string, Acao['id']>>;
+  corte: { lancar: 'corteQueAvanca', chao: 'corteQueAvanca' },
+  flecha: { lancar: 'flechaDividida', chao: 'temporal' },
+  brasa: { lancar: 'esfera', chao: 'chamas' },
+} as const satisfies Record<JeitoDeBater, Record<string, Acao['id']>>;
 
 function posar(jogador: Jogador, qual: 'lancar' | 'chao', duracao: number): void {
   const { arma } = jogador.equipamento;
   const { olharX: dirX, olharZ: dirZ } = jogador;
   // A etapa já começa contada: o corpo faz o golpe, mas quem age é o poder
-  jogador.acao = { id: POSES[arma][qual], arma, tempo: 0.06, duracao, passo: 0.5, etapas: [0.06], etapa: 1, dirX, dirZ, uso: novoUso(), pose: true };
+  jogador.acao = { id: POSES[armaDe(arma).jeito][qual], arma, tempo: 0.06, duracao, passo: 0.5, etapas: [0.06], etapa: 1, dirX, dirZ, uso: novoUso(), pose: true };
 }
 
 /** Enquanto se segura, o corpo fica parado no meio do golpe, ou na hora de armar. */
@@ -228,16 +227,17 @@ function atrasadaDe(daqui: Lembranca | undefined): Atrasada | undefined {
 function golpearDaSombra(mundo: Mundo, jogador: Jogador, { x, z, dirX, dirZ, fator }: Origem): void {
   const forca = { ...forcaDe(jogador, 'basico'), fator };
   const daqui = { x, z, olharX: dirX, olharZ: dirZ };
-  switch (jogador.equipamento.arma) {
-    case 'espada': {
-      const { alcance, abertura } = ESPADA_LONGA;
+  const dela = armaDe(jogador.equipamento.arma);
+  switch (dela.jeito) {
+    case 'corte': {
+      const { alcance, abertura, dano, empurrao } = dela;
       mundo.eventos.push({ tipo: 'golpe', jogador: jogador.id, x, z, dirX, dirZ, lado: 0, alcance });
-      ferirNoArco(mundo, jogador.id, { ...ESPADA_LONGA, forca }, { x, z, dirX, dirZ, alcance, abertura });
+      ferirNoArco(mundo, jogador.id, { dano, empurrao, forca }, { x, z, dirX, dirZ, alcance, abertura });
       return;
     }
-    case 'arco':
-      return atirar(mundo, 'flecha', jogador.id, daqui, { ...ARCO, forca });
-    case 'cajado':
-      atirar(mundo, 'brasa', jogador.id, daqui, { ...CAJADO_DE_BRASA, forca });
+    case 'flecha':
+      return atirar(mundo, 'flecha', jogador.id, daqui, { ...tiroDe(dela), forca });
+    case 'brasa':
+      atirar(mundo, 'brasa', jogador.id, daqui, { ...tiroDe(dela), forca });
   }
 }

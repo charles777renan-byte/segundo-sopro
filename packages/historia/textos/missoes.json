@@ -9,7 +9,7 @@
         "Não. Eram de um caçador daqui. Ele morreu no mês passado, e o Farol trouxe você.",
         "{nome}. É assim que você se chama agora, não é? O Farol me contou antes de você acordar.",
         "antigo: ...",
-        "Ele guardava três jogos de roupa na arca, um para cada tipo de briga. Pegue um. Os outros continuam lá, nas teclas 1, 2 e 3."
+        "Ele guardava três jogos de roupa na arca, um para cada tipo de briga. Pegue um. O resto fica para quem vier depois."
       ], "opcoes": [
         {"id": "espada", "texto": "A espada e o ferro"},
         {"id": "arco", "texto": "O arco e o couro"},

@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
-import { CONJUNTOS, HABILIDADES, habilidadeDoBotao, SOPRO_MAXIMO, surgir, VIDA_DO_JOGADOR, type Arena, type Botao, type Inimigo, type TipoDeInimigo } from '../src/index.ts';
-import { avancar, CAMPO_ABERTO, contar, criarPartida, PARADO, type Partida, passar } from './apoio.ts';
+import { CONJUNTOS, HABILIDADES, habilidadeDoBotao, maosCom, SOPRO_MAXIMO, surgir, vestir, VIDA_DO_JOGADOR, type Arena, type Botao, type Inimigo, type TipoDeInimigo } from '../src/index.ts';
+import { avancar, CAMPO_ABERTO, contar, criarPartida, PARADO, type Partida, passar, trocarDeArma } from './apoio.ts';
 
 const [GUARDIAO, CACADOR, ARCANISTA] = [0, 1, 2] as const;
 const BOTOES = ['principal', 'suprema', 'peito', 'elmo', 'botas'] as const;
@@ -28,7 +28,7 @@ function usar(mundo: Partida, botao: Botao, segundos = 0.5, mira: { miraX?: numb
 const perdida = (inimigo: Inimigo) => 1000 - inimigo.vida;
 
 describe('peças e habilidades', () => {
-  test('os três conjuntos somam quinze habilidades diferentes', () => {
+  test('as roupas de teste somam quinze habilidades diferentes', () => {
     const todas = CONJUNTOS.flatMap((c) => BOTOES.map((b) => habilidadeDoBotao(c, b)));
     expect(new Set(todas).size).toBe(15);
   });
@@ -40,17 +40,52 @@ describe('peças e habilidades', () => {
     expect(habilidadeDoBotao(mundo.jogador.equipamento, 'principal')).toBe('flechaDividida');
   });
 
-  test('as teclas 1, 2 e 3 trocam o conjunto', () => {
+  test('a tecla troca a arma da mão pela reserva, e de volta', () => {
     const mundo = criarPartida(CAMPO_ABERTO);
     expect(mundo.jogador.equipamento).toEqual(CONJUNTOS[0]);
-    expect(contar(passar(mundo, 0.1, { conjunto: 3 }), 'troca')).toBe(1);
-    expect(mundo.jogador.equipamento).toEqual(CONJUNTOS[2]);
+    expect(contar(trocarDeArma(mundo), 'troca')).toBe(1);
+    expect(mundo.jogador).toMatchObject({ mao: 2, equipamento: CONJUNTOS[1] });
+    passar(mundo, 0.5);
+    trocarDeArma(mundo);
+    expect(mundo.jogador).toMatchObject({ mao: 1, equipamento: CONJUNTOS[0] });
+  });
+
+  test('a reserva pode ser do mesmo tipo da arma da mão', () => {
+    const mundo = criarPartida(CAMPO_ABERTO);
+    vestir(mundo, mundo.jogador.id, maosCom('arco', 'arco'));
+    expect(contar(trocarDeArma(mundo), 'troca')).toBe(1);
+    expect(mundo.jogador).toMatchObject({ mao: 2, equipamento: { arma: 'arco' } });
+  });
+
+  test('sem reserva, a tecla não faz nada, nem depois', () => {
+    const mundo = criarPartida(CAMPO_ABERTO);
+    vestir(mundo, mundo.jogador.id, maosCom('espada'));
+    expect(contar(trocarDeArma(mundo), 'troca')).toBe(0);
+    vestir(mundo, mundo.jogador.id, maosCom('espada', 'arco'));
+    expect(contar(passar(mundo, 0.5), 'troca')).toBe(0);
+  });
+
+  test('quem perde a reserva que estava na mão fica com a outra', () => {
+    const mundo = criarPartida(CAMPO_ABERTO);
+    trocarDeArma(mundo);
+    vestir(mundo, mundo.jogador.id, maosCom('cajado'));
+    expect(mundo.jogador).toMatchObject({ mao: 1, equipamento: { arma: 'cajado' } });
+  });
+
+  test('quem põe outra arma na mão pela bolsa, no meio do golpe, larga o golpe', () => {
+    const mundo = criarPartida(CAMPO_ABERTO);
+    passar(mundo, 0.05, { atacar: true });
+    expect(mundo.jogador.acao).toBeDefined();
+    vestir(mundo, mundo.jogador.id, maosCom('espada'));
+    expect(mundo.jogador.acao).toBeDefined();
+    vestir(mundo, mundo.jogador.id, maosCom('arco'));
+    expect(mundo.jogador.acao).toBeUndefined();
   });
 
   test('não dá para trocar no meio de um golpe', () => {
     const mundo = criarPartida(CAMPO_ABERTO);
     passar(mundo, 0.05, { atacar: true });
-    passar(mundo, 0.05, { conjunto: 2 });
+    trocarDeArma(mundo, 0.05);
     expect(mundo.jogador.equipamento).toEqual(CONJUNTOS[0]);
   });
 });
@@ -59,19 +94,19 @@ describe('trocar lutando', () => {
   test('com o ataque segurado, a troca espera só o golpe atual acabar', () => {
     const mundo = criarPartida(CAMPO_ABERTO);
     passar(mundo, 0.05, { atacar: true });
-    avancar(mundo, { ...PARADO, atacar: true, conjunto: 2 });
+    avancar(mundo, { ...PARADO, atacar: true, trocar: true });
     expect(mundo.jogador.equipamento).toEqual(CONJUNTOS[0]);
     expect(contar(passar(mundo, 0.4, { atacar: true }), 'troca')).toBe(1);
     expect(mundo.jogador.equipamento).toEqual(CONJUNTOS[1]);
   });
 
-  test('vale a última tecla apertada', () => {
+  test('apertar de novo enquanto espera não desfaz a troca', () => {
     const mundo = com(GUARDIAO);
     avancar(mundo, { ...PARADO, suprema: true });
-    avancar(mundo, { ...PARADO, conjunto: 2 });
-    avancar(mundo, { ...PARADO, conjunto: 3 });
+    avancar(mundo, { ...PARADO, trocar: true });
+    avancar(mundo, { ...PARADO, trocar: true });
     expect(contar(passar(mundo, 2), 'troca')).toBe(1);
-    expect(mundo.jogador.equipamento).toEqual(CONJUNTOS[2]);
+    expect(mundo.jogador.equipamento).toEqual(CONJUNTOS[1]);
   });
 });
 
@@ -109,10 +144,10 @@ describe('Sopro e recarga', () => {
     expect(contar(passar(mundo, 0.3, { principal: true }), 'habilidade')).toBe(1);
   });
 
-  test('a recarga corre mesmo com outro conjunto na mão', () => {
+  test('a recarga corre mesmo com a outra arma na mão', () => {
     const mundo = com(GUARDIAO);
     usar(mundo, 'principal', 1);
-    passar(mundo, 0.05, { conjunto: 2 });
+    trocarDeArma(mundo, 0.05);
     passar(mundo, HABILIDADES.corteQueAvanca.recarga);
     expect(mundo.jogador.usos.corteQueAvanca.cargas).toBe(1);
   });

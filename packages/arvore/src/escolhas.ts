@@ -1,4 +1,4 @@
-import { LIMITES, type Build, type Efeitos, type Gatilho, type Regra, type Soma, type SomaDaHora, type TipoDeArma } from '@segundo-sopro/sim';
+import { LIMITES, TIPOS_DE_ARMA, type Build, type Efeitos, type Gatilho, type Regra, type Soma, type SomaDaHora, type TipoDeArma } from '@segundo-sopro/sim';
 import { armaDaRegiao } from './teia/conteudo.ts';
 import { COMECO_DA_TEIA, pontoAberto, PONTO_DA_TEIA, PONTOS_DA_TEIA, VIZINHOS_NA_TEIA } from './teia/teia.ts';
 
@@ -68,5 +68,5 @@ function efeitosDe(ids: readonly string[]): Efeitos {
 /** As correntes valem com qualquer arma; a região de uma arma, só com ela na mão. */
 export function buildDe(pontos: readonly string[], entalhes: Build['entalhes'] = {}): Build {
   const de = (arma: TipoDeArma | undefined) => efeitosDe(pontos.filter((id) => armaDaRegiao(PONTO_DA_TEIA.get(id)!.regiao) === arma));
-  return { tronco: de(undefined), galhos: { espada: de('espada'), arco: de('arco'), cajado: de('cajado') }, entalhes };
+  return { tronco: de(undefined), galhos: Object.fromEntries(TIPOS_DE_ARMA.map((arma) => [arma, de(arma)])), entalhes };
 }

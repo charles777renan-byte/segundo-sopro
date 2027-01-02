@@ -1,11 +1,11 @@
-import type { Comandos, IdDePoder, Inimigo, Jogador, Mundo } from '@segundo-sopro/sim';
+import type { Comandos, IdDePoder, Inimigo, Jogador, Mundo, TipoDeArma } from '@segundo-sopro/sim';
 
 // As cenas que mostram cada poder sem ninguém jogar. Cada uma diz, a cada passo, o que seria apertado.
 
 interface Ponto { x: number; z: number }
 export interface Cena {
-  /** O conjunto de armas que aparece. */
-  conjunto: 1 | 2 | 3;
+  /** A arma que aparece na mão. */
+  arma: TipoDeArma;
   /** A que distância a horda começa. */
   longe?: number;
   /** Os poderes dos outros botões, quando a cena precisa deles. */
@@ -67,9 +67,9 @@ const fugir = (p: Ponto, j: Jogador) => irPara({ x: j.x * 2 - p.x, z: j.z * 2 - 
 let mira: Ponto = { x: 0, z: 0 };
 
 export const CENAS: Record<IdDePoder, Cena> = {
-  corvos: { conjunto: 3, dura: 8, atuar: (t, p) => ({ ...em(p.perto()), ...(t > 1 && rodar(t, 0.9)), botoes: [toque(t, 0.5)] }) },
+  corvos: { arma: 'cajado', dura: 8, atuar: (t, p) => ({ ...em(p.perto()), ...(t > 1 && rodar(t, 0.9)), botoes: [toque(t, 0.5)] }) },
   semente: {
-    conjunto: 2,
+    arma: 'arco',
     longe: 11,
     dura: 7.5,
     atuar(t, { jogador, perto }) {
@@ -80,7 +80,7 @@ export const CENAS: Record<IdDePoder, Cena> = {
     },
   },
   sino: {
-    conjunto: 1,
+    arma: 'espada',
     dura: 8,
     atuar(t, { jogador }) {
       if (t < 0.6) mira = { x: jogador.x + 1.9, z: jogador.z - 1.3 };
@@ -88,7 +88,7 @@ export const CENAS: Record<IdDePoder, Cena> = {
     },
   },
   forno: {
-    conjunto: 3,
+    arma: 'cajado',
     dura: 6.5,
     atuar(t, { jogador, bando }) {
       const alvo = bando(9);
@@ -100,17 +100,17 @@ export const CENAS: Record<IdDePoder, Cena> = {
     },
   },
   aurora: {
-    conjunto: 2,
+    arma: 'arco',
     dura: 7,
     atuar: (t, p) => ({ ...em(t > 1.9 && t < 2.3 ? mira : (mira = p.bando(14))), botoes: [entre(t, 0.5, 2) || entre(t, 4.6, 5.3)] }),
   },
-  pele: { conjunto: 1, dura: 8.5, atuar: (t, p) => ({ ...em(p.bando(12)), ...(t > 0.8 && irPara(p.bando(12), p.jogador, 1)), atacar: t > 1.1, botoes: [toque(t, 0.5) || toque(t, 6.8)] }) },
-  poco: { conjunto: 3, dura: 6, atuar: (t, p) => ({ ...em(t > 0.9 ? mira : (mira = ate(p.bando(8), p.jogador, 5))), ...(entre(t, 1, 1.15) && fugir(mira, p.jogador)), atacar: entre(t, 1.5, 3), botoes: [toque(t, 0.7)] }) },
-  lua: { conjunto: 1, dura: 6.5, atuar: (t, p) => ({ ...em(p.perto()), ...(t > 1.2 && rodar(t, 0.7)), botoes: [toque(t, 0.6)] }) },
-  fio: { conjunto: 3, dura: 7, atuar: (t, p) => ({ ...em(p.perto()), atacar: t > 1.6, ...(t > 1.6 && rodar(t, 0.5)), botoes: [toque(t, 0.7) || toque(t, 5)] }) },
-  inverno: { conjunto: 1, dura: 8.5, atuar: (t, p) => ({ ...em(p.perto()), ...(t < 3.4 ? t > 0.8 && irPara(p.bando(12), p.jogador, 1.5) : irPara(p.perto(), p.jogador, 1.4)), atacar: t > 3.6, botoes: [toque(t, 0.4)] }) },
+  pele: { arma: 'espada', dura: 8.5, atuar: (t, p) => ({ ...em(p.bando(12)), ...(t > 0.8 && irPara(p.bando(12), p.jogador, 1)), atacar: t > 1.1, botoes: [toque(t, 0.5) || toque(t, 6.8)] }) },
+  poco: { arma: 'cajado', dura: 6, atuar: (t, p) => ({ ...em(t > 0.9 ? mira : (mira = ate(p.bando(8), p.jogador, 5))), ...(entre(t, 1, 1.15) && fugir(mira, p.jogador)), atacar: entre(t, 1.5, 3), botoes: [toque(t, 0.7)] }) },
+  lua: { arma: 'espada', dura: 6.5, atuar: (t, p) => ({ ...em(p.perto()), ...(t > 1.2 && rodar(t, 0.7)), botoes: [toque(t, 0.6)] }) },
+  fio: { arma: 'cajado', dura: 7, atuar: (t, p) => ({ ...em(p.perto()), atacar: t > 1.6, ...(t > 1.6 && rodar(t, 0.5)), botoes: [toque(t, 0.7) || toque(t, 5)] }) },
+  inverno: { arma: 'espada', dura: 8.5, atuar: (t, p) => ({ ...em(p.perto()), ...(t < 3.4 ? t > 0.8 && irPara(p.bando(12), p.jogador, 1.5) : irPara(p.perto(), p.jogador, 1.4)), atacar: t > 3.6, botoes: [toque(t, 0.4)] }) },
   sombra: {
-    conjunto: 2,
+    arma: 'arco',
     junto: ['aurora', 'lua'],
     dura: 9.5,
     atuar: (t, p) => ({
@@ -119,7 +119,7 @@ export const CENAS: Record<IdDePoder, Cena> = {
     }),
   },
   troca: {
-    conjunto: 1,
+    arma: 'espada',
     dura: 6.5,
     atuar(t, { jogador, inimigos, perto }) {
       // O mais longe que dá para alcançar, à esquerda: o lugar de onde você saiu fica à vista, longe do texto

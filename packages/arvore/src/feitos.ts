@@ -1,6 +1,4 @@
-import type { TipoDeArma } from '@segundo-sopro/sim';
-
-// De onde vêm os pontos da teia: dos feitos no mundo, uma vez por personagem, e da Maestria das três armas.
+// De onde vêm os pontos da teia: dos feitos no mundo, uma vez por personagem, e da Maestria das armas.
 // Tudo sai do que já está guardado: quem jogou antes da teia recebe na hora os pontos do que já fez.
 
 /** O que o servidor sabe de alguém e que conta como feito. */
@@ -58,8 +56,8 @@ export const CONTA_DE_TESTES = 'testes';
 /** A cada tantos níveis de Maestria, em cada arma, mais um ponto. */
 export const MAESTRIA_POR_PONTO = 4;
 
-export function saldoDe(historia: Historia, maestrias: Readonly<Record<TipoDeArma, number>>): number {
+export function saldoDe(historia: Historia, maestrias: readonly number[]): number {
   const feitos = FEITOS.filter(({ feito }) => feito(historia)).length * PONTOS_POR_FEITO;
-  const daMaestria = Object.values(maestrias).reduce((soma, nivel) => soma + Math.floor(nivel / MAESTRIA_POR_PONTO), 0);
+  const daMaestria = maestrias.reduce((soma, nivel) => soma + Math.floor(nivel / MAESTRIA_POR_PONTO), 0);
   return Math.min(MAXIMO_DE_PONTOS, feitos + daMaestria);
 }

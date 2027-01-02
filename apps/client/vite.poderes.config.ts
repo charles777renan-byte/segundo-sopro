@@ -37,9 +37,9 @@ const umArquivoSo = (): Plugin => ({
   },
 });
 
-/** A arena dos poderes ou a amostra das cinco telas. */
+/** A arena dos poderes, a bancada de efeitos (`--mode efeitos`) ou a amostra das cinco telas (`--mode telas`). */
 export default defineConfig(({ mode }) => {
-  const pagina = mode === 'telas' ? 'telas' : 'poderes';
+  const pagina = mode === 'telas' || mode === 'efeitos' ? mode : 'poderes';
   return {
     plugins: [...(pagina === 'telas' ? [soOGuardiao()] : []), umArquivoSo()],
     build: {

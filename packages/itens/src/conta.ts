@@ -1,6 +1,6 @@
-import { CONSUMIVEIS, type Conjuntos, type IdDeConsumivel, type Vestido } from '@segundo-sopro/sim';
+import { CONSUMIVEIS, type IdDeConsumivel, type Mao, type Maos, type Vestido } from '@segundo-sopro/sim';
 import { BASES, LUGARES, MATERIAIS, type Lugar } from './catalogo.ts';
-import { forcaDoConjunto } from './forca.ts';
+import { forcaDasPecas } from './forca.ts';
 import type { Item, ItemNovo, Pecas } from './item.ts';
 import type { Maestrias } from './maestria.ts';
 
@@ -12,16 +12,19 @@ const MAXIMO_DE_UMA_VEZ = 200;
 /** Os Kharu andam 5% mais rápido fora de combate. */
 const PASSO_DOS_KHARU = 1.05;
 
-export type NumeroDoConjunto = 1 | 2 | 3;
+/** O corpo tem uma armadura e dois lugares de arma: `arma` é o primeiro e `segunda`, o outro. Qual deles está na mão é a luta que diz. */
+export type LugarNoCorpo = Lugar | 'segunda';
+const LUGARES_NO_CORPO: readonly LugarNoCorpo[] = [...LUGARES, 'segunda'];
+export const lugarDaMao = (mao: Mao): 'arma' | 'segunda' => (mao === 1 ? 'arma' : 'segunda');
 /** O número do item em cada lugar. */
-export type ConjuntoVestido = Partial<Record<Lugar, number>>;
+export type NoCorpo = Readonly<Partial<Record<LugarNoCorpo, number>>>;
 
 /** Tudo o que alguém tem. O servidor guarda; o navegador só mostra. */
 export interface Conta {
   nome: string;
   prata: number;
   itens: Item[];
-  vestidos: Record<NumeroDoConjunto, ConjuntoVestido>;
+  vestidos: NoCorpo;
   /** Materiais e consumíveis, pelo id. */
   pilhas: Record<string, number>;
   maestrias: Maestrias;
@@ -34,8 +37,9 @@ export interface Conta {
 
 /** O que o jogador pode pedir. Quem decide é o servidor. */
 export type Pedido =
-  | { tipo: 'vestir'; conjunto: NumeroDoConjunto; item: number }
-  | { tipo: 'tirar'; conjunto: NumeroDoConjunto; lugar: Lugar }
+  /** `mao` só diz respeito às armas. Se a arma já está na outra mão, as duas trocam de lugar. */
+  | { tipo: 'vestir'; mao: Mao; item: number }
+  | { tipo: 'tirar'; lugar: LugarNoCorpo }
   | { tipo: 'restaurar' | 'consertar' | 'desmanchar'; item: number }
   | { tipo: 'consertarTudo' }
   | { tipo: 'desmancharVarias'; itens: number[] }
@@ -65,13 +69,12 @@ export function lerPedido(valor: unknown): Pedido | undefined {
   if (typeof valor !== 'object' || valor === null) return undefined;
   const p = valor as Record<string, unknown>;
   const inteiro = (n: unknown): n is number => Number.isSafeInteger(n) && (n as number) > 0;
-  const { tipo, conjunto, item, lugar, base, raridade, id, quantos, consumivel, itens, trancada } = p;
-  const conjuntoCerto = conjunto === 1 || conjunto === 2 || conjunto === 3;
+  const { tipo, mao, item, lugar, base, raridade, id, quantos, consumivel, itens, trancada } = p;
   switch (tipo) {
     case 'vestir':
-      return conjuntoCerto && inteiro(item) ? { tipo, conjunto, item } : undefined;
+      return (mao === 1 || mao === 2) && inteiro(item) ? { tipo, mao, item } : undefined;
     case 'tirar':
-      return conjuntoCerto && LUGARES.includes(lugar as Lugar) ? { tipo, conjunto, lugar: lugar as Lugar } : undefined;
+      return LUGARES_NO_CORPO.includes(lugar as LugarNoCorpo) ? { tipo, lugar: lugar as LugarNoCorpo } : undefined;
     case 'restaurar':
     case 'consertar':
     case 'desmanchar':
@@ -98,32 +101,34 @@ export function lerPedido(valor: unknown): Pedido | undefined {
   }
 }
 
-export function pecasDoConjunto({ itens, vestidos }: Pick<Conta, 'itens' | 'vestidos'>, conjunto: NumeroDoConjunto): Pecas {
+/** O que alguém veste com a arma desta mão. Sem nada na reserva, falta a arma. */
+export function pecasDaMao({ itens, vestidos }: Pick<Conta, 'itens' | 'vestidos'>, mao: Mao): Pecas {
   const pecas: Pecas = {};
-  for (const [lugar, id] of Object.entries(vestidos[conjunto]) as [Lugar, number][]) {
-    const item = itens.find((i) => i.id === id);
+  for (const lugar of LUGARES) {
+    const id = vestidos[lugar === 'arma' ? lugarDaMao(mao) : lugar];
+    const item = id === undefined ? undefined : itens.find((i) => i.id === id);
     if (item) pecas[lugar] = item;
   }
   return pecas;
 }
 
-/** Os três conjuntos, prontos para as regras. */
-export function conjuntosDaConta(conta: Pick<Conta, 'itens' | 'vestidos' | 'raca'>): Conjuntos {
-  const vestido = (n: NumeroDoConjunto): Vestido => {
-    const { equipamento, atributos } = forcaDoConjunto(pecasDoConjunto(conta, n));
+/** O corpo com cada arma, pronto para as regras. */
+export function maosDaConta(conta: Pick<Conta, 'itens' | 'vestidos' | 'raca'>): Maos {
+  const vestido = (mao: Mao): Vestido => {
+    const { equipamento, atributos } = forcaDasPecas(pecasDaMao(conta, mao));
     const velocidade = atributos.velocidade * (conta.raca === 'kharu' ? PASSO_DOS_KHARU : 1);
     return { equipamento, atributos: { ...atributos, velocidade } };
   };
-  return [vestido(1), vestido(2), vestido(3)];
+  return conta.vestidos.segunda === undefined ? [vestido(1)] : [vestido(1), vestido(2)];
 }
 
-/** Os itens que alguém veste em algum conjunto. */
-export function vestidosEmAlgum({ vestidos }: Pick<Conta, 'vestidos'>): Set<number> {
-  return new Set(Object.values(vestidos).flatMap((conjunto) => Object.values(conjunto)));
+/** Os itens que alguém tem no corpo, com a arma da reserva. */
+export function vestidosNoCorpo({ vestidos }: Pick<Conta, 'vestidos'>): Set<number> {
+  return new Set(Object.values(vestidos));
 }
 
 /** Os que ocupam lugar na bolsa: ninguém os veste. */
 export function naBolsa(conta: Pick<Conta, 'itens' | 'vestidos'>): Item[] {
-  const usados = vestidosEmAlgum(conta);
+  const usados = vestidosNoCorpo(conta);
   return conta.itens.filter(({ id }) => !usados.has(id));
 }

@@ -1,6 +1,6 @@
 import {
   BASES, custoDeConsertar, custoDeCriar, custoDeRestaurar, escreverAtributo, GRAUS, itemComum, LOJA_DE_CONSUMIVEIS, MATERIAIS, naBolsa, nomeDoItem, OFICINA,
-  podeCriar, pontosAte, qualidadeDaOficina, nivelDe, RARIDADES, vestidosEmAlgum, type Conta, type Custo, type NumeroDoGrau, type Pedido,
+  podeCriar, pontosAte, qualidadeDaOficina, nivelDe, RARIDADES, vestidosNoCorpo, type Conta, type Custo, type NumeroDoGrau, type Pedido,
 } from '@segundo-sopro/itens';
 import { CONSUMIVEIS, type IdDeConsumivel } from '@segundo-sopro/sim';
 import { casa, icone, no, type Desenhos } from './pecas.ts';
@@ -67,7 +67,7 @@ function resolver(c: Contexto, custo: Custo, chave: string, texto: string, fazer
 export function desenharRestauro(c: Contexto): HTMLElement[] {
   const { conta, icones } = c;
   const quebradas = naBolsa(conta).filter(({ quebrada }) => quebrada);
-  const vestidos = vestidosEmAlgum(conta);
+  const vestidos = vestidosNoCorpo(conta);
   const conserto = conta.itens.filter(({ id }) => vestidos.has(id)).reduce((soma, item) => soma + custoDeConsertar(item), 0);
   return [
     gorete(c, quebradas.length > 0 ? 'Ela está quebrada, não morta. Passe para cá.' : 'Traga o que cair dos monstros. Eu cuido do resto.'),

@@ -1,4 +1,4 @@
-import { avancar, criarMundo, entrar, fichaDe, type Arena, type Build, type Cintos, type Comandos, type Conjuntos, type Evento, type Jogador } from '@segundo-sopro/sim';
+import { avancar, criarMundo, entrar, fichaDe, type Arena, type Build, type Cintos, type Comandos, type Maos, type Evento, type Jogador } from '@segundo-sopro/sim';
 import { arredondar, type ComandoNumerado } from '@segundo-sopro/rede';
 
 /** Quanto da diferença ainda se vê depois de cada passo. Em um quinto de segundo ela some. */
@@ -19,8 +19,8 @@ export interface Previsao {
   conferir(eu: Jogador, ultimoComando: number): void;
   /** Usa o comando agora. Responde o que mandar ao servidor e o que já dá para mostrar. */
   passar(comandos: Comandos): { comando: ComandoNumerado; eventos: Evento[] };
-  /** O que as teclas 1, 2 e 3 vestem. A roupa do corpo vem nas fotos. */
-  guardar(conjuntos: Conjuntos): void;
+  /** A roupa com cada arma. A roupa do corpo vem nas fotos. */
+  guardar(maos: Maos): void;
   /** A árvore não vem nas fotos: o servidor a conta quando ela muda. */
   crescer(build: Build): void;
   /** Os poderes de cada botão, também contados pelo servidor. */
@@ -49,7 +49,7 @@ export function criarPrevisao(arena: Arena, inicial: Jogador, comeco = 0): Previ
   let desvioAnterior = desvio;
 
   function comFicha(jogador: Jogador): void {
-    jogador.cinto = mundo.cintos[inicial.id]![jogador.conjunto - 1]!;
+    jogador.cinto = mundo.cintos[inicial.id]![jogador.mao - 1]!;
     jogador.ficha = fichaDe(mundo.builds[inicial.id]!, jogador.equipamento, jogador.cinto);
   }
 
@@ -93,7 +93,7 @@ export function criarPrevisao(arena: Arena, inicial: Jogador, comeco = 0): Previ
       return { comando, eventos };
     },
 
-    guardar: (conjuntos) => void (mundo.roupas[inicial.id] = conjuntos),
+    guardar: (maos) => void (mundo.roupas[inicial.id] = maos),
 
     crescer(build) {
       mundo.builds[inicial.id] = build;

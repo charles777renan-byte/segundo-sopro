@@ -1,6 +1,6 @@
 import {
-  BASES, custoDeConsertar, custoDeCriar, custoDeRestaurar, GRAUS, itemComum, LOJA_DE_CONSUMIVEIS, MATERIAIS, naBolsa, nivelDe, nomeDoItem, OFICINA, podeCriar, pontosAte, qualidadeDaOficina, RARIDADES, vestidosEmAlgum, escreverAtributo,
-  type Custo, type Item, type NumeroDoConjunto, type NumeroDoGrau, type Pedido,
+  BASES, custoDeConsertar, custoDeCriar, custoDeRestaurar, GRAUS, itemComum, LOJA_DE_CONSUMIVEIS, MATERIAIS, naBolsa, nivelDe, nomeDoItem, OFICINA, podeCriar, pontosAte, qualidadeDaOficina, RARIDADES, vestidosNoCorpo, escreverAtributo,
+  type Custo, type Item, type NumeroDoGrau, type Pedido,
 } from '@segundo-sopro/itens';
 import { CONSUMIVEIS, type IdDeConsumivel } from '@segundo-sopro/sim';
 import type { ContaRemota } from '../bolsa/conta.ts';
@@ -13,7 +13,8 @@ import type { DesenhosDaInterface } from '../janelas/hud.ts';
 // A oficina e a loja como uma bancada: à esquerda o que há, à direita a peça na mesa, o que ela vira e o que falta.
 
 type Aba = 'restaurar' | 'consertar' | 'criar' | 'loja';
-const CONJUNTO: NumeroDoConjunto = 1;
+/** A arma que está na mão. */
+const MAO = 1;
 
 export function criarOficina(onde: HTMLElement, remota: ContaRemota, desenhos: DesenhosDaInterface, moradores: Readonly<Record<string, string>>, { aviso, fechar, verNoMapa }: { aviso(texto: string): void; fechar(): void; verNoMapa(quem: string): void }) {
   let aba: Aba = 'restaurar';
@@ -66,7 +67,7 @@ export function criarOficina(onde: HTMLElement, remota: ContaRemota, desenhos: D
   }
 
   function bancada(item: Item, depois: Item, custo: Custo, botao: HTMLElement, nota?: string): HTMLElement {
-    const mudancas = comparar(conta(), CONJUNTO, depois);
+    const mudancas = comparar(conta(), MAO, depois);
     return no('section', { classe: 'bancada', dados: { raridade: item.raridade } },
       no('div', { classe: 'na-mesa' }, no('span', { classe: 'casa-nova gigante', dados: { raridade: item.raridade } }, figura(desenhos.icones[desenhoDaPeca(item.base)]))),
       no('h2', {}, item.id ? nomeDoItem(item) : BASES[item.base]!.nome),
@@ -78,7 +79,7 @@ export function criarOficina(onde: HTMLElement, remota: ContaRemota, desenhos: D
         return no('li', {}, no('span', {}, escreverAtributo(a)), no('small', {}, `de ${escreverNumero(de)} a ${escreverNumero(ate)}`), barra);
       })),
       nota !== undefined && no('p', {}, nota),
-      mudancas.length > 0 && no('div', { classe: 'troca' }, no('small', {}, 'No lugar do que você veste na espada'), ...mudancas.map(({ nome, de, para, melhor }) => no('p', { classe: melhor ? 'melhor' : 'pior' }, no('span', {}, nome), no('b', {}, `${de} › ${para}`)))),
+      mudancas.length > 0 && no('div', { classe: 'troca' }, no('small', {}, 'No lugar do que você usa agora'), ...mudancas.map(({ nome, de, para, melhor }) => no('p', { classe: melhor ? 'melhor' : 'pior' }, no('span', {}, nome), no('b', {}, `${de} › ${para}`)))),
       no('h3', {}, 'Precisa de'), precisa(custo), botao);
   }
 
@@ -92,7 +93,7 @@ export function criarOficina(onde: HTMLElement, remota: ContaRemota, desenhos: D
     return [
       no('section', { classe: 'prateleira' }, no('h2', {}, `Relíquias quebradas (${quebradas.length})`), no('p', { classe: 'dito' }, 'As que já dá para restaurar vêm primeiro e acesas. A seta diz o que melhora o que você veste.'),
         no('div', { classe: 'grade-livre' }, ...quebradas.map((i) => {
-          const c = casa(i, i.id === item.id, () => ((escolhida = i.id), desenhar()), valeMais(conta(), CONJUNTO, inteira(i)) ? 'melhora' : undefined);
+          const c = casa(i, i.id === item.id, () => ((escolhida = i.id), desenhar()), valeMais(conta(), MAO, inteira(i)) ? 'melhora' : undefined);
           c.toggleAttribute('data-pronta', da(i));
           return c;
         }))),
@@ -101,10 +102,10 @@ export function criarOficina(onde: HTMLElement, remota: ContaRemota, desenhos: D
   }
 
   function consertar(): HTMLElement[] {
-    const vestidos = vestidosEmAlgum(conta());
+    const vestidos = vestidosNoCorpo(conta());
     const pecas = conta().itens.filter((i) => vestidos.has(i.id)).sort((a, b) => a.durabilidade / a.durabilidadeMaxima - b.durabilidade / b.durabilidadeMaxima);
     const total = pecas.reduce((s, i) => s + custoDeConsertar(i), 0);
-    return [no('section', { classe: 'prateleira inteira' }, no('h2', {}, 'O que você veste, nos três conjuntos'), no('p', { classe: 'dito' }, 'Cair gasta 10 de cada peça vestida. Gasta por inteiro, ela vale metade.'),
+    return [no('section', { classe: 'prateleira inteira' }, no('h2', {}, 'O que você veste, e as suas duas armas'), no('p', { classe: 'dito' }, 'Cair gasta 10 da armadura e da arma da mão. A reserva não gasta. Gasta por inteiro, a peça vale metade.'),
       no('button', { classe: 'botao-novo forte grande', desligado: total === 0 || total > conta().prata, aoClicar: () => void pedir({ tipo: 'consertarTudo' }, 'Tudo inteiro de novo.') }, total === 0 ? 'Está tudo inteiro' : `Consertar tudo por ${total} de prata`),
       no('ul', { classe: 'gastas' }, ...pecas.map((i) => {
         const barra = no('i');

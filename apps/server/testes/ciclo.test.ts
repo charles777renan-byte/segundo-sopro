@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { conjuntosDaConta } from '@segundo-sopro/itens';
+import { maosDaConta } from '@segundo-sopro/itens';
 import type { Atributos } from '@segundo-sopro/sim';
 import { criarRobo, usarAOficina } from './robo.ts';
 
@@ -7,7 +7,7 @@ const MEIA_HORA = 30 * 60 * 60;
 
 test('um robô caça, restaura, veste e volta mais forte', { timeout: 60_000 }, () => {
   const robo = criarRobo(5);
-  const atributos = (): Atributos => conjuntosDaConta(robo.conta)[0].atributos;
+  const atributos = (): Atributos => maosDaConta(robo.conta)[0].atributos;
   const antes = atributos();
   let vestiu: string | undefined;
   while (!vestiu && robo.passos() < MEIA_HORA) {

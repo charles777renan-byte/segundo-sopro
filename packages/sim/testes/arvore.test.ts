@@ -2,12 +2,12 @@ import { describe, expect, test } from 'vitest';
 import {
   ALCANCE_DA_FAGULHA, atributosBase, CONJUNTOS, ENTALHES, HABILIDADES, LIMITES, manterInimigos, REGRAS, SEM_BUILD, SOMAS, surgir, TIPOS_DA_HABILIDADE, vestir, vidaMaxima,
   custoDe, recargaDe,
-  type Atributos, type Build, type Conjuntos, type Evento, type IdDeEntalhe, type IdDeHabilidade, type Inimigo, type Regra, type Soma, type TipoDeInimigo,
+  type Atributos, type Build, type Maos, type Evento, type IdDeEntalhe, type IdDeHabilidade, type Inimigo, type Regra, type Soma, type TipoDeInimigo,
 } from '../src/index.ts';
 import { ferirJogador } from '../src/dano.ts';
 import { abalar, prender, queimar } from '../src/estados.ts';
 import { forcaDe } from '../src/ficha.ts';
-import { CAMPO_ABERTO, contar, criarPartida, passar, type Partida } from './apoio.ts';
+import { CAMPO_ABERTO, contar, criarPartida, passar, trocarDeArma, type Partida } from './apoio.ts';
 
 interface Pedido {
   regras?: Regra[];
@@ -21,9 +21,9 @@ const build = ({ regras = [], somas = {}, entalhes = {} }: Pedido): Build => ({ 
 
 function com({ atributos = {}, conjunto = 1, ...pedido }: Pedido, mundo = criarPartida({ ...CAMPO_ABERTO })): Partida {
   const vestido = (i: 0 | 1 | 2) => ({ equipamento: CONJUNTOS[i], atributos: { ...atributosBase(), chanceDeCritico: 0, ...atributos } });
-  const conjuntos: Conjuntos = [vestido(0), vestido(1), vestido(2)];
-  mundo.jogador.conjunto = conjunto;
-  vestir(mundo, mundo.jogador.id, conjuntos, build(pedido));
+  // A arma pedida na mão, e outra na reserva
+  const maos: Maos = [vestido((conjunto - 1) as 0 | 1 | 2), vestido(conjunto === 2 ? 0 : 1)];
+  vestir(mundo, mundo.jogador.id, maos, build(pedido));
   return mundo;
 }
 
@@ -43,7 +43,7 @@ describe('a ficha', () => {
     const galhos = { arco: { somas: { danoDoBasico: 1 }, regras: [] } };
     vestir(mundo, mundo.jogador.id, mundo.roupas[mundo.jogador.id]!, { ...SEM_BUILD, galhos });
     expect(mundo.jogador.ficha.somas.danoDoBasico).toBe(0);
-    passar(mundo, 0.1, { conjunto: 2 });
+    trocarDeArma(mundo);
     expect(mundo.jogador.ficha.somas.danoDoBasico).toBe(1);
   });
   test('vida e defesa entram nos atributos, e a parte da vida que resta é a mesma', () => {

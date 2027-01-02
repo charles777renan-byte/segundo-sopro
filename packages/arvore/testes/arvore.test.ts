@@ -10,7 +10,7 @@ const ate = (id: string, antes: readonly string[] = []) => [...antes, ...caminho
 const daRegra = (regra: Regra) => PONTOS_DA_TEIA.find(({ efeitos }) => efeitos.some((e) => 'regra' in e && e.regra === regra))!.id;
 const FAISCA = ate(daRegra('faisca'));
 const SEM_HISTORIA: Historia = { farois: [], fenda: 0, missoes: [], descobertas: [] };
-const SEM_MAESTRIA = { espada: 0, arco: 0, cajado: 0 };
+const SEM_MAESTRIA = [0, 0, 0];
 
 describe('o que dá para pegar', () => {
   test('um caminho inteiro vale; um ponto solto, repetido ou inventado, não', () => {
@@ -58,11 +58,11 @@ describe('refazer', () => {
 describe('os pontos', () => {
   test('feitos e Maestria somam, até o máximo', () => {
     expect(saldoDe(SEM_HISTORIA, SEM_MAESTRIA)).toBe(0);
-    expect(saldoDe({ ...SEM_HISTORIA, farois: ['halmere'] }, { ...SEM_MAESTRIA, arco: 9 })).toBe(PONTOS_POR_FEITO + 2);
-    expect(saldoDe(SEM_HISTORIA, { espada: 100, arco: 100, cajado: 100 })).toBeLessThanOrEqual(MAXIMO_DE_PONTOS);
+    expect(saldoDe({ ...SEM_HISTORIA, farois: ['halmere'] }, [0, 9, 0])).toBe(PONTOS_POR_FEITO + 2);
+    expect(saldoDe(SEM_HISTORIA, [100, 100, 100])).toBeLessThanOrEqual(MAXIMO_DE_PONTOS);
     const tudo: Historia = { farois: ['halmere', 'trigais', 'moinhos', 'bosque'], fenda: 3, missoes: ['trigo', 'assinar', 'carrasco', 'ferramenta', 'receita', 'velas'], descobertas: ['porta', 'moinhoDeBento', 'fazenda'] };
     expect(saldoDe(tudo, SEM_MAESTRIA)).toBe(FEITOS.length * PONTOS_POR_FEITO);
-    expect(saldoDe(tudo, { espada: 100, arco: 100, cajado: 100 })).toBe(MAXIMO_DE_PONTOS);
+    expect(saldoDe(tudo, [100, 100, 100])).toBe(MAXIMO_DE_PONTOS);
   });
   test('com todos os pontos dá para chegar a qualquer Juramento aberto', () => {
     for (const { id, tipo } of PONTOS_DA_TEIA) if (tipo === 'juramento' && pontoAberto(id)) expect(caminhoNaTeia(new Set(), id).length, id).toBeLessThanOrEqual(MAXIMO_DE_PONTOS / 2);

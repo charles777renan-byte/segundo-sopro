@@ -1,18 +1,18 @@
 import { describe, expect, test } from 'vitest';
-import { itemComum, PECAS_INICIAIS, pontosAte, BASES, type Conta, type Item, type Lugar, type Pedido } from '@segundo-sopro/itens';
+import { itemComum, PECAS_DO_COMECO, pontosAte, BASES, type Conta, type Item, type LugarNoCorpo, type Pedido } from '@segundo-sopro/itens';
 import { criarContaRemota } from '../src/bolsa/conta.ts';
-import { comparar, desenhoDaPeca, fichaDoConjunto, maestriasQueSubiram, oQueFalta } from '../src/bolsa/textos.ts';
+import { comparar, desenhoDaPeca, fichaDaMao, maestriasQueSubiram, oQueFalta } from '../src/bolsa/textos.ts';
 
 function contaNova(): Conta {
   let id = 0;
   const itens: Item[] = [];
-  const vestidos = { 1: {}, 2: {}, 3: {} } as Conta['vestidos'];
-  PECAS_INICIAIS.forEach((pecas, i) => {
-    for (const base of pecas) {
-      itens.push(itemComum(++id, base));
-      vestidos[(i + 1) as 1][BASES[base]!.lugar as Lugar] = id;
-    }
-  });
+  const vestidos: Partial<Record<LugarNoCorpo, number>> = {};
+  for (const base of PECAS_DO_COMECO.espada!) {
+    itens.push(itemComum(++id, base));
+    vestidos[BASES[base]!.lugar] = id;
+  }
+  itens.push(itemComum(++id, 'arco1'));
+  vestidos.segunda = id;
   return { nome: 'ana', prata: 0, itens, vestidos, pilhas: {}, maestrias: {}, consumivel: undefined };
 }
 const com = (conta: Conta, item: Partial<Item> & { base: string }): [Conta, Item] => {
@@ -62,7 +62,7 @@ describe('o que a tela diz', () => {
     expect(comparar(conta, 1, item)).toEqual([{ nome: 'Golpe básico', de: '15', para: '10', melhor: false }]);
   });
   test('a ficha sempre mostra golpe, vida, Sopro e crítico, e o resto só quando existe', () => {
-    expect(fichaDoConjunto(contaNova(), 1).map(({ nome }) => nome)).toEqual(['Golpe básico', 'Vida', 'Sopro', 'Chance de crítico', 'Dano crítico', 'Resistência']);
+    expect(fichaDaMao(contaNova(), 1).map(({ nome }) => nome)).toEqual(['Golpe básico', 'Vida', 'Sopro', 'Chance de crítico', 'Dano crítico', 'Resistência']);
   });
   test('o que falta separa o que a loja vende do que só cai de monstro', () => {
     const conta = { ...contaNova(), prata: 50, pilhas: { cobre: 4 } };

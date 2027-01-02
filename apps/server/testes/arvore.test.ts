@@ -9,6 +9,7 @@ import {
 } from '@segundo-sopro/arvore';
 import { pontosAte } from '@segundo-sopro/itens';
 import { abrirContas, estadoNovo, type Contas, type Estado } from '../src/conta/contas.ts';
+import { comConjuntos } from './antigo.ts';
 
 const APARENCIA = { raca: 'humano', corpo: 0, pele: 2, cabelo: 3, corDoCabelo: 1, barba: 0, orelhas: 0, cauda: 0, pelagem: 0, rosto: 0, olhos: 0, corDosOlhos: 0, marca: 0 } as const;
 let contas: Contas;
@@ -197,6 +198,7 @@ describe('no disco', () => {
     pedir({ tipo: 'plantar', pontos: FAISCA });
     const velha = JSON.stringify([{ tronco: ['tronco.brasa.b1'], entalhes: { esfera: ['repetir'] } }, { tronco: [], entalhes: {} }, { tronco: [], entalhes: {} }]);
     reabrir((banco) => {
+      comConjuntos(banco);
       banco.exec("ALTER TABLE arvores ADD COLUMN galhos TEXT NOT NULL DEFAULT '{}'; DROP TABLE poderes; DROP TABLE cintos; ALTER TABLE contas DROP COLUMN botoes_das_pecas; ALTER TABLE itens DROP COLUMN trancada; ALTER TABLE itens DROP COLUMN nova; PRAGMA user_version = 3;");
       banco.prepare('UPDATE arvores SET versao = 1, plantas = ?').run(velha);
     });

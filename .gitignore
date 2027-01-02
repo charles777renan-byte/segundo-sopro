@@ -2,6 +2,7 @@ node_modules/
 dist/
 dist-poderes/
 dist-telas/
+dist-efeitos/
 # Mapa do código, refeito com "graphify update ."
 graphify-out/
 # Ajustes só deste computador
