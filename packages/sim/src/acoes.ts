@@ -16,12 +16,13 @@ import { ferirInimigo, ferirNoArco, ganharSopro, type Golpe } from './dano.ts';
 import { type Botao, type IdDeHabilidade } from './equipamento.ts';
 import { prender, queimar } from './estados.ts';
 import { areaDa, COM_DESCANSO, forcaDe, novoUso, recargaDe, type Forca, type Uso } from './ficha.ts';
-import { disparar, passarGatilhos } from './gatilhos.ts';
+import { aposUsar, disparar, passarGatilhos } from './gatilhos.ts';
 import { FICHAS, type Inimigo } from './inimigos.ts';
-import { custoDe, podePagar, pontoDaMira, soproMaximo, trocarRoupa, vidaMaxima, type Eco, type Jogador } from './jogador.ts';
+import { custoDe, pagar, podePagar, pontoDaMira, soproMaximo, trocarRoupa, vidaMaxima, type Eco, type Jogador } from './jogador.ts';
 import { mudarDeEstado } from './locomocao.ts';
 import type { Mundo } from './mundo.ts';
 import { BOTOES_DE_PODER, combina, ehPoder, noBotao, type Escolha } from './poderes/cinto.ts';
+import { gruposDe } from './poderes/grupos.ts';
 import { apertarPoder, comecarPasso, terminarPasso } from './poderes/index.ts';
 import { atirar, estourarNaHora } from './projeteis.ts';
 import { acenderChamas, cairTemporal } from './zonas.ts';
@@ -264,10 +265,10 @@ function comecar(jogador: Jogador, id: Acao['id'], ficha: Pick<Acao, 'duracao' |
 /** Como a habilidade ocupa as mãos, já com o que o galho muda. */
 function fichaDaAcao({ ficha: { tem } }: Jogador, id: IdDeHabilidade): Pick<Acao, 'duracao' | 'passo' | 'etapas'> | undefined {
   const ficha = COM_ACAO[id];
-  if (id !== 'danca' || !ficha) return ficha;
-  const passo = tem.has('pesLivres') ? 1 : ficha.passo;
-  if (!tem.has('oitavoGolpe')) return { ...ficha, passo };
-  return { passo, ...comMaisUmGolpe(ficha) };
+  const passo = ficha && tem.has('pesLivres') && gruposDe(id).includes('golpe') ? 1 : ficha?.passo;
+  if (id !== 'danca' || !ficha) return ficha && { ...ficha, passo: passo! };
+  if (!tem.has('oitavoGolpe')) return { ...ficha, passo: passo! };
+  return { passo: passo!, ...comMaisUmGolpe(ficha) };
 }
 
 function comMaisUmGolpe({ duracao, etapas }: Pick<Acao, 'duracao' | 'etapas'>): Pick<Acao, 'duracao' | 'etapas'> {
@@ -332,9 +333,7 @@ function usar(mundo: Mundo, jogador: Jogador, comandos: Comandos, botao: Botao, 
     return false;
   }
 
-  // Com a Água salgada, a vida cobre o que falta
-  if (custo > jogador.sopro) jogador.vida -= custo - jogador.sopro;
-  jogador.sopro = Math.max(0, jogador.sopro - custo);
+  pagar(jogador, custo);
   if (uso.recarga <= 0) uso.recarga = recarga;
   uso.cargas--;
   const { x, z, olharX: dirX, olharZ: dirZ, miraX: alvoX, miraZ: alvoZ } = jogador;
@@ -346,8 +345,7 @@ function usar(mundo: Mundo, jogador: Jogador, comandos: Comandos, botao: Botao, 
   if (pronta.entalhes.has('proteger')) proteger(mundo, jogador);
   if (botao === 'botas' && jogador.ficha.tem.has('peLeve')) jogador.ligeiro = Math.max(jogador.ligeiro, NUMEROS.peLeve.tempo);
   if (botao === 'botas') jogador.aposBotas = NUMEROS.quando.botas;
-  if (botao === 'suprema') jogador.aposSuprema = NUMEROS.quando.suprema;
-  if (botao !== 'quarto') disparar(mundo, jogador, botao);
+  aposUsar(mundo, jogador, botao, id);
   if (COM_DESCANSO.has(id)) uso.descanso = DURACAO_DO_PEITO[id as keyof typeof DURACAO_DO_PEITO] + pronta.duracao + LIMITES.descanso;
   if (plantado) {
     criarRaizes(mundo, jogador);
@@ -479,7 +477,7 @@ function golpearCom(mundo: Mundo, jogador: Jogador, acao: Acao, forca: Forca): v
       return golpear(mundo, jogador, { ...CORTE, forca, ...puxando(alcance * 0.6) }, alcance, CORTE.abertura, dirX, dirZ);
     }
     case 'danca': {
-      const ultimo = acao.etapa === acao.etapas.length - 1;
+      const ultimo = acao.etapa >= acao.etapas.length - 1;
       const angulo = Math.atan2(dirX, dirZ) + (acao.etapa * Math.PI * 6) / DANCA.golpes;
       const golpe: Golpe = ultimo ? { dano: DANCA.danoFinal, empurrao: 12, forca } : { dano: DANCA.dano, empurrao: 1.5, repetido: true, forca };
       if (entalhes.has('puxar') || (tem.has('redemoinho') && !ultimo)) golpe.puxa = { x: jogador.x, z: jogador.z, quanto: entalhes.has('puxar') ? 1 : REDEMOINHO };
@@ -515,11 +513,20 @@ function atacarComArma(mundo: Mundo, jogador: Jogador, { arma, dirX, dirZ, uso }
     case 'arco': {
       const perfura = ARCO.perfura + (tem.has('cordaTensa') && seguidos % NUMEROS.cordaTensa.cada === 0 ? NUMEROS.cordaTensa.atravessa : 0);
       const perfeita = uso.perfeita && { dano: ARCO.dano * NUMEROS.flechaPerfeita.dano, perfura: ATRAVESSA_TODOS };
-      return atirar(mundo, 'flecha', jogador.id, jogador, { ...ARCO, perfura, comOleo, forca, ...perfeita });
+      const { sopro, flechas, abertura } = NUMEROS.aljavaDeSopro;
+      const tres = tem.has('aljavaDeSopro');
+      if (tres) {
+        if (jogador.sopro < sopro) return void mundo.eventos.push({ tipo: 'semSopro', jogador: jogador.id });
+        jogador.sopro -= sopro;
+      }
+      for (let i = 0; i < (tres ? flechas : 1); i++) {
+        atirar(mundo, 'flecha', jogador.id, tres ? girar(jogador, (i - 1) * abertura) : jogador, { ...ARCO, perfura, comOleo, forca, ...perfeita });
+      }
+      return;
     }
     case 'cajado': {
       const lados = tem.has('brasaDupla') && seguidos % NUMEROS.brasaDupla.cada === 0 ? [-LADO_DA_BRASA_DUPLA, LADO_DA_BRASA_DUPLA] : [0];
-      for (const lado of lados) atirar(mundo, 'brasa', jogador.id, girar(jogador, lado), { ...CAJADO_DE_BRASA, forca });
+      for (const lado of lados) atirar(mundo, 'brasa', jogador.id, girar(jogador, lado), { ...CAJADO_DE_BRASA, ...(tem.has('fogoManso') && { perfura: ATRAVESSA_TODOS }), forca });
     }
   }
 }

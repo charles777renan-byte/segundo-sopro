@@ -1,5 +1,6 @@
 import type { TipoDeArma } from './armas.ts';
 import type { Botao, IdDeHabilidade } from './equipamento.ts';
+import type { Grupo } from './poderes/grupos.ts';
 
 // O que a árvore e os entalhes mudam em alguém. As regras só leem isto: quem sabe de pontos, ligações e
 // textos é o pacote da árvore. As duas listas são fechadas: um efeito que não está aqui não existe.
@@ -13,6 +14,8 @@ export const SOMAS = [
   'danoDaPrincipal', 'recargaDaPrincipal', 'custoDaPrincipal', 'empurraoDaPrincipal',
   'danoDaSuprema', 'recargaDaSuprema', 'areaDaSuprema', 'duracaoDaSuprema',
   'dano', 'danoCritico', 'velocidade', 'soproPorSegundo', 'soproMaximo', 'recarga', 'recargaDoPeito', 'recargaDoElmo', 'cura', 'pocoes',
+  'danoDeGolpe', 'danoDeProjetil', 'danoDeArea', 'danoDeCompanhia', 'danoConstante',
+  'recargaDeGolpe', 'recargaDeProjetil', 'recargaDeArea', 'recargaDeCompanhia', 'custoConstante', 'tempoDeCompanhia',
 ] as const;
 export type Soma = (typeof SOMAS)[number];
 
@@ -28,6 +31,8 @@ export const REGRAS = [
   'brasaDupla', 'estouro', 'calorGuardado', 'brasaViva', 'esferaPesada', 'estilhacos', 'rescaldo', 'estouroNaHora',
   'passagem', 'duasMuralhas',
   'fogoDePalha', 'marSemFundo', 'aguaSalgada', 'luzEmprestada', 'aindaNao', 'umSoNome', 'semRosto',
+  'golpeQueAbala', 'golpeSemFim', 'saltoLongo', 'primeiroAlvo', 'areaLenta', 'companhiaGrande',
+  'ultimoBaile', 'umaFlechaSo', 'aljavaDeSopro', 'velaUnica', 'ceraDerretida', 'fogoManso',
 ] as const;
 export type Regra = (typeof REGRAS)[number];
 
@@ -60,7 +65,8 @@ export interface SomaDaHora {
 export const MOMENTOS = [
   'derrubar', 'derrubarQueimando', 'acertar', 'critico', 'abalar', 'levarDano', 'botas', 'peito', 'elmo', 'principal', 'suprema', 'beber',
 ] as const;
-export type Momento = (typeof MOMENTOS)[number];
+/** Usar um poder de um grupo também é um momento. */
+export type Momento = (typeof MOMENTOS)[number] | Grupo;
 export type Acontece =
   | { cura: number }
   | { sopro: number }
@@ -68,6 +74,8 @@ export type Acontece =
   | { estado: 'queimando' | 'abalado' | 'preso'; raio: number }
   /** Uma explosão em volta do alvo ou de você, com parte do dano do ataque básico. */
   | { explode: number; raio: number }
+  /** O poder que foi usado sai de novo logo depois, com esta parte do dano. */
+  | { repete: number }
   /** Um número maior por um tempo. Com `ate`, soma de novo a cada vez. */
   | { soma: Soma; valor: number; tempo: number; ate?: number };
 export interface Gatilho {
@@ -115,7 +123,7 @@ export const NUMEROS = {
   ultimaSeiva: { cura: 1, porSegundo: 5 },
   contraCorte: { sopro: 3 },
   laminaDeSopro: { alcance: 5 },
-  passoLargo: { metros: 1 },
+  passoLargo: { metros: 1, area: 0.15 },
   embalo: { derrubados: 3, recarga: 0.5 },
   idaEVolta: { tempo: 1 },
   dancaSemFim: { cada: 5, maximo: 12 },
@@ -143,6 +151,17 @@ export const NUMEROS = {
   aindaNao: { espera: 60, vida: -0.2, folga: 0.5 },
   umSoNome: { dano: -0.15, distancia: 6 },
   semRosto: { espera: 3, dano: 3, semCritico: 1 },
+  golpeSemFim: { recarga: 0.4, maximo: 4 },
+  saltoLongo: { batidas: 5, amarrados: 4, largura: 0.4 },
+  primeiroAlvo: { marcado: 4 },
+  areaLenta: { tempo: 1.5 },
+  companhiaGrande: { corvos: 2, sino: 0.25, sementes: 2, sombra: 4 },
+  ultimoBaile: { vida: 0.15, recarga: -0.5 },
+  umaFlechaSo: { dano: 2.5 },
+  aljavaDeSopro: { sopro: 3, flechas: 3, abertura: 0.16 },
+  velaUnica: { dano: 0.8, recarga: 0.4 },
+  ceraDerretida: { vida: 0.5, dano: 0.3 },
+  repete: { depois: 0.35 },
   /** As horas dos números da teia. */
   quando: { parte: 1 / 3, soproCheio: 0.75, soproBaixo: 0.25, cercado: 4, raioDoCercado: 3, raioDoSozinho: 6, semDano: 3, longe: 6, botas: 3, suprema: 5 },
 } as const;

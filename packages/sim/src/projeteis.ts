@@ -213,8 +213,9 @@ function acertarInimigos(mundo: Mundo, projetil: Projetil): boolean {
     }
     atingidos.push(inimigo.id);
     const velocidade = Math.hypot(velX, velZ);
-    ferirInimigo(mundo, dono, inimigo, { dano, empurrao, comOleo, queima: FORMAS[tipo].queima, forca }, velX / velocidade, velZ / velocidade);
-    if (tipo === 'brasa' && forca.origem === 'basico' && forca.ficha.tem.has('estouro')) {
+    const manso = tipo === 'brasa' && forca.origem === 'basico' && forca.ficha.tem.has('fogoManso');
+    ferirInimigo(mundo, dono, inimigo, { dano, empurrao, comOleo, queima: FORMAS[tipo].queima && !manso, forca }, velX / velocidade, velZ / velocidade);
+    if (tipo === 'brasa' && forca.origem === 'basico' && !manso && forca.ficha.tem.has('estouro')) {
       const { raio: perto } = NUMEROS.estouro;
       ferirEmVolta(mundo, dono, { dano, queima: true, forca }, x, z, perto, [inimigo.id]);
       mundo.eventos.push({ tipo: 'explosao', x, z, raio: perto });

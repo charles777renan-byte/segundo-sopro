@@ -6,7 +6,7 @@ import { PONTO_DA_TEIA } from './teia/teia.ts';
 // O que alguém guarda da árvore, o que pode pedir e quanto custa. Quem decide e grava é o servidor.
 
 /** Aumente quando um ponto sumir ou mudar de lugar: o que sumiu volta para gastar, e refazer fica grátis. */
-export const VERSAO_DA_ARVORE = 2;
+export const VERSAO_DA_ARVORE = 3;
 
 export const PLANTAS = [0, 1, 2] as const;
 export type NumeroDaPlanta = (typeof PLANTAS)[number];

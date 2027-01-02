@@ -1,13 +1,12 @@
 import type { Acao } from '../acoes.ts';
 import type { TipoDeArma } from '../armas.ts';
 import { ARCO, CAJADO_DE_BRASA, ESPADA_LONGA } from '../armas.ts';
-import { NUMEROS } from '../build.ts';
 import type { Comandos } from '../comandos.ts';
 import { DT } from '../constantes.ts';
 import { ferirNoArco } from '../dano.ts';
 import { forcaDe, novoUso, recargaDe } from '../ficha.ts';
-import { disparar } from '../gatilhos.ts';
-import { custoDe, podePagar, type Jogador } from '../jogador.ts';
+import { aposUsar } from '../gatilhos.ts';
+import { custoDe, pagar, pagarAosPoucos, podePagar, type Jogador } from '../jogador.ts';
 import type { Mundo } from '../mundo.ts';
 import { atirar } from '../projeteis.ts';
 import { BOTOES_DE_PODER, combina, type BotaoDePoder } from './cinto.ts';
@@ -17,6 +16,7 @@ import { avancarLobo, contarPoder, soltar, soprarOForno, voltarASerGente } from 
 
 export * from './cinto.ts';
 export * from './fichas.ts';
+export * from './grupos.ts';
 export { semPoderes, type Atrasada, type Ente, type EventoDePoder, type PoderesDoJogador, type Poderes } from './estado.ts';
 export { alcanceDoForno } from './mecanicas.ts';
 
@@ -43,8 +43,7 @@ export function comecarPasso(mundo: Mundo, jogador: Jogador, comandos: Comandos)
     else uso.recarga = recargaDe(jogador, id);
   }
   if (meu.inverno) {
-    jogador.sopro -= fichaDoPoder('inverno').porSegundo * DT;
-    if (jogador.sopro <= 0) [jogador.sopro, meu.inverno] = [0, false];
+    meu.inverno = pagarAosPoucos(jogador, porSegundo(jogador, 'inverno') * DT);
   }
   if (meu.segurando) seguirSegurando(mundo, jogador, comandos);
 }
@@ -97,10 +96,7 @@ export function terminarPasso(mundo: Mundo, jogador: Jogador, comandos: Comandos
 }
 
 function gastar(jogador: Jogador, id: IdDePoder): void {
-  const custo = custoDe(jogador, id);
-  // Com a Água salgada, a vida cobre o que falta
-  if (custo > jogador.sopro) jogador.vida -= custo - jogador.sopro;
-  jogador.sopro = Math.max(0, jogador.sopro - custo);
+  pagar(jogador, custoDe(jogador, id));
   gastarCarga(jogador, id);
 }
 function gastarCarga(jogador: Jogador, id: IdDePoder): void {
@@ -123,32 +119,31 @@ function usar(mundo: Mundo, jogador: Jogador, botao: BotaoDePoder, id: IdDePoder
   if (id !== 'pele') posar(jogador, NO_CHAO.has(id) ? 'chao' : 'lancar', 0.34);
   else jogador.acao = undefined;
   meu.feitos.push({ poder: id, nivel, basico: false });
-  contarUso(mundo, jogador, botao);
+  aposUsar(mundo, jogador, botao, id, nivel);
   return true;
 }
 
-/** O que a teia dá a quem usa o botão vale para o que estiver nele. */
-function contarUso(mundo: Mundo, jogador: Jogador, botao: BotaoDePoder): void {
-  if (botao === 'suprema') jogador.aposSuprema = NUMEROS.quando.suprema;
-  if (botao !== 'quarto') disparar(mundo, jogador, botao);
+/** O Sopro por segundo de quem está ligado ou segurado, com o que a teia poupa. */
+function porSegundo(jogador: Jogador, id: IdDePoder): number {
+  return fichaDoPoder(id).porSegundo * Math.max(MENOR_GASTO, 1 + jogador.ficha.somas.custoConstante);
 }
+const MENOR_GASTO = 0.3;
 
 const NO_CHAO: ReadonlySet<IdDePoder> = new Set(['sino', 'poco', 'inverno', 'sombra']);
 
 function seguirSegurando(mundo: Mundo, jogador: Jogador, comandos: Comandos): void {
   const meu = jogador.poderes;
   const segura = meu.segurando!;
-  const ficha = fichaDoPoder(segura.poder);
   const botao = BOTOES_DE_PODER[segura.botao]!;
   const soltou = !apertado(comandos, botao) || jogador.impulso !== undefined || jogador.cinto[botao] !== segura.poder;
   segura.tempo += DT;
   if (segura.poder === 'forno') {
-    jogador.sopro = Math.max(0, jogador.sopro - ficha.porSegundo * DT);
-    if (soltou || jogador.sopro <= 0) {
+    const pode = pagarAosPoucos(jogador, porSegundo(jogador, 'forno') * DT);
+    if (soltou || !pode) {
       meu.segurando = undefined;
       gastarCarga(jogador, 'forno');
       if (jogador.acao?.pose) jogador.acao = undefined;
-      return contarUso(mundo, jogador, botao);
+      return aposUsar(mundo, jogador, botao, 'forno', segura.tempo);
     }
     manterPose(jogador, true, N.forno.passo);
     segura.proximo -= DT;

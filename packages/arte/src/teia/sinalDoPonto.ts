@@ -9,15 +9,18 @@ const DAS_SOMAS: Record<Soma, Sinal> = {
   alcanceDoBasico: 'espada', criticoDoBasico: 'alvo', danoDaPrincipal: 'raio', recargaDaPrincipal: 'tempo', custoDaPrincipal: 'gota', empurraoDaPrincipal: 'punho', danoDaSuprema: 'raio',
   recargaDaSuprema: 'tempo', areaDaSuprema: 'area', duracaoDaSuprema: 'tempo', dano: 'punho', danoCritico: 'alvo', velocidade: 'bota', soproPorSegundo: 'gota', soproMaximo: 'gota',
   recarga: 'tempo', recargaDoPeito: 'escudo', recargaDoElmo: 'olho', cura: 'coracao', pocoes: 'coracao',
+  danoDeGolpe: 'punho', danoDeProjetil: 'seta', danoDeArea: 'area', danoDeCompanhia: 'ave', danoConstante: 'chama',
+  recargaDeGolpe: 'tempo', recargaDeProjetil: 'tempo', recargaDeArea: 'tempo', recargaDeCompanhia: 'tempo', custoConstante: 'gota', tempoDeCompanhia: 'tempo',
 };
 function doEfeito(efeito: EfeitoDaTeia): Sinal {
-  if ('regra' in efeito || 'nova' in efeito) return 'chama';
+  if ('regra' in efeito) return 'chama';
   if ('soma' in efeito) return efeito.quando === 'alvoQueimando' ? 'fogo' : efeito.quando === 'alvoPreso' ? 'laco' : efeito.quando === 'pelasCostas' ? 'olho' : DAS_SOMAS[efeito.soma];
   const a = efeito.acontece;
   if ('cura' in a) return 'coracao';
   if ('sopro' in a) return 'gota';
   if ('recarga' in a) return 'tempo';
   if ('explode' in a) return 'raio';
+  if ('repete' in a) return 'giro';
   if ('estado' in a) return a.estado === 'queimando' ? 'fogo' : a.estado === 'preso' ? 'laco' : 'vento';
   return DAS_SOMAS[a.soma];
 }

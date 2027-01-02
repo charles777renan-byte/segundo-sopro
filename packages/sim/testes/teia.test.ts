@@ -136,7 +136,7 @@ describe('os números de certa hora', () => {
 describe('ao fazer isto, acontece aquilo', () => {
   const CURA: Acontece = { cura: 10 };
   /** Faz cada momento acontecer uma vez. */
-  const fazer: Record<Momento, (mundo: Partida) => void> = {
+  const fazer: Record<(typeof MOMENTOS)[number], (mundo: Partida) => void> = {
     derrubar: (mundo) => void (alvo(mundo, 0, 1.5, { vida: 1 }), golpe(mundo)),
     derrubarQueimando: (mundo) => void (Object.assign(alvo(mundo, 0, 1.5, { vida: 1 }), { queimando: 3, proximaQueimadura: 3 }), golpe(mundo)),
     acertar: (mundo) => void (alvo(mundo), alvo(mundo, 0.6), golpe(mundo)),

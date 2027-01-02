@@ -83,7 +83,7 @@ describe('ler', () => {
   test('os textos saem das peças', () => {
     const texto = (nome: string) => textoDoPontoDaTeia(especiais.find((p) => p.nome === nome)!);
     expect(texto('Febre')).toBe('20% mais dano em quem está Queimando.');
-    expect(texto('Sete ondas')).toBe('A cada 7 usos da principal, a recarga da suprema diminui 5 segundos.');
+    expect(texto('Sete ondas')).toBe('A cada 7 usos da principal, a recarga do poder grande diminui 5 segundos.');
     expect(texto('Espinheiro')).toBe('Ao levar dano, os inimigos a até 2 metros ficam Presos, uma vez a cada 6 segundos.');
   });
   test('a busca acha pelo nome, pelo efeito e sem acento', () => {

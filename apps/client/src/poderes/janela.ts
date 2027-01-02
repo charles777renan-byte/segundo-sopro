@@ -6,9 +6,10 @@ import {
 } from '@segundo-sopro/historia';
 import type { Resposta } from '@segundo-sopro/itens';
 import {
-  ARMA_DA_HABILIDADE, BOTAO_GRANDE, ehGrande, ehPoder, fichaDoPoder, habilidadeDoBotao, HABILIDADES_VEM_DA_PECA, nomeDaEscolha, SEM_CINTO,
+  ARMA_DA_HABILIDADE, BOTAO_GRANDE, ehGrande, ehPoder, fichaDoPoder, gruposDe, habilidadeDoBotao, HABILIDADES_VEM_DA_PECA, nomeDaEscolha, SEM_CINTO,
   type BotaoDePoder, type Cinto, type Conjuntos, type Escolha, type Jogador, type TipoDeArma,
 } from '@segundo-sopro/sim';
+import { NOMES_DOS_GRUPOS } from '@segundo-sopro/arvore';
 import type { Arte } from '../arte/carregar.ts';
 import { no } from '../bolsa/pecas.ts';
 import { recortar } from '../interface/pecas.ts';
@@ -151,6 +152,7 @@ export function criarJanelaDosPoderes(elemento: HTMLElement, botao: HTMLElement,
       no('p', { classe: 'truque' }, texto.truque),
       no('ul', {}, ...(eu ? precoEEspera(eu, id) : []).map((linha) => no('li', {}, linha)),
         no('li', {}, armas ? `Combina com ${armas.map((a) => NOMES_DAS_ARMAS[a].toLowerCase()).join(' e ')}` : 'Combina com qualquer arma'),
+        ...(gruposDe(id).length > 0 ? [no('li', {}, `Na teia, conta como ${gruposDe(id).map((g) => NOMES_DOS_GRUPOS[g]).join(' e ')}`)] : []),
         ...(ehGrande(id) ? [no('li', {}, 'É grande: só cabe na tecla Q')] : [])),
     );
   }

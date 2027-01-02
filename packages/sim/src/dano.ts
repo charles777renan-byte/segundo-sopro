@@ -3,7 +3,7 @@ import { LIMITES, NUMEROS, type Soma } from './build.ts';
 import { extra, extraNoGolpe, quantosPerto, type Alvo } from './condicoes.ts';
 import { DT, LIMITE_DE_ALVOS, PASSOS_POR_SEGUNDO } from './constantes.ts';
 import { abalar, INTERVALO_DO_FOGO, prender, queimar } from './estados.ts';
-import { forcaDe, FORCA_DE_NINGUEM, prontaDe, type Forca } from './ficha.ts';
+import { DANO_DO_GRUPO, forcaDe, FORCA_DE_NINGUEM, prontaDe, type Forca } from './ficha.ts';
 import { disparar } from './gatilhos.ts';
 import { FICHAS, type Inimigo } from './inimigos.ts';
 import { soproMaximo, vidaMaxima, type Jogador } from './jogador.ts';
@@ -12,8 +12,9 @@ import { aparar, beberSangue, despedir } from './modificadores.ts';
 import type { Mundo } from './mundo.ts';
 import { DURACAO_DO_CORPO } from './rezadeira.ts';
 import { render } from './carrasco.ts';
-import { ehPoder, type Escolha } from './poderes/cinto.ts';
+import { ehPoder, noBotao, type Escolha } from './poderes/cinto.ts';
 import { largarPoderes } from './poderes/estado.ts';
+import type { Grupo } from './poderes/grupos.ts';
 import { sortear } from './sorteio.ts';
 
 const TEMPO_ATORDOADO = 0.2;
@@ -38,6 +39,8 @@ const MENOR_DANO = 0.1;
 const EMPURRAO_NO_ABALADO = 2;
 /** O Puxar leva até o meio do golpe em um quinto de segundo, sem passar de uma velocidade. */
 const PUXAO = { porMetro: 6, maximo: 11 };
+const PUXAO_DO_REDEMOINHO = 0.35;
+const SEM_GRUPOS: readonly Grupo[] = [];
 
 export interface Golpe {
   dano: number;
@@ -71,6 +74,10 @@ export function ferirInimigo(
   const { atributos, ficha, origem } = forca;
   const pronta = prontaDe(ficha, origem);
   const distancia = jogador ? Math.hypot(inimigo.x - jogador.x, inimigo.z - jogador.z) : Infinity;
+  const grupos = pronta?.grupos ?? SEM_GRUPOS;
+  const umaSo = ficha.tem.has('umaFlechaSo') && grupos.includes('projetil');
+  // Uma flecha só: o resto da horda nem sente
+  if (umaSo && (forca.uso.unico ??= inimigo.id) !== inimigo.id) return;
 
   const alvo: Alvo = { inimigo, dirX, dirZ, distancia };
   /** O que só vale agora: o que a força guardou, e o que este inimigo e os que estão em volta mudam. */
@@ -82,6 +89,7 @@ export function ferirInimigo(
   if (origem !== 'reacao') {
     soma += forca.soma + aMais('dano') + (pronta ? pronta.dano : ficha.somas.danoDoBasico + aMais('danoDoBasico'));
     if (pronta?.daArma === 'principal') soma += aMais('danoDaPrincipal');
+    for (const grupo of grupos) soma += aMais(DANO_DO_GRUPO[grupo]);
     if (distancia <= NUMEROS.danoDePerto.distancia + inimigo.raio) soma += ficha.somas.danoDePerto + aMais('danoDePerto');
     if (jogador && ficha.tem.has('umSoNome') && quantosPerto(mundo, jogador) > 1) soma += NUMEROS.umSoNome.dano;
     if (ficha.tem.has('pira')) soma += NUMEROS.pira.diretos;
@@ -92,6 +100,7 @@ export function ferirInimigo(
     Math.max(MENOR_DANO, soma) *
     forca.fator *
     (pronta?.fator ?? 1) *
+    (umaSo ? NUMEROS.umaFlechaSo.dano : 1) *
     (golpe.queima ? atributos.danoDeBrasa : 1) *
     (critico ? atributos.danoCritico * (1 + aMais('danoCritico')) + (ficha.tem.has('tudoOuNada') ? 1 : 0) : 1) *
     (jogador && doSemRosto(mundo, jogador, forca) ? NUMEROS.semRosto.dano : 1) *
@@ -100,7 +109,8 @@ export function ferirInimigo(
   if (jogador && origem !== 'reacao') jogador.emCombate = DURACAO_DA_LUTA;
   if (jogador) renderNoAcerto(mundo, jogador, inimigo, forca, critico, golpe);
 
-  if (golpe.lento) inimigo.lento = Math.max(inimigo.lento, golpe.lento * atributos.duracao);
+  const lento = Math.max(golpe.lento ?? 0, grupos.includes('area') && ficha.tem.has('areaLenta') ? NUMEROS.areaLenta.tempo : 0);
+  if (lento) inimigo.lento = Math.max(inimigo.lento, lento * atributos.duracao);
   if (!golpe.repetido) inimigo.clarao = DURACAO_DO_CLARAO;
   if (perderVida(mundo, autor, inimigo, dano, dirX, dirZ, critico, false, forca)) return;
   deixarEstados(mundo, autor, inimigo, golpe, forca, critico);
@@ -113,11 +123,13 @@ export function ferirInimigo(
   }
 
   const { peso } = FICHAS[inimigo.tipo];
-  if ((!golpe.empurrao && !golpe.puxa) || peso >= PESO_FIRME) return;
-  if (golpe.puxa) {
-    const [dx, dz] = [golpe.puxa.x - inimigo.x, golpe.puxa.z - inimigo.z];
+  // Redemoinho: o que empurraria de perto traz um pouco para você
+  const puxa = golpe.puxa ?? (jogador && golpe.empurrao && golpe.repetido !== true && grupos.includes('golpe') && ficha.tem.has('redemoinho') ? { x: jogador.x, z: jogador.z, quanto: PUXAO_DO_REDEMOINHO } : undefined);
+  if ((!golpe.empurrao && !puxa) || peso >= PESO_FIRME) return;
+  if (puxa) {
+    const [dx, dz] = [puxa.x - inimigo.x, puxa.z - inimigo.z];
     const longe = Math.hypot(dx, dz);
-    const rapidez = Math.min(PUXAO.maximo, longe * PUXAO.porMetro) * golpe.puxa.quanto;
+    const rapidez = Math.min(PUXAO.maximo, longe * PUXAO.porMetro) * puxa.quanto;
     inimigo.velX = longe > 0.05 ? (dx / longe) * rapidez : 0;
     inimigo.velZ = longe > 0.05 ? (dz / longe) * rapidez : 0;
   } else {
@@ -164,10 +176,10 @@ function renderNoAcerto(mundo: Mundo, jogador: Jogador, inimigo: Inimigo, { orig
     if (ficha.tem.has('contraCorte') && inimigo.estado === 'preparando') devolverSopro(mundo, jogador, NUMEROS.contraCorte.sopro);
     if (!queima) return;
     if (ficha.tem.has('calorGuardado')) devolverSopro(mundo, jogador, NUMEROS.calorGuardado.sopro);
-    if (ficha.tem.has('brasaViva') && inimigo.queimando > 0) cortarRecarga(jogador, 'esfera', NUMEROS.brasaViva.recarga);
-  } else if (origem === 'flechaDividida' && critico && ficha.tem.has('boaMira') && uso.cortou < NUMEROS.boaMira.maximo - 0.01) {
+    if (ficha.tem.has('brasaViva') && inimigo.queimando > 0) cortarRecarga(jogador, noBotao(jogador, 'principal') ?? 'esfera', NUMEROS.brasaViva.recarga);
+  } else if (origem !== 'reacao' && critico && prontaDe(ficha, origem)?.grupos.includes('projetil') && ficha.tem.has('boaMira') && uso.cortou < NUMEROS.boaMira.maximo - 0.01) {
     uso.cortou += NUMEROS.boaMira.recarga;
-    cortarRecarga(jogador, 'flechaDividida', NUMEROS.boaMira.recarga);
+    cortarRecarga(jogador, origem, NUMEROS.boaMira.recarga);
   }
 }
 
@@ -188,6 +200,10 @@ function deixarEstados(mundo: Mundo, autor: number, inimigo: Inimigo, { queima, 
   if (pronta && pronta.prende > 0 && !uso.prendeu) {
     uso.prendeu = true;
     prender(mundo, autor, inimigo, forca, { fontes: pronta.prende });
+  }
+  if (pronta?.grupos.includes('projetil') && ficha.tem.has('primeiroAlvo') && !uso.marcou) {
+    uso.marcou = true;
+    Object.assign(inimigo, { marcado: Math.max(inimigo.marcado, NUMEROS.primeiroAlvo.marcado), marcadoPor: autor });
   }
   const fontes = Number(Boolean(queima || comOleo)) + (pronta?.queima ?? 0);
   if (fontes > 0) queimar(mundo, autor, inimigo, forca, { fontes });
@@ -251,8 +267,13 @@ function renderNaQueda(mundo: Mundo, jogador: Jogador, inimigo: Inimigo, forca: 
   const { origem, uso, ficha } = forca;
   uso.derrubados++;
   if (prontaDe(ficha, origem)?.entalhes.has('colher')) devolverSopro(mundo, jogador, 3);
-  if (origem === 'corteQueAvanca' && ficha.tem.has('embalo') && uso.derrubados === NUMEROS.embalo.derrubados) {
-    jogador.usos.corteQueAvanca.recarga *= NUMEROS.embalo.recarga;
+  if (ficha.tem.has('golpeSemFim') && prontaDe(ficha, origem)?.grupos.includes('golpe') && uso.cortou < NUMEROS.golpeSemFim.maximo - 0.01) {
+    uso.cortou += NUMEROS.golpeSemFim.recarga;
+    cortarRecarga(jogador, origem, NUMEROS.golpeSemFim.recarga);
+  }
+  if (ficha.tem.has('embalo') && uso.derrubados === NUMEROS.embalo.derrubados && prontaDe(ficha, origem)?.grupos.includes('golpe')) {
+    const dele = ehPoder(origem) ? jogador.poderes.usos[origem] : jogador.usos[origem];
+    if (dele) dele.recarga *= NUMEROS.embalo.recarga;
   }
 }
 

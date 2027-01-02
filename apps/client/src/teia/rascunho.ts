@@ -125,7 +125,7 @@ export function criarRascunho(
     clicar(id) {
       if (marcados.has(id)) return this.devolver(id);
       if (meus.has(id)) return;
-      if (!pontoAberto(id)) return aviso.recusou('As regiões das armas ainda estão fechadas: vão mudar junto com os poderes novos.');
+      if (!pontoAberto(id)) return aviso.recusou('Esta região está fechada por enquanto.');
       const caminho = this.caminhoAte(id);
       const porque = problema(caminho);
       if (porque) return aviso.recusou(porque);

@@ -1,3 +1,4 @@
+import { NUMEROS } from '../build.ts';
 import { DT } from '../constantes.ts';
 import { ferirEmVolta, ferirInimigo, ferirNoArco, type Golpe } from '../dano.ts';
 import { prender } from '../estados.ts';
@@ -66,13 +67,18 @@ export function soltar(mundo: Mundo, dono: number, id: IdDePoder, origem: Origem
   const { x, z, dirX, dirZ, fator } = origem;
   const forca = forcaDoPoder(mundo, dono, id, fator);
   const area = areaDoPoder(forca, id);
+  const { tem, poderes } = forca.ficha;
+  /** Segundos que a teia soma a quem fica. */
+  const { duracao: aMais } = poderes[id];
+  const [grande, longo] = [tem.has('companhiaGrande') && NUMEROS.companhiaGrande, tem.has('saltoLongo') && NUMEROS.saltoLongo];
   switch (id) {
     case 'corvos': {
       const meus = mundo.poderes.entes.filter((e) => e.tipo === 'corvo' && e.dono === dono && e.fator === fator);
       const n = N.corvos;
       for (const corvo of meus) corvo.fase = 3;
-      for (let i = 0; i < n.quantos; i++) {
-        criarEnte(mundo, 'corvo', dono, x, z, { duracao: n.duracao, fator, forca, deX: i / n.quantos, espera: 0.5 + i * 0.16 });
+      const quantos = n.quantos + (grande ? grande.corvos : 0);
+      for (let i = 0; i < quantos; i++) {
+        criarEnte(mundo, 'corvo', dono, x, z, { duracao: n.duracao + aMais, fator, forca, deX: i / quantos, espera: 0.5 + i * 0.16 });
       }
       return true;
     }
@@ -80,19 +86,19 @@ export function soltar(mundo: Mundo, dono: number, id: IdDePoder, origem: Origem
       const alvo = naMira(origem, N.semente.alcance);
       const minhas = mundo.poderes.entes.filter((e) => e.tipo === 'semente' && e.dono === dono);
       if (minhas.length >= 8) minhas[0]!.duracao = 0;
-      criarEnte(mundo, 'semente', dono, alvo.x, alvo.z, { duracao: N.semente.duracao, fator, forca, area, deX: x, deZ: z });
+      criarEnte(mundo, 'semente', dono, alvo.x, alvo.z, { duracao: N.semente.duracao + aMais, fator, forca, area, deX: x, deZ: z });
       return true;
     }
     case 'sino': {
       const alvo = { ...naMira(origem, N.sino.alcance), raio: 0.6 };
       resolverParedes(alvo, mundo.arena);
       for (const e of mundo.poderes.entes) if (e.tipo === 'sino' && e.dono === dono && e.fator === fator) e.duracao = Math.min(e.duracao, e.tempo);
-      criarEnte(mundo, 'sino', dono, alvo.x, alvo.z, { duracao: N.sino.duracao, fator, forca, area, espera: 0.5, raio: 0.6 });
+      criarEnte(mundo, 'sino', dono, alvo.x, alvo.z, { duracao: N.sino.duracao + aMais, fator, forca, area, espera: 0.5, raio: 0.6 });
       return true;
     }
     case 'aurora': {
       const n = N.aurora;
-      const [comprimento, largura] = [n.alcance[nivel]!, n.largura[nivel]! * area];
+      const [comprimento, largura] = [n.alcance[nivel]!, n.largura[nivel]! * area * (longo ? 1 + longo.largura : 1)];
       ferirNaLinha(mundo, dono, origem, comprimento, largura, { dano: n.dano[nivel]!, empurrao: 5 + nivel * 3, forca });
       contarPoder(mundo, dono, { tipo: 'feixe', x, z, dirX, dirZ, comprimento, largura, nivel });
       if (nivel === 2) criarEnte(mundo, 'racha', dono, x, z, { duracao: n.racha, fator, forca, velX: dirX, velZ: dirZ, raio: largura, deX: comprimento });
@@ -100,7 +106,7 @@ export function soltar(mundo: Mundo, dono: number, id: IdDePoder, origem: Origem
     }
     case 'poco': {
       const alvo = naMira(origem, N.poco.alcance);
-      criarEnte(mundo, 'poco', dono, alvo.x, alvo.z, { duracao: N.poco.duracao, fator, forca, area, raio: N.poco.raio * area });
+      criarEnte(mundo, 'poco', dono, alvo.x, alvo.z, { duracao: N.poco.duracao + aMais, fator, forca, area, raio: N.poco.raio * area });
       return true;
     }
     case 'lua':
@@ -115,13 +121,13 @@ export function soltar(mundo: Mundo, dono: number, id: IdDePoder, origem: Origem
     case 'pele': {
       // A sombra não se transforma: ela só repete o que sai das mãos
       if (fator < 1) return true;
-      deQuem(mundo, dono)!.poderes.lobo = N.pele.duracao;
+      deQuem(mundo, dono)!.poderes.lobo = N.pele.duracao + aMais;
       contar(mundo, dono, 'virouLobo', origem);
       return true;
     }
     case 'sombra':
       if (fator < 1) return true;
-      deQuem(mundo, dono)!.poderes.sombra = N.sombra.duracao;
+      deQuem(mundo, dono)!.poderes.sombra = N.sombra.duracao + aMais + (grande ? grande.sombra : 0);
       return true;
     default:
       return true;
@@ -129,7 +135,9 @@ export function soltar(mundo: Mundo, dono: number, id: IdDePoder, origem: Origem
 }
 
 function ferirNaLinha(mundo: Mundo, dono: number, { x, z, dirX, dirZ }: Pick<Origem, 'x' | 'z' | 'dirX' | 'dirZ'>, comprimento: number, largura: number, golpe: Golpe): void {
-  for (const inimigo of [...mundo.inimigos]) {
+  // O primeiro do caminho leva primeiro: a Uma flecha só fere só a ele
+  const emOrdem = [...mundo.inimigos].sort((a, b) => (a.x - b.x) * dirX + (a.z - b.z) * dirZ);
+  for (const inimigo of emOrdem) {
     const [dx, dz] = [inimigo.x - x, inimigo.z - z];
     const aoLongo = dx * dirX + dz * dirZ;
     const aoLado = dx * dirZ - dz * dirX;
@@ -147,7 +155,8 @@ function correrOFio(mundo: Mundo, dono: number, origem: Origem, forca: Forca): b
   const quem = new Map<number, number>();
   let onde: Inimigo = primeiro;
   quem.set(onde.id, onde.vida);
-  while (quem.size < n.alvos) {
+  const alvos = n.alvos + (forca.ficha.tem.has('saltoLongo') ? NUMEROS.saltoLongo.amarrados : 0);
+  while (quem.size < alvos) {
     const proximo = maisPerto(mundo, onde, n.salto, (i) => quem.has(i.id));
     if (!proximo) break;
     quem.set(proximo.id, proximo.vida);
@@ -243,6 +252,19 @@ function quebrarOGelo(mundo: Mundo, { x, z }: Ponto, dono: number): void {
 // --- O que fica no mundo -----------------------------------------------------------------------------
 
 export function avancarEntes(mundo: Mundo): void {
+  const { repetidos } = mundo.poderes;
+  if (repetidos.length > 0) {
+    for (const r of repetidos) r.resta -= DT;
+    mundo.poderes.repetidos = repetidos.filter(({ resta }) => resta > 0);
+    for (const { resta, dono, poder, nivel, origem } of repetidos) {
+      if (resta > 0) continue;
+      // O forno é muitos sopros: repetido, ele solta um só, com a força de um segundo deles
+      if (poder === 'forno') soprarOForno(mundo, dono, { ...origem, fator: origem.fator * SOPROS_DO_REPETIDO }, nivel);
+      else if (!soltar(mundo, dono, poder, origem, nivel)) continue;
+      const { x, z, dirX, dirZ } = origem;
+      contarPoder(mundo, dono, { tipo: 'usou', poder, x, z, dirX, dirZ, nivel, daSombra: true });
+    }
+  }
   for (const ente of [...mundo.poderes.entes]) {
     Object.assign(ente, { xAnterior: ente.x, zAnterior: ente.z });
     ente.tempo += DT;
@@ -251,6 +273,8 @@ export function avancarEntes(mundo: Mundo): void {
   }
   mundo.poderes.entes = mundo.poderes.entes.filter((e) => e.tempo < e.duracao);
 }
+
+const SOPROS_DO_REPETIDO = 8;
 
 const AVANCAR: Record<Ente['tipo'], (mundo: Mundo, ente: Ente) => void> = {
   corvo: avancarCorvo,
@@ -333,7 +357,7 @@ function avancarSino(mundo: Mundo, sino: Ente): void {
     (e) => e.tipo === 'golpe' && 'jogador' in e && e.jogador === sino.dono && distancia(e, sino) < e.alcance + sino.raio && (sino.x - e.x) * e.dirX + (sino.z - e.z) * e.dirZ > 0,
   ) || mundo.projeteis.some((p) => p.dono === sino.dono && distancia(p, sino) < sino.raio + 0.2 && sino.tempo - sino.deX > n.entreToques);
   if (sino.espera > 0 && !batido) return;
-  if (!batido || sino.vezes === 0) sino.espera = n.intervalo;
+  if (!batido || sino.vezes === 0) sino.espera = n.intervalo * (sino.forca.ficha.tem.has('companhiaGrande') ? 1 - NUMEROS.companhiaGrande.sino : 1);
   sino.deX = sino.tempo;
   sino.vezes++;
   const { dono, x, z, fator, forca, area } = sino;
@@ -405,7 +429,8 @@ function avancarLua(mundo: Mundo, lua: Ente): void {
   const n = N.lua;
   const dono = deQuem(mundo, lua.dono);
   const rapida = n.velocidade * (1 + lua.vezes * n.porBatida);
-  const voltando = lua.vezes >= n.batidas || lua.tempo > n.duracao - 2;
+  const batidas = n.batidas + (lua.forca.ficha.tem.has('saltoLongo') ? NUMEROS.saltoLongo.batidas : 0);
+  const voltando = lua.vezes >= batidas || lua.tempo > n.duracao - 2;
   if (voltando && dono) {
     const longe = distancia(dono, lua);
     if (longe < 0.8) {
@@ -563,8 +588,10 @@ export function avancarLobo(mundo: Mundo, jogador: Jogador, atacar: boolean): vo
       bote.mordeu = true;
       const antes = mundo.abatidos;
       const onde = { x: jogador.x + bote.dirX * 0.8, z: jogador.z + bote.dirZ * 0.8 };
-      ferirEmVolta(mundo, jogador.id, { dano: n.dano, empurrao: 5, forca: forcaDoPoder(mundo, jogador.id, 'pele', 1) }, onde.x, onde.z, n.raio);
-      contar(mundo, jogador.id, 'mordida', onde, n.raio, bote.dirX, bote.dirZ);
+      const forca = forcaDoPoder(mundo, jogador.id, 'pele', 1);
+      const raio = n.raio * areaDoPoder(forca, 'pele');
+      ferirEmVolta(mundo, jogador.id, { dano: n.dano, empurrao: 5, forca }, onde.x, onde.z, raio);
+      contar(mundo, jogador.id, 'mordida', onde, raio, bote.dirX, bote.dirZ);
       meu.lobo = Math.min(n.maximo, meu.lobo + (mundo.abatidos - antes) * n.porMorte);
     }
     if (bote.tempo >= n.bote + n.recuperar) meu.bote = undefined;

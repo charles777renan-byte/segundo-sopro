@@ -111,11 +111,13 @@ export type EventoDePoder =
 export interface Poderes {
   entes: Ente[];
   proximoId: number;
+  /** Os que a teia mandou sair outra vez. Só o servidor guarda. */
+  repetidos: { resta: number; dono: number; poder: IdDePoder; nivel: number; origem: Origem }[];
   /** Quanto frio cada inimigo juntou, e quanto falta do gelo de quem congelou. */
   frio: Map<number, { quanto: number; gelo: number; vida: number; folga: number; x: number; z: number; dono: number }>;
 }
 
-export const criarPoderes = (): Poderes => ({ entes: [], proximoId: 1, frio: new Map() });
+export const criarPoderes = (): Poderes => ({ entes: [], proximoId: 1, repetidos: [], frio: new Map() });
 
 export const origemDe = ({ x, z, olharX: dirX, olharZ: dirZ, miraX, miraZ }: Jogador, fator = 1): Origem => ({ x, z, dirX, dirZ, miraX, miraZ, fator });
 

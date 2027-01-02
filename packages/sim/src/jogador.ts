@@ -236,9 +236,22 @@ export function custoDe(jogador: Jogador, id: Escolha): number {
   return (ehPoder(id) ? fichaDoPoder(id) : HABILIDADES[id]).custo * (pao > 0 ? PRECO_COM_PAO : 1) * Math.max(0, custo + (daArma === 'principal' ? extra(jogador, 'custoDaPrincipal') : 0));
 }
 
-/** Se dá para usar agora. Com a Água salgada, a vida cobre o Sopro que falta, mas nunca a última gota. */
+/** Se dá para usar agora. Com a Água salgada, a vida cobre o Sopro que falta, mas nunca a última gota. Com a Cera derretida, ela paga tudo. */
 export function podePagar({ sopro, vida, ficha }: Jogador, custo: number): boolean {
+  if (ficha.tem.has('ceraDerretida')) return vida > custo * NUMEROS.ceraDerretida.vida + 1;
   return sopro >= custo || (ficha.tem.has('aguaSalgada') && vida > custo - sopro + 1);
+}
+
+export function pagar(jogador: Jogador, custo: number): void {
+  if (jogador.ficha.tem.has('ceraDerretida')) return void (jogador.vida -= custo * NUMEROS.ceraDerretida.vida);
+  if (custo > jogador.sopro) jogador.vida -= custo - jogador.sopro;
+  jogador.sopro = Math.max(0, jogador.sopro - custo);
+}
+
+/** O que se gasta aos poucos, enquanto algo está ligado ou segurado. Responde se ainda dá para continuar. */
+export function pagarAosPoucos(jogador: Jogador, custo: number): boolean {
+  if (!jogador.ficha.tem.has('ceraDerretida')) return (jogador.sopro = Math.max(0, jogador.sopro - custo)) > 0;
+  return (jogador.vida = Math.max(1, jogador.vida - custo * NUMEROS.ceraDerretida.vida)) > 1;
 }
 
 /** Muda a roupa sem mudar a situação: quem estava com metade da vida continua com metade. */

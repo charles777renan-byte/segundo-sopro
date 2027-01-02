@@ -53,12 +53,11 @@ describe('acende na hora', () => {
     rascunho.receber(contaCom({}, FAISCA.slice(0, 2)));
     expect([...rascunho.meus]).toEqual(FAISCA.slice(0, 2));
   });
-  test('sem pontos, ou em uma região fechada, nada é pedido', () => {
+  test('sem pontos, nada é pedido', () => {
     const { rascunho, pedidos, recusas } = abrir(contaCom({ saldo: 2 }));
     rascunho.clicar('brasa.r0.f');
-    rascunho.clicar('espada.r0.f');
     expect(pedidos).toEqual([]);
-    expect(recusas).toEqual([`Este caminho pede ${FAISCA.length} pontos, e você tem 2.`, expect.stringContaining('fechadas')]);
+    expect(recusas).toEqual([`Este caminho pede ${FAISCA.length} pontos, e você tem 2.`]);
   });
   test('desfazer volta um passo', () => {
     const { rascunho } = abrir();

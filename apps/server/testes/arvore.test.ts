@@ -55,10 +55,10 @@ describe('pontos', () => {
     expect(ver().plantas[0].pontos).toEqual(FAISCA);
     expect(contas.build(ana).tronco.regras).toEqual(['faisca']);
   });
-  test('sem ponto, solto ou de uma região fechada: nada muda', () => {
+  test('sem ponto, solto ou inventado: nada muda', () => {
     expect(pedir({ tipo: 'plantar', pontos: FAISCA })).toEqual({ ok: false, porque: `Faltam ${QUANTOS - 3} pontos.` });
     guardar(viajada);
-    for (const pontos of [['brasa.r0.f'], ['espada.saida0']]) expect(pedir({ tipo: 'plantar', pontos }).ok).toBe(false);
+    for (const pontos of [['brasa.r0.f'], ['espada.r0.f'], ['espada.nada']]) expect(pedir({ tipo: 'plantar', pontos }).ok).toBe(false);
     expect(ver().plantas[0].pontos).toEqual([]);
   });
   test('a conta de testes tem todos os pontos, e refazer é sempre grátis', () => {

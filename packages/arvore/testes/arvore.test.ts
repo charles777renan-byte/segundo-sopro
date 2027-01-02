@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, test } from 'vitest';
 import { ENTALHES, HABILIDADES, LIMITES, REGRAS, SEM_BUILD, type IdDeHabilidade, type Regra } from '@segundo-sopro/sim';
 import {
-  armaDaRegiao, atualizarPontos, buildDe, caminhoNaTeia, CONTA_DE_TESTES, custoDeRefazer, DESCOBERTAS, devolvidos, DONA_DA_HABILIDADE, encaixesDe, FEITOS, FICHAS_DOS_ENTALHES, lerPedidoDaArvore, MAXIMO_DE_PONTOS,
+  atualizarPontos, buildDe, caminhoNaTeia, CONTA_DE_TESTES, custoDeRefazer, DESCOBERTAS, devolvidos, DONA_DA_HABILIDADE, encaixesDe, FEITOS, FICHAS_DOS_ENTALHES, lerPedidoDaArvore, MAXIMO_DE_PONTOS,
   plantaVazia, buildDaConta, pontoAberto, PONTOS_DA_TEIA, PONTOS_POR_FEITO, PRATA_POR_PONTO, problemaDe, problemaDoEncaixe, REGIOES_ABERTAS, REGIOES_DA_TEIA, saldoDe, temFruto, type Historia,
 } from '../src/index.ts';
 
@@ -21,17 +21,16 @@ describe('o que dá para pegar', () => {
     expect(problemaDe(FAISCA, FAISCA.length - 1)).toBe('Falta 1 ponto.');
     expect(problemaDe(FAISCA, 1)).toBe(`Faltam ${FAISCA.length - 1} pontos.`);
   });
-  test('as seis correntes estão abertas, e dá para chegar a todos os pontos delas', () => {
-    expect([...REGIOES_ABERTAS]).toEqual(REGIOES_DA_TEIA.filter((r) => !armaDaRegiao(r)).sort((a, b) => [...REGIOES_ABERTAS].indexOf(a) - [...REGIOES_ABERTAS].indexOf(b)));
-    for (const { id } of PONTOS_DA_TEIA) expect(caminhoNaTeia(new Set(), id).length > 0, id).toBe(pontoAberto(id));
+  test('as nove regiões estão abertas, e dá para chegar a todos os pontos', () => {
+    expect([...REGIOES_ABERTAS].sort()).toEqual([...REGIOES_DA_TEIA].sort());
+    for (const { id } of PONTOS_DA_TEIA) expect(caminhoNaTeia(new Set(), id).length, id).toBeGreaterThan(0);
   });
-  test('as regiões das armas esperam fechadas, e nenhum caminho passa por elas', () => {
-    const daEspada = PONTOS_DA_TEIA.find(({ regiao }) => regiao === 'espada')!.id;
-    expect(problemaDe([daEspada], 100)).toContain('fechadas');
-    for (const { id } of PONTOS_DA_TEIA.filter(({ tipo }) => tipo === 'juramento')) for (const passo of caminhoNaTeia(new Set(), id)) expect(pontoAberto(passo)).toBe(true);
-  });
-  test('tudo o que está aberto já é regra da luta', () => {
-    for (const { id, efeitos } of PONTOS_DA_TEIA.filter((p) => pontoAberto(p.id))) expect(efeitos.some((e) => 'nova' in e), id).toBe(false);
+  test('as regiões das armas estão abertas, e só valem com a arma na mão', () => {
+    const passo = daRegra('passoLargo');
+    const build = buildDe(ate(passo));
+    expect(build.galhos.espada!.regras).toContain('passoLargo');
+    expect(build.tronco.regras).not.toContain('passoLargo');
+    expect(build.galhos.arco!.regras).toEqual([]);
   });
   test('o limite de Juramentos, e os que não combinam', () => {
     const juras = PONTOS_DA_TEIA.filter((p) => p.tipo === 'juramento' && pontoAberto(p.id)).slice(0, LIMITES.juramentos + 1);
@@ -83,7 +82,7 @@ describe('a build que vai para a luta', () => {
     expect([tronco.daHora!.length, tronco.gatilhos!.length, tronco.regras.length].every((n) => n > 15)).toBe(true);
     expect(new Set(tronco.gatilhos!.map(({ id }) => id)).size).toBe(tronco.gatilhos!.length);
     expect(tronco.gatilhos!.length).toBeLessThan(256);
-    expect(galhos.espada).toMatchObject({ somas: {}, regras: [] });
+    for (const galho of Object.values(galhos)) expect(galho.regras.length).toBeGreaterThan(8);
   });
   test('sem pontos, nada muda; com eles, a conta monta a mesma build', () => {
     expect(buildDe([]).tronco).toMatchObject(SEM_BUILD.tronco);
@@ -92,7 +91,7 @@ describe('a build que vai para a luta', () => {
     expect(buildDaConta({ planta: 1, plantas }).tronco.regras).toEqual([]);
   });
   test('os ids das regras têm todos o seu lugar na luta', () => {
-    const luta = ['dano', 'estados', 'acoes', 'zonas', 'projeteis', 'consumiveis', 'ficha', 'jogador'].map((f) => readFileSync(new URL(`../../sim/src/${f}.ts`, import.meta.url), 'utf8')).join('\n');
+    const luta = ['dano', 'estados', 'acoes', 'zonas', 'projeteis', 'consumiveis', 'ficha', 'jogador', 'gatilhos', 'poderes/mecanicas'].map((f) => readFileSync(new URL(`../../sim/src/${f}.ts`, import.meta.url), 'utf8')).join('\n');
     for (const regra of REGRAS) expect(luta, regra).toContain(`'${regra}'`);
   });
 });

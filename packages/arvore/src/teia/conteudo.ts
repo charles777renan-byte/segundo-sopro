@@ -13,10 +13,10 @@ export function armaDaRegiao(regiao: RegiaoDaTeia): TipoDeArma | undefined {
   return regiao === 'espada' || regiao === 'arco' || regiao === 'cajado' ? regiao : undefined;
 }
 /**
- * As regiões em que já dá para pegar pontos. As das armas esperam: vão mudar quando o Charles decidir sobre
- * os poderes. Para abrir uma, basta escrever o nome dela aqui e trocar cada `nova` dela por uma regra da luta.
+ * As regiões em que já dá para pegar pontos. As das armas agem pelo jeito do poder (`gruposDe`), e não pelo
+ * nome: um poder novo já nasce servido. Para fechar uma, basta tirar o nome dela daqui: quem gastou recebe de volta.
  */
-export const REGIOES_ABERTAS: ReadonlySet<RegiaoDaTeia> = new Set<RegiaoDaTeia>(['brasa', 'mare', 'alvor', 'veu', 'vendaval', 'raiz']);
+export const REGIOES_ABERTAS: ReadonlySet<RegiaoDaTeia> = new Set<RegiaoDaTeia>(REGIOES_DA_TEIA);
 
 export type Numero = readonly [Soma, number];
 export interface Roda { nome: string; efeitos: readonly EfeitoDaTeia[]; brotos: readonly [Numero, Numero]; final?: true }
@@ -33,7 +33,6 @@ export interface ConteudoDaRegiao {
 const s = (soma: Soma, valor: number, quando?: Quando): EfeitoDaTeia => ({ soma, valor, ...(quando && { quando }) });
 const r = (regra: Regra): EfeitoDaTeia => ({ regra });
 const ao = (evento: Momento, acontece: Acontece, resto: { cada?: number; espera?: number } = {}): EfeitoDaTeia => ({ ao: evento, acontece, ...resto });
-const nova = (id: string, texto: string): EfeitoDaTeia => ({ nova: id, texto });
 const roda = (nome: string, efeitos: EfeitoDaTeia | readonly EfeitoDaTeia[], a: Numero, b: Numero): Roda => ({ nome, efeitos: [efeitos].flat() as EfeitoDaTeia[], brotos: [a, b] });
 const final = (...resto: Parameters<typeof roda>): Roda => ({ ...roda(...resto), final: true });
 const jura = (nome: string, ...efeitos: EfeitoDaTeia[]): Juramento => ({ nome, efeitos });
@@ -67,28 +66,28 @@ export const TEIA: Record<RegiaoDaTeia, ConteudoDaRegiao> = {
   },
   cajado: {
     nome: 'Cajado de Brasa',
-    jeito: 'Só vale com o cajado na mão',
-    estrada: [['danoDaPrincipal', 0.03], ['soproMaximo', 0.02], ['area', 0.02]],
+    jeito: 'Com o cajado na mão: poderes de Área, de Companhia e Constantes',
+    estrada: [['danoDeArea', 0.03], ['soproMaximo', 0.02], ['danoDeCompanhia', 0.03]],
     rodas: [
       roda('Estouro', r('estouro'), ['danoDoBasico', 0.05], ['area', 0.03]),
-      roda('Esfera pesada', r('esferaPesada'), ['danoDaPrincipal', 0.05], ['area', 0.04]),
+      roda('Esfera pesada', [s('area', 0.12), r('esferaPesada'), r('estouroNaHora')], ['danoDeArea', 0.05], ['area', 0.04]),
       roda('Brasa dupla', r('brasaDupla'), ['danoDoBasico', 0.05], ['ritmoDoBasico', 0.04]),
-      roda('Calor guardado', r('calorGuardado'), ['soproMaximo', 0.03], ['ritmoDoBasico', 0.04]),
-      roda('Estilhaços', r('estilhacos'), ['danoDaPrincipal', 0.05], ['recargaDaPrincipal', -0.04]),
-      roda('Muralha larga', s('areaDaSuprema', 0.25), ['areaDaSuprema', 0.05], ['danoDaSuprema', 0.05]),
-      roda('Fogo teimoso', s('duracaoDaSuprema', 1), ['recargaDaSuprema', -0.04], ['danoDaSuprema', 0.05]),
-      roda('Rescaldo', r('rescaldo'), ['danoDoFogo', 0.06], ['danoDaPrincipal', 0.05]),
-      roda('Passagem', r('passagem'), ['velocidade', 0.01], ['areaDaSuprema', 0.05]),
+      roda('Calor guardado', r('calorGuardado'), ['soproMaximo', 0.03], ['custoConstante', -0.05]),
+      roda('Estilhaços', [ao('area', { explode: 1, raio: 3 }, { cada: 2 }), r('estilhacos')], ['danoDeArea', 0.05], ['recargaDeArea', -0.04]),
+      roda('Chão largo', s('areaDaSuprema', 0.25), ['areaDaSuprema', 0.05], ['danoDeArea', 0.05]),
+      roda('Vela que dura', [s('tempoDeCompanhia', 4), s('duracaoDaSuprema', 1)], ['recargaDeCompanhia', -0.04], ['danoDeCompanhia', 0.05]),
+      roda('Rescaldo', [r('areaLenta'), r('rescaldo')], ['danoDoFogo', 0.06], ['danoDeArea', 0.05]),
+      roda('Passagem', [ao('constante', { soma: 'velocidade', valor: 0.15, tempo: 4 }), r('passagem')], ['custoConstante', -0.05], ['danoConstante', 0.05]),
       final('Brasa viva', r('brasaViva'), ['danoDoBasico', 0.06], ['recargaDaPrincipal', -0.04]),
       roda('Cinzel quente', ao('derrubarQueimando', { recarga: 'suprema', menos: 0.5 }), ['recargaDaSuprema', -0.04], ['danoDoFogo', 0.06]),
-      final('Estouro na hora', r('estouroNaHora'), ['danoDaPrincipal', 0.06], ['custoDaPrincipal', -0.05]),
-      roda('Lareira', s('defesa', 0.15, 'depoisDaSuprema'), ['defesa', 0.01], ['duracaoDaSuprema', 0.3]),
-      final('Duas muralhas', r('duasMuralhas'), ['danoDaSuprema', 0.06], ['areaDaSuprema', 0.05]),
+      final('Casa cheia', r('companhiaGrande'), ['danoDeCompanhia', 0.06], ['recargaDeCompanhia', -0.05]),
+      roda('Lareira', [s('defesa', 0.15, 'depoisDaSuprema'), s('custoConstante', -0.2)], ['defesa', 0.01], ['danoConstante', 0.05]),
+      final('Duas vezes o mesmo chão', [ao('area', { repete: 0.5 }, { cada: 2 }), r('duasMuralhas')], ['danoDeArea', 0.06], ['recargaDeArea', -0.05]),
     ],
     juramentos: [
-      jura('Vela única', nova('velaUnica', 'A Esfera guarda só uma carga e causa 80% mais dano')),
-      jura('Cera derretida', nova('ceraDerretida', 'As habilidades do cajado gastam vida no lugar do Sopro, e causam 30% mais dano')),
-      jura('Fogo manso', nova('fogoManso', 'A brasa atravessa todos os inimigos. Ela não explode e não deixa ninguém Queimando')),
+      jura('Vela única', r('velaUnica')),
+      jura('Cera derretida', r('ceraDerretida')),
+      jura('Fogo manso', r('fogoManso')),
     ],
   },
   mare: {
@@ -171,28 +170,28 @@ export const TEIA: Record<RegiaoDaTeia, ConteudoDaRegiao> = {
   },
   arco: {
     nome: 'Arco',
-    jeito: 'Só vale com o arco na mão',
-    estrada: [['velocidadeDosProjeteis', 0.03], ['danoDoBasico', 0.03], ['criticoDoBasico', 0.01]],
+    jeito: 'Com o arco na mão: poderes de Projétil',
+    estrada: [['velocidadeDosProjeteis', 0.03], ['danoDeProjetil', 0.03], ['criticoDoBasico', 0.01]],
     rodas: [
       roda('Tiro andando', r('tiroAndando'), ['ritmoDoBasico', 0.04], ['velocidade', 0.01]),
-      roda('Leque fechado', r('lequeFechado'), ['danoDaPrincipal', 0.05], ['velocidadeDosProjeteis', 0.05]),
+      roda('Leque fechado', [s('danoDeProjetil', 0.12), r('lequeFechado')], ['danoDeProjetil', 0.05], ['velocidadeDosProjeteis', 0.05]),
       roda('Corda tensa', r('cordaTensa'), ['danoDoBasico', 0.05], ['alcanceDosProjeteis', 0.05]),
       roda('Ponta fina', s('criticoDoBasico', 0.06), ['criticoDoBasico', 0.015], ['danoCritico', 0.05]),
-      roda('Sete pontas', r('setePontas'), ['danoDaPrincipal', 0.05], ['recargaDaPrincipal', -0.04]),
-      roda('Nuvem larga', s('areaDaSuprema', 0.2), ['areaDaSuprema', 0.05], ['danoDaSuprema', 0.05]),
+      roda('Sete pontas', [s('danoDeProjetil', 0.2, 'alvoCheio'), r('setePontas')], ['danoDeProjetil', 0.05], ['recargaDeProjetil', -0.04]),
+      roda('Salto longo', r('saltoLongo'), ['danoDeProjetil', 0.05], ['alcanceDosProjeteis', 0.05]),
       roda('Chuva longa', [s('duracaoDaSuprema', 0.6), ao('derrubar', { recarga: 'suprema', menos: 0.3 })], ['duracaoDaSuprema', 0.3], ['recargaDaSuprema', -0.04]),
-      roda('Boa mira', r('boaMira'), ['critico', 0.01], ['recargaDaPrincipal', -0.04]),
-      roda('Olho do temporal', r('olhoDoTemporal'), ['danoDaSuprema', 0.05], ['critico', 0.01]),
+      roda('Boa mira', r('boaMira'), ['critico', 0.01], ['recargaDeProjetil', -0.04]),
+      roda('Olho do temporal', [s('critico', 0.05), r('olhoDoTemporal'), r('nuvemViva')], ['danoDaSuprema', 0.05], ['critico', 0.01]),
       final('Flecha perfeita', r('flechaPerfeita'), ['danoDoBasico', 0.06], ['criticoDoBasico', 0.015]),
-      roda('Pena pesada', s('danoDoBasico', 0.3, 'alvoLonge'), ['alcanceDosProjeteis', 0.05], ['danoDoBasico', 0.05]),
-      final('Flechas que voltam', r('flechasQueVoltam'), ['danoDaPrincipal', 0.06], ['velocidadeDosProjeteis', 0.05]),
+      roda('Pena pesada', [s('danoDoBasico', 0.3, 'alvoLonge'), s('danoDeProjetil', 0.15, 'alvoLonge')], ['alcanceDosProjeteis', 0.05], ['danoDoBasico', 0.05]),
+      final('Flechas que voltam', [ao('projetil', { repete: 0.5 }, { cada: 2 }), r('flechasQueVoltam')], ['danoDeProjetil', 0.06], ['recargaDeProjetil', -0.05]),
       roda('Tiro de partida', ao('botas', { soma: 'danoDoBasico', valor: 0.6, tempo: 1.5 }), ['recargaDasBotas', -0.03], ['danoDoBasico', 0.05]),
-      final('Nuvem viva', r('nuvemViva'), ['danoDaSuprema', 0.06], ['areaDaSuprema', 0.05]),
+      final('Presa à vista', r('primeiroAlvo'), ['danoDeProjetil', 0.06], ['critico', 0.01]),
     ],
     juramentos: [
-      jura('Uma flecha só', nova('umaFlechaSo', 'A Flecha dividida solta uma flecha só, com o dano de quatro, que atravessa todos')),
-      jura('Corda curta', nova('cordaCurta', 'Suas flechas vão metade da distância e causam 45% mais dano')),
-      jura('Aljava de Sopro', nova('aljavaDeSopro', 'O ataque básico gasta 3 de Sopro e solta três flechas. Sem Sopro, você não atira')),
+      jura('Uma flecha só', r('umaFlechaSo')),
+      jura('Corda curta', s('danoDoBasico', 0.45), s('danoDeProjetil', 0.3), s('alcanceDosProjeteis', -0.5)),
+      jura('Aljava de Sopro', r('aljavaDeSopro')),
     ],
   },
   vendaval: {
@@ -249,28 +248,28 @@ export const TEIA: Record<RegiaoDaTeia, ConteudoDaRegiao> = {
   },
   espada: {
     nome: 'Espada longa',
-    jeito: 'Só vale com a espada na mão',
-    estrada: [['danoDoBasico', 0.03], ['danoDePerto', 0.02], ['ritmoDoBasico', 0.02]],
+    jeito: 'Com a espada na mão: poderes de Golpe e luta de perto',
+    estrada: [['danoDoBasico', 0.03], ['danoDeGolpe', 0.03], ['ritmoDoBasico', 0.02]],
     rodas: [
       roda('Fio longo', s('alcanceDoBasico', 0.15), ['danoDoBasico', 0.05], ['alcanceDoBasico', 0.03]),
-      roda('Passo largo', r('passoLargo'), ['danoDaPrincipal', 0.05], ['recargaDaPrincipal', -0.04]),
+      roda('Passo largo', r('passoLargo'), ['danoDeGolpe', 0.05], ['recargaDeGolpe', -0.04]),
       roda('Volta inteira', r('voltaInteira'), ['danoDoBasico', 0.05], ['ritmoDoBasico', 0.04]),
       roda('Contra-corte', r('contraCorte'), ['ritmoDoBasico', 0.04], ['defesaDeAvisos', 0.03]),
-      roda('Embalo', r('embalo'), ['recargaDaPrincipal', -0.04], ['danoDaPrincipal', 0.05]),
-      roda('Pés livres', r('pesLivres'), ['recargaDaSuprema', -0.04], ['velocidade', 0.01]),
-      roda('Peso', s('empurraoDaPrincipal', 1), ['danoDaPrincipal', 0.05], ['vida', 0.02]),
-      roda('Redemoinho', r('redemoinho'), ['areaDaSuprema', 0.05], ['danoDaSuprema', 0.05]),
-      roda('Oitavo golpe', r('oitavoGolpe'), ['danoDaSuprema', 0.05], ['recargaDaSuprema', -0.04]),
+      roda('Embalo', r('embalo'), ['recargaDeGolpe', -0.04], ['danoDeGolpe', 0.05]),
+      roda('Pés livres', r('pesLivres'), ['recargaDeGolpe', -0.04], ['velocidade', 0.01]),
+      roda('Peso', [r('golpeQueAbala'), s('empurraoDaPrincipal', 1)], ['danoDeGolpe', 0.05], ['vida', 0.02]),
+      roda('Redemoinho', r('redemoinho'), ['danoDePerto', 0.04], ['danoDeGolpe', 0.05]),
+      roda('Oitavo golpe', [ao('golpe', { soma: 'danoDoBasico', valor: 0.35, tempo: 4 }), r('oitavoGolpe')], ['danoDoBasico', 0.05], ['recargaDaSuprema', -0.04]),
       final('Lâmina de Sopro', r('laminaDeSopro'), ['danoDoBasico', 0.06], ['ritmoDoBasico', 0.04]),
-      roda('Colheita', s('danoDoBasico', 0.25, 'cercado'), ['danoDoBasico', 0.05], ['danoDePerto', 0.04]),
-      final('Ida e volta', r('idaEVolta'), ['danoDaPrincipal', 0.06], ['custoDaPrincipal', -0.05]),
+      roda('Colheita', [s('danoDoBasico', 0.25, 'cercado'), s('danoDeGolpe', 0.2, 'cercado')], ['danoDoBasico', 0.05], ['danoDePerto', 0.04]),
+      final('Ida e volta', [ao('golpe', { repete: 0.6 }, { cada: 2 }), r('idaEVolta')], ['danoDeGolpe', 0.06], ['custoDaPrincipal', -0.05]),
       roda('Duelo', s('danoDoBasico', 0.3, 'sozinho'), ['criticoDoBasico', 0.015], ['danoDoBasico', 0.05]),
-      final('Dança sem fim', r('dancaSemFim'), ['danoDaSuprema', 0.06], ['areaDaSuprema', 0.05]),
+      final('Dança sem fim', [r('golpeSemFim'), r('dancaSemFim')], ['danoDeGolpe', 0.06], ['recargaDeGolpe', -0.05]),
     ],
     juramentos: [
       jura('Lâmina pesada', s('danoDoBasico', 0.7), s('ritmoDoBasico', -0.35)),
-      jura('Guarda baixa', s('ritmoDoBasico', 0.3), s('danoDoBasico', 0.1), nova('guardaBaixa', 'Você sofre 20% mais dano')),
-      jura('Último baile', nova('ultimoBaile', 'A Dança das lâminas não gasta Sopro e recarrega na metade do tempo. Cada uso tira 15% da sua vida')),
+      jura('Guarda baixa', s('ritmoDoBasico', 0.3), s('danoDoBasico', 0.1), s('defesa', -0.2)),
+      jura('Último baile', r('ultimoBaile')),
     ],
   },
 };

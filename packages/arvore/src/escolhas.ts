@@ -21,7 +21,7 @@ export function problemaDe(pontos: readonly string[], saldo: number): string | u
   const meus = new Set(pontos);
   if (meus.size !== pontos.length) return 'O mesmo ponto apareceu duas vezes.';
   if (pontos.some((id) => !PONTO_DA_TEIA.has(id))) return 'Esse ponto não existe.';
-  if (pontos.some((id) => !pontoAberto(id))) return 'As regiões das armas ainda estão fechadas.';
+  if (pontos.some((id) => !pontoAberto(id))) return 'Há pontos em uma região fechada.';
   const faltam = pontos.length - saldo;
   if (faltam > 0) return faltam === 1 ? 'Falta 1 ponto.' : `Faltam ${faltam} pontos.`;
   const ligados = alcancados(meus);
@@ -58,7 +58,6 @@ function efeitosDe(ids: readonly string[]): Efeitos {
     PONTO_DA_TEIA.get(id)!.efeitos.forEach((efeito, n) => {
       if ('regra' in efeito) regras.push(efeito.regra);
       else if ('ao' in efeito) gatilhos.push({ id: `${id}/${n}`, ...efeito });
-      else if ('nova' in efeito) return;
       else if (efeito.quando) daHora.push({ soma: efeito.soma, valor: efeito.valor, quando: efeito.quando });
       else somas[efeito.soma] = (somas[efeito.soma] ?? 0) + efeito.valor;
     });

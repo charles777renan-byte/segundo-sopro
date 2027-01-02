@@ -24,6 +24,7 @@ const SINAIS = {
   gota: '.....##.....|.....##.....|....#++#....|...#+++#....|...#++++#...|..#++++++#..|..#++++++#..|.#+#+++++##.|.#+#+++++##.|..#+##+++#..|...#+++##...|....####....',
   punho: '............|...##.##....|..#+##+##...|..#+#++#+##.|..#+#++#+#+#|.##+#++#+#+#|#+#++++++++#|#++#+++++++#|.#++++++++#.|..#++++++#..|...#++++#...|...######...',
   seta: '............|......##....|......###...|......#+##..|#######++##.|#+++++++++##|#+++++++++##|#######++##.|......#+##..|......###...|......##....|............',
+  ave: '............|#..........#|##........##|#+#......#+#|#++#.##.#++#|.#++#++#++#.|..#++++++#..|...#++++#...|....#++#....|....#..#....|...##..##...|............',
 } as const;
 export type Sinal = keyof typeof SINAIS;
 export const NOMES_DOS_SINAIS = Object.keys(SINAIS) as Sinal[];
@@ -42,8 +43,9 @@ export const DOS_PONTOS: Readonly<Partial<Record<string, Sinal>>> = {
   'Pés livres': 'bota', Redemoinho: 'giro', 'Oitavo golpe': 'espada', 'Dança sem fim': 'giro',
   'Corda tensa': 'flecha', 'Tiro andando': 'bota', 'Ponta fina': 'alvo', 'Flecha perfeita': 'flecha',
   'Leque fechado': 'leque', 'Sete pontas': 'leque', 'Boa mira': 'alvo', 'Flechas que voltam': 'giro',
-  'Nuvem larga': 'nuvem', 'Chuva longa': 'tempo', 'Olho do temporal': 'olho', 'Nuvem viva': 'nuvem',
+  'Salto longo': 'giro', 'Chuva longa': 'tempo', 'Olho do temporal': 'nuvem', 'Presa à vista': 'alvo',
+  'Uma flecha só': 'flecha', 'Corda curta': 'flecha', 'Aljava de Sopro': 'leque', 'Último baile': 'giro', 'Vela única': 'chama', 'Cera derretida': 'coracao', 'Fogo manso': 'seta',
   'Brasa dupla': 'fogo', Estouro: 'raio', 'Calor guardado': 'gota', 'Brasa viva': 'chama',
-  'Esfera pesada': 'esfera', Estilhaços: 'raio', Rescaldo: 'fogo', 'Estouro na hora': 'esfera',
-  'Muralha larga': 'muralha', 'Fogo teimoso': 'tempo', Passagem: 'bota', 'Duas muralhas': 'muralha',
+  'Esfera pesada': 'esfera', Estilhaços: 'raio', Rescaldo: 'fogo',
+  'Chão largo': 'area', 'Vela que dura': 'tempo', Passagem: 'bota', 'Casa cheia': 'ave', 'Duas vezes o mesmo chão': 'muralha',
 };

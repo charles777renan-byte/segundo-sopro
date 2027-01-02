@@ -10,6 +10,7 @@ import { CONJUNTOS, HABILIDADES, habilidadeDoBotao, TIPOS_DA_HABILIDADE, type Bo
 import type { Jogador } from './jogador.ts';
 import { BOTOES_DE_PODER, ehPoder, HABILIDADES_VEM_DA_PECA, SEM_CINTO, type Cinto, type Escolha } from './poderes/cinto.ts';
 import { fichaDoPoder, PODERES_EM_ORDEM, type IdDePoder } from './poderes/fichas.ts';
+import { gruposDe, type Grupo } from './poderes/grupos.ts';
 
 // A ficha pronta: a árvore e os entalhes já somados, para uma arma. É feita uma vez para cada arma de
 // cada build, e não a cada golpe. O que vem das peças continua nos atributos.
@@ -40,6 +41,7 @@ export interface FichaPronta {
   entalhes: ReadonlySet<IdDeEntalhe>;
   /** Se está na principal ou na suprema. Fora das duas, a da arma continua sendo o que sempre foi. */
   daArma: 'principal' | 'suprema' | undefined;
+  grupos: readonly Grupo[];
 }
 
 export interface Ficha {
@@ -105,13 +107,37 @@ const ELMOS: readonly IdDeHabilidade[] = ['provocar', 'marcar', 'recuperar'];
 /** As do peito: o efeito tem de acabar, e passar um tempo, antes de valer outra vez. */
 export const COM_DESCANSO: ReadonlySet<IdDeHabilidade> = new Set(['muralha', 'instinto', 'barreira']);
 
+/** O número de cada grupo. O dano também pode mudar na hora do golpe. */
+export const DANO_DO_GRUPO = { golpe: 'danoDeGolpe', projetil: 'danoDeProjetil', area: 'danoDeArea', companhia: 'danoDeCompanhia', constante: 'danoConstante' } as const satisfies Record<Grupo, Soma>;
+const RECARGA_DO_GRUPO = { golpe: 'recargaDeGolpe', projetil: 'recargaDeProjetil', area: 'recargaDeArea', companhia: 'recargaDeCompanhia' } as const satisfies Partial<Record<Grupo, Soma>>;
+
+/** O que o grupo dá, somado ao que o botão já deu. */
+function doGrupo(id: Escolha, botao: Botao | undefined, ficha: FichaPronta, somas: Ficha['somas'], tem: ReadonlySet<Regra>): void {
+  for (const grupo of ficha.grupos) {
+    ficha.dano += somas[DANO_DO_GRUPO[grupo]];
+    if (grupo !== 'constante') ficha.recarga += somas[RECARGA_DO_GRUPO[grupo]];
+    if (grupo === 'companhia') ficha.duracao += somas.tempoDeCompanhia;
+    if (grupo === 'golpe' && tem.has('golpeQueAbala')) ficha.abala++;
+    if (grupo === 'golpe' && tem.has('passoLargo')) ficha.area += NUMEROS.passoLargo.area;
+    if (grupo === 'constante') ficha.custo = Math.max(0, ficha.custo + somas.custoConstante);
+  }
+  if (botao === 'principal' && tem.has('velaUnica')) {
+    ficha.cargas = 1;
+    ficha.dano += NUMEROS.velaUnica.dano;
+    ficha.recarga += NUMEROS.velaUnica.recarga;
+  }
+  if (tem.has('ceraDerretida')) ficha.dano += NUMEROS.ceraDerretida.dano;
+  if (id === 'semente' && tem.has('companhiaGrande')) ficha.cargas += NUMEROS.companhiaGrande.sementes;
+}
+
 /** O que o botão dá a quem está nele. */
 function doBotao(botao: Botao | undefined, somas: Ficha['somas'], tem: ReadonlySet<Regra>): Pick<FichaPronta, 'custo' | 'recarga' | 'dano' | 'area' | 'duracao' | 'empurrao' | 'queima' | 'abala' | 'prende'> {
   const [principal, suprema] = [botao === 'principal', botao === 'suprema'];
   const daRecarga = { principal: somas.recargaDaPrincipal, suprema: somas.recargaDaSuprema, peito: somas.recargaDoPeito, elmo: somas.recargaDoElmo, botas: somas.recargaDasBotas, quarto: 0 };
+  const baile = suprema && tem.has('ultimoBaile');
   return {
-    custo: 1 + (principal ? somas.custoDaPrincipal : 0),
-    recarga: somas.recarga + (botao ? daRecarga[botao] : 0),
+    custo: baile ? 0 : 1 + (principal ? somas.custoDaPrincipal : 0),
+    recarga: somas.recarga + (botao ? daRecarga[botao] : 0) + (baile ? NUMEROS.ultimoBaile.recarga : 0),
     dano: (principal ? somas.danoDaPrincipal : 0) + (suprema ? somas.danoDaSuprema : 0),
     area: suprema ? somas.areaDaSuprema : 0,
     duracao: suprema ? somas.duracaoDaSuprema : 0,
@@ -139,7 +165,9 @@ function prepararHabilidade(id: IdDeHabilidade, botao: Botao | undefined, somas:
     projeteis: 0,
     entalhes: new Set(postos),
     daArma: grupoDo(botao) ?? (PRINCIPAIS.includes(id) ? 'principal' : SUPREMAS.includes(id) ? 'suprema' : undefined),
+    grupos: gruposDe(id),
   };
+  doGrupo(id, botao, ficha, somas, tem);
   if (id === 'esfera' && tem.has('esferaPesada')) ficha.area += NUMEROS.esferaPesada.area;
   if (id === 'flechaDividida' && tem.has('setePontas')) {
     ficha.projeteis += NUMEROS.setePontas.flechas;
@@ -150,10 +178,12 @@ function prepararHabilidade(id: IdDeHabilidade, botao: Botao | undefined, somas:
 
 function prepararPoder(id: IdDePoder, botao: Botao | undefined, somas: Ficha['somas'], tem: ReadonlySet<Regra>): FichaPronta {
   const dele = doBotao(botao, somas, tem);
-  return {
+  const ficha: FichaPronta = {
     ...dele, fatorDaRecarga: 1, cargas: fichaDoPoder(id).cargas, fator: 1, area: dele.area + (temArea(id) ? somas.area : 0), fatorDaArea: 1,
-    perfura: 0, projeteis: 0, entalhes: SEM_ENTALHES, daArma: grupoDo(botao),
+    perfura: 0, projeteis: 0, entalhes: SEM_ENTALHES, daArma: grupoDo(botao), grupos: gruposDe(id),
   };
+  doGrupo(id, botao, ficha, somas, tem);
+  return ficha;
 }
 const SEM_ENTALHES: ReadonlySet<IdDeEntalhe> = new Set();
 const temArea = (id: IdDePoder): boolean => fichaDoPoder(id).tipos.some((tipo) => tipo === 'area' || tipo === 'aura' || tipo === 'forma');
@@ -247,8 +277,11 @@ export interface Uso {
   acertou: boolean;
   /** O passo em que o golpe do Sem rosto caiu: todos os daquele passo levam o triplo. */
   semRosto: number;
+  /** O Primeiro alvo já foi marcado, e quem leva a Uma flecha só. */
+  marcou: boolean;
+  unico: number | undefined;
 }
-export const novoUso = (): Uso => ({ prendeu: false, derrubados: 0, cortou: 0, explodidos: [], perfeita: false, acertou: false, semRosto: -1 });
+export const novoUso = (): Uso => ({ prendeu: false, derrubados: 0, cortou: 0, explodidos: [], perfeita: false, acertou: false, semRosto: -1, marcou: false, unico: undefined });
 
 /**
  * Como estava quem golpeou na hora do golpe. Projéteis, áreas e fogo guardam a sua: trocar de arma não
