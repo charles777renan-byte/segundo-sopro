@@ -78,3 +78,23 @@ export const HABILIDADES: Record<IdDeHabilidade, FichaDeHabilidade> = {
   recuperar: { nome: 'Recuperar Sopro', custo: 0, recarga: 15, cargas: 1 },
   teleporte: { nome: 'Teleporte', custo: 10, recarga: 4, cargas: 1 },
 };
+
+export type TipoDeHabilidade = 'dano' | 'area' | 'projetil' | 'duracao' | 'movimento' | 'alvo';
+/** Diz que pontos da árvore e que entalhes servem em cada uma. */
+export const TIPOS_DA_HABILIDADE: Readonly<Record<IdDeHabilidade, readonly TipoDeHabilidade[]>> = {
+  corteQueAvanca: ['dano', 'area'],
+  danca: ['dano', 'area'],
+  flechaDividida: ['dano', 'projetil'],
+  esfera: ['dano', 'projetil', 'area'],
+  temporal: ['dano', 'area', 'duracao'],
+  chamas: ['dano', 'area', 'duracao'],
+  carga: ['dano', 'movimento'],
+  provocar: ['area'],
+  muralha: ['duracao'],
+  barreira: ['duracao'],
+  instinto: ['duracao'],
+  marcar: ['alvo'],
+  rolamento: ['movimento'],
+  teleporte: ['movimento'],
+  recuperar: [],
+};

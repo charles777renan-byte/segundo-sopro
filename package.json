@@ -15,7 +15,7 @@
     "build": "npm run build --workspace @segundo-sopro/client",
     "test": "vitest run",
     "test:continuo": "vitest",
-    "tipos": "tsc -p packages/sim && tsc -p packages/sim/testes && tsc -p packages/arte && tsc -p packages/itens && tsc -p packages/itens/testes && tsc -p packages/mapas && tsc -p packages/historia && tsc -p packages/rede && tsc -p packages/rede/testes && tsc -p apps/server && tsc -p apps/client",
+    "tipos": "tsc -p packages/sim && tsc -p packages/sim/testes && tsc -p packages/arte && tsc -p packages/itens && tsc -p packages/itens/testes && tsc -p packages/arvore && tsc -p packages/arvore/testes && tsc -p packages/mapas && tsc -p packages/historia && tsc -p packages/rede && tsc -p packages/rede/testes && tsc -p apps/server && tsc -p apps/client",
     "carga": "node apps/server/testes/carga.ts",
     "mapas": "node packages/mapas/src/ferramenta.ts",
     "arte": "node packages/arte/src/gerar.ts",
