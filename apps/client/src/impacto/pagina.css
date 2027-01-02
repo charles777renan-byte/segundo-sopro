@@ -1,0 +1,63 @@
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: #14101c; }
+body { color: #f3ead6; font: 15px/1.4 'Palatino Linotype', Palatino, 'Book Antiqua', Georgia, serif; user-select: none; }
+[hidden] { display: none !important; }
+#jogo { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+p { margin: 0; }
+button { font: inherit; color: inherit; cursor: pointer; background: rgb(24 18 32 / 88%); border: 1px solid #6b5a74; }
+button:hover { background: #41364a; }
+button:focus-visible { outline: 2px solid #b9f4e4; outline-offset: 2px; }
+kbd { font: 600 11px/1 system-ui, sans-serif; padding: 2px 5px; background: #2c2434; border: 1px solid #5a4c62; border-radius: 3px; }
+
+#alto { position: fixed; left: 16px; top: 16px; width: min(560px, calc(100vw - 32px)); pointer-events: none; }
+#direcoes { display: flex; }
+#direcoes button { flex: 1; padding: 9px 6px 8px; margin-left: -1px; font-size: 17px; line-height: 1.15; pointer-events: auto; }
+#direcoes button kbd { display: block; width: fit-content; margin: 4px auto 0; }
+#direcoes button[aria-pressed='true'] { background: #f3ead6; color: #1b1622; border-color: #f3ead6; }
+#direcoes button[aria-pressed='true'] kbd { background: #1b1622; color: #f3ead6; }
+#ideia { padding: 8px 12px 9px; background: rgb(24 18 32 / 88%); border: 1px solid #4a3e54; border-top: 0; }
+
+#acoes { position: fixed; right: 16px; top: 16px; display: flex; gap: 8px; }
+#acoes button { padding: 8px 14px; }
+#acoes #modo { background: #157c88; border-color: #2bbcb4; }
+#acoes #som[aria-pressed='true'] { border-color: #f4d06a; }
+#aviso { position: fixed; left: 50%; top: 32%; transform: translateX(-50%); padding: 4px 12px; background: rgb(24 18 32 / 88%); }
+
+#baixo { position: fixed; left: 0; right: 0; bottom: 0; padding: 0 12px 12px; display: grid; justify-items: center; gap: 8px; pointer-events: none; }
+#poderes { display: flex; gap: 8px; }
+#poderes button { position: relative; display: grid; grid-template-columns: 46px auto; align-items: center; gap: 2px 9px; padding: 5px 12px 5px 6px; text-align: left; pointer-events: auto; }
+#poderes canvas { width: 45px; height: 45px; image-rendering: pixelated; grid-row: span 2; }
+#poderes strong { font-weight: 600; line-height: 1.1; }
+#poderes kbd { width: fit-content; }
+#poderes i { position: absolute; left: 6px; top: 5px; width: 45px; height: 45px; background: rgb(12 8 18 / 76%); transform-origin: bottom; transform: scaleY(0); }
+#poderes button[aria-pressed='true'] { border-color: var(--cor); box-shadow: inset 0 0 0 1px var(--cor); }
+.corre { width: 320px; height: 6px; background: #3a3044; border: 1px solid #14101c; overflow: hidden; }
+.corre i { display: block; height: 100%; background: #2bbcb4; transform-origin: left; }
+#ajuda { padding: 3px 10px; background: rgb(24 18 32 / 78%); font-size: 13px; text-align: center; }
+
+#lado { position: fixed; inset: 0; display: grid; grid-template: 1fr / 1fr 1fr; gap: 3px; background: #f3ead6; }
+#lado iframe { width: 100%; height: 100%; border: 0; }
+#lado button { position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%); padding: 8px 14px; }
+[data-so] #acoes, [data-so] #baixo, [data-so] #ideia, [data-so] #direcoes button:not([aria-pressed='true']), [data-so] kbd { display: none !important; }
+[data-so] #direcoes button { flex: none; padding: 7px 18px; }
+
+#carregando { position: fixed; inset: 0; display: grid; place-items: center; text-align: center; padding: 24px; background: #14101c; }
+
+@media (max-width: 1100px) {
+  #acoes { top: auto; bottom: 150px; }
+}
+@media (max-width: 700px) {
+  #alto { left: 8px; top: 8px; width: calc(100vw - 16px); }
+  #direcoes button { font-size: 15px; }
+  #acoes { right: 8px; bottom: 132px; gap: 4px; }
+  #acoes button { padding: 7px 9px; font-size: 13px; }
+  #poderes { gap: 4px; width: 100%; }
+  #poderes button { flex: 1; display: block; text-align: center; padding: 4px; font-size: 12px; }
+  #poderes i { left: calc(50% - 22px); }
+  #ajuda { font-size: 12px; }
+  #lado { grid-template: 1fr 1fr / 1fr; }
+  #lado button { top: 50%; bottom: auto; transform: translate(-50%, -50%); }
+}
+@media (pointer: coarse) {
+  #modo, #poderes kbd, #direcoes kbd { display: none; }
+}

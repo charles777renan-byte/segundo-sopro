@@ -15,7 +15,11 @@ A teia de 1.545 pontos, na Mesa de Pedra com a cor na beirada, abre na tecla T: 
 
 ## Poderes: os 12 na luta, no ramo `poderes`
 
-O Charles mandou levar os 12 ao combate: quatro à escolha (direito, E, R, C) e um grande (Q). A janela abre na tecla P. As habilidades da arma e da armadura viraram poderes que se acham, e **isso espera a opinião dele**: `HABILIDADES_VEM_DA_PECA`, em `packages/sim/src/poderes/cinto.ts`, desfaz. **O `main` espera ele pedir de novo.** As regras: `docs/DECISOES.md`, em 2 de janeiro de 2027. O catálogo de 72: `docs/PODERES.md`.
+O Charles mandou levar os 12 ao combate: quatro à escolha (direito, E, R, C) e um grande (Q). A janela abre na tecla P. As habilidades da arma e da armadura viraram poderes que se acham, e ele disse que podem ficar: `HABILIDADES_VEM_DA_PECA`, em `packages/sim/src/poderes/cinto.ts`, desfaz. **O `main` espera ele pedir de novo.** As regras: `docs/DECISOES.md`, em 2 de janeiro de 2027. O catálogo de 72: `docs/PODERES.md`.
+
+## Visual e impacto: uma amostra, no ramo `impacto-amostra`
+
+O Charles jogou os poderes e não gostou ainda do **visual e do impacto**. Três direções (Nanquim, Espírito e Um só corte) estão em `impacto.html`, em quatro poderes, com a de hoje ao lado. **Espere ele escolher uma antes de mudar os 12.** O que é cada uma: `docs/DECISOES.md`, em 2 de janeiro de 2027.
 
 ## Fase 3, itens: pronta e no `main`
 
@@ -57,6 +61,8 @@ Passos:
 | http://localhost:5173/?fps | O jogo com o medidor de quadros |
 | http://localhost:5173/poderes.html | A arena dos poderes. `?poder=sino` abre em um deles |
 | `npm run poderes` | Junta a arena dos poderes em um arquivo só, em `apps/client/dist-poderes` |
+| http://localhost:5173/impacto.html | A amostra de visual e impacto. `?direcao=espirito&poder=lua` abre em uma delas |
+| `npm run impacto` | Junta a amostra em um arquivo só, em `apps/client/dist-impacto`. `npm run impacto:arte` desenha as imagens dela |
 | `npm run mapas` | Gera e confere os mapas. Rode depois de mudar uma receita |
 | `npm run boneco` | Desenha de novo as camadas do personagem, em uns 11 minutos. `npm run boneco -- retrato` faz só os rostos |
 | `npm run carga` | Mede o servidor com dois jogadores simulados e 150 inimigos, em uns 40 segundos |
@@ -108,6 +114,7 @@ Passos:
   - `teia/`: a janela da teia. `rascunho.ts` são contas puras: acende na hora, pede ao servidor e volta atrás se ele recusar. `mesa.ts` desenha, `camera.ts` anda e aproxima, `janela.ts` junta tudo.
   - `luz/`: a hora do dia, as luzes e o clima. `hora.ts` e `clima.ts` são contas puras; `fontes.ts` acha os lampiões de cada mapa; `sombreado.ts` é o pedaço de sombreador que tudo usa para receber luz. Cada lote de sprites diz como recebe (`luz`); o que fica por cima de tudo usa `propria`.
   - `poderes/`: a janela dos poderes (`janela.ts`) e a arena deles, sem servidor. `desenho.ts` mostra cada um, `roteiro.ts` são as cenas que tocam sozinhas, `pincel.ts` pinta pixels na hora.
+  - `impacto/`: a amostra das três direções, fora do jogo. `palco.ts` é o que elas têm em comum (câmera, pausa no acerto, escuro, tela de quadrinho); `bando.ts`, como o inimigo reage ao golpe; `som.ts`, sons feitos na hora. A arte vem de `packages/arte/src/impacto`.
   - `passadas.ts`: quanto cada inimigo já andou e para onde está virado, só para o desenho.
   - `boneco/`: junta as camadas do que cada um veste, fora da página, em um Web Worker.
   - `projecao.ts`: conversão entre o chão (metros) e a tela (pixels de arte).

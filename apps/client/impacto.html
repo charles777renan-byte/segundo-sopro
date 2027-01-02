@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Três jeitos de bater, Segundo Sopro</title>
+    <meta name="claude:search" content="Amostra jogável de um jogo em pixel art isométrica: quatro poderes com três direções de visual e impacto, Nanquim, Espírito e Um só corte, e a versão de hoje ao lado para comparar. As cenas tocam sozinhas, e no computador dá para jogar com teclado e mouse." />
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="/src/impacto/pagina.css" />
+  </head>
+  <body>
+    <canvas id="jogo"></canvas>
+    <header id="alto">
+      <div id="direcoes" role="group" aria-label="Visual e impacto"></div>
+      <p id="ideia" aria-live="polite"></p>
+    </header>
+    <nav id="acoes">
+      <button type="button" id="som" aria-pressed="false">Ligar o som</button>
+      <button type="button" id="comparar">Comparar com hoje</button>
+      <button type="button" id="modo">Jogar agora</button>
+    </nav>
+    <p id="aviso" role="status" hidden></p>
+    <footer id="baixo">
+      <div id="poderes" role="group" aria-label="Poderes"></div>
+      <div class="corre"><i id="sopro"></i></div>
+      <p id="ajuda"></p>
+    </footer>
+    <section id="lado" hidden aria-label="Comparação lado a lado"></section>
+    <p id="carregando">Abrindo a arena…</p>
+    <script type="module" src="/src/impacto/pagina.ts"></script>
+  </body>
+</html>

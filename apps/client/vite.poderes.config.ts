@@ -1,6 +1,6 @@
 import { defineConfig, type Plugin } from 'vite';
 
-/** Junta tudo em um arquivo só, para abrir a arena dos poderes sem o servidor do jogo. */
+/** Junta tudo em um arquivo só, para abrir a página sem o servidor do jogo. */
 const umArquivoSo = (): Plugin => ({
   name: 'um-arquivo-so',
   enforce: 'post',
@@ -23,14 +23,18 @@ const umArquivoSo = (): Plugin => ({
   },
 });
 
-export default defineConfig({
-  plugins: [umArquivoSo()],
-  build: {
-    target: 'es2023',
-    outDir: 'dist-poderes',
-    assetsInlineLimit: () => true,
-    modulePreload: false,
-    chunkSizeWarningLimit: 30000,
-    rollupOptions: { input: 'poderes.html' },
-  },
+/** A arena dos poderes ou a amostra de visual e impacto. */
+export default defineConfig(({ mode }) => {
+  const pagina = mode === 'impacto' ? 'impacto' : 'poderes';
+  return {
+    plugins: [umArquivoSo()],
+    build: {
+      target: 'es2023',
+      outDir: `dist-${pagina}`,
+      assetsInlineLimit: () => true,
+      modulePreload: false,
+      chunkSizeWarningLimit: 30000,
+      rollupOptions: { input: `${pagina}.html` },
+    },
+  };
 });

@@ -4,6 +4,18 @@ O que foi decidido depois do GDD, da mais nova para a mais antiga. Se este arqui
 
 ## 2 de janeiro de 2027
 
+### Visual e impacto: uma amostra com três direções, no ramo `impacto-amostra`
+
+O Charles jogou o ramo `poderes`: "ficou mais ou menos. não gostei muito ainda". O que mais incomodou: **"Visual e impacto"**. Nada vai ao `main`. Antes de refazer os 12, ele escolhe uma direção jogando: `npm run dev` e http://localhost:5173/impacto.html
+
+- **Nanquim:** muda como se desenha. Tinta grossa, branco de papel e uma cor só; o golpe forte carimba a tela inteira e vem com letra de quadrinho.
+- **Espírito:** muda o que aparece. Cada poder é uma criatura enorme de Sopro que bate com o corpo; inimigo voa, o chão quebra.
+- **Um só corte:** muda quando a força chega. A luz apaga, uma linha fina passa, um instante de silêncio, e tudo se abre ao mesmo tempo.
+
+Estão só em quatro poderes: Fio da Tormenta, Lua Errante, Lança da Aurora e Bando de Corvos. A luta é a mesma nas quatro versões: só muda o que se vê e se ouve. **Falta ele escolher.**
+
+Sobre as habilidades da arma e da armadura como poderes, ele disse: "oq for das armas e armaduras podem ficar." Ficam como estão.
+
 ### Os 12 poderes no combate, no ramo `poderes`
 
 O Charles respondeu "Levar os 12 poderes" à pergunta "Levo os 12 para a luta, com quatro à sua escolha e um grande?". Está no ramo `poderes`, criado do `main`. **O `main` espera ele pedir de novo.** A corrida nova continua de fora.
