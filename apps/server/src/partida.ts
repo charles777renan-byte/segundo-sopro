@@ -8,6 +8,7 @@ import {
   manterInimigos,
   sair,
   vidaMaxima,
+  type Build,
   type Comandos,
   type ComandosDeTodos,
   type Conjuntos,
@@ -52,6 +53,7 @@ interface Lugar {
 
 export interface Chegando extends Partial<Pick<Jogador, 'id' | 'consumivel' | 'guardados' | 'conjunto'>> {
   conjuntos?: Conjuntos;
+  build?: Build;
   x?: number;
   z?: number;
   /** Quem vem de outro mapa traz a vida, as recargas e a contagem dos comandos. */
@@ -161,10 +163,10 @@ export function criarPartida({
 
     recebido: (id) => lugares.get(id)?.recebido ?? 0,
 
-    entrar(enviar, { id: pedido, conjuntos, conjunto = 1, x = 0, z = 0, vindo, arrumar, ...daBolsa } = {}) {
+    entrar(enviar, { id: pedido, conjuntos, build, conjunto = 1, x = 0, z = 0, vindo, arrumar, ...daBolsa } = {}) {
       const id = pedido ?? novoId((n) => lugares.has(n));
       if (vindo) mudarDeMundo(vindo.de, mundo, id, x, z);
-      else Object.assign(entrar(mundo, { id, conjunto, x, z, ...(conjuntos && { conjuntos }) }), daBolsa);
+      else Object.assign(entrar(mundo, { id, conjunto, x, z, ...(conjuntos && { conjuntos }), ...(build && { build }) }), daBolsa);
       arrumar?.(mundo.jogadores.find((jogador) => jogador.id === id)!);
       const recebido = vindo?.recebido ?? 0;
       lugares.set(id, { id, enviar, fila: [], recebido, usado: recebido, faltas: 0, paciencia: PACIENCIA, ultimo: undefined });
@@ -199,11 +201,11 @@ export function criarPartida({
       if (!lugares.has(id) || (presentes.length > 1 && dePe)) return false;
       modo = escolhido;
       numero = novoNumero();
-      const { jogadores: antigos, roupas } = mundo;
+      const { jogadores: antigos, roupas, builds } = mundo;
       mundo = novoMundo();
       // A roupa e o que ainda faz efeito passam de uma partida para a outra
       for (const { id: dele, conjunto, consumivel, guardados, oleo, ensopado, pao } of antigos) {
-        const novo = entrar(mundo, { id: dele, conjunto, conjuntos: roupas[dele]! });
+        const novo = entrar(mundo, { id: dele, conjunto, conjuntos: roupas[dele]!, build: builds[dele]! });
         Object.assign(novo, { consumivel, guardados, oleo, ensopado, pao });
         novo.vida = vidaMaxima(novo);
       }

@@ -6,6 +6,7 @@ import { agirComoChoro } from './choro.ts';
 import type { Corpo } from './colisao.ts';
 import { DT } from './constantes.ts';
 import { agirComoEspantalho } from './espantalho.ts';
+import { passarEstados } from './estados.ts';
 import { frear, mudarDeEstado } from './locomocao.ts';
 import { agirComoLobo } from './lobo.ts';
 import { proximoPonto } from './mapa.ts';
@@ -122,12 +123,23 @@ export interface Inimigo extends Corpo {
   lento: number;
   provocado: number;
   marcado: number;
+  /** Recebe o dobro de empurrão. */
+  abalado: number;
+  /** Não anda. Depois de se soltar, fica um tempo sem poder ser preso. */
+  preso: number;
+  folgaDoPreso: number;
+  /** Segundos até dois estados juntos poderem causar algo de novo. */
+  reagiu: number;
   /** De quem é cada estado: zero quando não é de ninguém. */
   queimandoPor: number;
   provocadoPor: number;
   marcadoPor: number;
   /** Segundos até o fogo ferir de novo. */
   proximaQueimadura: number;
+  /** Quanto o fogo fere por vez: é a força de quem o acendeu, naquela hora. */
+  fogo: number;
+  /** O fogo veio de outro inimigo, e não passa adiante outra vez. */
+  fogoPassado: boolean;
   /** Id do jogador que ele persegue. Zero antes de escolher. */
   alvo: number;
   /** Ponto do chão marcado pelo ataque em preparo. */
@@ -210,6 +222,12 @@ export function surgir(mundo: Mundo, tipo: TipoDeInimigo, x: number, z: number, 
     provocadoPor: 0,
     marcadoPor: 0,
     proximaQueimadura: 0,
+    abalado: 0,
+    preso: 0,
+    folgaDoPreso: 0,
+    reagiu: 0,
+    fogo: 3,
+    fogoPassado: false,
     alvo: 0,
     alvoX: 0,
     alvoZ: 0,
@@ -275,6 +293,7 @@ export function avancarInimigos(mundo: Mundo): void {
     for (const campo of ['recarga', 'clarao', 'lento', 'provocado', 'marcado', 'apressado', 'espera'] as const) {
       inimigo[campo] = Math.max(0, inimigo[campo] - DT);
     }
+    passarEstados(inimigo);
     if (inimigo.modificadores.includes('comandante')) comandar(mundo, inimigo);
     // Quem ele ia atacar saiu do jogo: larga o golpe, em vez de virá-lo contra outro sem ter vaga
     const saiu = !mundo.jogadores.some(({ id }) => id === inimigo.alvo);
@@ -294,6 +313,8 @@ export function avancarInimigos(mundo: Mundo): void {
       const { x, z, direto } = proximoPonto(mapas[jogador.id]!, inimigo.x, inimigo.z, jogador.x, jogador.z);
       const distancia = Math.hypot(jogador.x - inimigo.x, jogador.z - inimigo.z);
       AGIR[inimigo.tipo](inimigo, mundo, { jogador, distancia, direto, x, z });
+      // Preso, ele ainda ataca; só não sai do lugar. Os empurrões passam, porque quem os leva fica atordoado
+      if (inimigo.preso > 0) inimigo.velX = inimigo.velZ = 0;
     }
     inimigo.x += inimigo.velX * DT;
     inimigo.z += inimigo.velZ * DT;

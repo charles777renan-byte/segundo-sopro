@@ -24,6 +24,9 @@ export const MENSAGEM = {
   /** Os números das coletas vazias neste mapa. */
   coletas: 14,
   gente: 15,
+  /** A árvore de quem joga, e o que ele pede nela. A resposta é a mesma da bolsa. */
+  arvore: 16,
+  pedidoDaArvore: 17,
 } as const;
 
 /** A sala fecha com este código quando a mesma conta abre o jogo em outro lugar. */

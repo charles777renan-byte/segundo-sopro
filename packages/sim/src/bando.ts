@@ -1,4 +1,5 @@
 import { resolverSemAtravessar } from './colisao.ts';
+import { baterNaParede } from './estados.ts';
 import { FICHAS, SEM_CORPO, type Inimigo } from './inimigos.ts';
 import type { Mundo } from './mundo.ts';
 
@@ -6,6 +7,8 @@ import type { Mundo } from './mundo.ts';
 const LADO_DA_CASA = 1.5;
 /** Parte da sobreposição desfeita por passo. Menos que tudo, para o bando se acomodar sem tremer. */
 const FIRMEZA = 0.6;
+/** Metros que a parede devolve, em um passo, a quem bateu nela com força. */
+const ENCONTRAO = 0.05;
 /** As casas são as mesmas a cada passo: guardar a lista poupa memória em mapas grandes. */
 let casas = new Int32Array(0);
 
@@ -13,7 +16,8 @@ let casas = new Int32Array(0);
  * Afasta quem está sobreposto. Em vez de comparar todos com todos, espalha os inimigos em casas e
  * compara só com as casas vizinhas: com 300, são poucos milhares de contas, e não 45 mil.
  */
-export function separarBando({ arena, inimigos: todos, jogadores }: Mundo): void {
+export function separarBando(mundo: Mundo): void {
+  const { arena, inimigos: todos, jogadores } = mundo;
   const inimigos = todos.filter(({ dormindo }) => !dormindo);
   const colunas = Math.ceil((arena.meiaLargura * 2) / LADO_DA_CASA) + 1;
   const linhas = Math.ceil((arena.meiaProfundidade * 2) / LADO_DA_CASA) + 1;
@@ -74,7 +78,9 @@ export function separarBando({ arena, inimigos: todos, jogadores }: Mundo): void
       inimigo.x += dx * falta;
       inimigo.z += dz * falta;
     }
+    const { x, z } = inimigo;
     resolverSemAtravessar(inimigo, inimigo.xAnterior, inimigo.zAnterior, arena);
+    if (inimigo.preso > 0 && Math.hypot(inimigo.x - x, inimigo.z - z) > ENCONTRAO) baterNaParede(mundo, inimigo);
   }
 }
 

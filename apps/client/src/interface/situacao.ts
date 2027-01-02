@@ -2,8 +2,8 @@ import {
   CONSUMIVEIS,
   consumivelDaVez,
   custoDe,
-  HABILIDADES,
   habilidadeDoBotao,
+  recargaDe,
   RECARGA_DA_POCAO,
   type Botao,
   type Equipamento,
@@ -37,13 +37,13 @@ export function situacaoDoBotao(jogador: Jogador, botao: BotaoDaBarra): Situacao
     };
   }
   const id = habilidadeDoBotao(jogador.equipamento, botao);
-  const ficha = HABILIDADES[id];
-  const { cargas, recarga } = jogador.usos[id];
-  const falta = cargas > 0 ? 0 : recarga;
+  const { cargas, recarga, descanso } = jogador.usos[id];
+  // As do peito também esperam o efeito anterior descansar
+  const falta = Math.max(cargas > 0 ? 0 : recarga, descanso);
   return {
-    falta: Math.min(1, falta / (ficha.recarga * jogador.atributos.recarga)),
+    falta: Math.min(1, falta / recargaDe(jogador, id)),
     segundos: Math.ceil(falta),
-    cargas: ficha.cargas > 1 ? cargas : undefined,
+    cargas: jogador.ficha.habilidades[id].cargas > 1 ? cargas : undefined,
     apagado: jogador.sopro < custoDe(jogador, id),
   };
 }
@@ -74,7 +74,8 @@ export function criarVoltas() {
       if (agora !== roupa) esperando.clear();
       roupa = agora;
       return COM_RECARGA.filter((botao) => {
-        const pronto = jogador.usos[habilidadeDoBotao(jogador.equipamento, botao)].cargas > 0;
+        const { cargas, descanso } = jogador.usos[habilidadeDoBotao(jogador.equipamento, botao)];
+        const pronto = cargas > 0 && descanso <= 0;
         if (!pronto) esperando.add(botao);
         return pronto && esperando.delete(botao);
       });

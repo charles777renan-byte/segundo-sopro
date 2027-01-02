@@ -1,3 +1,4 @@
+import { NUMEROS } from './build.ts';
 import { ganharSopro } from './dano.ts';
 import { mudarDeEstado } from './locomocao.ts';
 import type { Mundo } from './mundo.ts';
@@ -39,7 +40,7 @@ export function consumir(mundo: Mundo, jogador: Jogador, id: IdDeConsumivel): bo
   if (aindaDura > 0) return false;
   switch (id) {
     case 'pocaoVermelha':
-      if (!curar(mundo, jogador, CURA)) return false;
+      if (!curar(mundo, jogador, CURA * parteDaPocao(jogador))) return false;
       break;
     case 'pocaoDeSopro':
       if (jogador.sopro >= soproMaximo(jogador) - 1) return false;
@@ -70,9 +71,16 @@ export function consumir(mundo: Mundo, jogador: Jogador, id: IdDeConsumivel): bo
   return true;
 }
 
+/** Dois Juramentos mexem nas poções: um corta a cura pela metade, o outro não deixa curar. */
+export function parteDaPocao({ ficha: { tem } }: Jogador): number {
+  if (tem.has('ultimaSeiva')) return 0;
+  return tem.has('corpoEmBrasa') ? NUMEROS.corpoEmBrasa.pocoes : 1;
+}
+
 /** Responde se havia o que curar. */
 export function curar({ eventos }: Mundo, jogador: Jogador, cura: number): boolean {
   const falta = vidaMaxima(jogador) - jogador.vida;
+  if (cura <= 0) return false;
   // Trocar de roupa e voltar deixa a vida um fio abaixo do máximo: isso não é estar ferido
   if (falta < 0.01) return false;
   const quanto = Math.min(cura * jogador.atributos.curaRecebida, falta);

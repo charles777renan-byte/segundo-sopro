@@ -1,13 +1,13 @@
-import { CONSUMIVEIS, HABILIDADES, TIPOS_DE_INIMIGO, type Evento, type IdDeConsumivel, type IdDeHabilidade, type TipoDeInimigo, type TipoDeProjetil } from '@segundo-sopro/sim';
+import { CONSUMIVEIS, HABILIDADES, REACOES, TIPOS_DE_INIMIGO, type Evento, type IdDeConsumivel, type IdDeHabilidade, type TipoDeInimigo, type TipoDeProjetil } from '@segundo-sopro/sim';
 import type { Escritor, Leitor } from './bytes.ts';
 
 export const HABILIDADES_EM_ORDEM = Object.keys(HABILIDADES) as IdDeHabilidade[];
 export const CONSUMIVEIS_EM_ORDEM = Object.keys(CONSUMIVEIS) as IdDeConsumivel[];
 export const INIMIGOS_EM_ORDEM: readonly TipoDeInimigo[] = TIPOS_DE_INIMIGO;
-export const PROJETEIS_EM_ORDEM: readonly TipoDeProjetil[] = ['flecha', 'flechaDividida', 'brasa', 'esfera', 'lagrima'];
+export const PROJETEIS_EM_ORDEM: readonly TipoDeProjetil[] = ['flecha', 'flechaDividida', 'brasa', 'esfera', 'lagrima', 'onda'];
 
 /** Como cada campo viaja. Direção junta os dois eixos em um ângulo. */
-type Forma = 'byte' | 'decimo' | 'metros' | 'sim' | 'dir' | 'olhar' | 'habilidade' | 'inimigo' | 'projetil' | 'consumivel' | 'quantos' | 'casa' | 'estadoDaSala';
+type Forma = 'byte' | 'decimo' | 'metros' | 'sim' | 'dir' | 'olhar' | 'habilidade' | 'inimigo' | 'projetil' | 'consumivel' | 'quantos' | 'casa' | 'estadoDaSala' | 'reacao';
 type Tipo = Evento['tipo'];
 
 // Um tipo de evento novo nas regras sem linha aqui não compila
@@ -41,6 +41,7 @@ const CAMPOS: Record<Tipo, readonly (readonly [campo: string, forma: Forma])[]> 
   consumo: [['jogador', 'byte'], ['consumivel', 'consumivel'], ['x', 'metros'], ['z', 'metros']],
   sopro: [['jogador', 'byte'], ['quanto', 'decimo'], ['x', 'metros'], ['z', 'metros']],
   impacto: [['raio', 'metros'], ['x', 'metros'], ['z', 'metros']],
+  reacao: [['qual', 'reacao'], ['raio', 'metros'], ['x', 'metros'], ['z', 'metros'], ['paraX', 'metros'], ['paraZ', 'metros']],
   explosao: [['raio', 'metros'], ['x', 'metros'], ['z', 'metros']],
   disparo: [['jogador', 'byte'], ['projetil', 'projetil'], ['x', 'metros'], ['z', 'metros'], ['', 'dir']],
   estilhaco: [['projetil', 'projetil'], ['x', 'metros'], ['z', 'metros']],
@@ -73,7 +74,7 @@ export function escreverEvento(escritor: Escritor, evento: Evento): void {
   }
 }
 
-const LISTAS = { habilidade: HABILIDADES_EM_ORDEM, inimigo: INIMIGOS_EM_ORDEM, projetil: PROJETEIS_EM_ORDEM, consumivel: CONSUMIVEIS_EM_ORDEM, estadoDaSala: ['lutando', 'limpa'] };
+const LISTAS = { habilidade: HABILIDADES_EM_ORDEM, inimigo: INIMIGOS_EM_ORDEM, projetil: PROJETEIS_EM_ORDEM, consumivel: CONSUMIVEIS_EM_ORDEM, estadoDaSala: ['lutando', 'limpa'], reacao: REACOES };
 
 export function lerEvento(leitor: Leitor): Evento {
   const tipo = TIPOS[leitor.byte()]!;

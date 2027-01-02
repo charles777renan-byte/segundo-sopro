@@ -103,7 +103,7 @@ describe('botões', () => {
 
   test('recarregando: quanto falta e os segundos para cima', () => {
     const jogador = guardiao();
-    jogador.usos.muralha = { cargas: 0, recarga: HABILIDADES.muralha.recarga / 4 };
+    jogador.usos.muralha = { cargas: 0, recarga: HABILIDADES.muralha.recarga / 4, descanso: 0 };
     const { falta, segundos } = situacaoDoBotao(jogador, 'peito');
     expect(falta).toBeCloseTo(0.25);
     expect(segundos).toBe(3);
@@ -127,7 +127,7 @@ describe('botões', () => {
   test('com uma carga guardada, pode usar mesmo recarregando a outra', () => {
     const jogador = guardiao();
     jogador.equipamento = CONJUNTOS[1];
-    jogador.usos.rolamento = { cargas: 1, recarga: 1 };
+    jogador.usos.rolamento = { cargas: 1, recarga: 1, descanso: 0 };
     expect(situacaoDoBotao(jogador, 'botas')).toMatchObject({ falta: 0, segundos: 0, cargas: 1 });
   });
 });
@@ -159,10 +159,10 @@ test('o mapa encolhe o chão pela média das cores', () => {
 
 describe('habilidade que volta', () => {
   const gastar = (jogador: ReturnType<typeof criarPartida>['jogador']) => {
-    jogador.usos.muralha = { cargas: 0, recarga: 5 };
+    jogador.usos.muralha = { cargas: 0, recarga: 5, descanso: 0 };
   };
   const voltar = (jogador: ReturnType<typeof criarPartida>['jogador']) => {
-    jogador.usos.muralha = { cargas: 1, recarga: 0 };
+    jogador.usos.muralha = { cargas: 1, recarga: 0, descanso: 0 };
   };
 
   test('avisa uma vez só', () => {

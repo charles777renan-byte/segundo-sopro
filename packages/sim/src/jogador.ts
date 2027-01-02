@@ -1,6 +1,7 @@
 import type { Acao } from './acoes.ts';
 import { conjuntosIniciais, type Atributos, type Vestido } from './atributos.ts';
 import type { Arena } from './arena.ts';
+import { NUMEROS, SEM_BUILD, type Build } from './build.ts';
 import { resolverParedes, type Corpo } from './colisao.ts';
 import type { Comandos } from './comandos.ts';
 import type { IdDeConsumivel } from './consumiveis.ts';
@@ -13,6 +14,7 @@ import {
   VELOCIDADE_DO_JOGADOR,
 } from './constantes.ts';
 import { HABILIDADES, type Botao, type Equipamento, type IdDeHabilidade } from './equipamento.ts';
+import { comArvore, fichaDe, type Ficha, type Forca } from './ficha.ts';
 
 /** Movimento forçado: avanço do corte, carga ou rolamento. */
 export interface Impulso {
@@ -22,6 +24,15 @@ export interface Impulso {
   resta: number;
   /** Quem já levou dano neste impulso. */
   atingidos: number[];
+  /** Só o servidor precisa saber com que força ele começou. */
+  forca?: Forca;
+}
+
+/** Um golpe que ainda vai sair: o do Demorar e o do Repetir. */
+export interface Eco {
+  acao: Acao;
+  forca: Forca;
+  resta: number;
 }
 
 export interface Jogador extends Corpo {
@@ -40,12 +51,15 @@ export interface Jogador extends Corpo {
   vida: number;
   sopro: number;
   equipamento: Equipamento;
-  /** O que as peças vestidas mudam. */
+  /** O que as peças vestidas mudam, já com a vida, a defesa e o crítico da árvore. */
   atributos: Atributos;
+  /** O que a árvore e os entalhes mudam com esta arma. */
+  ficha: Ficha;
   /** Qual dos três conjuntos está vestido. */
   conjunto: 1 | 2 | 3;
   /** Cargas prontas de cada habilidade e segundos até a próxima. Vale para qualquer conjunto. */
-  usos: Record<IdDeHabilidade, { cargas: number; recarga: number }>;
+  /** O descanso conta do uso até o efeito poder valer de novo. */
+  usos: Record<IdDeHabilidade, { cargas: number; recarga: number; descanso: number }>;
   /** Ataque ou habilidade em andamento. */
   acao: Acao | undefined;
   impulso: Impulso | undefined;
@@ -81,13 +95,41 @@ export interface Jogador extends Corpo {
   proximoConjunto: Comandos['conjunto'];
   /** Segundos até poder avisar de novo que falta Sopro. */
   esperaDoAviso: number;
+  /** Segundos correndo sem parar, e segundos parado. */
+  correndo: number;
+  parado: number;
+  /** Segundos sem levar dano, e sem usar o ataque básico. */
+  semDano: number;
+  semAtirar: number;
+  /** Ataques básicos seguidos: alguns pontos contam o terceiro ou o quarto. */
+  seguidos: number;
+  /** Segundos andando mais rápido por causa da árvore. */
+  ligeiro: number;
+  /** Quanto Sopro e quanta vida a árvore ainda pode devolver neste segundo. */
+  folgaDeSopro: number;
+  folgaDeCura: number;
+  /** Segundos em que o Corte que avança ainda pode voltar, e a direção em que ele foi. */
+  volta: number;
+  voltaX: number;
+  voltaZ: number;
+  /** A principal estava apertada no passo anterior, e há quanto tempo ela foi apertada de novo. */
+  principalPresa: number;
+  reaperto: number;
+  /** Segundos até o Proteger poder valer de novo, e até o Corpo em brasa queimar em volta. */
+  esperaDoProteger: number;
+  esperaDoCorpo: number;
+  ecos: Eco[];
 }
 
 const PRESSA = 0.05;
+/** Mais devagar do que isto é estar parado. */
+const ANDANDO = 0.5;
 
-export function criarJogador(id: number, { equipamento, atributos }: Vestido = conjuntosIniciais()[0]): Jogador {
+export function criarJogador(id: number, { equipamento, atributos: dasPecas }: Vestido = conjuntosIniciais()[0], build: Build = SEM_BUILD): Jogador {
+  const ficha = fichaDe(build, equipamento.arma);
+  const atributos = comArvore(dasPecas, ficha);
   const ids = Object.keys(HABILIDADES) as IdDeHabilidade[];
-  const usos = Object.fromEntries(ids.map((id) => [id, { cargas: HABILIDADES[id].cargas, recarga: 0 }]));
+  const usos = Object.fromEntries(ids.map((id) => [id, { cargas: ficha.habilidades[id].cargas, recarga: 0, descanso: 0 }]));
   return {
     id,
     x: 0,
@@ -104,7 +146,8 @@ export function criarJogador(id: number, { equipamento, atributos }: Vestido = c
     vida: atributos.vidaMaxima,
     sopro: atributos.soproMaximo,
     equipamento: { ...equipamento },
-    atributos: { ...atributos },
+    atributos,
+    ficha,
     conjunto: 1,
     usos: usos as Jogador['usos'],
     acao: undefined,
@@ -129,6 +172,22 @@ export function criarJogador(id: number, { equipamento, atributos }: Vestido = c
     recargaDaTroca: 0,
     proximoConjunto: 0,
     esperaDoAviso: 0,
+    correndo: 0,
+    parado: 0,
+    semDano: 0,
+    semAtirar: 0,
+    seguidos: 0,
+    ligeiro: 0,
+    folgaDeSopro: 0,
+    folgaDeCura: 0,
+    volta: 0,
+    voltaX: 0,
+    voltaZ: 0,
+    principalPresa: 0,
+    reaperto: 0,
+    esperaDoProteger: 0,
+    esperaDoCorpo: 0,
+    ecos: [],
   };
 }
 
@@ -144,15 +203,16 @@ export function soproMaximo({ atributos }: Jogador): number {
 }
 
 /** O Sopro que a habilidade gasta agora. */
-export function custoDe({ pao }: Pick<Jogador, 'pao'>, id: IdDeHabilidade): number {
-  return HABILIDADES[id].custo * (pao > 0 ? PRECO_COM_PAO : 1);
+export function custoDe({ pao, ficha }: Pick<Jogador, 'pao' | 'ficha'>, id: IdDeHabilidade): number {
+  return HABILIDADES[id].custo * (pao > 0 ? PRECO_COM_PAO : 1) * ficha.habilidades[id].custo;
 }
 
 /** Muda a roupa sem mudar a situação: quem estava com metade da vida continua com metade. */
-export function trocarRoupa(jogador: Jogador, { equipamento, atributos }: Vestido): void {
+export function trocarRoupa(jogador: Jogador, { equipamento, atributos }: Vestido, build: Build = SEM_BUILD): void {
   const [vida, sopro] = [vidaMaxima(jogador), soproMaximo(jogador)];
   jogador.equipamento = { ...equipamento };
-  jogador.atributos = { ...atributos };
+  jogador.ficha = fichaDe(build, equipamento.arma);
+  jogador.atributos = comArvore(atributos, jogador.ficha);
   // Sem mudança não há conta: a divisão deixa restos
   if (vidaMaxima(jogador) !== vida) jogador.vida *= vidaMaxima(jogador) / vida;
   if (soproMaximo(jogador) !== sopro) jogador.sopro *= soproMaximo(jogador) / sopro;
@@ -168,7 +228,7 @@ export function reviver(jogador: Jogador, x: number, z: number): void {
 
 /** Muda de lugar de uma vez, sem deslizar até lá. */
 export function colocar(jogador: Jogador, x: number, z: number): void {
-  Object.assign(jogador, { x, z, xAnterior: x, zAnterior: z, velX: 0, velZ: 0, acao: undefined, impulso: undefined });
+  Object.assign(jogador, { x, z, xAnterior: x, zAnterior: z, velX: 0, velZ: 0, acao: undefined, impulso: undefined, ecos: [] });
 }
 
 /** O ponto sob o mouse, trazido para dentro do alcance. */
@@ -190,6 +250,9 @@ export function avancarJogador(jogador: Jogador, comandos: Comandos, arena: Aren
   jogador.z += jogador.velZ * DT;
   resolverParedes(jogador, arena);
   mirar(jogador, comandos);
+  const andando = Math.hypot(jogador.velX, jogador.velZ) > ANDANDO;
+  jogador.correndo = andando ? jogador.correndo + DT : 0;
+  jogador.parado = andando ? 0 : jogador.parado + DT;
 }
 
 function seguirImpulso(jogador: Jogador, impulso: Impulso): void {
@@ -202,7 +265,7 @@ function seguirImpulso(jogador: Jogador, impulso: Impulso): void {
 
 function acelerar(jogador: Jogador, { moverX, moverZ }: Comandos): void {
   // Divide só acima de 1: a diagonal não corre mais, e um comando exagerado também não.
-  const folga = (jogador.emCombate > 0 ? 1 : jogador.atributos.velocidade) * (jogador.pressa > 0 ? 1 + PRESSA : 1);
+  const folga = (jogador.emCombate > 0 ? 1 : jogador.atributos.velocidade) * (jogador.pressa > 0 ? 1 + PRESSA : 1) * (jogador.ligeiro > 0 ? 1 + NUMEROS.peLeve.velocidade : 1);
   const maxima = VELOCIDADE_DO_JOGADOR * folga * (jogador.acao?.passo ?? 1);
   const escala = maxima / Math.max(1, Math.hypot(moverX, moverZ));
   const alvoX = moverX * escala;

@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { afterEach, describe, expect, test, vi } from 'vitest';
+import { caminhoAte, DESCOBERTAS, pegar, semEscolhas, type ArvoreDaConta, type PedidoDaArvore } from '@segundo-sopro/arvore';
 import { itemNovo, type Conta } from '@segundo-sopro/itens';
 import type { IdDeMapa } from '@segundo-sopro/mapas';
 import { lerFoto, type Foto, type Novidade, type Pessoa, type Situacao } from '@segundo-sopro/rede';
@@ -30,6 +31,7 @@ function ligar(mundo: MundoAberto, conta: number) {
   let foto!: Foto;
   let situacao!: Situacao;
   let daConta!: Conta;
+  let arvore!: ArvoreDaConta;
   let numero = 0;
   let agora = 100;
   const id = mundo.entrar(conta, {
@@ -40,6 +42,7 @@ function ligar(mundo: MundoAberto, conta: number) {
     coletas: (v) => (visto.vazias = v),
     gente: (g) => (visto.gente = g),
     conta: (c) => (daConta = c),
+    arvore: (a) => (arvore = a),
     achados: () => {},
     aviso: (a) => visto.avisos.push(a),
   });
@@ -49,8 +52,10 @@ function ligar(mundo: MundoAberto, conta: number) {
     get foto() { return foto; },
     get situacao() { return situacao; },
     get daConta() { return daConta; },
+    get arvore() { return arvore; },
     onde: () => mundo.ver(id)!.mapa!.id,
     fazer: (pedido: Parameters<MundoAberto['interagir']>[1]) => mundo.interagir(id, pedido),
+    pedirNaArvore: (pedido: PedidoDaArvore) => mundo.pedirNaArvore(id, `arvore-${++numero}-${id}`, pedido),
     pedir: (pedido: Parameters<MundoAberto['pedir']>[2]) => mundo.pedir(id, `teste-${++numero}-${id}`, pedido),
     passar(segundos = DT, comandos: Partial<Comandos> = {}): void {
       for (let i = 0; i < Math.round(segundos / DT); i++) {
@@ -175,7 +180,7 @@ describe('o Farol', () => {
     const denovo = ligar(mundo, ana.conta);
     denovo.ir(ponto('bosque', 'farol'), 4);
     expect(denovo.situacao).toMatchObject({ farol: 'bosque', farois: ['halmere', 'bosque'] });
-    expect(denovo.visto.avisos).toEqual([expect.stringContaining('Farol da Divisa aceso')]);
+    expect(denovo.visto.avisos).toEqual([expect.stringContaining('Farol da Divisa aceso'), expect.stringContaining('mais um ponto na árvore')]);
     expect(contas.personagem(ana.conta)!.estado).toMatchObject({ farol: 'bosque', farois: ['halmere', 'bosque'] });
     denovo.corpo().vida = 0;
     denovo.fazer({ tipo: 'levantar' });
@@ -445,7 +450,7 @@ test('o banco da versão 1 ganha as tabelas novas, guarda os itens e deixa uma c
     const antes = contas.ver(numero);
     contas.fechar();
     const velho = new DatabaseSync(caminho);
-    velho.exec('DROP TABLE personagens; PRAGMA user_version = 1;');
+    velho.exec('DROP TABLE personagens; DROP TABLE arvores; DROP TABLE entalhes; PRAGMA user_version = 1;');
     velho.close();
 
     contas = abrirContas(caminho);
@@ -637,4 +642,77 @@ test('o número de uma partida nunca é o de outra que está aberta', () => {
   expect(todos).not.toContain(0);
   expect(todos).not.toContain(7);
   expect(Math.max(...todos)).toBe(255);
+});
+
+describe('a árvore no mundo', () => {
+  const FAISCA = pegar(semEscolhas(), caminhoAte(semEscolhas(), 'tronco.brasa.f1'));
+  const plantar: PedidoDaArvore = { tipo: 'plantar', escolhas: FAISCA };
+  const viajada: Partial<Estado> = { farois: ['halmere', 'trigais', 'moinhos'] };
+
+  test('na cidade dá para mexer, e já vale na luta, na troca de mapa e na volta', () => {
+    abrir();
+    const mundo = criarSala();
+    const ana = chegar(mundo, 'Ana', 'halmere', viajada);
+    ana.passar();
+    expect(ana.pedirNaArvore(plantar)).toEqual({ ok: true });
+    expect(ana.arvore.plantas[0].tronco).toEqual(FAISCA.tronco);
+    expect(ana.corpo().ficha.tem.has('faisca')).toBe(true);
+    const portal = MAPAS.halmere.portais.find((p) => p.para === 'trigais')!;
+    colocar(ana.corpo(), portal.x, portal.z);
+    ana.passar(0.1);
+    expect(ana.onde()).not.toBe('halmere');
+    expect(ana.corpo().ficha.tem.has('faisca')).toBe(true);
+    mundo.sair(ana.id);
+    expect(ligar(mundo, ana.conta).corpo().ficha.tem.has('faisca')).toBe(true);
+  });
+
+  test('longe da cidade e do Farol, ou no meio de uma luta, não', () => {
+    abrir();
+    const ana = chegar(criarSala(), 'Ana', 'trigais', viajada);
+    ana.passar();
+    ana.sossegar();
+    const farol = MAPAS.trigais.pontos.find((p) => p.tipo === 'farol')!;
+    ana.ir({ x: -96, z: 57 });
+    expect(ana.pedirNaArvore(plantar)).toMatchObject({ ok: false });
+    ana.sossegar();
+    ana.ir(farol);
+    ana.corpo().emCombate = 2;
+    expect(ana.pedirNaArvore(plantar)).toEqual({ ok: false, porque: 'Espere a luta acabar.' });
+    ana.corpo().emCombate = 0;
+    expect(ana.pedirNaArvore(plantar)).toEqual({ ok: true });
+  });
+
+  test('achar um lugar escondido vale um ponto, uma vez', () => {
+    abrir();
+    const mundo = criarSala();
+    for (const { mapa, x, z, id } of DESCOBERTAS) {
+      const ana = chegar(mundo, `Ana ${id}`.slice(0, 12), mapa as IdDeMapa);
+      ana.passar();
+      const antes = ana.arvore.saldo.tronco;
+      ana.ir({ x, z });
+      ana.passar(0.5);
+      expect(ana.arvore.feitos, id).toContain(`descoberta-${id}`);
+      expect(ana.arvore.saldo.tronco, id).toBeGreaterThan(antes);
+      expect(ana.visto.avisos.filter((a) => a.startsWith('Descobrir'))).toHaveLength(1);
+      mundo.sair(ana.id);
+    }
+  });
+
+  test('entalhe partido só cai depois do primeiro Fruto', () => {
+    const cacar = (comFruto: boolean) => {
+      contas = abrirContas(':memory:', () => 0.5);
+      const mundo = criarMundoAberto(contas, { sorte: () => 0.001, semente: () => 77, relogio: () => 1.8e12 });
+      const ana = chegar(mundo, 'Ana', 'halmere', viajada);
+      ana.passar();
+      if (comFruto) ana.pedirNaArvore(plantar);
+      const { x, z } = ana.corpo();
+      Object.assign(surgir(mundo.ver(ana.id)!.mundo, 'espantalho', x, z + 1.5), { vida: 1, atordoado: 99 });
+      ana.passar(2, { atacar: true, miraX: x, miraZ: z + 50 });
+      return Object.keys(contas.ver(ana.conta).pilhas).filter((id) => id.startsWith('partido-'));
+    };
+    expect(cacar(false)).toEqual([]);
+    expect(contas.conferir()).toEqual([]);
+    contas.fechar();
+    expect(cacar(true)).toHaveLength(1);
+  });
 });

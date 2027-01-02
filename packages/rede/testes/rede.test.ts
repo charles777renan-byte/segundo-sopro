@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { comecarOndas, CONJUNTOS, DT, manterInimigos, surgir, type Comandos, type Evento } from '@segundo-sopro/sim';
+import { comecarOndas, CONJUNTOS, DT, manterInimigos, novoUso, surgir, type Comandos, type Evento } from '@segundo-sopro/sim';
 import { marcarSentenca } from '../../sim/src/zonas.ts';
 import { avancar, criarPartida, PARADO, passar } from '../../sim/testes/apoio.ts';
 import { arredondar, enderecar, escreverComandos, fotografar, lerComandos, lerFoto, MAXIMO_POR_MENSAGEM } from '../src/index.ts';
@@ -70,9 +70,11 @@ describe('fotos', () => {
         avancar(mundo, { ...PARADO, atacar: true, moverX: Math.sin(i / 40), ...aperto });
         if (i % 7) continue;
         const { eu, ultimoComando } = viajar(mundo);
-        const { impulso } = mundo.jogador;
-        // Da carga só não viaja a lista de quem já foi atingido
-        expect(eu).toEqual({ ...mundo.jogador, impulso: impulso && { ...impulso, atingidos: [] } });
+        const { impulso, acao } = mundo.jogador;
+        // O que é só do servidor não viaja: quem já foi atingido e a força com que o golpe saiu
+        const semForca = impulso && { ...impulso, atingidos: [] };
+        delete semForca?.forca;
+        expect(eu).toEqual({ ...mundo.jogador, impulso: semForca, acao: acao && { ...acao, uso: novoUso() } });
         expect(ultimoComando).toBe(42);
       }
     }

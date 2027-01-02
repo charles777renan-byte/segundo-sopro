@@ -6,6 +6,7 @@ import {
   colher, conjuntosDaConta, ehConsumivel, MATERIAIS, nomeDoItem, pecasDoConjunto, reliquiaDaMissao, saqueDoBau, saqueDoChefe, VALOR_DOS_LUGARES,
   type Achado, type Conta, type ItemNovo, type Pedido, type Resposta,
 } from '@segundo-sopro/itens';
+import { ALCANCE_DA_DESCOBERTA, DESCOBERTAS, FEITOS, type ArvoreDaConta, type PedidoDaArvore } from '@segundo-sopro/arvore';
 import { acampamentosDe, arenaDe, gerarFenda, type IdDeMapa, type MapaPronto, type NivelDaFenda } from '@segundo-sopro/mapas';
 import {
   type ComandoNumerado, type Interacao, type MapaDoServidor, type Modo, type Novidade, type Pessoa, type RespostaDaInteracao, type Situacao,
@@ -29,6 +30,7 @@ export interface Tela {
   coletas(vazias: readonly number[]): void;
   gente(pessoas: readonly Pessoa[]): void;
   conta(conta: Conta): void;
+  arvore(arvore: ArvoreDaConta): void;
   achados(achados: readonly Achado[]): void;
   aviso(texto: string): void;
 }
@@ -67,7 +69,11 @@ interface Viajante {
   porGuardar: (() => void)[];
   /** Metros andados que o diário ainda não contou. */
   andou: number;
+  /** Segundos de jogo que o estado ainda não contou. */
+  jogou: number;
   conversas: number;
+  /** A última árvore mandada à tela. */
+  arvore: ArvoreDaConta | undefined;
 }
 
 const ALCANCE = { conversa: 3.8, uso: 3.2, coleta: 2.4, farol: 6.5, visita: 12, fenda: 5, lugar: 5.5 };
@@ -167,9 +173,9 @@ export function criarMundoAberto(
     v.tela.coletas([...para.vazias.keys()]);
     const conjunto = v.estado.lugar?.conjunto ?? 1;
     const vindo = de && { de: de.partida.mundo, recebido: de.partida.recebido(v.id) };
-    const { conjuntos, consumivel, guardados } = para.aventuras.preparar(v.conta);
+    const { conjuntos, build, consumivel, guardados } = para.aventuras.preparar(v.conta);
     // O número é o mesmo em todos os mapas: a sala inteira conhece a pessoa por ele
-    para.partida.entrar(v.tela.foto, { id: v.id, conjuntos, conjunto, consumivel, guardados, x, z, ...(vindo && { vindo }), ...(arrumar && { arrumar }) });
+    para.partida.entrar(v.tela.foto, { id: v.id, conjuntos, build, conjunto, consumivel, guardados, x, z, ...(vindo && { vindo }), ...(arrumar && { arrumar }) });
     de?.partida.sair(v.id);
     v.lugar = para;
     Object.assign(v, { indo: false, colhendo: undefined });
@@ -177,6 +183,7 @@ export function criarMundoAberto(
     para.aventuras.entrar(para.partida.mundo, v.id, v.conta, {
       aoMudar: (conta) => {
         v.tela.conta(conta);
+        mostrarArvore(v);
         mostrarGente(para);
       },
       aoAchar: v.tela.achados,
@@ -253,6 +260,8 @@ export function criarMundoAberto(
     const eu = corpo(v);
     if (!eu || !v.lugar || v.lugar.id === 'arena') return;
     const { volta, id } = v.lugar;
+    v.estado = { ...v.estado, jogado: v.estado.jogado + v.jogou };
+    v.jogou = 0;
     const onde = volta ?? { mapa: id as IdDeMapa, x: eu.x, z: eu.z };
     if (eu.vida > 0) v.estado = { ...v.estado, lugar: { ...onde, conjunto: eu.conjunto } };
     else {
@@ -273,6 +282,23 @@ export function criarMundoAberto(
   function mostrarSituacao(v: Viajante): void {
     const { jornada, farois, farol, fenda } = v.estado;
     v.tela.situacao({ personagem: contas.personagem(v.conta)?.personagem, jornada, farois, farol, fenda, ofertas: ofertas(v) });
+    mostrarArvore(v);
+  }
+
+  /** Conta a árvore à tela quando ela muda, e avisa de cada ponto novo. */
+  function mostrarArvore(v: Viajante): void {
+    const nova = contas.arvore(v.conta);
+    const antes = v.arvore;
+    if (antes && JSON.stringify(antes) === JSON.stringify(nova)) return;
+    v.arvore = nova;
+    v.tela.arvore(nova);
+    if (!antes) return;
+    for (const { id, nome } of FEITOS) {
+      if (nova.feitos.includes(id) && !antes.feitos.includes(id) && nova.saldo.tronco > antes.saldo.tronco) v.tela.aviso(`${nome}: mais um ponto na árvore.`);
+    }
+    for (const [arma, nome] of [['espada', 'da espada'], ['arco', 'do arco'], ['cajado', 'do cajado']] as const) {
+      if (nova.saldo[arma] > antes.saldo[arma]) v.tela.aviso(`Mais um ponto no galho ${nome}.`);
+    }
   }
 
   function mostrarGente(lugar: Lugar): void {
@@ -440,6 +466,7 @@ export function criarMundoAberto(
       esgotar(v, missao);
       if (v.estado.jornada !== antes) v.tela.aviso('O tempo acabou. As velas se apagaram.');
     }
+    v.jogou += DT;
     if (eu.vida <= 0) return;
     if (mapa.seguro) eu.vida = Math.min(vidaMaxima(eu), eu.vida + vidaMaxima(eu) * VIDA_NA_CIDADE * DT);
     const deslocou = Math.hypot(eu.x - eu.xAnterior, eu.z - eu.zAnterior);
@@ -469,6 +496,12 @@ export function criarMundoAberto(
     for (const ponto of mapa.pontos) {
       if (ponto.tipo === 'farol' && perto(v, ponto, ALCANCE.visita)) visitarFarol(v, mapa.id as IdDeMapa, ponto.nome);
       if (ponto.tipo === 'lugar' && perto(v, ponto, ALCANCE.lugar)) contar(v, { tipo: 'chegou', alvo: ponto.id });
+    }
+    for (const lugarEscondido of DESCOBERTAS) {
+      if (lugarEscondido.mapa !== mapa.id || v.estado.descobertas.includes(lugarEscondido.id) || !perto(v, lugarEscondido, ALCANCE_DA_DESCOBERTA)) continue;
+      v.estado = { ...v.estado, descobertas: [...v.estado.descobertas, lugarEscondido.id] };
+      contas.guardar(v.conta, '', v.estado);
+      mostrarArvore(v);
     }
   }
 
@@ -664,7 +697,7 @@ export function criarMundoAberto(
       const salvo = contas.personagem(conta);
       const v: Viajante = {
         id: novoId((n) => viajantes.has(n)), conta, tela, lugar: undefined, estado: salvo?.estado ?? estadoNovo(), indo: false, colhendo: undefined,
-        prazos: new Map(), emboscados: new Map(), porGuardar: [], andou: 0, conversas: 0,
+        prazos: new Map(), emboscados: new Map(), porGuardar: [], andou: 0, jogou: 0, conversas: 0, arvore: undefined,
       };
       const numero = v.id;
       viajantes.set(numero, v);
@@ -727,6 +760,23 @@ export function criarMundoAberto(
       if (pedido.tipo === 'vestir' && contas.ver(v.conta).itens.find((item) => item.id === pedido.item)?.raridade !== 'comum') contar(v, { tipo: 'vestiu' });
       if (mapa) garantir(v.porGuardar, () => adiantar(v));
       return resposta;
+    },
+
+    /** Pontos e entalhes. Mexer neles pede um lugar seguro e ninguém por perto. */
+    pedirNaArvore(id: number, chave: string, pedido: PedidoDaArvore): Resposta {
+      const v = viajantes.get(id);
+      const eu = v && corpo(v);
+      if (!v?.lugar || !eu) return { ok: false, porque: 'Você não está na partida.' };
+      const { mapa, aventuras } = v.lugar;
+      const naOficina = pedido.tipo === 'restaurarEntalhe' || pedido.tipo === 'moerEntalhe';
+      if (mapa && naOficina && !perto(v, mapa.moradores.find((m) => m.id === 'gorete'), ALCANCE_DA_OFICINA)) {
+        return { ok: false, porque: 'Isso é com a Gorete, na oficina de Halmere.' };
+      }
+      const noFarol = mapa?.pontos.some((p) => p.tipo === 'farol' && perto(v, p, ALCANCE.farol));
+      if (mapa && !mapa.seguro && !noFarol) return { ok: false, porque: 'Só dá para mexer na árvore na cidade ou junto de um Farol.' };
+      if (eu.vida <= 0) return { ok: false, porque: 'Você caiu.' };
+      if (eu.emCombate > 0) return { ok: false, porque: 'Espere a luta acabar.' };
+      return aventuras.pedirNaArvore(id, chave, pedido);
     },
 
     interagir(id: number, pedido: Interacao): RespostaDaInteracao {

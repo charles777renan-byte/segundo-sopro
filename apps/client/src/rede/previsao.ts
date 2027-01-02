@@ -1,4 +1,4 @@
-import { avancar, criarMundo, entrar, type Arena, type Comandos, type Conjuntos, type Evento, type Jogador } from '@segundo-sopro/sim';
+import { avancar, criarMundo, entrar, fichaDe, type Arena, type Build, type Comandos, type Conjuntos, type Evento, type Jogador } from '@segundo-sopro/sim';
 import { arredondar, type ComandoNumerado } from '@segundo-sopro/rede';
 
 /** Quanto da diferença ainda se vê depois de cada passo. Em um quinto de segundo ela some. */
@@ -21,6 +21,8 @@ export interface Previsao {
   passar(comandos: Comandos): { comando: ComandoNumerado; eventos: Evento[] };
   /** O que as teclas 1, 2 e 3 vestem. A roupa do corpo vem nas fotos. */
   guardar(conjuntos: Conjuntos): void;
+  /** A árvore não vem nas fotos: o servidor a conta quando ela muda. */
+  crescer(build: Build): void;
   /** O jogador como a tela deve mostrar. */
   ver(): Jogador;
   /** Se este acontecimento já foi mostrado quando foi adiantado. */
@@ -44,6 +46,8 @@ export function criarPrevisao(arena: Arena, inicial: Jogador, comeco = 0): Previ
   let desvio = { x: 0, z: 0 };
   let desvioAnterior = desvio;
 
+  const comFicha = (jogador: Jogador) => void (jogador.ficha = fichaDe(mundo.builds[inicial.id]!, jogador.equipamento.arma));
+
   function dar1Passo(comandos: Comandos): Evento[] {
     avancar(mundo, { [inicial.id]: comandos });
     // Os tiros e as áreas de verdade vêm do servidor
@@ -65,6 +69,7 @@ export function criarPrevisao(arena: Arena, inicial: Jogador, comeco = 0): Previ
       const antes = mundo.jogadores[0]!;
       semResposta = semResposta.filter((comando) => comando.numero > ultimoComando);
       mundo.jogadores = [eu];
+      comFicha(eu);
       for (const { comandos } of semResposta) dar1Passo(comandos);
       const x = desvio.x + antes.x - eu.x;
       const z = desvio.z + antes.z - eu.z;
@@ -82,6 +87,11 @@ export function criarPrevisao(arena: Arena, inicial: Jogador, comeco = 0): Previ
     },
 
     guardar: (conjuntos) => void (mundo.roupas[inicial.id] = conjuntos),
+
+    crescer(build) {
+      mundo.builds[inicial.id] = build;
+      comFicha(mundo.jogadores[0]!);
+    },
 
     ver() {
       const jogador = mundo.jogadores[0]!;

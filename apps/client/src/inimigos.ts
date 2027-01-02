@@ -169,6 +169,9 @@ export function criarInimigos(arte: Pick<
           estados.por(tela.x, topo - 9 + Math.sin(relogio * 6) * 2, ESTADOS.marcado, CAMADA_DOS_NUMEROS - 1);
         } else if (inimigo.provocado > DURACAO_DA_PROVOCACAO - TEMPO_DO_SINAL) {
           estados.por(tela.x, topo - 8, ESTADOS.provocado, CAMADA_DOS_NUMEROS - 2);
+        } else if (inimigo.preso > 0 || inimigo.abalado > 0) {
+          // Preso diz mais do que Abalado: é o que muda para onde ir
+          estados.por(tela.x, topo - 8, inimigo.preso > 0 ? ESTADOS.preso : ESTADOS.abalado, CAMADA_DOS_NUMEROS - 2);
         }
         const { elite, estado, vidaMaxima, tipo } = inimigo;
         if (elite) marcas.anel(x, z, inimigo.raio + 0.55, 0.06, 0.85, REALEZA);

@@ -10,6 +10,7 @@
     "@colyseus/core": "^0.18.33",
     "@colyseus/schema": "^5.0.53",
     "@colyseus/ws-transport": "^0.18.7",
+    "@segundo-sopro/arvore": "0.1.0",
     "@segundo-sopro/historia": "0.1.0",
     "@segundo-sopro/itens": "0.1.0",
     "@segundo-sopro/mapas": "0.1.0",

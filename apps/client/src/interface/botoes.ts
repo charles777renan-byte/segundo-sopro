@@ -1,5 +1,5 @@
 import { DESCRICOES, LOJA_DE_CONSUMIVEIS } from '@segundo-sopro/itens';
-import { CONSUMIVEIS, consumivelDaVez, custoDe, HABILIDADES, habilidadeDoBotao, type Jogador, type TipoDeArma } from '@segundo-sopro/sim';
+import { CONSUMIVEIS, consumivelDaVez, custoDe, HABILIDADES, habilidadeDoBotao, recargaDe, type Jogador, type TipoDeArma } from '@segundo-sopro/sim';
 import type { Arte } from '../arte/carregar.ts';
 import type { Explicado } from './dica.ts';
 import { criarNumeros, marcar, recortar } from './pecas.ts';
@@ -56,10 +56,13 @@ export function criarBotoes(lista: HTMLElement, arte: Pick<Arte, 'icones' | 'tec
     return { botao, elemento, icone, sombra, segundos, brilho, cargas, nomeDaTecla, explicado, passo: 0, dito: '' };
   });
 
+  /** A árvore muda o custo e a recarga que os botões dizem. */
+  let ficha: Jogador['ficha'] | undefined;
   function vestir(jogador: Jogador): void {
     const agora = `${chaveDaRoupa(jogador.equipamento)} ${jogador.atributos.recarga} ${consumivelDaVez(jogador)} ${jogador.pao > 0}`;
-    if (agora === vestido) return;
+    if (agora === vestido && jogador.ficha === ficha) return;
     vestido = agora;
+    ficha = jogador.ficha;
     for (const { botao, icone, explicado } of botoes) {
       const { desenho, nome, detalhe } = descrever(botao, jogador);
       icone.style.backgroundImage = icones[desenho]!;
@@ -103,7 +106,7 @@ export function criarBotoes(lista: HTMLElement, arte: Pick<Arte, 'icones' | 'tec
 }
 
 function descrever(botao: BotaoDaBarra, jogador: Jogador): { desenho: string; nome: string; detalhe: string } {
-  const { equipamento, atributos } = jogador;
+  const { equipamento } = jogador;
   if (botao === 'basico') return { desenho: equipamento.arma, nome: GOLPES[equipamento.arma], detalhe: 'Sem custo' };
   if (botao === 'pocao') {
     const daBolsa = consumivelDaVez(jogador);
@@ -111,10 +114,10 @@ function descrever(botao: BotaoDaBarra, jogador: Jogador): { desenho: string; no
     return { desenho: daBolsa, nome: CONSUMIVEIS[daBolsa].nome, detalhe: LOJA_DE_CONSUMIVEIS[daBolsa].efeito };
   }
   const id = habilidadeDoBotao(equipamento, botao);
-  const { nome, recarga } = HABILIDADES[id];
+  const { nome } = HABILIDADES[id];
   const custo = custoDe(jogador, id);
   const preco = custo > 0 ? `${segundosEscritos.format(custo)} de Sopro` : 'Sem custo';
-  const espera = segundosEscritos.format(Math.round(recarga * atributos.recarga * 10) / 10);
+  const espera = segundosEscritos.format(Math.round(recargaDe(jogador, id) * 10) / 10);
   return { desenho: id, nome, detalhe: `${DESCRICOES[id].efeito}\n${preco}\n${espera} s de recarga` };
 }
 

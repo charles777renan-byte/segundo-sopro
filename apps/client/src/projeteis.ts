@@ -71,6 +71,13 @@ export function criarProjeteis(arte: Pick<Arte, 'flechas' | 'bolasDeFogo' | 'lag
           efeitos.faiscas(segundos * quantas, x, z, altura, espalha);
         } else if (tipo === 'lagrima') {
           lagrimas.por(tela.x, y + Math.sin(relogio * 6 + id) * 2, quadroDe(arte.lagrima, 'voando', relogio * 8 + id), tela.y);
+        } else if (tipo === 'onda') {
+          // A Lâmina de Sopro é só um risco largo de Sopro: o desenho dela é feito de partículas
+          const longe = Math.hypot(velX, velZ) || 1;
+          for (const lado of [-0.8, -0.4, 0, 0.4, 0.8]) {
+            const recuo = Math.abs(lado) * 0.5;
+            efeitos.brilho(segundos * 45, x + (velZ * lado - velX * recuo) / longe, z - (velX * lado + velZ * recuo) / longe, 0.5);
+          }
         } else {
           const nome = tipo === 'flechaDividida' ? 'dividida' : dono > 0 ? 'jogador' : 'inimiga';
           flechas.por(tela.x, y, quadroDe(arte.flechas, nome, 0, para), tela.y);

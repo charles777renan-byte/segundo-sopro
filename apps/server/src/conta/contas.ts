@@ -33,8 +33,13 @@ import {
   type Pedido,
   type Resposta,
 } from '@segundo-sopro/itens';
+import {
+  atualizarEscolhas, buildDaConta, custoDeRefazer, custoDoEntalhe, DIAS_GRATIS_DEPOIS_DE_MUDAR, DONA_DA_HABILIDADE, escolhasDa, FEITOS, FICHAS_DOS_ENTALHES,
+  inteiroDe, partidoDe, plantaVazia, PO_DE_ENTALHE, PO_DO_MOIDO, problemaDe, problemaDoEncaixe, saldoDe, TEMPO_GRATIS, VERSAO_DA_ARVORE,
+  type ArvoreDaConta, type Historia, type NumeroDaPlanta, type PedidoDaArvore, type Planta,
+} from '@segundo-sopro/arvore';
 import { chaveDoNome, jornadaNova, type Aparencia, type IdDeBencao, type Jornada, type Personagem, type PersonagemNovo } from '@segundo-sopro/historia';
-import type { IdDeConsumivel } from '@segundo-sopro/sim';
+import { ENTALHES, type Build, type IdDeConsumivel, type IdDeEntalhe, type TipoDeArma } from '@segundo-sopro/sim';
 import { abrirBanco, hoje } from './banco.ts';
 
 /** O que a luta rendeu desde a última vez. */
@@ -59,8 +64,12 @@ export interface Estado {
   pagos: string[];
   /** Sem isto, acorda no Farol. */
   lugar?: { mapa: string; x: number; z: number; conjunto: NumeroDoConjunto };
+  /** Os lugares escondidos que já achou: cada um vale um ponto da árvore. */
+  descobertas: string[];
+  /** Segundos de jogo. */
+  jogado: number;
 }
-export const estadoNovo = (): Estado => ({ jornada: jornadaNova(), farois: ['halmere'], farol: 'halmere', fenda: 0, pagos: [] });
+export const estadoNovo = (): Estado => ({ jornada: jornadaNova(), farois: ['halmere'], farol: 'halmere', fenda: 0, pagos: [], descobertas: [], jogado: 0 });
 
 export interface Premio extends Lucro {
   itens?: readonly ItemNovo[];
@@ -89,6 +98,12 @@ export interface Contas {
   guardar(conta: number, chave: string, estado: Estado, premio?: Premio): void;
   /** O que o jogador pediu na bolsa ou na oficina. */
   pedir(conta: number, chave: string, pedido: Pedido): Resposta;
+  /** A árvore como ela está guardada, com o que dá para gastar agora. */
+  arvore(conta: number): ArvoreDaConta;
+  /** O que a árvore muda na luta. */
+  build(conta: number): Build;
+  /** Pontos e entalhes. O lugar seguro é conferido por quem sabe onde a pessoa está. */
+  pedirNaArvore(conta: number, chave: string, pedido: PedidoDaArvore): Resposta;
   /** Compara tudo o que existe com o livro. Vazio quer dizer que nada sobrou nem faltou. */
   conferir(): string[];
   fechar(): void;
@@ -96,6 +111,9 @@ export interface Contas {
 
 const PERDA_AO_CAIR = 10;
 const CHANCE_DA_MAO_QUENTE = 0.03;
+
+/** O galho de cada arma cresce com a Maestria da família dela. */
+const FAMILIA_DA_ARMA: Record<TipoDeArma, string> = { espada: 'espadaLonga', arco: 'arco', cajado: 'cajadoDeBrasa' };
 
 /** O pedido não pode ser atendido. Desfaz a operação inteira. */
 class Recusa extends Error {}
@@ -113,6 +131,14 @@ interface LinhaDeItem {
   durabilidade_maxima: number;
   quebrada: number;
   famosa: string | null;
+}
+
+interface LinhaDaArvore {
+  versao: number;
+  planta: NumeroDaPlanta;
+  plantas: string;
+  galhos: string;
+  gratis_ate: string | null;
 }
 
 interface LinhaDePersonagem {
@@ -329,6 +355,97 @@ export function abrirContas(caminho: string, sorte: () => number = Math.random):
     }
   }
 
+  // --- A árvore --------------------------------------------------------------------------------------
+
+  function historiaDe(conta: number): { historia: Historia; jogado: number } {
+    const linha = linhaDoPersonagem(conta);
+    if (!linha) return { historia: { farois: [], fenda: 0, missoes: [], descobertas: [] }, jogado: 0 };
+    const { farois, fenda, jornada, descobertas, jogado } = { ...estadoNovo(), ...(JSON.parse(linha.estado) as Estado) };
+    return { historia: { farois, fenda, missoes: jornada.feitas, descobertas }, jogado };
+  }
+
+  function arvore(conta: number): ArvoreDaConta {
+    const [linha] = sql<LinhaDaArvore>('SELECT * FROM arvores WHERE conta = ?', conta);
+    const { historia, jogado } = historiaDe(conta);
+    const maestrias = Object.fromEntries(
+      sql<{ familia: string; pontos: number }>('SELECT familia, pontos FROM maestrias WHERE conta = ?', conta).map(({ familia, pontos }) => [familia, pontos]),
+    );
+    const nivel = (arma: TipoDeArma) => nivelDe(maestrias[FAMILIA_DA_ARMA[arma]]);
+    const saldo = saldoDe(historia, { espada: nivel('espada'), arco: nivel('arco'), cajado: nivel('cajado') });
+    const meus = sql<{ id: IdDeEntalhe }>('SELECT id FROM entalhes WHERE conta = ?', conta).map(({ id }) => id).filter((id) => ENTALHES.includes(id));
+    const feitos = FEITOS.filter(({ feito }) => feito(historia)).map(({ id }) => id);
+    const resto = { meus, saldo, feitos };
+    if (!linha) return { planta: 0, plantas: [plantaVazia(), plantaVazia(), plantaVazia()], galhos: { espada: [], arco: [], cajado: [] }, ...resto, gratis: jogado < TEMPO_GRATIS };
+    let plantas = JSON.parse(linha.plantas) as [Planta, Planta, Planta];
+    let galhos = JSON.parse(linha.galhos) as ArvoreDaConta['galhos'];
+    const mudou = linha.versao !== VERSAO_DA_ARVORE;
+    if (mudou) {
+      // Um ponto que sumiu, ou que ficou solto por causa dele, volta para gastar
+      plantas = plantas.map((planta) => ({ ...planta, tronco: atualizarEscolhas({ tronco: planta.tronco }).tronco })) as [Planta, Planta, Planta];
+      const { espada, arco, cajado } = atualizarEscolhas(galhos);
+      galhos = { espada, arco, cajado };
+    }
+    const gratis = jogado < TEMPO_GRATIS || mudou || (linha.gratis_ate !== null && linha.gratis_ate >= hoje());
+    return { planta: linha.planta, plantas, galhos, ...resto, gratis };
+  }
+
+  function guardarArvore(conta: number, { planta, plantas, galhos }: Pick<ArvoreDaConta, 'planta' | 'plantas' | 'galhos'>): void {
+    const [antes] = sql<LinhaDaArvore>('SELECT * FROM arvores WHERE conta = ?', conta);
+    const prazo = new Date(Date.now() + DIAS_GRATIS_DEPOIS_DE_MUDAR * 864e5).toISOString().slice(0, 10);
+    const gratisAte = antes && antes.versao !== VERSAO_DA_ARVORE ? prazo : (antes?.gratis_ate ?? null);
+    sql(
+      `INSERT INTO arvores (conta, versao, planta, plantas, galhos, gratis_ate) VALUES (?, ?, ?, ?, ?, ?)
+       ON CONFLICT DO UPDATE SET versao = excluded.versao, planta = excluded.planta, plantas = excluded.plantas, galhos = excluded.galhos, gratis_ate = excluded.gratis_ate`,
+      conta, VERSAO_DA_ARVORE, planta, JSON.stringify(plantas), JSON.stringify(galhos), gratisAte,
+    );
+  }
+
+  function atenderNaArvore(conta: number, pedido: PedidoDaArvore): void {
+    const agora = arvore(conta);
+    const trocarPlanta = (nova: Partial<Planta>) => agora.plantas.map((p, i) => (i === agora.planta ? { ...p, ...nova } : p)) as [Planta, Planta, Planta];
+    const quantos = (id: string) => sql<{ quantos: number }>('SELECT quantos FROM pilhas WHERE conta = ? AND id = ?', conta, id)[0]?.quantos ?? 0;
+    switch (pedido.tipo) {
+      case 'plantar': {
+        const { escolhas } = pedido;
+        const problema = problemaDe(escolhas, agora.saldo);
+        if (problema) recusar(problema);
+        mexerNaPrata(conta, 'refazer', -custoDeRefazer(escolhasDa(agora), escolhas, agora.gratis));
+        const { tronco, ...galhos } = escolhas;
+        return guardarArvore(conta, { planta: agora.planta, plantas: trocarPlanta({ tronco }), galhos });
+      }
+      case 'trocarPlanta':
+        return guardarArvore(conta, { ...agora, planta: pedido.planta });
+      case 'entalhar': {
+        const { habilidade, entalhes } = pedido;
+        const { vem } = DONA_DA_HABILIDADE[habilidade];
+        const maestria = nivelDe(ver(conta).maestrias[vem in FAMILIA_DA_ARMA ? FAMILIA_DA_ARMA[vem as TipoDeArma] : vem]);
+        const problema = problemaDoEncaixe(habilidade, entalhes, agora.meus, maestria);
+        if (problema) recusar(problema);
+        return guardarArvore(conta, { ...agora, plantas: trocarPlanta({ entalhes: { ...agora.plantas[agora.planta].entalhes, [habilidade]: entalhes } }) });
+      }
+      case 'restaurarEntalhe': {
+        if (quantos(partidoDe(pedido.entalhe)) < 1) recusar(`Você não tem o entalhe partido ${FICHAS_DOS_ENTALHES[pedido.entalhe].nome}.`);
+        mexerNaPilha(conta, 'restaurar', partidoDe(pedido.entalhe), -1);
+        pagar(conta, 'restaurar', custoDoEntalhe(quantos(PO_DE_ENTALHE)));
+        return mexerNaPilha(conta, 'restaurar', inteiroDe(pedido.entalhe), 1);
+      }
+      case 'gravarEntalhe': {
+        const { nome } = FICHAS_DOS_ENTALHES[pedido.entalhe];
+        if (agora.meus.includes(pedido.entalhe)) recusar(`${nome} já é seu para sempre. Este pode virar pó.`);
+        if (quantos(inteiroDe(pedido.entalhe)) < 1) recusar(`Você não tem o entalhe ${nome} inteiro.`);
+        mexerNaPilha(conta, 'gravar', inteiroDe(pedido.entalhe), -1);
+        return void sql('INSERT INTO entalhes (conta, id) VALUES (?, ?)', conta, pedido.entalhe);
+      }
+      case 'moerEntalhe': {
+        const [partidos, inteiros] = [quantos(partidoDe(pedido.entalhe)), quantos(inteiroDe(pedido.entalhe))];
+        if (partidos + inteiros === 0) recusar('Você não tem esse entalhe para moer.');
+        if (!agora.meus.includes(pedido.entalhe) && partidos + inteiros < 2) recusar('Esse não é repetido: restaure e grave antes.');
+        mexerNaPilha(conta, 'moer', partidos > 0 ? partidoDe(pedido.entalhe) : inteiroDe(pedido.entalhe), -1);
+        return mexerNaPilha(conta, 'moer', PO_DE_ENTALHE, PO_DO_MOIDO);
+      }
+    }
+  }
+
   function ver(conta: number): Conta {
     const { nome, prata, consumivel } = sql<{ nome: string; prata: number; consumivel: string | null }>(
       'SELECT nome, prata, consumivel FROM contas WHERE id = ?', conta,
@@ -443,6 +560,10 @@ export function abrirContas(caminho: string, sorte: () => number = Math.random):
     },
 
     pedir: (conta, chave, pedido) => executar(conta, chave, () => atender(conta, chave, pedido)),
+
+    arvore,
+    build: (conta) => buildDaConta(arvore(conta)),
+    pedirNaArvore: (conta, chave, pedido) => executar(conta, chave, () => atenderNaArvore(conta, pedido)),
 
     conferir() {
       const erros: string[] = [];

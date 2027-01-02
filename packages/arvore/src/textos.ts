@@ -72,7 +72,7 @@ const DAS_REGRAS: Record<Regra, string> = {
   setePontas: `A Flecha dividida solta ${N.setePontas.flechas} flechas a mais, e cada uma causa ${porcento(N.setePontas.dano)} menos dano`,
   boaMira: `Cada crítico da Flecha dividida corta ${segundos(N.boaMira.recarga)} da recarga dela, até ${segundos(N.boaMira.maximo)}`,
   flechasQueVoltam: 'As flechas da Flecha dividida voltam a você e ferem de novo, com metade do dano',
-  olhoDoTemporal: `Dentro do Temporal, você tem ${porcento(N.olhoDoTemporal.critico)} mais chance de crítico`,
+  olhoDoTemporal: `Você tem ${porcento(N.olhoDoTemporal.critico)} mais chance de crítico em quem está dentro do Temporal`,
   nuvemViva: 'O Temporal segue a sua mira, devagar',
   brasaDupla: 'Cada quarto tiro sai em dobro',
   estouro: `A brasa fere também quem está a até ${N.estouro.raio} metro do alvo`,

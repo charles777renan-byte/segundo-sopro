@@ -6,6 +6,7 @@ import { criarAchados } from './achados.ts';
 import { carregarArte, ErroDeArte } from './arte/carregar.ts';
 import { criarAuras } from './auras.ts';
 import { desenharAvisos } from './avisos.ts';
+import { buildDaConta } from '@segundo-sopro/arvore';
 import { criarContaRemota } from './bolsa/conta.ts';
 import { criarJanela, criarRecados } from './bolsa/janela.ts';
 import { novidades } from './bolsa/textos.ts';
@@ -199,6 +200,7 @@ async function iniciar(): Promise<void> {
       semServidor.hidden = false;
     },
     aoMudarConta: conta.receber,
+    aoMudarArvore: (arvore) => partida.crescer(buildDaConta(arvore)),
     aoAchar: conta.receberAchados,
     aoResponder: conta.responder,
     aoAvisar: avisar,

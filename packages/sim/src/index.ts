@@ -13,7 +13,9 @@ export { CONSUMIVEIS, consumivelDaVez, RESINA, type FichaDeConsumivel, type IdDe
 export * from './equipamento.ts';
 export * from './constantes.ts';
 export { RAIO_DO_IMPACTO } from './espantalho.ts';
-export type { Evento } from './eventos.ts';
+export { ALCANCE_DA_FAGULHA, ESTOURO_DO_PRESO, SALTO_DO_FOGO } from './estados.ts';
+export { REACOES, type Evento, type QualReacao } from './eventos.ts';
+export { areaDa, COM_DESCANSO, comArvore, fichaDe, novoUso, recargaDe, type Ficha, type FichaPronta } from './ficha.ts';
 export { FICHAS, SEM_CORPO, surgir, TIPOS_DE_INIMIGO, type EstadoDeInimigo, type Inimigo, type TipoDeInimigo } from './inimigos.ts';
 export { colocar, custoDe, reviver, soproMaximo, vidaMaxima, type Jogador } from './jogador.ts';
 export { ALCANCE_DO_BOTE } from './lobo.ts';

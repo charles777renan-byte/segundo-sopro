@@ -75,6 +75,7 @@ export function criarAventureiro(semente: number, { arma = 'arco', pericia = 'me
     coletas: (v) => (visto.vazias = v),
     gente: () => {},
     conta: (c) => (conta = c),
+    arvore: () => {},
     achados: () => {},
     aviso: (a) => visto.avisos.push(a),
   });

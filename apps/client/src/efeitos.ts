@@ -156,6 +156,8 @@ export interface Efeitos {
   limpar(): void;
   /** Solta fagulhas em volta de um ponto. Uma quantidade quebrada vira chance. */
   faiscas(quantas: number, x: number, z: number, altura: number, espalha: number): void;
+  /** O mesmo, com a cor do Sopro e paradas no ar. */
+  brilho(quantas: number, x: number, z: number, altura: number): void;
   atualizar(jogador: Jogador, segundos: number, marcas: Marcas): void;
 }
 
@@ -281,8 +283,38 @@ export function criarEfeitos(arte: Pick<Arte, 'explosao'>): Efeitos {
           explosoes.push({ ...paraTela(x, z), tempo: 0 });
           return void ondas.push({ x, z, raio, duracao: 0.25, tempo: 0, cor: COR_DA_EXPLOSAO });
         }
+        case 'reacao': {
+          const { qual, x, z, paraX, paraZ, raio } = evento;
+          switch (qual) {
+            case 'salto':
+            case 'fagulha':
+              // Uma linha de fagulhas mostra de onde o fogo veio
+              for (let i = 1; i <= 8; i++) {
+                const t = i / 8;
+                espirrar(2, { x: x + (paraX - x) * t, z: z + (paraZ - z) * t }, FOGO, { forca: 0.6, altura: 0.7 + Math.sin(t * Math.PI) * 0.8, subida: 0.5, gravidade: -1 });
+              }
+              return;
+            case 'estouro':
+              espirrar(30, evento, FOGO, { forca: 7, subida: 5 });
+              explosoes.push({ ...paraTela(x, z), tempo: 0 });
+              return void ondas.push({ x, z, raio, duracao: 0.25, tempo: 0, cor: COR_DA_EXPLOSAO });
+            case 'parede':
+              for (const s of [-1, 1]) empoeirar(x, z, s * 2, -s * 2);
+              return espirrar(14, evento, [COR['#fff6d8'], COR['#8f8294']], { forca: 5, subida: 4, altura: 0.6 });
+            case 'raizes':
+              for (let i = 0; i < 14; i++) {
+                const angulo = (i * Math.PI) / 7;
+                espirrar(4, { x: x + Math.sin(angulo) * raio * 0.8, z: z + Math.cos(angulo) * raio * 0.8 }, POEIRA, { forca: 1, subida: 5, altura: 0.1 });
+              }
+              return void ondas.push({ x, z, raio, duracao: 0.35, tempo: 0, cor: cor('#9be58a') });
+            case 'escudo':
+              espirrar(14, evento, SOPRO, { forca: 2, altura: 0.9, gravidade: -1 });
+          }
+          return;
+        }
         case 'estilhaco': {
           if (evento.projetil === 'lagrima') return espirrar(8, evento, SOPRO, { forca: 3, altura: 0.8 });
+          if (evento.projetil === 'onda') return espirrar(18, evento, SOPRO, { forca: 3, altura: 0.5, gravidade: 0 });
           const deFogo = evento.projetil === 'brasa';
           return espirrar(4, evento, deFogo ? FOGO : [COR['#fff6d8'], COR['#8a6a45']], { forca: 3, altura: 0.8 });
         }
@@ -368,6 +400,10 @@ export function criarEfeitos(arte: Pick<Arte, 'explosao'>): Efeitos {
         const lugar = { x: x + (Math.random() - 0.5) * espalha * 2, z: z + (Math.random() - 0.5) * espalha * 2 };
         espirrar(1, lugar, [FOGO[Math.floor(Math.random() * FOGO.length)]!], { forca: 0.6, subida: 1.2, altura, gravidade: -1 });
       }
+    },
+    brilho(quantas, x, z, altura) {
+      const inteiras = Math.floor(quantas) + (Math.random() < quantas % 1 ? 1 : 0);
+      if (inteiras > 0) espirrar(inteiras, { x, z }, SOPRO, { forca: 0.4, subida: 0.5, altura, gravidade: 0, duracao: 0.25 });
     },
     atualizar(jogador, segundos, marcas) {
       const { x: noX, z: noZ, velX, velZ, impulso } = jogador;

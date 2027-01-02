@@ -1,8 +1,12 @@
 import {
   AMEACAS,
   atributosBase,
+  COM_DESCANSO,
   DT,
+  fichaDe,
   FICHAS,
+  novoUso,
+  SEM_BUILD,
   TODOS_OS_MODIFICADORES,
   type Acao,
   type Atributos,
@@ -11,7 +15,6 @@ import {
   type EstadoDeInimigo,
   type Evento,
   type IdDeConsumivel,
-  type IdDeHabilidade,
   type Inimigo,
   type Jogador,
   type Linha,
@@ -29,10 +32,10 @@ export type InimigoNaFoto = Pick<
   Inimigo,
   | 'id' | 'tipo' | 'x' | 'z' | 'raio' | 'xAnterior' | 'zAnterior' | 'velX' | 'velZ' | 'olharX' | 'olharZ'
   | 'vida' | 'estado' | 'tempo' | 'atordoado' | 'clarao' | 'queimando' | 'marcado' | 'provocado' | 'alvoX' | 'alvoZ'
-  | 'vidaMaxima' | 'elite' | 'modificadores' | 'golpe'
+  | 'vidaMaxima' | 'elite' | 'modificadores' | 'golpe' | 'abalado' | 'preso'
 >;
 export type ProjetilNaFoto = Pick<Projetil, 'id' | 'tipo' | 'dono' | 'x' | 'z' | 'xAnterior' | 'zAnterior' | 'velX' | 'velZ'>;
-export type ZonaNaFoto = Omit<Zona, 'proximoPulso' | 'forca' | 'alvo' | 'quebra'>;
+export type ZonaNaFoto = Omit<Zona, 'proximoPulso' | 'golpe' | 'forca' | 'alvo' | 'quebra'>;
 export type SalaNaFoto = Pick<Sala, 'estado' | 'leva' | 'escolha'>;
 
 /** O mundo em um passo, como o servidor o viu. */
@@ -68,7 +71,7 @@ const ESTADOS: readonly EstadoDeInimigo[] = ['perseguindo', 'preparando', 'ataca
 const ARMAS_EM_ORDEM: readonly TipoDeArma[] = ['espada', 'arco', 'cajado'];
 const LINHAS: readonly Linha[] = ['guardiao', 'cacador', 'arcanista'];
 const ACOES: readonly Acao['id'][] = ['basico', ...HABILIDADES_EM_ORDEM];
-const ZONAS: readonly Zona['tipo'][] = ['temporal', 'chamas', ...(Object.keys(AMEACAS) as (keyof typeof AMEACAS)[])];
+const ZONAS: readonly Zona['tipo'][] = ['temporal', 'chamas', 'rescaldo', ...(Object.keys(AMEACAS) as (keyof typeof AMEACAS)[])];
 const ESTADOS_DA_SALA: readonly Sala['estado'][] = ['fechada', 'lutando', 'limpa'];
 const ESCOLHAS: readonly Sala['escolha'][] = [undefined, 'bau', 'fonte'];
 /** Mais longe que isto de todos os jogadores, a tela não mostra nem precisa saber. */
@@ -76,6 +79,9 @@ const ALCANCE_DA_FOTO = 52;
 /** Efeitos ligados cabem em um bit cada: a tela só precisa saber se estão ligados. */
 const LIGADOS = ['atordoado', 'clarao', 'queimando', 'marcado'] as const;
 const DECIMOS = 10;
+/** O último bit da rapidez diz que o inimigo está Abalado ou Preso: quase nunca está, e assim não custa nada. */
+const TEM_ESTADOS = 128;
+const RAPIDEZ_MAXIMA = 127;
 const PROVOCADO = 50;
 
 /** A parte igual para todos. Feita uma vez por foto, e não uma vez por jogador. */
@@ -98,7 +104,7 @@ export function fotografar(mundo: Mundo, partida: number, eventos: readonly Even
   for (const { estado, leva, escolha } of salas) e.byte(ESTADOS_DA_SALA.indexOf(estado) | (ESCOLHAS.indexOf(escolha) << 2) | (leva << 4));
 
   e.byte(jogadores.length);
-  for (const jogador of jogadores) escreverJogador(e, jogador, (valor) => e.f32(valor));
+  for (const jogador of jogadores) escreverJogador(e, jogador, (valor) => e.f32(valor), false);
 
   e.u16(inimigos.length);
   for (const inimigo of inimigos) {
@@ -110,7 +116,9 @@ export function fotografar(mundo: Mundo, partida: number, eventos: readonly Even
     e.metros(inimigo.x);
     e.metros(inimigo.z);
     e.direcao(inimigo.olharX, inimigo.olharZ);
-    e.byte(Math.hypot(inimigo.velX, inimigo.velZ) * DECIMOS);
+    const daArvore = Number(inimigo.abalado > 0) | (Number(inimigo.preso > 0) << 1);
+    e.byte(Math.min(RAPIDEZ_MAXIMA, Math.floor(Math.hypot(inimigo.velX, inimigo.velZ) * DECIMOS)) | (daArvore ? TEM_ESTADOS : 0));
+    if (daArvore) e.byte(daArvore);
     e.byte(inimigo.tempo / DT);
     if (!temVidaGrande(inimigo)) e.byte(Math.ceil(inimigo.vida));
     else {
@@ -141,13 +149,14 @@ export function fotografar(mundo: Mundo, partida: number, eventos: readonly Even
   }
 
   e.byte(zonas.length);
-  for (const { id, tipo, dono, x, z, dirX, dirZ, tempo, duracao } of zonas) {
+  for (const { id, tipo, dono, x, z, dirX, dirZ, raio, tempo, duracao } of zonas) {
     e.u16(id % 65536);
     e.byte(ZONAS.indexOf(tipo));
     e.byte(dono);
     e.metros(x);
     e.metros(z);
     e.direcao(dirX, dirZ);
+    e.metros(raio);
     e.f32(tempo);
     e.f32(duracao);
   }
@@ -162,7 +171,7 @@ export function enderecar(comum: Uint8Array, eu: Jogador, ultimoComando: number)
   const e = new Escritor(comum.length + 768);
   e.juntar(comum);
   e.u32(ultimoComando);
-  escreverJogador(e, eu, (valor) => e.f64(valor));
+  escreverJogador(e, eu, (valor) => e.f64(valor), true);
   return e.pronto();
 }
 
@@ -180,7 +189,7 @@ export function lerFoto(bytes: Uint8Array): Foto {
     const resumo = l.byte();
     return { estado: ESTADOS_DA_SALA[resumo & 3]!, escolha: ESCOLHAS[(resumo >> 2) & 3], leva: resumo >> 4 };
   });
-  const jogadores = repetir(l.byte(), () => lerJogador(l, () => l.f32()));
+  const jogadores = repetir(l.byte(), () => lerJogador(l, () => l.f32(), false));
   const inimigos = repetir(l.u16(), () => lerInimigo(l));
   const projeteis = repetir(l.u16(), (): ProjetilNaFoto => {
     const id = l.u16();
@@ -195,11 +204,11 @@ export function lerFoto(bytes: Uint8Array): Foto {
     const dono = l.byte();
     const [x, z] = [l.metros(), l.metros()];
     const [dirX, dirZ] = l.direcao();
-    return { id, tipo, dono, x, z, xAnterior: x, zAnterior: z, dirX, dirZ, tempo: l.f32(), duracao: l.f32() };
+    return { id, tipo, dono, x, z, xAnterior: x, zAnterior: z, dirX, dirZ, raio: l.metros(), tempo: l.f32(), duracao: l.f32() };
   });
   const eventos = repetir(l.u16(), () => lerEvento(l));
   const ultimoComando = l.u32();
-  const eu = lerJogador(l, () => l.f64());
+  const eu = lerJogador(l, () => l.f64(), true);
   return {
     ...{ partida, passo, abatidos, modo, quantos, onda, faltaChegar, abertos, salas },
     ...{ jogadores, inimigos, projeteis, zonas, eventos, eu, ultimoComando },
@@ -226,7 +235,9 @@ function lerInimigo(l: Leitor): InimigoNaFoto {
   const id = l.u16();
   const [x, z] = [l.metros(), l.metros()];
   const [olharX, olharZ] = l.direcao();
-  const rapidez = l.byte() / DECIMOS;
+  const ritmo = l.byte();
+  const rapidez = (ritmo & RAPIDEZ_MAXIMA) / DECIMOS;
+  const daArvore = ritmo & TEM_ESTADOS ? l.byte() : 0;
   const inimigo: InimigoNaFoto = {
     id,
     tipo,
@@ -247,6 +258,8 @@ function lerInimigo(l: Leitor): InimigoNaFoto {
     clarao: ligado(1),
     queimando: ligado(2),
     marcado: ligado(3),
+    abalado: daArvore & 1,
+    preso: (daArvore >> 1) & 1,
     provocado: 0,
     alvoX: 0,
     alvoZ: 0,
@@ -280,20 +293,34 @@ const NUMEROS = [
   'invulneravel', 'muralha', 'instinto', 'preso', 'tempoDaBarreira', 'barreira', 'pocoes', 'recargaDaPocao',
   'recargaDaTroca', 'esperaDoAviso', 'guardados', 'oleo', 'ensopado', 'pao', 'emCombate', 'pressa',
 ] as const satisfies readonly (keyof Jogador)[];
+/** Estes só interessam a quem joga: dos outros, a tela não mostra. No máximo dezesseis. */
+const SO_MEUS = [
+  'correndo', 'parado', 'semDano', 'semAtirar', 'seguidos', 'ligeiro', 'folgaDeSopro', 'folgaDeCura', 'volta', 'voltaX', 'voltaZ',
+  'principalPresa', 'reaperto', 'esperaDoProteger', 'esperaDoCorpo',
+] as const satisfies readonly (keyof Jogador)[];
 const ATRIBUTOS = Object.keys(atributosBase()) as (keyof Atributos)[];
 const PEDIDOS = ['basico', 'principal', 'suprema', 'peito', 'elmo', 'botas'] as const satisfies readonly (keyof Jogador['pedidos'])[];
 
 // Um campo novo no jogador que não viaje aqui não compila
 type Viaja =
-  | (typeof NUMEROS)[number]
-  | 'id' | 'equipamento' | 'atributos' | 'conjunto' | 'consumivel' | 'usos' | 'acao' | 'impulso' | 'pedidos' | 'ladoDoGolpe' | 'proximoConjunto';
+  | (typeof NUMEROS)[number] | (typeof SO_MEUS)[number]
+  | 'id' | 'equipamento' | 'atributos' | 'conjunto' | 'consumivel' | 'usos' | 'acao' | 'impulso' | 'pedidos' | 'ladoDoGolpe' | 'proximoConjunto'
+  // Estes ficam: os golpes que ainda vão sair são do servidor, e a ficha de quem joga vem da árvore dele
+  | 'ecos' | 'ficha';
 const TUDO_VIAJA: Exclude<keyof Jogador, Viaja> extends never ? true : never = true;
 void TUDO_VIAJA;
 
-function escreverJogador(e: Escritor, jogador: Jogador, numero: (valor: number) => void): void {
+function escreverJogador(e: Escritor, jogador: Jogador, numero: (valor: number) => void, soMeus: boolean): void {
   const { acao, equipamento, impulso } = jogador;
   e.byte(jogador.id);
   for (const campo of NUMEROS) numero(jogador[campo]);
+  if (soMeus) {
+    // Quase todos ficam em zero sem a árvore: um bit diz quais viajam
+    let quais = 0;
+    SO_MEUS.forEach((campo, i) => (quais |= Number(jogador[campo] !== 0) << i));
+    e.u16(quais);
+    for (const campo of SO_MEUS) if (jogador[campo] !== 0) numero(jogador[campo]);
+  }
   for (const campo of PEDIDOS) numero(jogador.pedidos[campo]);
   for (const campo of ATRIBUTOS) numero(jogador.atributos[campo]);
   e.byte(jogador.conjunto);
@@ -305,6 +332,7 @@ function escreverJogador(e: Escritor, jogador: Jogador, numero: (valor: number) 
   for (const id of HABILIDADES_EM_ORDEM) {
     e.byte(jogador.usos[id].cargas);
     numero(jogador.usos[id].recarga);
+    if (soMeus && COM_DESCANSO.has(id)) numero(jogador.usos[id].descanso);
   }
   e.byte(acao ? 1 + ACOES.indexOf(acao.id) : 0);
   if (acao) {
@@ -319,9 +347,11 @@ function escreverJogador(e: Escritor, jogador: Jogador, numero: (valor: number) 
   if (impulso) for (const valor of [impulso.velX, impulso.velZ, impulso.resta]) numero(valor);
 }
 
-function lerJogador(l: Leitor, numero: () => number): Jogador {
+function lerJogador(l: Leitor, numero: () => number, soMeus: boolean): Jogador {
   const id = l.byte();
   const numeros = Object.fromEntries(NUMEROS.map((campo) => [campo, numero()])) as Pick<Jogador, (typeof NUMEROS)[number]>;
+  const quais = soMeus ? l.u16() : 0;
+  const meus = Object.fromEntries(SO_MEUS.map((campo, i) => [campo, (quais >> i) & 1 ? numero() : 0])) as Pick<Jogador, (typeof SO_MEUS)[number]>;
   const pedidos = Object.fromEntries(PEDIDOS.map((campo) => [campo, numero()])) as Jogador['pedidos'];
   const atributos = Object.fromEntries(ATRIBUTOS.map((campo) => [campo, numero()])) as unknown as Atributos;
   const conjunto = l.byte() as Jogador['conjunto'];
@@ -335,8 +365,8 @@ function lerJogador(l: Leitor, numero: () => number): Jogador {
     botas: LINHAS[l.byte()]!,
   };
   const usos = Object.fromEntries(
-    HABILIDADES_EM_ORDEM.map((habilidade) => [habilidade, { cargas: l.byte(), recarga: numero() }]),
-  ) as Record<IdDeHabilidade, { cargas: number; recarga: number }>;
+    HABILIDADES_EM_ORDEM.map((habilidade) => [habilidade, { cargas: l.byte(), recarga: numero(), descanso: soMeus && COM_DESCANSO.has(habilidade) ? numero() : 0 }]),
+  ) as Jogador['usos'];
 
   const qualAcao = l.byte();
   let acao: Acao | undefined;
@@ -345,7 +375,7 @@ function lerJogador(l: Leitor, numero: () => number): Jogador {
     const etapa = l.byte();
     const [tempo, duracao, passo, dirX, dirZ] = [numero(), numero(), numero(), numero(), numero()];
     const etapas = repetir(l.byte(), numero);
-    acao = { id: ACOES[qualAcao - 1]!, arma, etapa, tempo, duracao, passo, dirX, dirZ, etapas };
+    acao = { id: ACOES[qualAcao - 1]!, arma, etapa, tempo, duracao, passo, dirX, dirZ, etapas, uso: novoUso() };
   }
   const qualImpulso = l.byte();
   let impulso: Jogador['impulso'];
@@ -353,7 +383,8 @@ function lerJogador(l: Leitor, numero: () => number): Jogador {
     const [velX, velZ, resta] = [numero(), numero(), numero()];
     impulso = { id: HABILIDADES_EM_ORDEM[qualImpulso - 1]!, velX, velZ, resta, atingidos: [] };
   }
-  return { id, ...numeros, pedidos, ladoDoGolpe, proximoConjunto, equipamento, atributos, conjunto, consumivel, usos, acao, impulso };
+  const ficha = fichaDe(SEM_BUILD, equipamento.arma);
+  return { id, ...numeros, ...meus, pedidos, ladoDoGolpe, proximoConjunto, equipamento, atributos, ficha, conjunto, consumivel, usos, acao, impulso, ecos: [] };
 }
 
 function repetir<T>(quantos: number, ler: () => T): T[] {

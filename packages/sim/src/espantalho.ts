@@ -37,7 +37,7 @@ export function agirComoEspantalho(espantalho: Inimigo, mundo: Mundo, visao: Vis
       mundo.eventos.push({ tipo: 'impacto', x, z, raio: RAIO_DO_IMPACTO });
       // Fere todos os que estão nela. Vale o centro do jogador: encostar só a beirada do corpo na marca não conta
       for (const perto of mundo.jogadores) {
-        if (Math.hypot(perto.x - x, perto.z - z) < RAIO_DO_IMPACTO) ferirJogador(mundo, perto, ficha.dano * espantalho.forca, espantalho);
+        if (Math.hypot(perto.x - x, perto.z - z) < RAIO_DO_IMPACTO) ferirJogador(mundo, perto, ficha.dano * espantalho.forca, espantalho, true);
       }
       return mudarDeEstado(espantalho, 'recuperando');
     }

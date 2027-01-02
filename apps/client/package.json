@@ -10,6 +10,7 @@
   "dependencies": {
     "@colyseus/sdk": "^0.18.11",
     "@segundo-sopro/arte": "0.1.0",
+    "@segundo-sopro/arvore": "0.1.0",
     "@segundo-sopro/historia": "0.1.0",
     "@segundo-sopro/itens": "0.1.0",
     "@segundo-sopro/mapas": "0.1.0",

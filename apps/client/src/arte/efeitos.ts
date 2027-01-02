@@ -214,7 +214,7 @@ export function desenharAlgarismos(): Folha {
   return folha;
 }
 
-export const ESTADOS = { marcado: 0, provocado: 1 } as const;
+export const ESTADOS = { marcado: 0, provocado: 1, abalado: 2, preso: 3 } as const;
 /** Nem ouro, que é marca e crítico, nem a cor do perigo. */
 export const COR_DA_PROVOCACAO = '#f58ac0';
 
@@ -227,14 +227,40 @@ const MARCADO = Array.from({ length: 13 }, (_, y) =>
     return traco || (longe > 3.8 && longe < 5.4) || longe < 0.5 ? '1' : '0';
   }).join(''),
 );
+/** Um escudo rachado: este recebe mais dano. */
+const ABALADO = [
+  '111101111',
+  '111011111',
+  '111101111',
+  '111110111',
+  '011101110',
+  '011011110',
+  '001101100',
+  '000111000',
+  '000010000',
+];
+/** Raízes que se cruzam: este não sai do lugar. */
+const PRESO = [
+  '110000011',
+  '011000110',
+  '001101100',
+  '000111000',
+  '001101100',
+  '011000110',
+  '110000011',
+  '011000110',
+  '001111100',
+];
 const PROVOCADO = ['01111', '01111', '01111', '01111', '01110', '01110', '01100', '01100', '00000', '11100', '11100', '11100'];
 
 /** Sinais que aparecem em cima da cabeça dos inimigos. */
 export function desenharEstados(): Folha {
   const lado = 15;
-  const folha = criarFolha(lado, lado, 2, 1, 7, lado);
+  const folha = criarFolha(lado, lado, 4, 1, 7, lado);
   carimbar(folha, 0, 0, MARCADO, ['#fff0a0', '#ffc23d']);
   carimbar(folha, lado + 4, 1, PROVOCADO, ['#ffc4e0', COR_DA_PROVOCACAO]);
+  carimbar(folha, lado * 2 + 2, 1, ABALADO, ['#fff6d8', '#b9a6e0']);
+  carimbar(folha, lado * 3 + 2, 1, PRESO, ['#c4e88a', '#6f9a4a']);
   return folha;
 }
 

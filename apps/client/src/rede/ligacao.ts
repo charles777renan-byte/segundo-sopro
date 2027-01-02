@@ -1,4 +1,5 @@
 import { Client, type Room } from '@colyseus/sdk';
+import type { ArvoreDaConta } from '@segundo-sopro/arvore';
 import type { Achado, Conta, Pedido, Resposta } from '@segundo-sopro/itens';
 import {
   ENDERECO,
@@ -41,6 +42,7 @@ export function criarLigacao({ conta, arena }: { conta: string; arena: boolean }
   /** A mesma conta abriu em outra aba, e o lugar agora é dela. */
   aoPerderOLugar(): void;
   aoMudarConta(conta: Conta): void;
+  aoMudarArvore(arvore: ArvoreDaConta): void;
   aoAchar(achados: readonly Achado[]): void;
   aoResponder(chave: string, resposta: Resposta): void;
   aoAvisar(texto: string): void;
@@ -68,6 +70,7 @@ export function criarLigacao({ conta, arena }: { conta: string; arena: boolean }
       });
       nova.onMessage(MENSAGEM.foto, (bytes: Uint8Array) => ouvinte.aoReceber(lerFoto(bytes)));
       nova.onMessage(MENSAGEM.conta, (texto: string) => ouvinte.aoMudarConta(JSON.parse(texto) as Conta));
+      nova.onMessage(MENSAGEM.arvore, (texto: string) => ouvinte.aoMudarArvore(JSON.parse(texto) as ArvoreDaConta));
       nova.onMessage(MENSAGEM.achados, (achados: Achado[]) => ouvinte.aoAchar(achados));
       nova.onMessage(MENSAGEM.resposta, ([chave, resposta]: [string, Resposta]) => ouvinte.aoResponder(chave, resposta));
       nova.onMessage(MENSAGEM.aviso, (texto: string) => ouvinte.aoAvisar(texto));

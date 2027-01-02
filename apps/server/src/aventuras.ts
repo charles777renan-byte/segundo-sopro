@@ -10,7 +10,8 @@ import {
   type Pedido,
   type Resposta,
 } from '@segundo-sopro/itens';
-import { vestir, type Conjuntos, type Evento, type IdDeConsumivel, type Jogador, type Mundo } from '@segundo-sopro/sim';
+import { escolhasDa, FICHAS_DOS_ENTALHES, partidoDe, rolarEntalhe, temFruto, type ArvoreDaConta, type PedidoDaArvore } from '@segundo-sopro/arvore';
+import { vestir, type Build, type Conjuntos, type Evento, type IdDeConsumivel, type Jogador, type Mundo } from '@segundo-sopro/sim';
 import type { Contas, Lucro } from './conta/contas.ts';
 
 /** Passos entre uma gravação e outra do que a luta rendeu: um segundo. */
@@ -30,6 +31,7 @@ export interface OuvinteDaConta {
 /** O que um jogador precisa para entrar no mundo com as próprias coisas. */
 export interface Bagagem {
   conjuntos: Conjuntos;
+  build: Build;
   consumivel: IdDeConsumivel | undefined;
   guardados: number;
 }
@@ -38,6 +40,7 @@ interface Aventura {
   id: number;
   numero: number;
   conta: Conta;
+  arvore: ArvoreDaConta;
   ouvinte: OuvinteDaConta;
   lucro: { prata: number; pilhas: Record<string, number>; pontos: Record<string, number>; semRara: number | undefined };
   achados: (Achado & { tentarEm: number })[];
@@ -57,16 +60,17 @@ export function criarAventuras(contas: Contas, sorte: () => number = Math.random
   let ultimaChave = 0;
   const novaChave = () => `luta:${partida}:${++ultimaChave}`;
 
-  function bagagem(conta: Conta): Bagagem {
+  function bagagem(numero: number, conta: Conta): Bagagem {
     const { consumivel } = conta;
-    return { conjuntos: conjuntosDaConta(conta), consumivel, guardados: (consumivel && conta.pilhas[consumivel]) ?? 0 };
+    return { conjuntos: conjuntosDaConta(conta), build: contas.build(numero), consumivel, guardados: (consumivel && conta.pilhas[consumivel]) ?? 0 };
   }
 
   /** Lê a conta de novo e leva o que mudou para o jogador e para a tela. */
   function atualizar(aventura: Aventura, comRoupa = false): void {
     aventura.conta = contas.ver(aventura.numero);
-    const { conjuntos, consumivel, guardados } = bagagem(aventura.conta);
-    if (comRoupa) vestir(mundo, aventura.id, conjuntos);
+    if (comRoupa) aventura.arvore = contas.arvore(aventura.numero);
+    const { conjuntos, build, consumivel, guardados } = bagagem(aventura.numero, aventura.conta);
+    if (comRoupa) vestir(mundo, aventura.id, conjuntos, build);
     const jogador = mundo.jogadores.find(({ id }) => id === aventura.id);
     if (jogador) Object.assign(jogador, { consumivel, guardados });
     aventura.ouvinte.aoMudar(aventura.conta);
@@ -119,7 +123,9 @@ export function criarAventuras(contas: Contas, sorte: () => number = Math.random
     lucro.prata += prata;
     for (const [id, quantos] of Object.entries(materiais)) lucro.pilhas[id] = (lucro.pilhas[id] ?? 0) + quantos;
     if (ultimo) lucro.semRara = reliquia?.raridade === 'rara' ? 0 : semRara + 1;
-    ensinar(aventura, jogador.conjunto, pontosDoAbate(evento.inimigo, ultimo));
+    const pontos = pontosDoAbate(evento.inimigo, ultimo);
+    ensinar(aventura, jogador.conjunto, pontos);
+    acharEntalhe(aventura, pontos, ultimo);
 
     if (!reliquia) return;
     const { meiaLargura, meiaProfundidade } = mundo.arena;
@@ -127,6 +133,15 @@ export function criarAventuras(contas: Contas, sorte: () => number = Math.random
     const [x, z] = [dentro(evento.x, meiaLargura), dentro(evento.z, meiaProfundidade)];
     aventura.achados.push({ id: ++ultimaChave, x, z, item: reliquia, tentarEm: 0 });
     mostrarAchados(aventura);
+  }
+
+  /** Vai direto para a bolsa: é pequeno, e ninguém deve perder um por não ver no chão. */
+  function acharEntalhe({ arvore, lucro, ouvinte }: Aventura, pontos: number, ultimo: boolean): void {
+    if (!temFruto(escolhasDa(arvore))) return;
+    const qual = rolarEntalhe(sorte, { pontos, ultimo, meus: arvore.meus });
+    if (!qual) return;
+    lucro.pilhas[partidoDe(qual)] = (lucro.pilhas[partidoDe(qual)] ?? 0) + 1;
+    ouvinte.aoAvisar(`Entalhe partido: ${FICHAS_DOS_ENTALHES[qual].nome}. A Gorete sabe restaurar.`);
   }
 
   function mostrarAchados({ achados, ouvinte }: Aventura): void {
@@ -160,13 +175,23 @@ export function criarAventuras(contas: Contas, sorte: () => number = Math.random
     atualizar(aventura);
   }
 
+  function atender(id: number, fazer: (numero: number) => Resposta): Resposta {
+    const aventura = todas.get(id);
+    if (!aventura) return { ok: false, porque: 'Você não está na partida.' };
+    // A prata que acabou de cair já conta
+    const rendeu = gravar(aventura);
+    const resposta = fazer(aventura.numero);
+    if (resposta.ok || rendeu) atualizar(aventura, resposta.ok);
+    return resposta;
+  }
+
   return {
     /** O que a conta veste, para entrar no mundo já com ela. */
-    preparar: (numero: number): Bagagem => bagagem(contas.ver(numero)),
+    preparar: (numero: number): Bagagem => bagagem(numero, contas.ver(numero)),
 
     entrar(noMundo: Mundo, id: number, numero: number, ouvinte: OuvinteDaConta): void {
       mundo = noMundo;
-      const aventura: Aventura = { id, numero, conta: contas.ver(numero), ouvinte, lucro: semLucro(), achados: [] };
+      const aventura: Aventura = { id, numero, conta: contas.ver(numero), arvore: contas.arvore(numero), ouvinte, lucro: semLucro(), achados: [] };
       todas.set(id, aventura);
       ouvinte.aoMudar(aventura.conta);
     },
@@ -251,15 +276,8 @@ export function criarAventuras(contas: Contas, sorte: () => number = Math.random
       if (aventura) atualizar(aventura, true);
     },
 
-    pedir(id: number, chave: string, pedido: Pedido): Resposta {
-      const aventura = todas.get(id);
-      if (!aventura) return { ok: false, porque: 'Você não está na partida.' };
-      // A prata que acabou de cair já conta
-      const rendeu = gravar(aventura);
-      const resposta = contas.pedir(aventura.numero, `pedido:${chave}`, pedido);
-      if (resposta.ok || rendeu) atualizar(aventura, resposta.ok);
-      return resposta;
-    },
+    pedir: (id: number, chave: string, pedido: Pedido): Resposta => atender(id, (numero) => contas.pedir(numero, `pedido:${chave}`, pedido)),
+    pedirNaArvore: (id: number, chave: string, pedido: PedidoDaArvore): Resposta => atender(id, (numero) => contas.pedirNaArvore(numero, `arvore:${chave}`, pedido)),
   };
 }
 export type Aventuras = ReturnType<typeof criarAventuras>;

@@ -1,8 +1,10 @@
 import { atravessa } from './colisao.ts';
-import { DT } from './constantes.ts';
-import { areaDe, baterNoChao, ferirEmVolta, ferirInimigo, ferirJogador, type Golpe } from './dano.ts';
+import { DT, LIMITE_DE_ALVOS } from './constantes.ts';
+import { NUMEROS } from './build.ts';
+import { baterNoChao, ferirEmVolta, ferirInimigo, ferirJogador, type Golpe } from './dano.ts';
+import { areaDa, FORCA_DE_NINGUEM, type Forca } from './ficha.ts';
 import { FICHAS, type Inimigo } from './inimigos.ts';
-import type { Jogador } from './jogador.ts';
+import { pontoDaMira, type Jogador } from './jogador.ts';
 import type { Mundo } from './mundo.ts';
 import { abrir, estaAberto } from './vizinhanca.ts';
 
@@ -10,6 +12,10 @@ export const RAIO_DO_TEMPORAL = 3.2;
 export const MEIA_LARGURA_DAS_CHAMAS = 3.5;
 const TEMPORAL = { duracao: 3, intervalo: 0.25, dano: 8, lento: 0.5, repetido: true };
 const CHAMAS = { duracao: 3.2, intervalo: 0.2, velocidade: 4.5, meiaEspessura: 0.9 };
+/** O fogo que a Esfera deixa no chão. */
+const RESCALDO = { intervalo: 0.5, dano: 4, queima: true, repetido: true, parteDoRaio: 0.8 };
+/** Nuvem viva: metros por segundo atrás da mira. */
+const PASSO_DA_NUVEM = { velocidade: 2.6, alcance: 14 };
 const QUEIMADURA: Golpe = { dano: 7, empurrao: 3, queima: true, repetido: true };
 
 /** Avisos dos inimigos: ficam no chão e só ferem no fim, uma vez. */
@@ -37,7 +43,7 @@ export function ehAmeaca(tipo: Zona['tipo']): tipo is TipoDeAmeaca {
 /** Área no chão: as dos jogadores ferem inimigos de tempo em tempo; as dos inimigos são avisos. */
 export interface Zona {
   id: number;
-  tipo: 'temporal' | 'chamas' | TipoDeAmeaca;
+  tipo: 'temporal' | 'chamas' | 'rescaldo' | TipoDeAmeaca;
   /** Id do jogador que a criou, ou zero se foi um inimigo. */
   dono: number;
   x: number;
@@ -47,21 +53,37 @@ export interface Zona {
   /** Para onde as chamas andam. */
   dirX: number;
   dirZ: number;
+  /** O raio do círculo, ou metade da largura das chamas. */
+  raio: number;
   tempo: number;
   duracao: number;
   proximoPulso: number;
+  /** De quem a criou, naquela hora: trocar de arma não muda a área que já caiu. */
+  golpe: Forca;
   /** Das ameaças: quanto o dano vale, quem a linha segue e se ela derruba pilares. */
   forca: number;
   alvo: number;
   quebra: boolean;
 }
 
-export function cairTemporal(mundo: Mundo, dono: number, x: number, z: number): void {
-  criarZona(mundo, 'temporal', dono, x, z, 0, 0, TEMPORAL.duracao);
+export function cairTemporal(mundo: Mundo, dono: number, x: number, z: number, golpe: Forca): void {
+  const duracao = TEMPORAL.duracao + golpe.ficha.habilidades.temporal.duracao;
+  criarZona(mundo, 'temporal', dono, x, z, 0, 0, duracao, { golpe, raio: RAIO_DO_TEMPORAL * areaDa(golpe, 'temporal') });
 }
 
-export function acenderChamas(mundo: Mundo, { id, x, z, olharX, olharZ }: Jogador): void {
-  criarZona(mundo, 'chamas', id, x + olharX * 1.5, z + olharZ * 1.5, olharX, olharZ, CHAMAS.duracao);
+export function acenderChamas(mundo: Mundo, { id, x, z, olharX, olharZ }: Jogador, golpe: Forca): void {
+  const duas = golpe.ficha.tem.has('duasMuralhas');
+  const duracao = CHAMAS.duracao + golpe.ficha.habilidades.chamas.duracao;
+  const raio = MEIA_LARGURA_DAS_CHAMAS * areaDa(golpe, 'chamas');
+  const dela = duas ? { ...golpe, fator: golpe.fator * NUMEROS.duasMuralhas.dano } : golpe;
+  for (const lado of duas ? [1, -1] : [1]) {
+    const [dirX, dirZ] = [olharX * lado, olharZ * lado];
+    criarZona(mundo, 'chamas', id, x + dirX * 1.5, z + dirZ * 1.5, dirX, dirZ, duracao, { golpe: dela, raio });
+  }
+}
+
+export function deixarRescaldo(mundo: Mundo, dono: number, x: number, z: number, raio: number, golpe: Forca): void {
+  criarZona(mundo, 'rescaldo', dono, x, z, 0, 0, NUMEROS.rescaldo.tempo, { golpe, raio: raio * RESCALDO.parteDoRaio });
 }
 
 function criarZona(
@@ -76,7 +98,7 @@ function criarZona(
   resto: Partial<Zona> = {},
 ): void {
   const id = mundo.proximoId++;
-  mundo.zonas.push({ id, tipo, dono, x, z, xAnterior: x, zAnterior: z, dirX, dirZ, tempo: 0, duracao, proximoPulso: 0, forca: 1, alvo: 0, quebra: false, ...resto });
+  mundo.zonas.push({ id, tipo, dono, x, z, xAnterior: x, zAnterior: z, dirX, dirZ, tempo: 0, duracao, raio: 0, proximoPulso: 0, golpe: FORCA_DE_NINGUEM, forca: 1, alvo: 0, quebra: false, ...resto });
 }
 
 // --- As dos inimigos --------------------------------------------------------------------------------
@@ -122,7 +144,7 @@ function avancarAmeaca(mundo: Mundo, zona: Zona, tipo: TipoDeAmeaca): void {
       mundo.eventos.push({ tipo: 'impacto', x, z, raio: RAIO_DAS_CORDAS });
       for (const jogador of mundo.jogadores) {
         if (Math.hypot(jogador.x - x, jogador.z - z) >= RAIO_DAS_CORDAS + jogador.raio || jogador.invulneravel > 0) continue;
-        ferirJogador(mundo, jogador, dano);
+        ferirJogador(mundo, jogador, dano, undefined, true);
         if (jogador.vida > 0) jogador.preso = SEGUNDOS_PRESO;
       }
       return;
@@ -133,7 +155,7 @@ function avancarAmeaca(mundo: Mundo, zona: Zona, tipo: TipoDeAmeaca): void {
         const [dx, dz] = [jogador.x - x, jogador.z - z];
         const distancia = Math.hypot(dx, dz);
         const dentro = distancia < FICHAS.carrasco.raio + 0.5 || (dx * dirX + dz * dirZ) / distancia > Math.cos(abertura / 2);
-        if (distancia < alcance + jogador.raio && dentro) ferirJogador(mundo, jogador, dano);
+        if (distancia < alcance + jogador.raio && dentro) ferirJogador(mundo, jogador, dano, undefined, true);
       }
       return;
     }
@@ -165,7 +187,7 @@ function cumprirSentenca(mundo: Mundo, { x, z, dirX, dirZ, quebra }: Zona, dano:
   for (const { jogador } of noCaminho) {
     const pilar = arena.obstaculos.findIndex((o, i) => o.tipo === 'pilar' && !estaAberto(arena, i) && atravessa(o, x, z, jogador.x, jogador.z));
     if (pilar >= 0) usados.add(pilar);
-    else if (!guardado) ferirJogador(mundo, jogador, dano);
+    else if (!guardado) ferirJogador(mundo, jogador, dano, undefined, true);
     if (jogador.muralha > 0) guardado = true;
   }
   if (!quebra) return;
@@ -189,13 +211,18 @@ export function avancarZonas(mundo: Mundo): void {
     if (zona.tipo === 'chamas') {
       zona.x += zona.dirX * CHAMAS.velocidade * DT;
       zona.z += zona.dirZ * CHAMAS.velocidade * DT;
-    }
+      apressarQuemAtravessa(mundo, zona);
+    } else if (zona.tipo === 'temporal' && zona.golpe.ficha.tem.has('nuvemViva')) seguirAMira(mundo, zona);
     zona.tempo += DT;
     zona.proximoPulso -= DT;
     if (zona.proximoPulso > 0) continue;
     if (zona.tipo === 'temporal') {
       zona.proximoPulso += TEMPORAL.intervalo;
-      ferirEmVolta(mundo, zona.dono, TEMPORAL, zona.x, zona.z, RAIO_DO_TEMPORAL * areaDe(mundo, zona.dono));
+      ferirEmVolta(mundo, zona.dono, { ...TEMPORAL, forca: zona.golpe, ...puxando(zona, 'temporal') }, zona.x, zona.z, zona.raio);
+    } else if (zona.tipo === 'rescaldo') {
+      zona.proximoPulso += RESCALDO.intervalo;
+      // É da Esfera, mas não conta como outro golpe dela: sem isto, o Laço e a Rajada valeriam a cada pulso
+      ferirEmVolta(mundo, zona.dono, { ...RESCALDO, forca: { ...zona.golpe, origem: 'reacao' } }, zona.x, zona.z, zona.raio);
     } else {
       zona.proximoPulso += CHAMAS.intervalo;
       queimarFaixa(mundo, zona);
@@ -204,14 +231,40 @@ export function avancarZonas(mundo: Mundo): void {
   mundo.zonas = mundo.zonas.filter((zona) => zona.tempo < zona.duracao);
 }
 
-function queimarFaixa(mundo: Mundo, { dono, x, z, dirX, dirZ }: Zona): void {
-  const meiaLargura = MEIA_LARGURA_DAS_CHAMAS * areaDe(mundo, dono);
-  for (let i = mundo.inimigos.length - 1; i >= 0; i--) {
+const puxando = ({ x, z, golpe }: Zona, id: 'temporal' | 'chamas') => golpe.ficha.habilidades[id].entalhes.has('puxar') && { puxa: { x, z, quanto: 0.5 } };
+
+function seguirAMira({ jogadores }: Mundo, zona: Zona): void {
+  const dono = jogadores.find(({ id, vida }) => id === zona.dono && vida > 0);
+  if (!dono) return;
+  const para = pontoDaMira(dono, PASSO_DA_NUVEM.alcance);
+  const [dx, dz] = [para.x - zona.x, para.z - zona.z];
+  const longe = Math.hypot(dx, dz);
+  const passo = Math.min(longe, PASSO_DA_NUVEM.velocidade * DT);
+  if (longe < 0.05) return;
+  zona.x += (dx / longe) * passo;
+  zona.z += (dz / longe) * passo;
+}
+
+/** A Passagem: quem acendeu a muralha corre mais depois de atravessá-la. */
+function apressarQuemAtravessa({ jogadores }: Mundo, zona: Zona): void {
+  if (!zona.golpe.ficha.tem.has('passagem')) return;
+  const dono = jogadores.find(({ id }) => id === zona.dono);
+  if (dono && naFaixa(zona, dono)) dono.ligeiro = Math.max(dono.ligeiro, NUMEROS.passagem.tempo);
+}
+
+function naFaixa({ x, z, dirX, dirZ, raio: meiaLargura }: Zona, quem: { x: number; z: number; raio: number }): boolean {
+  const [dx, dz] = [quem.x - x, quem.z - z];
+  return Math.abs(dx * dirX + dz * dirZ) <= CHAMAS.meiaEspessura + quem.raio && Math.abs(dx * dirZ - dz * dirX) <= meiaLargura + quem.raio;
+}
+
+function queimarFaixa(mundo: Mundo, zona: Zona): void {
+  const { dono, dirX, dirZ, golpe: forca } = zona;
+  const golpe = { ...QUEIMADURA, forca, ...puxando(zona, 'chamas') };
+  let restam = LIMITE_DE_ALVOS;
+  for (let i = mundo.inimigos.length - 1; i >= 0 && restam > 0; i--) {
     const inimigo = mundo.inimigos[i]!;
-    const dx = inimigo.x - x;
-    const dz = inimigo.z - z;
-    if (Math.abs(dx * dirX + dz * dirZ) > CHAMAS.meiaEspessura + inimigo.raio) continue;
-    if (Math.abs(dx * dirZ - dz * dirX) > meiaLargura + inimigo.raio) continue;
-    ferirInimigo(mundo, dono, inimigo, QUEIMADURA, dirX, dirZ);
+    if (!naFaixa(zona, inimigo)) continue;
+    restam--;
+    ferirInimigo(mundo, dono, inimigo, golpe, dirX, dirZ);
   }
 }

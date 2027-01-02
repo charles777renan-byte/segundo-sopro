@@ -2,7 +2,7 @@ import { existsSync, mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 
-const VERSAO = 2;
+const VERSAO = 3;
 /** Depois disto, ninguém mais repete um pedido antigo. */
 const DIAS_DOS_PEDIDOS = 7;
 
@@ -76,7 +76,7 @@ CREATE TABLE pedidos (
 ) STRICT, WITHOUT ROWID;
 `;
 
-/** O que cada versão acrescentou à anterior. A posição 0 leva da versão 1 à 2. */
+/** O que cada versão acrescentou à anterior. A posição 0 leva da versão 1 à 2, e assim por diante. */
 const MUDANCAS = [
   `
 CREATE TABLE personagens (
@@ -91,6 +91,26 @@ CREATE TABLE personagens (
   -- O diário, os Faróis e onde a pessoa parou, em JSON
   estado TEXT NOT NULL
 ) STRICT;
+`,
+  `
+CREATE TABLE arvores (
+  conta INTEGER PRIMARY KEY REFERENCES contas (id),
+  -- A versão da árvore em que os pontos foram guardados
+  versao INTEGER NOT NULL,
+  planta INTEGER NOT NULL CHECK (planta BETWEEN 0 AND 2),
+  -- As três builds salvas e os galhos das armas, em JSON
+  plantas TEXT NOT NULL,
+  galhos TEXT NOT NULL,
+  -- O último dia em que refazer é grátis porque a árvore mudou
+  gratis_ate TEXT
+) STRICT;
+
+-- Os gravados. Partidos, inteiros e pó ficam nas pilhas, e o livro os conta
+CREATE TABLE entalhes (
+  conta INTEGER NOT NULL REFERENCES contas (id),
+  id TEXT NOT NULL,
+  PRIMARY KEY (conta, id)
+) STRICT, WITHOUT ROWID;
 `,
 ];
 

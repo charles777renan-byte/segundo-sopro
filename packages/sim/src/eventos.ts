@@ -3,6 +3,9 @@ import type { IdDeHabilidade } from './equipamento.ts';
 import type { TipoDeInimigo } from './inimigos.ts';
 import type { TipoDeProjetil } from './projeteis.ts';
 
+export const REACOES = ['salto', 'fagulha', 'estouro', 'parede', 'raizes', 'escudo'] as const;
+export type QualReacao = (typeof REACOES)[number];
+
 interface Lugar {
   x: number;
   z: number;
@@ -41,6 +44,11 @@ export type Evento =
   | ({ tipo: 'sopro'; quanto: number } & De & Lugar)
   /** O golpe do espantalho bateu no chão. */
   | ({ tipo: 'impacto'; raio: number } & Lugar)
+  /**
+   * Algo da build que não é um golpe comum. `salto` e `fagulha` levam o fogo até outro lugar; `estouro` é de
+   * quem estava Preso e Queimando; `parede` é de quem bateu nela; `raizes` é o Plantado, e `escudo`, o Proteger.
+   */
+  | ({ tipo: 'reacao'; qual: QualReacao; paraX: number; paraZ: number; raio: number } & Lugar)
   | ({ tipo: 'explosao'; raio: number } & Lugar)
   /** Zero quando quem atirou foi um inimigo. */
   | ({ tipo: 'disparo'; projetil: TipoDeProjetil } & De & Lugar & Direcao)
