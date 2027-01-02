@@ -5,7 +5,7 @@ import type { Arte } from '../arte/carregar.ts';
 import { quadroDe } from '../arte/folha.ts';
 import type { DesenhoDosInimigos } from '../inimigos.ts';
 import type { Marcas } from '../marcas.ts';
-import { animarHeroi, ROUPA_DA_ARMA } from '../quadros.ts';
+import { animarHeroi, ROUPA_DO_JEITO, roupaDaArma } from '../quadros.ts';
 import type { Vista } from '../rede/vista.ts';
 import type { SomDoJogo } from '../som/index.ts';
 import { LoteDeSprites } from '../sprites.ts';
@@ -72,7 +72,7 @@ export function criarDesenhoDosPoderes(arte: Arte, tela: Tela, tintas: ArteDaTin
   const lobo = loteEntintado(palco, emTinta(arte.lobo, 'sopro', 0.5, 0.86), 4);
   const pegadasDoLobo = new LoteDeSprites(arte.lobo, 30, { luz: 'propria' }).criarVultos('#140c1c', 30);
   palco.acrescentar(pegadasDoLobo);
-  const atrasadas = Object.values(ROUPA_DA_ARMA).map((linha) => {
+  const atrasadas = Object.values(ROUPA_DO_JEITO).map((linha) => {
     const corpo = new LoteDeSprites(arte[linha], 4, { luz: 'propria' });
     const daqui = { linha, contorno: corpo.criarVultos('#fffaec', 20), borda: corpo.criarVultos('#d17cf0', 20), corpo: corpo.criarVultos('#140c1c', 4) };
     palco.acrescentar(daqui.contorno, daqui.borda, daqui.corpo);
@@ -223,7 +223,7 @@ export function criarDesenhoDosPoderes(arte: Arte, tela: Tela, tintas: ArteDaTin
     if (!meu.atrasada) return;
     const { x, z, dirX, dirZ, velX, velZ, acao, forno } = meu.atrasada;
     const p = palco.ponto(x, z);
-    const quem = atrasadas.find(({ linha }) => linha === ROUPA_DA_ARMA[jogador.equipamento.arma])!;
+    const quem = atrasadas.find(({ linha }) => linha === roupaDaArma(jogador.equipamento.arma))!;
     Object.assign(fantasma, jogador, { olharX: dirX, olharZ: dirZ, velX, velZ, acao: acao?.arma === jogador.equipamento.arma ? acao : undefined, impulso: undefined, vida: 1 });
     const quadro = dele.animar(fantasma as Jogador, segundos);
     for (const [a, b] of [[2, 0], [-2, 0], [0, 2], [0, -2]] as const) quem.contorno.por(p.x + a, p.y + b, quadro, p.y - 1, 1);

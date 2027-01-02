@@ -3,10 +3,12 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { afterEach, beforeEach, describe, expect, test } from 'vitest';
-import { BASES, conjuntosDaConta, itemNovo, LUGARES_NA_BOLSA, naBolsa, OFICINA, pontosAte, type ItemNovo, type Pedido } from '@segundo-sopro/itens';
+import { BASES, maosDaConta, itemNovo, LUGARES_NA_BOLSA, naBolsa, OFICINA, pontosAte, type ItemNovo, type Pedido } from '@segundo-sopro/itens';
 import { atributosBase } from '@segundo-sopro/sim';
 import { abrirContas, type Contas } from '../src/conta/contas.ts';
+import { comConjuntos } from './antigo.ts';
 
+const APARENCIA = { raca: 'humano', corpo: 0, pele: 2, cabelo: 3, corDoCabelo: 1, barba: 0, orelhas: 0, cauda: 0, pelagem: 0, rosto: 0, olhos: 0, corDosOlhos: 0, marca: 0 };
 let contas: Contas;
 let ana: number;
 let n = 0;
@@ -34,16 +36,16 @@ afterEach(() => {
 });
 
 describe('conta nova', () => {
-  test('começa com os três conjuntos comuns, sem prata', () => {
+  test('começa com uma arma e a armadura dela, sem reserva e sem prata', () => {
     const conta = ver();
     expect(conta).toMatchObject({ nome: 'ana', prata: 0, pilhas: {}, maestrias: {} });
-    expect(conta.itens).toHaveLength(12);
+    expect(conta.itens.map((i) => i.base)).toEqual(['espadaLonga1', 'guardiaoPeito1', 'guardiaoElmo1', 'guardiaoBotas1']);
     expect(naBolsa(conta)).toEqual([]);
-    expect(conjuntosDaConta(conta).map((c) => c.atributos)).toEqual([0.15, 0.08, 0.04].map((resistencia) => ({ ...atributosBase(), resistencia })));
+    expect(maosDaConta(conta).map((c) => c!.atributos)).toEqual([{ ...atributosBase(), resistencia: 0.15 }]);
   });
   test('entrar de novo não dá as peças outra vez', () => {
     expect(contas.entrar('ana')).toBe(ana);
-    expect(ver().itens).toHaveLength(12);
+    expect(ver().itens).toHaveLength(4);
     expect(contas.entrar('bia')).not.toBe(ana);
   });
 });
@@ -85,34 +87,99 @@ describe('o mesmo pedido duas vezes', () => {
 
 describe('vestir', () => {
   test('só o que está inteiro, e a peça antiga vai para a bolsa', () => {
-    const antiga = ver().vestidos[1].arma!;
+    const antiga = ver().vestidos.arma!;
     const item = achar(quebrada('espadaLonga1'));
-    expect(pedir({ tipo: 'vestir', conjunto: 1, item })).toMatchObject({ ok: false });
+    expect(pedir({ tipo: 'vestir', mao: 1, item })).toMatchObject({ ok: false });
     dar({ prata: 40, pilhas: { cobre: 6, presaPequena: 2 } });
     expect(pedir({ tipo: 'restaurar', item })).toMatchObject({ ok: true });
-    expect(pedir({ tipo: 'vestir', conjunto: 1, item })).toMatchObject({ ok: true });
-    expect(ver().vestidos[1].arma).toBe(item);
+    expect(pedir({ tipo: 'vestir', mao: 1, item })).toMatchObject({ ok: true });
+    expect(ver().vestidos.arma).toBe(item);
     expect(naBolsa(ver()).map((i) => i.id)).toEqual([antiga]);
-    expect(conjuntosDaConta(ver())[0].atributos.dano).toBeCloseTo(1.04 * 1.001);
+    expect(maosDaConta(ver())[0].atributos.dano).toBeCloseTo(1.04 * 1.001);
   });
   test('o segundo Grau espera a Maestria', () => {
     dar({ prata: 500, pilhas: { ferro: 16 } });
     const criada = pedir({ tipo: 'criar', base: 'espadaLonga2', raridade: 'comum' });
     if (!criada.ok) throw new Error(criada.porque);
-    const vestir = () => pedir({ tipo: 'vestir', conjunto: 1, item: criada.item! });
+    const vestir = () => pedir({ tipo: 'vestir', mao: 1, item: criada.item! });
     expect(vestir()).toMatchObject({ ok: false, porque: expect.stringMatching(/Maestria 10/) });
     dar({ pontos: { espadaLonga: pontosAte(10) } });
     expect(vestir().ok).toBe(true);
   });
   test('arma não sai sem outra no lugar; anel sai', () => {
-    expect(pedir({ tipo: 'tirar', conjunto: 1, lugar: 'arma' }).ok).toBe(false);
-    expect(pedir({ tipo: 'tirar', conjunto: 1, lugar: 'anel' }).ok).toBe(false);
+    expect(pedir({ tipo: 'tirar', lugar: 'arma' }).ok).toBe(false);
+    expect(pedir({ tipo: 'tirar', lugar: 'anel' }).ok).toBe(false);
   });
   test('ninguém mexe no item de outra conta', () => {
     const bia = contas.entrar('bia');
     const dela = contas.ver(bia).itens[0]!.id;
     for (const tipo of ['restaurar', 'consertar', 'desmanchar'] as const) expect(pedir({ tipo, item: dela }).ok).toBe(false);
-    expect(pedir({ tipo: 'vestir', conjunto: 1, item: dela }).ok).toBe(false);
+    expect(pedir({ tipo: 'vestir', mao: 1, item: dela }).ok).toBe(false);
+  });
+});
+
+/** Põe uma arma inteira na reserva e diz qual é. */
+function empunhar(base: string): number {
+  const item = achar(itemNovo(base, 'comum'));
+  expect(pedir({ tipo: 'vestir', mao: 2, item })).toMatchObject({ ok: true });
+  return item;
+}
+
+describe('a mão e a reserva', () => {
+  const armas = () => [ver().vestidos.arma, ver().vestidos.segunda];
+  test('a reserva aceita uma arma de qualquer tipo, até igual à da mão, e a armadura é a mesma', () => {
+    const arco = empunhar('arco1');
+    expect(maosDaConta(ver()).map((m) => m!.equipamento)).toEqual([
+      { arma: 'espada', peito: 'guardiao', elmo: 'guardiao', botas: 'guardiao' }, { arma: 'arco', peito: 'guardiao', elmo: 'guardiao', botas: 'guardiao' },
+    ]);
+    const espada = empunhar('espadaLonga1');
+    expect(maosDaConta(ver()).map((m) => m!.equipamento.arma)).toEqual(['espada', 'espada']);
+    expect(naBolsa(ver()).map((i) => i.id)).toEqual([arco]);
+    expect(armas()).toContain(espada);
+  });
+  test('pôr na mão a que está na reserva troca as duas de lugar, com os poderes de cada uma', () => {
+    const espada = ver().vestidos.arma!;
+    const arco = empunhar('arco1');
+    const [daEspada, doArco] = contas.poderes(ana).cintos;
+    expect(pedir({ tipo: 'vestir', mao: 1, item: arco })).toMatchObject({ ok: true });
+    expect(armas()).toEqual([arco, espada]);
+    expect(contas.poderes(ana).cintos).toEqual([doArco, daEspada]);
+    expect(naBolsa(ver())).toEqual([]);
+  });
+  test('uma arma na reserva chega com as teclas que já dá para encher', () => {
+    contas.acharPoder(ana, 'lua');
+    empunhar('arco1');
+    expect(contas.poderes(ana).cintos[1]).toEqual({ principal: 'flechaDividida', quarto: 'lua' });
+  });
+  test('guardar uma deixa a outra, e a última não sai', () => {
+    const espada = ver().vestidos.arma!;
+    const arco = empunhar('arco1');
+    const doArco = contas.poderes(ana).cintos[1];
+    expect(pedir({ tipo: 'tirar', lugar: 'arma' })).toMatchObject({ ok: true });
+    expect(armas()).toEqual([arco, undefined]);
+    expect(contas.poderes(ana).cintos[0]).toEqual(doArco);
+    expect(naBolsa(ver()).map((i) => i.id)).toEqual([espada]);
+    expect(pedir({ tipo: 'tirar', lugar: 'arma' })).toMatchObject({ ok: false });
+    expect(pedir({ tipo: 'vestir', mao: 2, item: arco })).toMatchObject({ ok: false });
+    expect(pedir({ tipo: 'tirar', lugar: 'segunda' })).toMatchObject({ ok: false });
+  });
+  test('a da reserva não se desmancha, e os poderes dela só se escolhem se ela existe', () => {
+    expect(contas.pedirNosPoderes(ana, chave(), { tipo: 'escolher', mao: 2, cinto: {} })).toMatchObject({ ok: false });
+    const arco = empunhar('arco1');
+    expect(pedir({ tipo: 'desmanchar', item: arco }).ok).toBe(false);
+    expect(contas.pedirNosPoderes(ana, chave(), { tipo: 'escolher', mao: 2, cinto: {} })).toEqual({ ok: true });
+  });
+  test('a roupa da arca troca a do começo, uma vez só', () => {
+    const uma = chave();
+    for (let i = 0; i < 2; i++) expect(contas.comecarCom(ana, uma, 'arco')).toEqual({ ok: true });
+    expect(ver().itens.map((i) => i.base)).toEqual(['arco1', 'cacadorPeito1', 'cacadorElmo1', 'cacadorBotas1']);
+    expect(naBolsa(ver())).toEqual([]);
+    expect(contas.poderes(ana).cintos).toEqual([{ principal: 'flechaDividida' }, {}]);
+  });
+  test('escolher na arca a roupa que já se veste não muda nada', () => {
+    const antes = ver();
+    contas.comecarCom(ana, chave(), 'espada');
+    expect(ver()).toEqual(antes);
   });
 });
 
@@ -132,12 +199,13 @@ describe('oficina', () => {
     expect(ver().maestrias[OFICINA]).toBeGreaterThan(pontosAte(50));
     expect(pedir({ tipo: 'restaurar', item }).ok).toBe(false);
   });
-  test('cair gasta 10% do que se veste, e consertar devolve quase tudo', () => {
+  test('cair gasta 10% do que se veste e da arma da mão, mas não da reserva, e consertar devolve quase tudo', () => {
     dar({ prata: 1000 });
+    empunhar('arco1');
     for (let i = 0; i < 3; i++) contas.cair(ana, chave(), 1);
-    const arma = () => ver().itens.find((i) => i.id === ver().vestidos[1].arma)!;
+    const arma = () => ver().itens.find((i) => i.id === ver().vestidos.arma)!;
     expect(arma().durabilidade).toBe(70);
-    expect(ver().itens.find((i) => i.id === ver().vestidos[2].arma)!.durabilidade).toBe(100);
+    expect(ver().itens.find((i) => i.id === ver().vestidos.segunda)!.durabilidade).toBe(100);
     expect(pedir({ tipo: 'consertarTudo' }).ok).toBe(true);
     expect(arma()).toMatchObject({ durabilidade: 97, durabilidadeMaxima: 97 });
     expect(ver().prata).toBeLessThan(1000);
@@ -147,8 +215,8 @@ describe('oficina', () => {
     const item = achar(quebrada('arco1'));
     expect(pedir({ tipo: 'desmanchar', item }).ok).toBe(true);
     expect(ver().pilhas).toEqual({ pinho: 3 });
-    expect(ver().itens).toHaveLength(12);
-    expect(pedir({ tipo: 'desmanchar', item: ver().vestidos[1].arma! }).ok).toBe(false);
+    expect(ver().itens).toHaveLength(4);
+    expect(pedir({ tipo: 'desmanchar', item: ver().vestidos.arma! }).ok).toBe(false);
   });
   test('a bolsa tem fim', () => {
     for (let i = 0; i < LUGARES_NA_BOLSA; i++) achar(quebrada('arco1'));
@@ -196,7 +264,7 @@ describe('arrumar a bolsa', () => {
     pedir({ tipo: 'vistas' });
     expect(daBolsa(item)?.nova).toBeUndefined();
     const inteira = achar(itemNovo('arco1', 'comum'));
-    pedir({ tipo: 'vestir', conjunto: 2, item: inteira });
+    pedir({ tipo: 'vestir', mao: 2, item: inteira });
     expect(daBolsa(inteira)?.nova).toBeUndefined();
   });
   test('o progresso da versão 6 fica inteiro, sem nada trancado nem novo, e deixa uma cópia', () => {
@@ -211,6 +279,7 @@ describe('arrumar a bolsa', () => {
       const antes = salvas.ver(id);
       salvas.fechar();
       const velho = new DatabaseSync(arquivo);
+      comConjuntos(velho);
       velho.exec('ALTER TABLE itens DROP COLUMN trancada; ALTER TABLE itens DROP COLUMN nova; PRAGMA user_version = 6;');
       velho.close();
       salvas = abrirContas(arquivo);
@@ -222,6 +291,44 @@ describe('arrumar a bolsa', () => {
       rmSync(pasta, { recursive: true });
     }
   });
+});
+
+test('quem tinha três conjuntos fica com o último que usou, a arma de outro na reserva, e nada se perde', () => {
+  const pasta = mkdtempSync(join(tmpdir(), 'sopro-'));
+  const arquivo = join(pasta, 'jogo.sqlite');
+  try {
+    let salvas = abrirContas(arquivo);
+    const id = salvas.entrar('ana');
+    const bases = [['arco1', 'cacadorPeito1', 'cacadorElmo1', 'cacadorBotas1'], ['cajadoDeBrasa1', 'arcanistaPeito1', 'arcanistaElmo1', 'arcanistaBotas1']];
+    const novas = bases.map((uma, i) => uma.map((base, k) => (salvas.pegar(id, `${i}-${k}`, itemNovo(base, 'comum')) as { item: number }).item));
+    salvas.criarPersonagem(id, 'criar', { nome: 'Ana', aparencia: APARENCIA, origem: 'estudante', bencao: 'mao' } as Parameters<typeof salvas.criarPersonagem>[2]);
+    const antes = salvas.ver(id);
+    salvas.fechar();
+    const velho = new DatabaseSync(arquivo);
+    comConjuntos(velho);
+    novas.forEach((uma, i) => uma.forEach((item, k) => velho.prepare('INSERT INTO vestidos VALUES (?, ?, ?, ?)').run(id, i + 2, ['arma', 'peito', 'elmo', 'botas'][k]!, item)));
+    velho.prepare('UPDATE cintos SET cintos = ?').run(JSON.stringify([{ principal: 'corteQueAvanca' }, { principal: 'flechaDividida' }, { principal: 'esfera', peito: 'barreira' }]));
+    velho.exec(`UPDATE personagens SET estado = json_set(estado, '$.lugar', json('{"mapa":"halmere","x":1,"z":2,"conjunto":3}'))`);
+    velho.close();
+
+    salvas = abrirContas(arquivo);
+    const agora = salvas.ver(id);
+    const nome = (item: number | undefined) => agora.itens.find((i) => i.id === item)?.base;
+    expect(Object.fromEntries(Object.entries(agora.vestidos).map(([lugar, item]) => [lugar, nome(item)]))).toEqual({
+      arma: 'cajadoDeBrasa1', segunda: 'espadaLonga1', peito: 'arcanistaPeito1', elmo: 'arcanistaElmo1', botas: 'arcanistaBotas1',
+    });
+    expect(agora.itens.map((i) => i.id)).toEqual(antes.itens.map((i) => i.id));
+    // O que saiu do corpo foi para a bolsa com cadeado: um desmanche distraído não leva
+    expect(naBolsa(agora).map((i) => [i.base, i.trancada])).toEqual([...['guardiaoPeito1', 'guardiaoElmo1', 'guardiaoBotas1'], ...bases[0]!].map((base) => [base, true]));
+    expect(agora.itens.filter((i) => Object.values(agora.vestidos).includes(i.id)).some((i) => i.trancada)).toBe(false);
+    expect(salvas.poderes(id).cintos).toEqual([{ principal: 'esfera', peito: 'barreira' }, { principal: 'corteQueAvanca' }]);
+    expect(salvas.personagem(id)!.estado.lugar).toEqual({ mapa: 'halmere', x: 1, z: 2, mao: 1 });
+    expect(salvas.conferir()).toEqual([]);
+    expect(existsSync(`${arquivo}.versao7`)).toBe(true);
+    salvas.fechar();
+  } finally {
+    rmSync(pasta, { recursive: true });
+  }
 });
 
 describe('consumíveis', () => {

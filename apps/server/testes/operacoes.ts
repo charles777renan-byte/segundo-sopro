@@ -22,7 +22,7 @@ export function operar(contas: Contas, conta: number, i: number): boolean {
     case 4:
       return pedir({ tipo: 'restaurar', item: daBolsa.find((item) => item.quebrada)?.id ?? 1 });
     case 5:
-      return pedir({ tipo: 'vestir', conjunto: 1, item: daBolsa.find((item) => !item.quebrada)?.id ?? 1 });
+      return pedir({ tipo: 'vestir', mao: 1, item: daBolsa.find((item) => !item.quebrada)?.id ?? 1 });
     case 6:
       contas.cair(conta, chave, 1);
       return true;

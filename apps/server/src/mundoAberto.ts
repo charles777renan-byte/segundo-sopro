@@ -4,7 +4,7 @@ import {
   type PoderesDaConta, type Premio as PremioDaMissao,
 } from '@segundo-sopro/historia';
 import {
-  colher, conjuntosDaConta, ehConsumivel, MATERIAIS, nomeDoItem, pecasDoConjunto, reliquiaDaMissao, saqueDoBau, saqueDoChefe, VALOR_DOS_LUGARES,
+  colher, ehConsumivel, MATERIAIS, nomeDoItem, pecasDaMao, reliquiaDaMissao, saqueDoBau, saqueDoChefe, VALOR_DOS_LUGARES,
   type Achado, type Conta, type ItemNovo, type Pedido, type Resposta,
 } from '@segundo-sopro/itens';
 import { ALCANCE_DA_DESCOBERTA, DESCOBERTAS, FEITOS, PONTOS_POR_FEITO, type ArvoreDaConta, type PedidoDaArvore } from '@segundo-sopro/arvore';
@@ -13,8 +13,8 @@ import {
   type ComandoNumerado, type Interacao, type MapaDoServidor, type Modo, type Novidade, type Pessoa, type RespostaDaInteracao, type Situacao,
 } from '@segundo-sopro/rede';
 import {
-  apressarVolta, cabe, CONSUMIVEIS, criarMundo, DT, escolherNaSala, fendaVencida, PASSOS_POR_SEGUNDO, reviver, soproMaximo, surgir, vestir, vidaMaxima,
-  type Escolha, type Evento, type Jogador, type Mundo, type TipoDeInimigo,
+  apressarVolta, cabe, CONSUMIVEIS, criarMundo, DT, ehTipoDeArma, escolherNaSala, fendaVencida, PASSOS_POR_SEGUNDO, reviver, soproMaximo, surgir, vidaMaxima,
+  type Escolha, type Evento, type Jogador, type Mao, type Mundo, type TipoDeInimigo,
 } from '@segundo-sopro/sim';
 import { criarAventuras, type Aventuras } from './aventuras.ts';
 import { estadoNovo, type Contas, type Estado, type Premio } from './conta/contas.ts';
@@ -175,11 +175,11 @@ export function criarMundoAberto(
     de?.aventuras.sair(v.id);
     v.tela.mapa({ partida: para.partida.numero, id: para.id, semente: para.semente, nivel: para.nivel });
     v.tela.coletas([...para.vazias.keys()]);
-    const conjunto = v.estado.lugar?.conjunto ?? 1;
+    const mao = v.estado.lugar?.mao ?? 1;
     const vindo = de && { de: de.partida.mundo, recebido: de.partida.recebido(v.id) };
-    const { conjuntos, build, cintos, consumivel, guardados } = para.aventuras.preparar(v.conta);
+    const { maos, build, cintos, consumivel, guardados } = para.aventuras.preparar(v.conta);
     // O número é o mesmo em todos os mapas: a sala inteira conhece a pessoa por ele
-    para.partida.entrar(v.tela.foto, { id: v.id, conjuntos, build, cintos, conjunto, consumivel, guardados, x, z, ...(vindo && { vindo }), ...(arrumar && { arrumar }) });
+    para.partida.entrar(v.tela.foto, { id: v.id, maos, build, cintos, mao, consumivel, guardados, x, z, ...(vindo && { vindo }), ...(arrumar && { arrumar }) });
     de?.partida.sair(v.id);
     v.lugar = para;
     Object.assign(v, { indo: false, colhendo: undefined });
@@ -268,7 +268,7 @@ export function criarMundoAberto(
     v.estado = { ...v.estado, jogado: v.estado.jogado + v.jogou };
     v.jogou = 0;
     const onde = volta ?? { mapa: id as IdDeMapa, x: eu.x, z: eu.z };
-    if (eu.vida > 0) v.estado = { ...v.estado, lugar: { ...onde, conjunto: eu.conjunto } };
+    if (eu.vida > 0) v.estado = { ...v.estado, lugar: { ...onde, mao: eu.mao } };
     else {
       const { lugar: _, ...resto } = v.estado;
       v.estado = resto;
@@ -342,9 +342,9 @@ export function criarMundoAberto(
     const pessoas = presentes.map((v): Pessoa => {
       const conta = contas.ver(v.conta);
       const dele = contas.personagem(v.conta)?.personagem;
-      const roupa = (n: 1 | 2 | 3) => Object.fromEntries(Object.entries(pecasDoConjunto(conta, n)).map(([onde, item]) => [onde, item.base]));
+      const roupa = (mao: Mao) => Object.fromEntries(Object.entries(pecasDaMao(conta, mao)).map(([onde, item]) => [onde, item.base]));
       return {
-        id: v.id, nome: dele?.nome ?? '', roupas: [roupa(1), roupa(2), roupa(3)], ...(dele && { aparencia: dele.aparencia }), ...(dele?.titulo && { titulo: dele.titulo }),
+        id: v.id, nome: dele?.nome ?? '', roupas: conta.vestidos.segunda === undefined ? [roupa(1)] : [roupa(1), roupa(2)], ...(dele && { aparencia: dele.aparencia }), ...(dele?.titulo && { titulo: dele.titulo }),
       };
     });
     for (const { tela } of presentes) tela.gente(pessoas);
@@ -391,13 +391,13 @@ export function criarMundoAberto(
     const { itens, vestidos } = contas.ver(v.conta);
     const inteiras = itens.filter(({ quebrada, raridade }) => !quebrada && raridade !== 'comum');
     if (pedem('restaurar') && inteiras.length > 0 && !itens.some(({ quebrada }) => quebrada)) return contar(v, { tipo: 'restaurou' });
-    const noCorpo = Object.values(vestidos).flatMap((conjunto) => Object.values(conjunto));
+    const noCorpo = Object.values(vestidos);
     if (pedem('vestir') && inteiras.some(({ id }) => noCorpo.includes(id))) contar(v, { tipo: 'vestiu' });
   }
 
   function juntarPremios(v: Viajante, premios: readonly PremioDaMissao[], opcao: string | undefined): Premio {
     const conta = contas.ver(v.conta);
-    const { arma, peito, botas } = pecasDoConjunto(conta, corpo(v)?.conjunto ?? 1);
+    const { arma, peito, botas } = pecasDaMao(conta, corpo(v)?.mao ?? 1);
     const vestidas = { arma: arma!.base, peito: peito!.base, botas: botas!.base };
     const pilhas: Record<string, number> = {};
     const itens: ItemNovo[] = [];
@@ -616,7 +616,7 @@ export function criarMundoAberto(
         if (!conversa.missao) return { ok: true };
         const { opcao } = pedido;
         const falas = opcao ? respostaDe(v.estado.jornada, com, opcao) : [];
-        if (conversa.missao === 'acordar' && opcao) escolherRoupa(v, mundo, eu, opcao);
+        if (conversa.missao === 'acordar' && opcao) escolherRoupa(v, eu, opcao);
         contar(v, { tipo: 'falou', com, opcao, missao: conversa.missao });
         return { ok: true, falas };
       }
@@ -679,10 +679,14 @@ export function criarMundoAberto(
     return { ok: true };
   }
 
-  /** As três roupas da arca já são os três conjuntos: a escolha só diz qual vestir ao acordar. */
-  function escolherRoupa(v: Viajante, mundo: Mundo, eu: Jogador, opcao: string): void {
-    eu.conjunto = opcao === 'arco' ? 2 : opcao === 'cajado' ? 3 : 1;
-    vestir(mundo, v.id, conjuntosDaConta(contas.ver(v.conta)));
+  /** A arca tem uma roupa para cada tipo de briga, e a pessoa fica com uma. */
+  function escolherRoupa(v: Viajante, eu: Jogador, opcao: string): void {
+    if (!ehTipoDeArma(opcao)) return;
+    garantir(v.porGuardar, () => {
+      contas.comecarCom(v.conta, 'arca', opcao);
+      eu.mao = 1;
+      v.lugar?.aventuras.mudou(v.id);
+    });
   }
 
   function usar(v: Viajante, lugar: Lugar, mundo: Mundo, alvo: string): RespostaDaInteracao {

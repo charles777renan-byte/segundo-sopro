@@ -283,7 +283,7 @@ export function criarLutador({ sorte = Math.random, pericia = PERICIAS.mediano }
 
   /** Qual habilidade vale a pena agora, e para onde mirar. */
   function habilidade(eu: Jogador, vivos: readonly Visto[], perigos: readonly Perigo[], oAlvo: Visto | undefined, sentenca: number, abrigado: boolean, pedido: Pedido): { botao: Botao; mira?: Ponto; foge?: Ponto; defende?: boolean } | undefined {
-    const livres = (['botas', 'peito', 'elmo', 'suprema', 'principal'] as const).map((botao) => ({ botao, id: habilidadeDoBotao(eu.equipamento, botao) })).filter(({ id }) => {
+    const livres = (['botas', 'peito', 'elmo', 'suprema', 'principal'] as const).map((botao) => ({ botao, id: habilidadeDoBotao(eu.equipamento, botao)! })).filter(({ id }) => {
       return eu.usos[id].cargas > 0 && eu.sopro >= custoDe(eu, id);
     });
     const tem = (id: IdDeHabilidade) => livres.find((h) => h.id === id)?.botao;

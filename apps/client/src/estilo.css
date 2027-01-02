@@ -1151,9 +1151,9 @@ kbd {
   line-height: 1.2;
 }
 
-/* As ferramentas de teste ficam na arena */
-html:not([data-medir]) #painel,
-html:not([data-arena]) #modos,
+/* As ferramentas de teste só aparecem com ?teste no endereço. Quem joga não as vê */
+html:not([data-teste]) #painel,
+html:not([data-teste][data-arena]) #modos,
 html[data-arena] [data-mundo] {
   display: none;
 }

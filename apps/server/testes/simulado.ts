@@ -13,7 +13,7 @@ export interface Simulado {
 let simulados = 0;
 
 /** Um jogador de mentira: anda em roda, mira no inimigo mais perto e usa tudo o que tem. Fala com o servidor como o jogo. */
-export async function entrarSimulado({ porta = PORTA, conjunto = 1 as Comandos['conjunto'], cada = 1000 / 60, conta = `simulado-${++simulados}` } = {}): Promise<Simulado> {
+export async function entrarSimulado({ porta = PORTA, cada = 1000 / 60, conta = `simulado-${++simulados}` } = {}): Promise<Simulado> {
   const sala = await new Client(`http://${ENDERECO}:${porta}`).joinOrCreate(SALA, { conta, arena: true });
   sala.reconnection.enabled = false;
   let foto: Foto | undefined;
@@ -28,7 +28,7 @@ export async function entrarSimulado({ porta = PORTA, conjunto = 1 as Comandos['
   const relogio = setInterval(() => {
     while (foto && numero < (performance.now() - inicio) / cada) {
       numero++;
-      sala.sendBytes(MENSAGEM.comandos, escreverComandos([{ numero, comandos: decidir(foto, numero, conjunto) }]));
+      sala.sendBytes(MENSAGEM.comandos, escreverComandos([{ numero, comandos: decidir(foto, numero) }]));
     }
   }, 4);
   return {
@@ -46,7 +46,7 @@ export async function entrarSimulado({ porta = PORTA, conjunto = 1 as Comandos['
   };
 }
 
-export function decidir({ eu, inimigos }: Foto, numero: number, conjunto: Comandos['conjunto']): Comandos {
+export function decidir({ eu, inimigos }: Foto, numero: number): Comandos {
   let [perto, alvo] = [Infinity, { x: 0, z: 0 }];
   for (const { x, z } of inimigos) {
     const distancia = Math.hypot(x - eu.x, z - eu.z);
@@ -67,6 +67,6 @@ export function decidir({ eu, inimigos }: Foto, numero: number, conjunto: Comand
     presos: 0,
     botas: numero % 200 === 0,
     beber: eu.vida < 50,
-    conjunto: numero === 1 ? conjunto : 0,
+    trocar: numero % 500 === 0,
   };
 }

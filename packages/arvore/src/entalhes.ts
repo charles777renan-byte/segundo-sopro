@@ -1,5 +1,5 @@
 import {
-  HABILIDADES, habilidadeDoBotao, TIPOS_DA_HABILIDADE, type Botao, type Equipamento, type IdDeEntalhe, type IdDeHabilidade, type TipoDeHabilidade,
+  HABILIDADES, habilidadeDoBotao, TIPOS_DA_HABILIDADE, TIPOS_DE_ARMA, type Botao, type Equipamento, type IdDeEntalhe, type IdDeHabilidade, type TipoDeHabilidade,
 } from '@segundo-sopro/sim';
 
 // Os entalhes: o que cada um muda, o que cobra e em que habilidade cabe.
@@ -54,10 +54,13 @@ export const BOTOES: readonly BotaoDePeca[] = ['principal', 'suprema', 'peito', 
 /** De que tecla é cada habilidade, e que família dá a Maestria dela. */
 export const DONA_DA_HABILIDADE: Readonly<Record<IdDeHabilidade, { botao: BotaoDePeca; vem: string }>> = (() => {
   const lista: [IdDeHabilidade, { botao: BotaoDePeca; vem: string }][] = [];
-  for (const arma of ['espada', 'arco', 'cajado'] as const) {
+  for (const arma of TIPOS_DE_ARMA) {
     for (const linha of ['guardiao', 'cacador', 'arcanista'] as const) {
       const roupa: Equipamento = { arma, peito: linha, elmo: linha, botas: linha };
-      for (const botao of BOTOES) lista.push([habilidadeDoBotao(roupa, botao), { botao, vem: botao === 'principal' || botao === 'suprema' ? arma : linha }]);
+      for (const botao of BOTOES) {
+        const id = habilidadeDoBotao(roupa, botao);
+        if (id) lista.push([id, { botao, vem: botao === 'principal' || botao === 'suprema' ? arma : linha }]);
+      }
     }
   }
   return Object.fromEntries(lista) as Record<IdDeHabilidade, { botao: BotaoDePeca; vem: string }>;

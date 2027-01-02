@@ -39,7 +39,14 @@ function arrumar(semente = 7) {
     passar(0.2, { atacar: true });
   };
   const eu = () => partida.mundo.jogadores.find((j) => j.id === id)!;
-  return { aventuras, partida, id, passar, derrubar, eu };
+  /** Põe um arco na reserva e troca para ele. */
+  const comArco = () => {
+    const { item } = contas.pegar(conta, 'um-arco', itemNovo('arco1', 'comum')) as { item: number };
+    aventuras.pedir(id, 'na-reserva', { tipo: 'vestir', mao: 2, item });
+    passar(DT, { trocar: true });
+    passar(0.1);
+  };
+  return { aventuras, partida, id, passar, derrubar, eu, comArco };
 }
 
 beforeEach(() => {
@@ -85,7 +92,7 @@ describe('o que a luta rende', () => {
     const id = jogo.partida.entrar(() => {}, jogo.aventuras.preparar(bia));
     jogo.aventuras.entrar(jogo.partida.mundo, id, bia, { aoMudar: () => {}, aoAchar: (a) => dela.push([...a]), aoAvisar: () => {} });
     sorte = 0;
-    jogo.passar(0.1, { conjunto: 2 });
+    jogo.comArco();
     jogo.derrubar('rato', 0, 4);
     jogo.passar(1.5);
     expect(vistos.achados).toHaveLength(1);
@@ -110,7 +117,7 @@ describe('relíquias no chão', () => {
   beforeEach(() => {
     sorte = 0;
     // Longe do alcance da mão: a flecha derruba, a pessoa anda até lá
-    jogo.passar(0.1, { conjunto: 2 });
+    jogo.comArco();
     jogo.derrubar('rato', 0, 4);
     jogo.passar(0.5);
   });
@@ -144,7 +151,7 @@ describe('relíquias no chão', () => {
     const bolsa = naBolsa(contas.ver(conta));
     expect(bolsa).toHaveLength(LUGARES_NA_BOLSA + 1);
     const arco = bolsa.find(({ quebrada }) => !quebrada)!;
-    expect(contas.pedir(conta, 'troca-de-arco', { tipo: 'vestir', conjunto: 2, item: arco.id })).toEqual({ ok: true });
+    expect(contas.pedir(conta, 'troca-de-arco', { tipo: 'vestir', mao: 2, item: arco.id })).toEqual({ ok: true });
     expect(contas.pegar(conta, 'mais-uma', itemNovo('arco1', 'comum'))).toMatchObject({ ok: false });
   });
   test('com a bolsa cheia ela fica no chão, e o aviso não se repete a cada passo', () => {
@@ -160,9 +167,9 @@ describe('pedidos no meio da partida', () => {
   test('vestir vale na hora, nas regras', () => {
     contas.receber(conta, 'x', { prata: 500, pilhas: { cobre: 12, presaPequena: 2 } });
     const criada = jogo.aventuras.pedir(jogo.id, 'a', { tipo: 'criar', base: 'espadaLonga1', raridade: 'incomum' }) as Resposta & { ok: true };
-    expect(jogo.aventuras.pedir(jogo.id, 'b', { tipo: 'vestir', conjunto: 1, item: criada.item! })).toEqual({ ok: true });
+    expect(jogo.aventuras.pedir(jogo.id, 'b', { tipo: 'vestir', mao: 1, item: criada.item! })).toEqual({ ok: true });
     expect(jogo.eu().atributos.dano * jogo.eu().atributos.area + jogo.eu().atributos.danoCritico).toBeGreaterThan(3);
-    expect(vistos.conta.vestidos[1].arma).toBe(criada.item);
+    expect(vistos.conta.vestidos.arma).toBe(criada.item);
   });
   test('a prata da luta já vale na loja, sem esperar', () => {
     contas.receber(conta, 'x', { prata: 5 });
@@ -189,7 +196,7 @@ test('cair gasta a roupa', () => {
   jogo.passar(3);
   expect(jogo.eu().vida).toBe(0);
   const { itens, vestidos } = contas.ver(conta);
-  expect(itens.filter((i) => i.durabilidade === 90).map((i) => i.id).sort()).toEqual(Object.values(vestidos[1]).sort());
+  expect(itens.filter((i) => i.durabilidade === 90).map((i) => i.id).sort()).toEqual(Object.values(vestidos).sort());
 });
 
 test('o livro bate no fim', () => {

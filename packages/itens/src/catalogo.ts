@@ -1,4 +1,6 @@
-import { CONSUMIVEIS, HABILIDADES, HABILIDADES_VEM_DA_PECA, type Botao, type IdDeConsumivel, type IdDeHabilidade, type Linha } from '@segundo-sopro/sim';
+import {
+  armaDaFamilia, CONSUMIVEIS, HABILIDADES, HABILIDADES_VEM_DA_PECA, type Botao, type IdDeConsumivel, type IdDeHabilidade, type Linha, type TipoDeArma,
+} from '@segundo-sopro/sim';
 import habilidades from './catalogo/habilidades.json' with { type: 'json' };
 import materiais from './catalogo/materiais.json' with { type: 'json' };
 import pecas from './catalogo/pecas.json' with { type: 'json' };
@@ -8,7 +10,6 @@ export type Lugar = (typeof LUGARES)[number];
 /** Destes vêm os botões: sempre há uma peça em cada um. */
 export const LUGARES_FIXOS = ['arma', 'peito', 'elmo', 'botas'] as const satisfies readonly Lugar[];
 
-export type FamiliaDeArma = 'espadaLonga' | 'arco' | 'cajadoDeBrasa';
 export type NumeroDoGrau = 1 | 2;
 export type IdDeRaridade = 'comum' | 'incomum' | 'rara';
 export type IdDeAtributo =
@@ -147,8 +148,9 @@ export function conferirCatalogo(dados: Dados): void {
   const graus = dados.graus.map(({ n }) => n);
   const doAtributo = dados.atributos.map(({ id }) => id);
   const familias = new Set(dados.bases.map(({ familia }) => familia));
-  for (const { id, lugar, grau, material } of dados.bases) {
+  for (const { id, lugar, familia, grau, material } of dados.bases) {
     um(`base ${id}`, lugar, LUGARES);
+    if (lugar === 'arma' && !armaDaFamilia(familia)) throw new Error(`base ${id}: nenhuma arma das regras é da família "${familia}"`);
     um(`base ${id}`, grau, graus);
     const dele = dados.materiais.find((m) => m.id === material);
     if (!dele) return recusar(`base ${id}`, `material "${material}" não existe`);
@@ -192,12 +194,12 @@ const ARMADURAS = porId(DADOS.armaduras);
 export const armaduraDe = ({ familia, lugar }: Base): Armadura | undefined => (HABILIDADES_VEM_DA_PECA ? undefined : ARMADURAS[`${familia}-${lugar}`]);
 export const DESCRICOES = porId(DADOS.habilidades) as Record<IdDeHabilidade, HabilidadeDescrita>;
 
-/** O que cada conta nova recebe: os três conjuntos que as teclas 1, 2 e 3 sempre tiveram. */
-export const PECAS_INICIAIS = [
-  ['espadaLonga1', 'guardiaoPeito1', 'guardiaoElmo1', 'guardiaoBotas1'],
-  ['arco1', 'cacadorPeito1', 'cacadorElmo1', 'cacadorBotas1'],
-  ['cajadoDeBrasa1', 'arcanistaPeito1', 'arcanistaElmo1', 'arcanistaBotas1'],
-] as const;
+/** A roupa da arca: a pessoa escolhe uma ao acordar. Quem ainda não escolheu está com a primeira. */
+export const PECAS_DO_COMECO: Readonly<Partial<Record<TipoDeArma, readonly string[]>>> = {
+  espada: ['espadaLonga1', 'guardiaoPeito1', 'guardiaoElmo1', 'guardiaoBotas1'],
+  arco: ['arco1', 'cacadorPeito1', 'cacadorElmo1', 'cacadorBotas1'],
+  cajado: ['cajadoDeBrasa1', 'arcanistaPeito1', 'arcanistaElmo1', 'arcanistaBotas1'],
+};
 
 export function ehLinha(familia: string): familia is Linha {
   return familia === 'guardiao' || familia === 'cacador' || familia === 'arcanista';

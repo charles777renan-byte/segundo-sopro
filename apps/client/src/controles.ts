@@ -19,9 +19,7 @@ const TECLAS: Record<string, Partial<Comandos>> = {
   KeyC: { quarto: true },
   Space: { botas: true },
   KeyF: { beber: true },
-  Digit1: { conjunto: 1 },
-  Digit2: { conjunto: 2 },
-  Digit3: { conjunto: 3 },
+  Digit1: { trocar: true },
 };
 /** Estas também contam enquanto ficam presas: há poderes de segurar. */
 const DE_SEGURAR: Record<string, BotaoDePoder> = { KeyQ: 'suprema', KeyE: 'peito', KeyR: 'elmo', KeyC: 'quarto' };
@@ -36,7 +34,7 @@ const SOLTOS = {
   presos: 0,
   botas: false,
   beber: false,
-  conjunto: 0,
+  trocar: false,
 } as const;
 
 /** A mira passa na altura do peito. No chão, apontar para o lado faria o personagem olhar torto. */
@@ -45,11 +43,12 @@ const ALTURA_DA_MIRA = 0.8 * PIXELS_POR_METRO_DE_ALTURA;
 export interface Controles {
   /** Chamar só quando houver passo para simular: um clique rápido vale até ser lido uma vez. */
   ler(): Comandos;
-  /** O clique na arma vale como a tecla dela. */
-  trocar(conjunto: 1 | 2 | 3): void;
+  /** O clique na arma vale como a tecla de trocar. */
+  trocar(): void;
 }
-/** Com uma janela aberta e o jogo andando, dá para andar, e mais nada. */
-export const soAndar = (comandos: Comandos): Comandos => ({ ...comandos, ...SOLTOS });
+/** Com uma janela aberta e o jogo andando, dá para andar e trocar de arma, e mais nada. */
+export const soAndar = (comandos: Comandos): Comandos => ({ ...comandos, ...SOLTOS, trocar: comandos.trocar });
+export const PARADO = { moverX: 0, moverZ: 0, ...SOLTOS } as const;
 
 export function criarControles(tela: Tela): Controles {
   const apertadas = new Set<string>();
@@ -122,6 +121,6 @@ export function criarControles(tela: Tela): Controles {
       pedidos = {};
       return comandos;
     },
-    trocar: (conjunto) => void (pedidos.conjunto = conjunto),
+    trocar: () => void (pedidos.trocar = true),
   };
 }

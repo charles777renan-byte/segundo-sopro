@@ -1,5 +1,5 @@
-import { conjuntosDaConta, MATERIAIS, nomeDoItem, pecasDoConjunto, type Conta, type NumeroDoConjunto } from '@segundo-sopro/itens';
-import { CONSUMIVEIS, type BotaoDePoder, type IdDeConsumivel, type Jogador } from '@segundo-sopro/sim';
+import { maosDaConta, MATERIAIS, nomeDoItem, pecasDaMao, type Conta } from '@segundo-sopro/itens';
+import { CONSUMIVEIS, outraMao, type BotaoDePoder, type IdDeConsumivel, type Jogador, type Mao } from '@segundo-sopro/sim';
 import type { PoderesDaConta } from '@segundo-sopro/historia';
 import type { Vista } from '../rede/vista.ts';
 import { no } from '../bolsa/pecas.ts';
@@ -9,7 +9,7 @@ import { marcar } from '../interface/pecas.ts';
 import { comCartao, figura, tecla } from './comum.ts';
 import { tempoEscrito, type Ganho } from './contas.ts';
 
-// O que fica em volta da luta: o menu, as três armas, o que está valendo em você com o tempo que falta,
+// O que fica em volta da luta: o menu, a arma da mão e a reserva, o que está valendo em você com o tempo que falta,
 // o estado do alvo e o que acabou de cair. Só lê a vista e a conta.
 
 export interface DesenhosDaInterface {
@@ -92,7 +92,7 @@ export function efeitosDe(j: Jogador): Efeito[] {
   ].filter((e): e is Efeito => !!e);
 }
 
-export function criarHud(onde: HTMLElement, desenhos: DesenhosDaInterface, { trocar, escolherPoder }: { trocar(n: NumeroDoConjunto): void; escolherPoder(botao: BotaoDePoder): void }): Hud {
+export function criarHud(onde: HTMLElement, desenhos: DesenhosDaInterface, { trocar, escolherPoder }: { trocar(): void; escolherPoder(botao: BotaoDePoder): void }): Hud {
   const armas = no('div', { classe: 'armas-novas', rotulo: 'Armas' });
   const valendo = no('ul', { classe: 'valendo', rotulo: 'O que está valendo em você' });
   const doAlvo = no('ul', { classe: 'do-alvo', rotulo: 'Como está o alvo' });
@@ -108,20 +108,27 @@ export function criarHud(onde: HTMLElement, desenhos: DesenhosDaInterface, { tro
   // --- Armas -----------------------------------------------------------------------------------------
 
   let chaveDasArmas = '';
-  function desenharArmas(emUso: number): void {
+  function desenharArmas(mao: Mao): void {
     if (!conta) return;
     const daConta = conta;
-    const conjuntos = conjuntosDaConta(daConta);
-    const gastas = conjuntos.map((_, i) => Object.values(pecasDoConjunto(daConta, (i + 1) as NumeroDoConjunto)).some((p) => p.durabilidade / p.durabilidadeMaxima < GASTA));
-    const chave = `${emUso} ${conjuntos.map((c) => c.equipamento.arma).join()} ${gastas.join()}`;
+    const maos = maosDaConta(daConta);
+    const gasta = (qual: Mao): boolean => Object.values(pecasDaMao(daConta, qual)).some((p) => p.durabilidade / p.durabilidadeMaxima < GASTA);
+    const armaDa = (qual: Mao) => maos[qual - 1]?.equipamento;
+    const reserva = outraMao(mao);
+    const gastas = [gasta(mao), pecasDaMao(daConta, reserva).arma !== undefined && gasta(reserva)];
+    const chave = `${mao} ${maos.map((m) => m!.equipamento.arma).join()} ${gastas.join()}`;
     if (chave === chaveDasArmas) return;
     chaveDasArmas = chave;
-    armas.replaceChildren(...conjuntos.map(({ equipamento }, i) => {
-      const n = (i + 1) as NumeroDoConjunto;
-      const b = no('button', { rotulo: `${nomeDaArma(equipamento)} (${n})`, aoClicar: () => (b.blur(), trocar(n)) }, figura(desenhos.icones[equipamento.arma]), tecla(String(n)));
-      b.setAttribute('aria-pressed', String(n === emUso));
+    armas.replaceChildren(...([mao, reserva] as const).map((qual, i) => {
+      const roupa = armaDa(qual);
+      const naMao = i === 0;
+      const nome = roupa ? nomeDaArma(roupa) : 'Reserva vazia';
+      const b = no('button', { dados: { mao: naMao ? 'sim' : 'nao', vazia: roupa ? undefined : '' }, rotulo: naMao ? `${nome}, na mão` : roupa ? `Trocar para ${nome} (1)` : nome, aoClicar: () => (b.blur(), trocar()) }, figura(roupa ? desenhos.icones[roupa.arma] : desenhos.silhuetas['arma']), !naMao && tecla('1'));
       if (gastas[i]) b.append(figura(desenhos.sinais['gasta'], 'sinal alto'));
-      return comCartao(b, () => [no('strong', {}, nomeDaArma(equipamento)), no('p', { classe: gastas[i] ? 'pior solto' : 'dito' }, gastas[i] ? 'Há peça quase gasta neste conjunto. A Gorete conserta.' : `Conjunto ${n}`)]);
+      return comCartao(b, () => [
+        no('strong', {}, nome),
+        no('p', { classe: gastas[i] ? 'pior solto' : 'dito' }, gastas[i] ? 'Há peça quase gasta no que você usa com ela. A Gorete conserta.' : naMao ? 'Na sua mão.' : roupa ? 'Na reserva. A tecla 1 troca, até no meio da luta.' : 'Abra a bolsa e ponha aqui outra arma, de qualquer tipo.'),
+      ]);
     }));
   }
 
@@ -197,10 +204,10 @@ export function criarHud(onde: HTMLElement, desenhos: DesenhosDaInterface, { tro
 
   return {
     atualizar({ jogador }, alvo) {
-      desenharArmas(jogador.conjunto);
+      desenharArmas(jogador.mao);
       desenharEfeitos(jogador);
       desenharAlvo(alvo);
-      const cinto = poderes?.cintos[jogador.conjunto - 1];
+      const cinto = poderes?.cintos[jogador.mao - 1];
       for (const li of livres) marcar(li, 'data-livre', cinto !== undefined && !cinto[li.dataset['botao'] as BotaoDePoder]);
     },
     receber(novaConta, novosPoderes) {

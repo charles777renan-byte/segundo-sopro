@@ -37,9 +37,13 @@
 /* O desenho tem 30 pixels: inteiro, para não embaçar */
 .menu-novo .fig, .armas-novas .fig:not(.sinal) { position: absolute; inset: calc(3 * var(--p-menor)); width: calc(30 * var(--p-menor)); height: calc(30 * var(--p-menor)); }
 #telas :is(.menu-novo, .armas-novas) kbd { position: absolute; right: calc(-1 * var(--p-menor)); bottom: calc(-1 * var(--p-menor)); font-size: calc(var(--t) * 0.72); }
-#telas .armas-novas [aria-pressed='true'] { background-image: var(--r-botoes-forte); }
-#telas .armas-novas [aria-pressed='false'] .fig:not(.sinal) { filter: brightness(0.62) saturate(0.7); }
-#telas .armas-novas [aria-pressed='false']:hover .fig { filter: none; }
+/* A da mão é maior e acesa; a reserva espera atrás dela, com a tecla que a chama */
+.armas-novas { align-items: end; }
+#telas .armas-novas [data-mao='sim'] { width: calc(46 * var(--p-menor)); height: calc(46 * var(--p-menor)); background-image: var(--r-botoes-forte); }
+.armas-novas [data-mao='sim'] .fig:not(.sinal) { width: calc(40 * var(--p-menor)); height: calc(40 * var(--p-menor)); }
+#telas .armas-novas [data-mao='nao'] .fig:not(.sinal) { filter: brightness(0.7) saturate(0.75); }
+#telas .armas-novas [data-mao='nao']:hover .fig { filter: none; }
+#telas .armas-novas [data-vazia] .fig { opacity: 0.45; }
 .armas-novas .sinal { position: absolute; top: calc(-3 * var(--p-menor)); right: calc(-3 * var(--p-menor)); }
 .menu-novo :is([data-novo], [data-sobra])::after { content: ''; position: absolute; top: calc(-1 * var(--p-menor)); right: calc(-1 * var(--p-menor)); width: 11px; height: 11px; background: var(--ouro); border: 3px solid var(--contorno); border-radius: 50%; }
 .escondido { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
@@ -160,6 +164,12 @@ button.casa-nova:hover::after, [data-em-cima] > .casa-nova::after, button.casa-n
 .lugar { position: relative; width: calc(36 * var(--p)); }
 .lugar .uso { --parte: 1; display: block; height: calc(2 * var(--p)); margin-top: calc(1 * var(--p)); background: linear-gradient(#8f8b97 0 0) no-repeat 0 / calc(var(--parte) * 100%) 100% #08070c; }
 .lugar .uso[data-baixa] { background-image: linear-gradient(#e04a72 0 0); }
+.duas-armas { display: flex; align-items: start; justify-content: center; gap: calc(5 * var(--p)); margin-top: calc(4 * var(--p)); }
+.duas-armas .lugar { text-align: center; }
+.duas-armas small { display: block; margin-top: calc(1 * var(--p)); color: var(--ouro); font-size: 0.86em; }
+.duas-armas [data-reserva] small { color: var(--apagado); }
+#telas .duas-armas .botao-novo { align-self: start; margin-top: calc(7 * var(--p)); white-space: nowrap; }
+.duas-armas .botao-novo kbd { margin-left: 0.4em; }
 .lugar[data-aceita] > .casa-nova { outline: calc(2 * var(--p)) solid var(--bom); }
 
 .numeros-novos { display: grid; grid-template-columns: 1fr auto; gap: 0 0.8em; padding-top: calc(8 * var(--p)) !important; background: var(--r-divisor) 50% 0 / calc(61 * var(--p)) calc(7 * var(--p)) no-repeat; image-rendering: pixelated; }

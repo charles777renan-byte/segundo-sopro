@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { BASES, itemComum, naBolsa, PECAS_INICIAIS, pontosAte, sortearReliquia, type Conta, type Item } from '@segundo-sopro/itens';
+import { BASES, itemComum, naBolsa, PECAS_DO_COMECO, pontosAte, sortearReliquia, type Conta, type Item, type LugarNoCorpo } from '@segundo-sopro/itens';
 import { TEXTOS_DOS_PODERES } from '@segundo-sopro/historia';
 import { ganhosEntre, pistaCurta, sorteDoAtributo, tempoEscrito, valeMais } from '../src/janelas/contas.ts';
 import { arrumarOpcoes, DE_FABRICA } from '../src/janelas/guardadas.ts';
@@ -9,12 +9,12 @@ import { parteFeita } from '../src/mundo/diario.ts';
 function contaCheia(): Conta {
   let [id, n] = [0, 1207];
   const sorte = () => (n = (n * 16807) % 2147483647) / 2147483647;
-  const vestidos = { 1: {}, 2: {}, 3: {} } as Conta['vestidos'];
+  const vestidos: Partial<Record<LugarNoCorpo, number>> = {};
   const itens: Item[] = [];
-  PECAS_INICIAIS.forEach((pecas, i) => pecas.forEach((base) => {
+  for (const base of PECAS_DO_COMECO.espada!) {
     itens.push(itemComum(++id, base));
-    vestidos[(i + 1) as 1][BASES[base]!.lugar] = id;
-  }));
+    vestidos[BASES[base]!.lugar] = id;
+  }
   for (let i = 0; i < 40; i++) itens.push({ id: ++id, ...sortearReliquia(sorte, i % 2 ? 1 : 2, i % 3 ? 'incomum' : 'rara'), quebrada: i % 4 === 0 });
   const maestrias = Object.fromEntries(['espadaLonga', 'guardiao', 'arco', 'cacador'].map((f) => [f, pontosAte(20)]));
   return { nome: 'ana', prata: 10, itens, vestidos, pilhas: { cobre: 3 }, maestrias, consumivel: undefined };
@@ -25,7 +25,7 @@ describe('a seta de melhora', () => {
   const melhores = naBolsa(conta).filter((i) => valeMais(conta, 1, i));
   test('aparece em algumas, nunca na quebrada nem na vestida', () => {
     expect(melhores.length).toBeGreaterThan(0);
-    for (const i of conta.itens.filter(({ id, quebrada }) => quebrada || Object.values(conta.vestidos[1]).includes(id))) expect(valeMais(conta, 1, i)).toBe(false);
+    for (const i of conta.itens.filter(({ id, quebrada }) => quebrada || Object.values(conta.vestidos).includes(id))) expect(valeMais(conta, 1, i)).toBe(false);
   });
   test('não compara arma nem armadura de linhas diferentes: elas jogam de jeitos diferentes', () => {
     for (const i of melhores) {

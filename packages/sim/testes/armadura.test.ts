@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import {
   atributosBase, avancar, cintosDaLuta, combina, criarMundo, DT, ehGrande, entrar, HABILIDADES_DE_ACHAR, noBotao, SEM_CINTOS, surgir,
-  type Cinto, type Conjuntos, type Linha, type TipoDeArma,
+  type Cinto, type Linha, type TipoDeArma,
 } from '../src/index.ts';
 import { ferirJogador } from '../src/dano.ts';
 import { PARADO } from './apoio.ts';
@@ -11,8 +11,7 @@ import { PARADO } from './apoio.ts';
 function preparar({ arma = 'espada', linha = 'guardiao', cinto = {}, critico = 0 }: { arma?: TipoDeArma; linha?: Linha; cinto?: Cinto; critico?: number } = {}) {
   const mundo = criarMundo({ meiaLargura: 40, meiaProfundidade: 40, obstaculos: [] });
   const vestido = { equipamento: { arma, peito: linha, elmo: linha, botas: linha }, atributos: { ...atributosBase(), chanceDeCritico: critico } };
-  const conjuntos: Conjuntos = [vestido, vestido, vestido];
-  const jogador = entrar(mundo, { conjuntos, cintos: cintosDaLuta([cinto, cinto, cinto]) });
+  const jogador = entrar(mundo, { maos: [vestido], cintos: cintosDaLuta([cinto, cinto]) });
   const passar = (segundos: number, comandos: Partial<typeof PARADO> = {}) => {
     for (let i = 0; i < Math.round(segundos / DT); i++) avancar(mundo, { [jogador.id]: { ...PARADO, ...comandos } });
   };

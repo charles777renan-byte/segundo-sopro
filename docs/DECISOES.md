@@ -4,6 +4,19 @@ O que foi decidido depois do GDD, da mais nova para a mais antiga. Se este arqui
 
 ## 2 de janeiro de 2027
 
+### Uma arma na mão e uma na reserva, no ramo `arma-e-reserva`
+
+O Charles corrigiu o rumo: **o jogo não tem classes, e espada, arco e cajado são só conteúdo de teste.** Perguntado sobre como se carregam as armas, respondeu "Uma e uma reserva". Os três conjuntos das teclas 1, 2 e 3 acabaram. O ramo saiu do `nanquim`. **O `main` espera ele jogar e gostar.**
+
+- **Duas armas, de qualquer tipo,** até iguais. A tecla 1 troca, na luta e com a bolsa aberta. No meio de um golpe, a troca espera ele acabar.
+- **A armadura é uma só,** e vale com as duas armas. Cada arma tem os poderes dela nas teclas, e eles vão junto quando ela muda de lugar.
+- **A reserva pode ficar vazia.** A última arma não sai do corpo.
+- **Cair gasta a arma da mão e a armadura.** A reserva não gasta.
+- **Quem começa fica com uma roupa da arca:** a que escolher ao acordar, com a arma dela. A reserva começa vazia. A conta `testes` tem uma arma de cada tipo. **Isto espera a opinião do Charles.**
+- **Progresso salvo, da versão 7 para a 8:** fica no corpo o conjunto em que a pessoa parou, e a arma do primeiro dos outros vai para a reserva. O resto volta para a bolsa, com cadeado, e a bolsa pode passar de 40. A cópia do antigo fica em `dados/jogo.sqlite.versao7`. Os ramos antigos recusam o progresso novo.
+- **Arma nova é um registro** em `packages/sim/src/armas.ts`. Regras, rede, itens, Maestria, teia e telas tiram dali. Como fazer: `docs/ARMAS.md`. **A lista de armas novas é escolha do Charles.**
+- **O medidor e os botões de ondas** só aparecem com `?teste` no endereço, e saíram das opções.
+
 ### Os poderes em Nanquim, no ramo `nanquim`
 
 O Charles viu os três estilos da amostra de impacto e escolheu "Nanquim". O ramo saiu do `interface-nova`, para ele jogar as duas coisas juntas. **O `main` espera ele jogar e gostar.**

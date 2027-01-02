@@ -1,6 +1,6 @@
 import type { InstancedBufferGeometry, Mesh } from 'three';
 import { describe, expect, test } from 'vitest';
-import { conjuntosIniciais, DT, vestir, type Comandos, type Evento } from '@segundo-sopro/sim';
+import { vestidoCom, DT, vestir, type Comandos, type Evento } from '@segundo-sopro/sim';
 import { enderecar, fotografar, lerFoto, type ComandoNumerado, type Modo } from '@segundo-sopro/rede';
 import { PARADO } from '../../../packages/sim/testes/apoio.ts';
 import { criarPartida } from '../../server/src/partida.ts';
@@ -62,14 +62,14 @@ const esperarFotos = (jogo: ReturnType<typeof ligar>) => {
 };
 
 describe('o próprio jogador', () => {
-  test('a tecla 2 veste na hora o que está guardado, e não o conjunto do começo', () => {
+  test('a tecla de trocar veste na hora o que está guardado, e não a roupa do começo', () => {
     const jogo = ligar({ atraso: 8 });
     esperarFotos(jogo);
-    const [um, dois, tres] = conjuntosIniciais();
+    const [um, dois] = [vestidoCom('espada'), vestidoCom('arco')];
     const misturado = { ...dois, equipamento: { ...dois.equipamento, peito: 'arcanista' as const } };
-    vestir(jogo.servidor.mundo, jogo.id, [um, misturado, tres]);
-    jogo.remota.vestir([um, misturado, tres]);
-    jogo.passar({ conjunto: 2 });
+    vestir(jogo.servidor.mundo, jogo.id, [um, misturado]);
+    jogo.remota.vestir([um, misturado]);
+    jogo.passar({ trocar: true });
     expect(jogo.remota.vista!.jogador.equipamento).toEqual(misturado.equipamento);
     // E continua depois que o servidor confirma
     for (let i = 0; i < 40; i++) jogo.passar();
@@ -93,7 +93,7 @@ describe('o próprio jogador', () => {
       const real: number[] = [];
       for (let i = 0; i < 400; i++) {
         const botas = i % 90 === 10;
-        jogo.passar({ moverX: Math.sin(i / 20), moverZ: Math.cos(i / 33), botas, atacar: i % 60 < 30, conjunto: i === 200 ? 3 : 0 });
+        jogo.passar({ moverX: Math.sin(i / 20), moverZ: Math.cos(i / 33), botas, atacar: i % 60 < 30, trocar: i === 200 });
         adiantado.push(jogo.remota.vista!.jogador.x);
         real.push(nosso(jogo).x);
       }
@@ -147,7 +147,7 @@ describe('o próprio jogador', () => {
     for (let i = 0; i < 900; i++) {
       const presa = jogo.remota.vista!.inimigos[0];
       const mira = presa ? { miraX: presa.x, miraZ: presa.z } : {};
-      vistos.push(...jogo.passar({ conjunto: i === 0 ? 2 : 0, peito: i % 60 === 0, elmo: i % 60 === 30, ...mira }));
+      vistos.push(...jogo.passar({ trocar: i === 0, peito: i % 60 === 0, elmo: i % 60 === 30, ...mira }));
     }
     const marcou = vistos.filter((e) => e.tipo === 'habilidade' && e.id === 'marcar');
     expect(marcou.length).toBeGreaterThan(0);
@@ -240,7 +240,7 @@ describe('o desenho em cima da vista', () => {
   function quadros(folha: 'guardiao' | 'cacador', conjunto: 1 | 2, aperto: Partial<Comandos>): string[] {
     const jogo = ligar();
     esperarFotos(jogo);
-    for (let i = 0; i < 40; i++) jogo.passar({ conjunto: i === 0 ? conjunto : 0 });
+    for (let i = 0; i < 40; i++) jogo.passar({ trocar: i === 0 && conjunto === 2 });
     const animar = animarHeroi(guia);
     const { animacoes, porDirecao } = guia[folha];
     const vistos: string[] = [];

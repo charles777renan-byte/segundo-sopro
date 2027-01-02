@@ -1,3 +1,4 @@
+import type { Mao } from './atributos.ts';
 import type { IdDeConsumivel } from './consumiveis.ts';
 import type { IdDeHabilidade } from './equipamento.ts';
 import type { TipoDeInimigo } from './inimigos.ts';
@@ -33,7 +34,7 @@ export type Evento =
   | ({ tipo: 'semSopro' } & De)
   /** Tudo o que um dos poderes de achar e escolher fez. */
   | ({ tipo: 'poder'; que: EventoDePoder } & De)
-  | ({ tipo: 'troca'; conjunto: 1 | 2 | 3 } & De)
+  | ({ tipo: 'troca'; mao: Mao } & De)
   | ({ tipo: 'acerto'; dano: number; critico: boolean; queimadura: boolean } & De & Lugar & Direcao)
   /** O jogador é quem derrubou. */
   | ({ tipo: 'abate'; inimigo: TipoDeInimigo; olharX: number; olharZ: number; elite: boolean; semSaque: boolean; casa: number } & De & Lugar & Direcao)

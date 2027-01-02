@@ -5,7 +5,7 @@ import { criarCenario } from '../cenario.ts';
 import { criarInimigos } from '../inimigos.ts';
 import { criarMarcas } from '../marcas.ts';
 import { paraTela } from '../projecao.ts';
-import { animarHeroi, ROUPA_DA_ARMA } from '../quadros.ts';
+import { animarHeroi, roupaDaArma } from '../quadros.ts';
 import { criarVista } from '../rede/vista.ts';
 import { criarSom } from '../som/index.ts';
 import { LoteDeSprites } from '../sprites.ts';
@@ -61,14 +61,14 @@ async function iniciar(): Promise<void> {
 
   // Um bando parado: quem apanha treme e vira tinta, e ninguém morre
   const mundo = criarMundo(ARENA_DE_HALMERE, 7);
-  const jogador = entrar(mundo, { conjunto: 1, x: 0, z: 0, cintos: [{}, {}, {}] });
+  const jogador = entrar(mundo, { x: 0, z: 0, cintos: [{}, {}] });
   for (let i = 0; i < 16; i++) {
     const [a, longe] = [i * 2.4, 0.7 + Math.sqrt(i) * 0.75];
     surgir(mundo, i % 6 === 5 ? 'lobo' : 'rato', ALVO.x + Math.cos(a) * longe, ALVO.z + Math.sin(a) * longe);
   }
   const vista = criarVista(mundo.arena, lerFoto(enderecar(fotografar(mundo, 1, []), jogador, 0)));
   Object.assign(jogador, { olharX: DE_QUEM_JOGA.dirX, olharZ: DE_QUEM_JOGA.dirZ });
-  const corpo = new LoteDeSprites(arte[ROUPA_DA_ARMA[jogador.equipamento.arma]], 1);
+  const corpo = new LoteDeSprites(arte[roupaDaArma(jogador.equipamento.arma)], 1);
   const animar = animarHeroi(arte);
   tela.cena.add(marcas.grupo, cenario.grupo, inimigos.grupo, palco.grupo, corpo.malha);
   const meio = paraTela(ALVO.x * 0.55, ALVO.z * 0.55);

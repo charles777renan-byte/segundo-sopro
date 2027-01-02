@@ -1,4 +1,5 @@
-import { ATRIBUTOS, BASES, GRAUS, podeVestir, type Conta, type Item, type NumeroDoConjunto } from '@segundo-sopro/itens';
+import { ATRIBUTOS, BASES, GRAUS, pecasDaMao, podeVestir, type Conta, type Item } from '@segundo-sopro/itens';
+import type { Mao } from '@segundo-sopro/sim';
 import { comparar } from '../bolsa/textos.ts';
 
 // O que as janelas mostram. Só contas: nada daqui mexe na página.
@@ -6,13 +7,18 @@ import { comparar } from '../bolsa/textos.ts';
 const ACESSORIOS: readonly string[] = ['capa', 'amuleto', 'anel'];
 
 /** A seta verde: mais números sobem do que descem. Só compara peças que não mudam o jeito de lutar. */
-export function valeMais(conta: Conta, conjunto: NumeroDoConjunto, item: Item): boolean {
+export function valeMais(conta: Conta, mao: Mao, item: Item): boolean {
+  // Uma arma pode servir no lugar de qualquer uma das duas
+  return (BASES[item.base]!.lugar === 'arma' ? ([1, 2] as const) : [mao]).some((uma) => valeMaisNaMao(conta, uma, item));
+}
+function valeMaisNaMao(conta: Conta, mao: Mao, item: Item): boolean {
   if (item.quebrada || !podeVestir(item, conta.maestrias)) return false;
   const { lugar, familia } = BASES[item.base]!;
-  const atual = conta.itens.find(({ id }) => id === conta.vestidos[conjunto][lugar]);
+  const atual = pecasDaMao(conta, mao)[lugar];
+  if (!atual && lugar === 'arma') return false;
   if (atual?.id === item.id) return false;
   if (atual && !ACESSORIOS.includes(lugar) && BASES[atual.base]!.familia !== familia) return false;
-  const mudancas = comparar(conta, conjunto, item);
+  const mudancas = comparar(conta, mao, item);
   const boas = mudancas.filter(({ melhor }) => melhor).length;
   return boas > mudancas.length - boas;
 }

@@ -3,7 +3,7 @@ import type { FolhaAnimada } from '../arte/carregar.ts';
 import { LoteDeSprites } from '../sprites.ts';
 
 const COR_DO_SOPRO = '#7fe0d4';
-/** Os três conjuntos de quem joga e mais um, para quem mexe na bolsa. */
+/** As duas armas de quem joga e mais duas, para quem mexe na bolsa. */
 const MONTADAS = 4;
 
 /** O que a placa de vídeo precisa para desenhar um personagem com uma folha: corpo, rastro e silhueta. */

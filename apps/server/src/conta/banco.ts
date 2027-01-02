@@ -2,7 +2,7 @@ import { existsSync, mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 
-const VERSAO = 7;
+const VERSAO = 8;
 /** Depois disto, ninguém mais repete um pedido antigo. */
 const DIAS_DOS_PEDIDOS = 7;
 
@@ -123,7 +123,7 @@ CREATE TABLE poderes (
   PRIMARY KEY (conta, id)
 ) STRICT, WITHOUT ROWID;
 
--- O que está em cada botão, nos três conjuntos, em JSON
+-- O que está em cada botão, em JSON
 CREATE TABLE cintos (
   conta INTEGER PRIMARY KEY REFERENCES contas (id),
   cintos TEXT NOT NULL
@@ -142,6 +142,36 @@ UPDATE contas SET botoes_das_pecas = 1;
   `
 ALTER TABLE itens ADD COLUMN trancada INTEGER NOT NULL DEFAULT 0;
 ALTER TABLE itens ADD COLUMN nova INTEGER NOT NULL DEFAULT 0;
+`,
+  // Os três conjuntos viraram uma armadura só e duas armas: a da mão e a reserva. Fica no corpo o conjunto em
+  // que a pessoa parou, e a reserva é a arma do primeiro dos outros. O resto volta para a bolsa, trancado
+  `
+CREATE TEMP TABLE escolha AS
+  SELECT id AS conta, coalesce((SELECT json_extract(estado, '$.lugar.conjunto') FROM personagens WHERE conta = contas.id), 1) AS mao, 0 AS reserva FROM contas;
+UPDATE escolha SET reserva = coalesce((
+  SELECT min(v.conjunto) FROM vestidos v WHERE v.conta = escolha.conta AND v.lugar = 'arma' AND v.conjunto <> escolha.mao
+    AND v.item NOT IN (SELECT item FROM vestidos w WHERE w.conta = v.conta AND w.conjunto = escolha.mao)), 0);
+UPDATE itens SET trancada = 1 WHERE id IN (SELECT item FROM vestidos);
+
+CREATE TABLE no_corpo (
+  conta INTEGER NOT NULL REFERENCES contas (id),
+  -- Um por lugar; 'arma' e 'segunda' são as duas armas
+  lugar TEXT NOT NULL,
+  item INTEGER NOT NULL UNIQUE REFERENCES itens (id),
+  PRIMARY KEY (conta, lugar)
+) STRICT, WITHOUT ROWID;
+INSERT INTO no_corpo SELECT v.conta, v.lugar, v.item FROM vestidos v JOIN escolha e ON e.conta = v.conta AND v.conjunto = e.mao;
+INSERT INTO no_corpo SELECT v.conta, 'segunda', v.item FROM vestidos v JOIN escolha e ON e.conta = v.conta AND v.conjunto = e.reserva WHERE v.lugar = 'arma';
+DROP TABLE vestidos;
+ALTER TABLE no_corpo RENAME TO vestidos;
+-- O que fica no corpo não precisa de cadeado: o desmanche já o recusa
+UPDATE itens SET trancada = 0 WHERE id IN (SELECT item FROM vestidos);
+
+UPDATE cintos SET cintos = (
+  SELECT json_array(json(coalesce(json_extract(cintos.cintos, '$[' || (mao - 1) || ']'), '{}')), json(coalesce(CASE WHEN reserva > 0 THEN json_extract(cintos.cintos, '$[' || (reserva - 1) || ']') END, '{}')))
+  FROM escolha WHERE escolha.conta = cintos.conta);
+UPDATE personagens SET estado = json_remove(json_set(estado, '$.lugar.mao', 1), '$.lugar.conjunto') WHERE json_extract(estado, '$.lugar') IS NOT NULL;
+DROP TABLE escolha;
 `,
 ];
 

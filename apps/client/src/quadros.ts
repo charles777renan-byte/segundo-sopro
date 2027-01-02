@@ -1,4 +1,4 @@
-import type { Acao, Inimigo, Jogador, Linha, TipoDeArma } from '@segundo-sopro/sim';
+import { armaDe, type Acao, type Inimigo, type JeitoDeBater, type Jogador, type Linha, type TipoDeArma } from '@segundo-sopro/sim';
 import { quadroDe, type Movimentos } from './arte/folha.ts';
 import guia from './arte/imagens/guia.json' with { type: 'json' };
 import { linhaDaDirecao, virarAosPoucos, virarNaHora, type Virada } from './direcao.ts';
@@ -42,14 +42,11 @@ const MOMENTOS_DO_GOLPE = 5;
 const PASSO_DO_GOLPE = [0.39, 0.46, 0.53, 0.61, 0.77] as const;
 
 /**
- * Cada arma tem a folha do conjunto dela: é a arma que diz como o corpo se mexe. Enquanto as camadas de
- * um personagem não chegam, ele aparece com a roupa da arma.
+ * É o jeito de bater que diz como o corpo se mexe: uma arma nova usa os movimentos do jeito dela. Enquanto as
+ * camadas de um personagem não chegam, ele aparece com a roupa pronta que tem esses movimentos.
  */
-export const ROUPA_DA_ARMA = {
-  espada: 'guardiao',
-  arco: 'cacador',
-  cajado: 'arcanista',
-} as const satisfies Record<TipoDeArma, Linha>;
+export const ROUPA_DO_JEITO = { corte: 'guardiao', flecha: 'cacador', brasa: 'arcanista' } as const satisfies Record<JeitoDeBater, Linha>;
+export const roupaDaArma = (arma: TipoDeArma): Linha => ROUPA_DO_JEITO[armaDe(arma).jeito];
 export type GuiasDoHeroi = Readonly<Record<Linha, Movimentos>>;
 
 /** Os nomes dos movimentos de um ataque na folha. */
@@ -71,8 +68,8 @@ function ataqueDe({ id, arma }: Acao, lado: number): Ataque {
     case 'chamas':
       return { golpe: 'chamas', recolher: 'recolherChamas' };
     default:
-      if (arma === 'espada') return { golpe: `golpe${lado}`, recolher: `recolher${lado}`, andando: `golpe${lado}Andando` };
-      return arma === 'arco' ? TIRO : MAGIA;
+      if (armaDe(arma).jeito === 'corte') return { golpe: `golpe${lado}`, recolher: `recolher${lado}`, andando: `golpe${lado}Andando` };
+      return armaDe(arma).jeito === 'flecha' ? TIRO : MAGIA;
   }
 }
 
@@ -138,7 +135,7 @@ export function animarHeroi(guias: GuiasDoHeroi): (jogador: Jogador, segundos: n
 
   return (jogador, segundos) => {
     const { acao, impulso, velX, velZ, olharX, olharZ, ladoDoGolpe, equipamento } = jogador;
-    const { porDirecao, animacoes } = guias[ROUPA_DA_ARMA[equipamento.arma]];
+    const { porDirecao, animacoes } = guias[roupaDaArma(equipamento.arma)];
     if (jogador.vida <= 0) {
       // Quem se levanta é como se chegasse agora
       quem = undefined;
@@ -184,10 +181,11 @@ export function animarHeroi(guias: GuiasDoHeroi): (jogador: Jogador, segundos: n
       fim = { ...ataque, tempo: 0 };
       marcha.esquecer();
       // O corte segue a direção em que começou; flechas e fogo saem para onde a mira está
-      const [x, z] = acao.arma === 'espada' ? [acao.dirX, acao.dirZ] : [olharX, olharZ];
+      const corta = armaDe(acao.arma).jeito === 'corte';
+      const [x, z] = corta ? [acao.dirX, acao.dirZ] : [olharX, olharZ];
       if (!ataque.andando || !andando) return naHora(x, z, em(ataque.golpe, momento));
       const rumo = rumoDe(linhaDaDirecao(x, z, DIRECOES));
-      if (acao.arma === 'espada') {
+      if (corta) {
         // Cada espadada é um passo: as pernas seguem o golpe, e a corrida continua de onde ele parar
         deCostas = DE_COSTAS.includes(rumo);
         ciclo = (PASSO_DO_GOLPE[momento]! + (ladoDoGolpe ? 0.5 : 0)) % 1;

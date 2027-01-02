@@ -1,7 +1,6 @@
 import type { DatabaseSync, SQLInputValue } from 'node:sqlite';
 import {
   BASES,
-  conjuntosDaConta,
   custoDeConsertar,
   custoDeCriar,
   custoDeRestaurar,
@@ -10,13 +9,15 @@ import {
   LOJA_DE_CONSUMIVEIS,
   LUGARES_FIXOS,
   LUGARES_NA_BOLSA,
+  lugarDaMao,
   maestriaPedida,
+  maosDaConta,
   materialDoDesmanche,
   MATERIAIS,
   maximaDepoisDoConserto,
   nivelDe,
   OFICINA,
-  PECAS_INICIAIS,
+  PECAS_DO_COMECO,
   podeCriar,
   podeVestir,
   PONTOS_DA_OFICINA,
@@ -24,13 +25,12 @@ import {
   GRAUS,
   RARIDADES,
   sortearAtributos,
-  vestidosEmAlgum,
+  vestidosNoCorpo,
   type Conta,
   type Custo,
   type Item,
   type ItemNovo,
-  type Lugar,
-  type NumeroDoConjunto,
+  type LugarNoCorpo,
   type Pedido,
   type Resposta,
 } from '@segundo-sopro/itens';
@@ -44,7 +44,7 @@ import {
   type Aparencia, type IdDeBencao, type Jornada, type PedidoDosPoderes, type Personagem, type PersonagemNovo, type PoderesDaConta,
 } from '@segundo-sopro/historia';
 import {
-  BOTOES_DE_PODER, cintoDasPecas, ENTALHES, habilidadeDoBotao, type Build, type Cintos, type Equipamento, type Escolha, type IdDeConsumivel, type IdDeEntalhe, type TipoDeArma,
+  ARMAS, BOTOES_DE_PODER, cintoDasPecas, ehTipoDeArma, ENTALHES, habilidadeDoBotao, outraMao, SEM_CINTO, SEM_CINTOS, TIPOS_DE_ARMA, type Build, type Cinto, type Cintos, type Equipamento, type Escolha, type IdDeConsumivel, type IdDeEntalhe, type Mao, type TipoDeArma,
 } from '@segundo-sopro/sim';
 import { abrirBanco, hoje } from './banco.ts';
 
@@ -69,7 +69,7 @@ export interface Estado {
   /** Os contratos já pagos do turno atual. */
   pagos: string[];
   /** Sem isto, acorda no Farol. */
-  lugar?: { mapa: string; x: number; z: number; conjunto: NumeroDoConjunto };
+  lugar?: { mapa: string; x: number; z: number; mao: Mao };
   /** Os lugares escondidos que já achou: cada um vale um ponto da árvore. */
   descobertas: string[];
   /** Inimigos de nome próprio derrubados sem achar o poder que um deles guarda. */
@@ -96,8 +96,10 @@ export interface Contas {
   receber(conta: number, chave: string, lucro: Lucro): void;
   /** Com a bolsa cheia recusa, a não ser que o item fosse se perder. */
   pegar(conta: number, chave: string, item: ItemNovo, opcoes?: { mesmoCheia?: boolean }): Resposta;
-  /** Morrer gasta a durabilidade do conjunto que estava vestido. */
-  cair(conta: number, chave: string, conjunto: NumeroDoConjunto): void;
+  /** Morrer gasta a durabilidade do que estava vestido e da arma da mão. A reserva não. */
+  cair(conta: number, chave: string, mao: Mao): void;
+  /** A roupa da arca: veste a que foi escolhida, e a de antes fica lá. */
+  comecarCom(conta: number, chave: string, arma: TipoDeArma): Resposta;
   consumir(conta: number, chave: string, consumivel: IdDeConsumivel): void;
   /** Vazio para quem ainda não criou o personagem. */
   personagem(conta: number): { personagem: Personagem; estado: Estado } | undefined;
@@ -125,8 +127,8 @@ export interface Contas {
 const PERDA_AO_CAIR = 10;
 const CHANCE_DA_MAO_QUENTE = 0.03;
 
-/** O galho de cada arma cresce com a Maestria da família dela. */
-const FAMILIA_DA_ARMA: Record<TipoDeArma, string> = { espada: 'espadaLonga', arco: 'arco', cajado: 'cajadoDeBrasa' };
+/** A família que dá a Maestria de uma arma ou de uma linha de armadura. */
+const familiaDe = (vem: string): string => (ehTipoDeArma(vem) ? ARMAS[vem].familia : vem);
 
 /** O pedido não pode ser atendido. Desfaz a operação inteira. */
 class Recusa extends Error {}
@@ -296,10 +298,10 @@ export function abrirContas(caminho: string, sorte: () => number = Math.random):
 
   /** Ou todas, ou nenhuma: uma recusa no meio desfaz as de antes. */
   function desmanchar(conta: number, ids: readonly number[]): void {
-    const vestidos = vestidosEmAlgum(ver(conta));
+    const vestidos = vestidosNoCorpo(ver(conta));
     for (const id of ids) {
       const item = itemDe(conta, id);
-      if (vestidos.has(id)) recusar('Você está vestindo essa peça em um dos conjuntos.');
+      if (vestidos.has(id)) recusar('Essa peça está com você, no corpo ou na reserva.');
       if (item.trancada) recusar('Essa peça está trancada.');
       acabarItem(conta, 'desmanchar', id);
       for (const [material, quantos] of Object.entries(materialDoDesmanche(item))) mexerNaPilha(conta, 'desmanchar', material, quantos);
@@ -317,20 +319,24 @@ export function abrirContas(caminho: string, sorte: () => number = Math.random):
           const { familia, nivel } = maestriaPedida(item)!;
           recusar(`Pede Maestria ${nivel}. A sua é ${nivelDe(maestrias[familia])}.`);
         }
-        const roupa = conjuntosDaConta(ver(conta))[pedido.conjunto - 1]!.equipamento;
-        sql(
-          'INSERT INTO vestidos (conta, conjunto, lugar, item) VALUES (?, ?, ?, ?) ON CONFLICT DO UPDATE SET item = excluded.item',
-          conta, pedido.conjunto, BASES[item.base]!.lugar, item.id,
-        );
         sql('UPDATE itens SET nova = 0 WHERE id = ?', item.id);
-        trocarHabilidadesDaArma(conta, pedido.conjunto, roupa);
+        const { lugar } = BASES[item.base]!;
+        if (lugar === 'arma') empunhar(conta, pedido.mao, item.id);
+        else porNoCorpo(conta, lugar, item.id);
         return exigirLugarNaBolsa(conta, antes);
       }
       case 'tirar': {
-        const { conjunto, lugar } = pedido;
-        if ((LUGARES_FIXOS as readonly Lugar[]).includes(lugar)) recusar('Essa peça não pode faltar: vista outra no lugar.');
-        const tirados = sql('DELETE FROM vestidos WHERE conta = ? AND conjunto = ? AND lugar = ? RETURNING item', conta, conjunto, lugar);
-        if (tirados.length === 0) recusar('Não há nada nesse lugar.');
+        const { lugar } = pedido;
+        const { vestidos } = ver(conta);
+        if (vestidos[lugar] === undefined) recusar('Não há nada nesse lugar.');
+        if (lugar === 'arma' && vestidos.segunda !== undefined) {
+          // A que sobra passa para o primeiro lugar, com os poderes dela
+          trocarDeMao(conta);
+          sql("DELETE FROM vestidos WHERE conta = ? AND lugar = 'segunda'", conta);
+          return exigirLugarNaBolsa(conta, antes);
+        }
+        if ((LUGARES_FIXOS as readonly LugarNoCorpo[]).includes(lugar)) recusar(lugar === 'arma' ? 'É a sua única arma: ponha outra no lugar.' : 'Essa peça não pode faltar: vista outra no lugar.');
+        sql('DELETE FROM vestidos WHERE conta = ? AND lugar = ?', conta, lugar);
         return exigirLugarNaBolsa(conta, antes);
       }
       case 'restaurar': {
@@ -348,7 +354,7 @@ export function abrirContas(caminho: string, sorte: () => number = Math.random):
       }
       case 'consertarTudo': {
         const agora = ver(conta);
-        const vestidos = vestidosEmAlgum(agora);
+        const vestidos = vestidosNoCorpo(agora);
         const gastos = agora.itens.filter((item) => vestidos.has(item.id) && custoDeConsertar(item) > 0);
         if (gastos.length === 0) recusar('Nada do que você veste precisa de conserto.');
         for (const item of gastos) consertar(conta, item);
@@ -402,9 +408,8 @@ export function abrirContas(caminho: string, sorte: () => number = Math.random):
     const maestrias = Object.fromEntries(
       sql<{ familia: string; pontos: number }>('SELECT familia, pontos FROM maestrias WHERE conta = ?', conta).map(({ familia, pontos }) => [familia, pontos]),
     );
-    const nivel = (arma: TipoDeArma) => nivelDe(maestrias[FAMILIA_DA_ARMA[arma]]);
     const deTestes = ehDeTestes(conta);
-    const saldo = deTestes ? MAXIMO_DE_PONTOS : saldoDe(historia, { espada: nivel('espada'), arco: nivel('arco'), cajado: nivel('cajado') });
+    const saldo = deTestes ? MAXIMO_DE_PONTOS : saldoDe(historia, TIPOS_DE_ARMA.map((arma) => nivelDe(maestrias[ARMAS[arma].familia])));
     const meus = sql<{ id: IdDeEntalhe }>('SELECT id FROM entalhes WHERE conta = ?', conta).map(({ id }) => id).filter((id) => ENTALHES.includes(id));
     const feitos = FEITOS.filter(({ feito }) => feito(historia)).map(({ id }) => id);
     const resto = { meus, saldo, feitos };
@@ -447,7 +452,7 @@ export function abrirContas(caminho: string, sorte: () => number = Math.random):
       case 'entalhar': {
         const { habilidade, entalhes } = pedido;
         const { vem } = DONA_DA_HABILIDADE[habilidade];
-        const maestria = nivelDe(ver(conta).maestrias[vem in FAMILIA_DA_ARMA ? FAMILIA_DA_ARMA[vem as TipoDeArma] : vem]);
+        const maestria = nivelDe(ver(conta).maestrias[familiaDe(vem)]);
         const problema = problemaDoEncaixe(habilidade, entalhes, agora.meus, maestria);
         if (problema) recusar(problema);
         return guardarArvore(conta, { ...agora, plantas: trocarPlanta({ entalhes: { ...agora.plantas[agora.planta].entalhes, [habilidade]: entalhes } }) });
@@ -486,36 +491,79 @@ export function abrirContas(caminho: string, sorte: () => number = Math.random):
     return { achados, cintos: arrumarCintos(linha && JSON.parse(linha.cintos)) };
   }
 
-  function atenderNosPoderes(conta: number, { conjunto, cinto }: PedidoDosPoderes): void {
+  function atenderNosPoderes(conta: number, { mao, cinto }: PedidoDosPoderes): void {
     const { achados, cintos } = poderes(conta);
-    const arma = conjuntosDaConta(ver(conta))[conjunto - 1]!.equipamento.arma;
+    const arma = maosDaConta(ver(conta))[mao - 1]?.equipamento.arma ?? recusar('Não há arma na reserva.');
     const problema = problemaDoCinto(cinto, arma, achados);
     if (problema) recusar(problema);
-    guardarCintos(conta, cintos.map((antes, i) => (i === conjunto - 1 ? cinto : antes)) as unknown as Cintos);
+    guardarCintos(conta, comCinto(cintos, mao, cinto));
   }
 
   /** Aprende, e põe na tecla de quem a tem livre. Diz se era novo. */
   function acharPoder(conta: number, id: Escolha): boolean {
     if (sql('INSERT INTO poderes (conta, id, dia) VALUES (?, ?, ?) ON CONFLICT DO NOTHING RETURNING id', conta, id, hoje()).length === 0) return false;
     const { cintos } = poderes(conta);
-    const roupas = conjuntosDaConta(ver(conta));
-    guardarCintos(conta, cintos.map((cinto, i) => encaixar(cinto, id, roupas[i]!.equipamento)) as unknown as Cintos);
+    guardarCintos(conta, comRoupas(conta, cintos, (cinto, roupa) => encaixar(cinto, id, roupa)));
     return true;
   }
 
   /** Quem trocou de arma fica com a habilidade da nova no lugar da que só servia à antiga, se já a achou. */
-  function trocarHabilidadesDaArma(conta: number, conjunto: NumeroDoConjunto, antes: Equipamento): void {
+  function trocarHabilidadesDaArma(conta: number, mao: Mao, antes: Equipamento): void {
     const { achados, cintos } = poderes(conta);
-    const agora = conjuntosDaConta(ver(conta))[conjunto - 1]!.equipamento;
+    const agora = maosDaConta(ver(conta))[mao - 1]!.equipamento;
     if (agora.arma === antes.arma) return;
-    const cinto = { ...cintos[conjunto - 1]! };
+    const cinto = { ...cintos[mao - 1]! };
     for (const botao of BOTOES_DE_PODER) {
       const grupo = (['principal', 'suprema'] as const).find((qual) => cinto[botao] === habilidadeDoBotao(antes, qual));
       if (!grupo) continue;
       const nova = habilidadeDoBotao(agora, grupo);
-      if (achados.includes(nova) && !Object.values(cinto).includes(nova)) cinto[botao] = nova;
+      if (nova && achados.includes(nova) && !Object.values(cinto).includes(nova)) cinto[botao] = nova;
     }
-    guardarCintos(conta, cintos.map((c, i) => (i === conjunto - 1 ? cinto : c)) as unknown as Cintos);
+    guardarCintos(conta, comCinto(cintos, mao, cinto));
+  }
+
+  const comCinto = (cintos: Cintos, mao: Mao, cinto: Cinto): Cintos => (mao === 1 ? [cinto, cintos[1]] : [cintos[0], cinto]);
+  /** Muda o cinto de cada arma que a pessoa tem. O da reserva vazia fica como está. */
+  function comRoupas(conta: number, cintos: Cintos, mudar: (cinto: Cinto, roupa: Equipamento) => Cinto): Cintos {
+    const [uma, outra] = maosDaConta(ver(conta));
+    return [mudar(cintos[0], uma.equipamento), outra ? mudar(cintos[1], outra.equipamento) : cintos[1]];
+  }
+
+  // --- O corpo ---------------------------------------------------------------------------------------
+
+  function porNoCorpo(conta: number, lugar: LugarNoCorpo, item: number): void {
+    sql('INSERT INTO vestidos (conta, lugar, item) VALUES (?, ?, ?) ON CONFLICT (conta, lugar) DO UPDATE SET item = excluded.item', conta, lugar, item);
+  }
+
+  /** As duas armas trocam de lugar, e os poderes vão junto com elas. */
+  function trocarDeMao(conta: number): void {
+    const { vestidos } = ver(conta);
+    sql("DELETE FROM vestidos WHERE conta = ? AND lugar IN ('arma', 'segunda')", conta);
+    porNoCorpo(conta, 'arma', vestidos.segunda!);
+    porNoCorpo(conta, 'segunda', vestidos.arma!);
+    const [um, outro] = poderes(conta).cintos;
+    guardarCintos(conta, [outro, um]);
+  }
+
+  function empunhar(conta: number, mao: Mao, item: number): void {
+    const { vestidos } = ver(conta);
+    if (vestidos[lugarDaMao(mao)] === item) return;
+    if (vestidos[lugarDaMao(outraMao(mao))] === item) return vestidos.segunda === undefined ? recusar('É a sua única arma.') : trocarDeMao(conta);
+    const antes = maosDaConta(ver(conta))[mao - 1]?.equipamento;
+    porNoCorpo(conta, lugarDaMao(mao), item);
+    if (antes) return trocarHabilidadesDaArma(conta, mao, antes);
+    // A primeira arma na reserva: as teclas dela começam com o que já se sabe
+    const roupa = maosDaConta(ver(conta))[mao - 1]!.equipamento;
+    const { achados, cintos } = poderes(conta);
+    guardarCintos(conta, comCinto(cintos, mao, achados.reduce((cinto: Cinto, id) => encaixar(cinto, id, roupa), SEM_CINTO)));
+  }
+
+  /** Cria as peças de uma roupa da arca que a pessoa ainda não tem, e diz quais são. */
+  function darRoupaDaArca(conta: number, arma: TipoDeArma): number[] {
+    const { itens } = ver(conta);
+    return (PECAS_DO_COMECO[arma] ?? recusar('Essa roupa não está na arca.')).map(
+      (base) => itens.find((item) => item.base === base && !item.quebrada)?.id ?? criarItem(conta, 'inicio', `${conta}:inicio:${base}`, itemNovo(base, 'comum')),
+    );
   }
 
   function guardarCintos(conta: number, cintos: Cintos): void {
@@ -526,11 +574,7 @@ export function abrirContas(caminho: string, sorte: () => number = Math.random):
     const { nome, prata, consumivel } = sql<{ nome: string; prata: number; consumivel: string | null }>(
       'SELECT nome, prata, consumivel FROM contas WHERE id = ?', conta,
     )[0]!;
-    const vestidos: Conta['vestidos'] = { 1: {}, 2: {}, 3: {} };
-    const linhas = sql<{ conjunto: NumeroDoConjunto; lugar: Lugar; item: number }>(
-      'SELECT conjunto, lugar, item FROM vestidos WHERE conta = ?', conta,
-    );
-    for (const { conjunto, lugar, item } of linhas) vestidos[conjunto][lugar] = item;
+    const vestidos = Object.fromEntries(sql<{ lugar: LugarNoCorpo; item: number }>('SELECT lugar, item FROM vestidos WHERE conta = ?', conta).map(({ lugar, item }) => [lugar, item])) as Conta['vestidos'];
     const pilhas = sql<{ id: string; quantos: number }>('SELECT id, quantos FROM pilhas WHERE conta = ? AND quantos > 0', conta);
     const dele = linhaDoPersonagem(conta);
     const maestrias = sql<{ familia: string; pontos: number }>('SELECT familia, pontos FROM maestrias WHERE conta = ?', conta);
@@ -549,8 +593,7 @@ export function abrirContas(caminho: string, sorte: () => number = Math.random):
   // Uma vez só, para quem jogava antes: o botão vazio fica com a habilidade que a peça dava
   transacao(() => {
     for (const { id } of sql<{ id: number }>('SELECT id FROM contas WHERE botoes_das_pecas = 1')) {
-      const roupas = conjuntosDaConta(ver(id));
-      guardarCintos(id, poderes(id).cintos.map((cinto, i) => ({ ...cintoDasPecas(roupas[i]!.equipamento), ...cinto })) as unknown as Cintos);
+      guardarCintos(id, comRoupas(id, poderes(id).cintos, (cinto, roupa) => ({ ...cintoDasPecas(roupa), ...cinto })));
       sql('UPDATE contas SET botoes_das_pecas = 0 WHERE id = ?', id);
     }
   });
@@ -561,15 +604,13 @@ export function abrirContas(caminho: string, sorte: () => number = Math.random):
         const [existe] = sql<{ id: number }>('SELECT id FROM contas WHERE nome = ?', nome);
         if (existe) return existe.id;
         const { id } = sql<{ id: number }>('INSERT INTO contas (nome) VALUES (?) RETURNING id', nome)[0]!;
-        PECAS_INICIAIS.forEach((pecas, i) => {
-          for (const base of pecas) {
-            const item = criarItem(id, 'inicio', `${id}:inicio:${base}`, itemNovo(base, 'comum'));
-            sql('INSERT INTO vestidos (conta, conjunto, lugar, item) VALUES (?, ?, ?, ?)', id, i + 1, BASES[base]!.lugar, item);
-          }
-        });
+        for (const item of darRoupaDaArca(id, 'espada')) porNoCorpo(id, BASES[itemDe(id, item).base]!.lugar, item);
         for (const poder of PODERES_DO_COMECO) acharPoder(id, poder);
-        // A de testes já sabe tudo: começa com as teclas cheias
-        if (nome === CONTA_DE_TESTES) guardarCintos(id, conjuntosDaConta(ver(id)).map(({ equipamento }) => cintoDasPecas(equipamento)) as unknown as Cintos);
+        if (nome !== CONTA_DE_TESTES) return id;
+        // A de testes tem uma arma de cada tipo e já sabe tudo: começa com as teclas cheias
+        const [reserva] = (Object.keys(PECAS_DO_COMECO) as TipoDeArma[]).filter((arma) => arma !== 'espada').map((arma) => darRoupaDaArca(id, arma)[0]!);
+        empunhar(id, 2, reserva!);
+        guardarCintos(id, comRoupas(id, SEM_CINTOS, (_, roupa) => cintoDasPecas(roupa)));
         return id;
       });
     },
@@ -633,15 +674,31 @@ export function abrirContas(caminho: string, sorte: () => number = Math.random):
       });
     },
 
-    cair(conta, chave, conjunto) {
+    cair(conta, chave, mao) {
       executar(conta, chave, () => {
         sql(
           `UPDATE itens SET durabilidade = max(0, durabilidade - ?)
-           WHERE id IN (SELECT item FROM vestidos WHERE conta = ? AND conjunto = ?)`,
-          PERDA_AO_CAIR, conta, conjunto,
+           WHERE id IN (SELECT item FROM vestidos WHERE conta = ? AND lugar <> ?)`,
+          PERDA_AO_CAIR, conta, lugarDaMao(outraMao(mao)),
         );
       });
     },
+
+    comecarCom: (conta, chave, arma) => executar(conta, chave, () => {
+      const escolhida = darRoupaDaArca(conta, arma);
+      const deAntes = [...vestidosNoCorpo(ver(conta))].filter((id) => !escolhida.includes(id));
+      for (const id of escolhida) {
+        const { lugar } = BASES[itemDe(conta, id).base]!;
+        if (lugar === 'arma') empunhar(conta, 1, id);
+        else porNoCorpo(conta, lugar, id);
+      }
+      guardarCintos(conta, comRoupas(conta, poderes(conta).cintos, (_, roupa) => poderes(conta).achados.reduce((cinto: Cinto, id) => encaixar(cinto, id, roupa), SEM_CINTO)));
+      // A roupa que ficou na arca não é da pessoa. A de testes fica com todas
+      if (ehDeTestes(conta)) return;
+      const doComeco = new Set(Object.values(PECAS_DO_COMECO).flat());
+      const noCorpo = vestidosNoCorpo(ver(conta));
+      for (const id of deAntes) if (!noCorpo.has(id) && doComeco.has(itemDe(conta, id).base)) acabarItem(conta, 'inicio', id);
+    }),
 
     consumir(conta, chave, consumivel) {
       executar(conta, chave, () => mexerNaPilha(conta, 'usar', consumivel, -1));

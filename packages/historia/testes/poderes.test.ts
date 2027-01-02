@@ -39,12 +39,12 @@ describe('poderes', () => {
   });
 
   test('um pedido estranho não passa, e um cinto guardado estranho se arruma', () => {
-    expect(lerPedidoDosPoderes({ tipo: 'escolher', conjunto: 2, cinto: { elmo: 'lua' } })).toEqual({ tipo: 'escolher', conjunto: 2, cinto: { elmo: 'lua' } });
+    expect(lerPedidoDosPoderes({ tipo: 'escolher', mao: 2, cinto: { elmo: 'lua' } })).toEqual({ tipo: 'escolher', mao: 2, cinto: { elmo: 'lua' } });
     for (const ruim of [
-      undefined, null, 7, [], {}, { tipo: 'escolher' }, { tipo: 'escolher', conjunto: 4, cinto: {} }, { tipo: 'escolher', conjunto: 1, cinto: [] },
-      { tipo: 'escolher', conjunto: 1, cinto: { botas: 'lua' } }, { tipo: 'escolher', conjunto: 1, cinto: { elmo: 'toString' } }, { tipo: 'escolher', conjunto: 1, cinto: { elmo: 3 } },
+      undefined, null, 7, [], {}, { tipo: 'escolher' }, { tipo: 'escolher', mao: 3, cinto: {} }, { tipo: 'escolher', mao: 1, cinto: [] },
+      { tipo: 'escolher', mao: 1, cinto: { botas: 'lua' } }, { tipo: 'escolher', mao: 1, cinto: { elmo: 'toString' } }, { tipo: 'escolher', mao: 1, cinto: { elmo: 3 } },
     ]) expect(lerPedidoDosPoderes(ruim)).toBeUndefined();
-    expect(arrumarCintos([{ elmo: 'lua', peito: 'sumiu' }, null])).toEqual([{ elmo: 'lua' }, {}, {}]);
-    expect(arrumarCintos(undefined)).toEqual([{}, {}, {}]);
+    expect(arrumarCintos([{ elmo: 'lua', peito: 'sumiu' }, null])).toEqual([{ elmo: 'lua' }, {}]);
+    expect(arrumarCintos(undefined)).toEqual([{}, {}]);
   });
 });

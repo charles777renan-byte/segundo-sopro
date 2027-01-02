@@ -12,9 +12,9 @@ import {
   type Cintos,
   type Comandos,
   type ComandosDeTodos,
-  type Conjuntos,
   type Evento,
   type Jogador,
+  type Maos,
   type Mundo,
 } from '@segundo-sopro/sim';
 import { enderecar, fotografar, type ComandoNumerado, type Modo } from '@segundo-sopro/rede';
@@ -52,8 +52,8 @@ interface Lugar {
   ultimo: Comandos | undefined;
 }
 
-export interface Chegando extends Partial<Pick<Jogador, 'id' | 'consumivel' | 'guardados' | 'conjunto'>> {
-  conjuntos?: Conjuntos;
+export interface Chegando extends Partial<Pick<Jogador, 'id' | 'consumivel' | 'guardados' | 'mao'>> {
+  maos?: Maos;
   build?: Build;
   cintos?: Cintos;
   x?: number;
@@ -165,10 +165,10 @@ export function criarPartida({
 
     recebido: (id) => lugares.get(id)?.recebido ?? 0,
 
-    entrar(enviar, { id: pedido, conjuntos, build, cintos, conjunto = 1, x = 0, z = 0, vindo, arrumar, ...daBolsa } = {}) {
+    entrar(enviar, { id: pedido, maos, build, cintos, mao = 1, x = 0, z = 0, vindo, arrumar, ...daBolsa } = {}) {
       const id = pedido ?? novoId((n) => lugares.has(n));
       if (vindo) mudarDeMundo(vindo.de, mundo, id, x, z);
-      else Object.assign(entrar(mundo, { id, conjunto, x, z, ...(conjuntos && { conjuntos }), ...(build && { build }), ...(cintos && { cintos }) }), daBolsa);
+      else Object.assign(entrar(mundo, { id, mao, x, z, ...(maos && { maos }), ...(build && { build }), ...(cintos && { cintos }) }), daBolsa);
       arrumar?.(mundo.jogadores.find((jogador) => jogador.id === id)!);
       const recebido = vindo?.recebido ?? 0;
       lugares.set(id, { id, enviar, fila: [], recebido, usado: recebido, faltas: 0, paciencia: PACIENCIA, ultimo: undefined });
@@ -206,8 +206,8 @@ export function criarPartida({
       const { jogadores: antigos, roupas, builds, cintos } = mundo;
       mundo = novoMundo();
       // A roupa e o que ainda faz efeito passam de uma partida para a outra
-      for (const { id: dele, conjunto, consumivel, guardados, oleo, ensopado, pao } of antigos) {
-        const novo = entrar(mundo, { id: dele, conjunto, conjuntos: roupas[dele]!, build: builds[dele]!, cintos: cintos[dele]! });
+      for (const { id: dele, mao, consumivel, guardados, oleo, ensopado, pao } of antigos) {
+        const novo = entrar(mundo, { id: dele, mao, maos: roupas[dele]!, build: builds[dele]!, cintos: cintos[dele]! });
         Object.assign(novo, { consumivel, guardados, oleo, ensopado, pao });
         novo.vida = vidaMaxima(novo);
       }
@@ -288,7 +288,7 @@ function soMovimento({ moverX, moverZ, miraX, miraZ, presos }: Comandos): Comand
     presos,
     botas: false,
     beber: false,
-    conjunto: 0,
+    trocar: false,
   };
 }
 
@@ -306,7 +306,7 @@ function juntar({ comandos: velho }: ComandoNumerado, { numero, comandos: novo }
       quarto: novo.quarto || velho.quarto,
       botas: novo.botas || velho.botas,
       beber: novo.beber || velho.beber,
-      conjunto: novo.conjunto || velho.conjunto,
+      trocar: novo.trocar || velho.trocar,
     },
   };
 }

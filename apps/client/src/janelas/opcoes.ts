@@ -3,7 +3,7 @@ import { criarFolha, escolha, largarFoco, tecla } from './comum.ts';
 import { DE_FABRICA, ONDE_FICAM_AS_OPCOES, type Opcoes } from './guardadas.ts';
 
 const TECLAS: readonly (readonly [string, string])[] = [
-  ['W A S D', 'andar'], ['Mouse', 'mirar'], ['Botão esquerdo', 'atacar'], ['Botão direito, Q, E, R, C', 'seus poderes'], ['Espaço', 'esquivar'], ['F', 'poção ou comida'], ['1 2 3', 'trocar de arma'],
+  ['W A S D', 'andar'], ['Mouse', 'mirar'], ['Botão esquerdo', 'atacar'], ['Botão direito, Q, E, R, C', 'seus poderes'], ['Espaço', 'esquivar'], ['F', 'poção ou comida'], ['1', 'trocar pela arma da reserva'],
   ['G', 'falar e pegar'], ['B', 'bolsa'], ['P', 'poderes'], ['T', 'teia'], ['J', 'diário'], ['M', 'mapa'], ['O', 'oficina, perto da Gorete'], ['Esc', 'fechar, ou abrir as opções'],
 ];
 
@@ -35,7 +35,7 @@ export function criarOpcoes(onde: HTMLElement, opcoes: Opcoes, { aoMudar, aoAbri
     desenhar();
   }
   const linha = (nome: string, controle: HTMLElement, dica?: string) => no('div', { classe: 'opcao' }, no('div', {}, no('span', {}, nome), dica !== undefined && no('small', {}, dica)), controle);
-  const simOuNao = (nome: string, chave: 'tremor' | 'quadros' | 'pausar' | 'missoes', dica?: string) => linha(nome, escolha(nome, [['sim', 'Sim'], ['nao', 'Não']], opcoes[chave] ? 'sim' : 'nao', (v) => mudar({ [chave]: v === 'sim' })), dica);
+  const simOuNao = (nome: string, chave: 'tremor' | 'pausar' | 'missoes', dica?: string) => linha(nome, escolha(nome, [['sim', 'Sim'], ['nao', 'Não']], opcoes[chave] ? 'sim' : 'nao', (v) => mudar({ [chave]: v === 'sim' })), dica);
 
   function desenhar(): void {
     if (raiz.hidden) return;
@@ -47,7 +47,7 @@ export function criarOpcoes(onde: HTMLElement, opcoes: Opcoes, { aoMudar, aoAbri
       no('section', {}, no('h2', {}, 'Na luta'),
         linha('Vida e Sopro', escolha('Vida e Sopro', [['barra', 'Em cima da barra'], ['canto', 'No canto']], opcoes.vida, (v) => mudar({ vida: v }))),
         linha('Tinta nos golpes', escolha('Tinta nos golpes', [['cheia', 'Cheia'], ['leve', 'Leve'], ['minima', 'Mínima']], opcoes.tinta, (v) => mudar({ tinta: v })), 'Leve: a tela inteira nunca vira tinta. Mínima: também sem letras nem trancos, para olhos sensíveis à luz.'),
-        simOuNao('A tela treme nos golpes', 'tremor'), simOuNao('Missão ao lado do jogo', 'missoes'), simOuNao('Medidor de quadros', 'quadros')),
+        simOuNao('A tela treme nos golpes', 'tremor'), simOuNao('Missão ao lado do jogo', 'missoes')),
       no('section', {}, no('h2', {}, 'Som'), linha('Volume', escolha('Volume', [['0', 'Sem som'], ['0.3', 'Baixo'], ['0.6', 'Médio'], ['1', 'Alto']], String(opcoes.som), (v) => mudar({ som: Number(v) })))),
       no('section', {}, no('h2', {}, 'Nas janelas'),
         linha('Bolsa', escolha('Bolsa', [['centro', 'No centro'], ['lados', 'Dos lados']], opcoes.bolsa, (v) => mudar({ bolsa: v }))),

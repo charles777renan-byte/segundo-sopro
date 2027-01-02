@@ -1,8 +1,8 @@
 import { randomUUID } from 'node:crypto';
 import {
   BASES,
-  conjuntosDaConta,
-  pecasDoConjunto,
+  maosDaConta,
+  pecasDaMao,
   pontosDoAbate,
   rolarSaque,
   type Achado,
@@ -12,7 +12,7 @@ import {
 } from '@segundo-sopro/itens';
 import { FICHAS_DOS_ENTALHES, partidoDe, pontosDa, rolarEntalhe, temFruto, type ArvoreDaConta, type PedidoDaArvore } from '@segundo-sopro/arvore';
 import type { PedidoDosPoderes } from '@segundo-sopro/historia';
-import { cintosDaLuta, vestir, type Build, type Cintos, type Conjuntos, type Evento, type IdDeConsumivel, type Jogador, type Mundo } from '@segundo-sopro/sim';
+import { cintosDaLuta, vestir, type Build, type Cintos, type Evento, type IdDeConsumivel, type Jogador, type Maos, type Mundo } from '@segundo-sopro/sim';
 import type { Contas, Lucro } from './conta/contas.ts';
 
 /** Passos entre uma gravação e outra do que a luta rendeu: um segundo. */
@@ -31,7 +31,7 @@ export interface OuvinteDaConta {
 
 /** O que um jogador precisa para entrar no mundo com as próprias coisas. */
 export interface Bagagem {
-  conjuntos: Conjuntos;
+  maos: Maos;
   build: Build;
   cintos: Cintos;
   consumivel: IdDeConsumivel | undefined;
@@ -64,15 +64,15 @@ export function criarAventuras(contas: Contas, sorte: () => number = Math.random
 
   function bagagem(numero: number, conta: Conta): Bagagem {
     const { consumivel } = conta;
-    return { conjuntos: conjuntosDaConta(conta), build: contas.build(numero), cintos: cintosDaLuta(contas.poderes(numero).cintos), consumivel, guardados: (consumivel && conta.pilhas[consumivel]) ?? 0 };
+    return { maos: maosDaConta(conta), build: contas.build(numero), cintos: cintosDaLuta(contas.poderes(numero).cintos), consumivel, guardados: (consumivel && conta.pilhas[consumivel]) ?? 0 };
   }
 
   /** Lê a conta de novo e leva o que mudou para o jogador e para a tela. */
   function atualizar(aventura: Aventura, comRoupa = false): void {
     aventura.conta = contas.ver(aventura.numero);
     if (comRoupa) aventura.arvore = contas.arvore(aventura.numero);
-    const { conjuntos, build, cintos, consumivel, guardados } = bagagem(aventura.numero, aventura.conta);
-    if (comRoupa) vestir(mundo, aventura.id, conjuntos, build, cintos);
+    const { maos, build, cintos, consumivel, guardados } = bagagem(aventura.numero, aventura.conta);
+    if (comRoupa) vestir(mundo, aventura.id, maos, build, cintos);
     const jogador = mundo.jogadores.find(({ id }) => id === aventura.id);
     if (jogador) Object.assign(jogador, { consumivel, guardados });
     aventura.ouvinte.aoMudar(aventura.conta);
@@ -108,8 +108,8 @@ export function criarAventuras(contas: Contas, sorte: () => number = Math.random
   }
 
   /** Maestria para cada família que a pessoa está usando. */
-  function ensinar({ conta, lucro }: Aventura, conjunto: Jogador['conjunto'], pontos: number): void {
-    const pecas = pecasDoConjunto(conta, conjunto);
+  function ensinar({ conta, lucro }: Aventura, mao: Jogador['mao'], pontos: number): void {
+    const pecas = pecasDaMao(conta, mao);
     const familias = new Set([pecas.arma, pecas.peito, pecas.elmo, pecas.botas].map((peca) => BASES[peca!.base]!.familia));
     const ganho = pontos * (conta.raca === 'humano' ? GANHO_DOS_HUMANOS : 1);
     for (const familia of familias) lucro.pontos[familia] = (lucro.pontos[familia] ?? 0) + ganho;
@@ -126,7 +126,7 @@ export function criarAventuras(contas: Contas, sorte: () => number = Math.random
     for (const [id, quantos] of Object.entries(materiais)) lucro.pilhas[id] = (lucro.pilhas[id] ?? 0) + quantos;
     if (ultimo) lucro.semRara = reliquia?.raridade === 'rara' ? 0 : semRara + 1;
     const pontos = pontosDoAbate(evento.inimigo, ultimo);
-    ensinar(aventura, jogador.conjunto, pontos);
+    ensinar(aventura, jogador.mao, pontos);
     acharEntalhe(aventura, pontos, ultimo);
 
     if (!reliquia) return;
@@ -229,9 +229,9 @@ export function criarAventuras(contas: Contas, sorte: () => number = Math.random
             atualizar(aventura);
           });
         } else if (evento.tipo === 'queda') {
-          const { conjunto } = jogador;
+          const { mao } = jogador;
           depois(() => {
-            contas.cair(aventura.numero, chave, conjunto);
+            contas.cair(aventura.numero, chave, mao);
             atualizar(aventura, true);
           });
         } else if (!mundo.imortal && !evento.semSaque) render(aventura, jogador, evento, evento.elite || (acabou && evento === ultimoAbate));
@@ -269,7 +269,7 @@ export function criarAventuras(contas: Contas, sorte: () => number = Math.random
     ensinar(id: number, pontos: number): void {
       const aventura = todas.get(id);
       const jogador = mundo.jogadores.find((j) => j.id === id);
-      if (aventura && jogador) ensinar(aventura, jogador.conjunto, pontos);
+      if (aventura && jogador) ensinar(aventura, jogador.mao, pontos);
     },
 
     /** A conta mudou por fora da luta: um prêmio, um personagem novo. */

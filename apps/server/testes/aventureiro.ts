@@ -1,5 +1,5 @@
 import { emAndamento, type Conversa, type Missao, type Passo } from '@segundo-sopro/historia';
-import { BASES, custoDeRestaurar, MATERIAIS, naBolsa, podeVestir, type Conta, type Item } from '@segundo-sopro/itens';
+import { BASES, custoDeRestaurar, lugarDaMao, MATERIAIS, naBolsa, podeVestir, type Conta, type Item } from '@segundo-sopro/itens';
 import { lerFoto, type Foto, type Novidade, type Situacao } from '@segundo-sopro/rede';
 import { DT, vidaMaxima, type Comandos } from '@segundo-sopro/sim';
 import { PARADO } from '../../../packages/sim/testes/apoio.ts';
@@ -269,11 +269,11 @@ export function criarAventureiro(semente: number, { arma = 'arco', pericia = 'me
     for (let i = 0; i < 4 && !irAte(MAPAS.halmere.moradores.find((m) => m.id === 'gorete')!, 2.6); i++) viajar('halmere');
     const pedir = (pedido: Parameters<typeof mundo.pedir>[2]) => mundo.pedir(id, `preparo-${++pedidos}`, pedido).ok;
     pedir({ tipo: 'consertarTudo' });
-    const { conjunto } = foto.eu;
+    const { mao } = foto.eu;
     for (const item of naBolsa(conta)) {
       if (!podeVestir({ ...item, quebrada: false }, conta.maestrias)) continue;
       const { lugar } = BASES[item.base]!;
-      const usado = conta.itens.find((x) => x.id === conta.vestidos[conjunto][lugar]);
+      const usado = conta.itens.find((x) => x.id === conta.vestidos[lugar === 'arma' ? lugarDaMao(mao) : lugar]);
       const valor = (x: typeof item) => BASES[x.base]!.grau * 2 + ['comum', 'incomum', 'rara'].indexOf(x.raridade);
       if (!serve(item) || (usado && valor(item) <= valor(usado))) continue;
       if (item.quebrada) {
@@ -284,7 +284,7 @@ export function criarAventureiro(semente: number, { arma = 'arco', pericia = 'me
         }
         if (!pedir({ tipo: 'restaurar', item: item.id })) continue;
       }
-      pedir({ tipo: 'vestir', conjunto, item: item.id });
+      pedir({ tipo: 'vestir', mao, item: item.id });
     }
     const falta = 5 - (conta.pilhas['pocaoVermelha'] ?? 0);
     if (falta > 0) pedir({ tipo: 'comprar', id: 'pocaoVermelha', quantos: falta });
@@ -370,7 +370,7 @@ export function criarAventureiro(semente: number, { arma = 'arco', pericia = 'me
       case 'vestir': {
         const inteiras = naBolsa(conta).filter((x) => !x.quebrada && x.raridade !== 'comum');
         const item = inteiras.find(serve) ?? inteiras[0]!;
-        certo(mundo.pedir(id, `veste-${comandos}`, { tipo: 'vestir', conjunto: foto.eu.conjunto, item: item.id }));
+        certo(mundo.pedir(id, `veste-${comandos}`, { tipo: 'vestir', mao: foto.eu.mao, item: item.id }));
         break;
       }
       case 'fenda': vencerFenda(passo.nivel, acabou); break;

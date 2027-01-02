@@ -1,4 +1,4 @@
-import { ARENA_DE_HALMERE, type Arena, type Build, type Cintos, type Comandos, type Conjuntos, type Evento } from '@segundo-sopro/sim';
+import { ARENA_DE_HALMERE, type Arena, type Build, type Cintos, type Comandos, type Maos, type Evento } from '@segundo-sopro/sim';
 import type { ComandoNumerado, Foto } from '@segundo-sopro/rede';
 import { criarPrevisao, type Previsao } from './previsao.ts';
 import { criarVista, mostrar, parar, type Vista } from './vista.ts';
@@ -17,11 +17,11 @@ export interface PartidaRemota {
   readonly vista: Vista | undefined;
   /** Pela última foto, que chega mesmo com o jogo pausado. */
   readonly sozinho: boolean;
-  /** O que as teclas 1, 2 e 3 vestem, para trocar na hora. */
-  vestir(conjuntos: Conjuntos): void;
+  /** A roupa com cada arma, para trocar na hora. */
+  vestir(maos: Maos): void;
   /** O que a árvore de quem joga muda. */
   crescer(build: Build): void;
-  /** O que está em cada botão, nos três conjuntos. */
+  /** O que está em cada botão, com cada arma. */
   escolher(cintos: Cintos): void;
   /** As paredes do mapa em que a partida com este número acontece. Vem antes da primeira foto dela. */
   mudarDeMapa(partida: number, arena: Arena): void;
@@ -47,7 +47,7 @@ export function criarPartidaRemota({
   let fila: Foto[] = [];
   let ultima: Foto | undefined;
   let sobrando = 0;
-  let conjuntos: Conjuntos | undefined;
+  let maos: Maos | undefined;
   let build: Build | undefined;
   let cintos: Cintos | undefined;
   let sozinho = true;
@@ -80,7 +80,7 @@ export function criarPartidaRemota({
     },
 
     vestir(novos) {
-      conjuntos = novos;
+      maos = novos;
       if (vista) previsao.guardar(novos);
     },
 
@@ -106,7 +106,7 @@ export function criarPartidaRemota({
       if (foto.abertos.join() !== (arena.abertos ?? []).join()) arena.abertos = foto.abertos;
       if (!vista) {
         previsao = criarPrevisao(arena, foto.eu);
-        if (conjuntos) previsao.guardar(conjuntos);
+        if (maos) previsao.guardar(maos);
         if (build) previsao.crescer(build);
         if (cintos) previsao.escolher(cintos);
         vista = criarVista(arena, foto);
@@ -119,7 +119,7 @@ export function criarPartidaRemota({
         if (outroMapa) {
           // Paredes novas pedem uma previsão nova, mas os comandos continuam a mesma conta
           previsao = criarPrevisao(arena, foto.eu, previsao.numero);
-          if (conjuntos) previsao.guardar(conjuntos);
+          if (maos) previsao.guardar(maos);
           if (build) previsao.crescer(build);
           if (cintos) previsao.escolher(cintos);
         }

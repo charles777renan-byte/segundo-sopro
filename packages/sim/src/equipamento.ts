@@ -11,7 +11,7 @@ export interface Equipamento {
   botas: Linha;
 }
 
-/** Com que roupa cada uma das teclas 1, 2 e 3 começa. */
+/** Roupas prontas de teste: para a arte, as provas e quem entra sem conta. O jogo não depende delas. */
 export const CONJUNTOS: readonly [Equipamento, Equipamento, Equipamento] = [
   { arma: 'espada', peito: 'guardiao', elmo: 'guardiao', botas: 'guardiao' },
   { arma: 'arco', peito: 'cacador', elmo: 'cacador', botas: 'cacador' },
@@ -21,34 +21,41 @@ export const CONJUNTOS: readonly [Equipamento, Equipamento, Equipamento] = [
 /** As botas são sempre a esquiva. A suprema é o botão grande, e os outros quatro são livres. */
 export type Botao = 'principal' | 'suprema' | 'peito' | 'elmo' | 'quarto' | 'botas';
 
+/** O que cada arma ensinava quando as habilidades vinham dela. Arma nova não precisa estar aqui. */
 const DA_ARMA = {
   espada: { principal: 'corteQueAvanca', suprema: 'danca' },
   arco: { principal: 'flechaDividida', suprema: 'temporal' },
   cajado: { principal: 'esfera', suprema: 'chamas' },
-} as const;
+} as const satisfies Partial<Record<TipoDeArma, { principal: string; suprema: string }>>;
+type ArmaQueEnsina = keyof typeof DA_ARMA;
 const DO_PEITO = { guardiao: 'muralha', cacador: 'instinto', arcanista: 'barreira' } as const;
 const DO_ELMO = { guardiao: 'provocar', cacador: 'marcar', arcanista: 'recuperar' } as const;
 const DAS_BOTAS = { guardiao: 'carga', cacador: 'rolamento', arcanista: 'teleporte' } as const;
 
 export type IdDeHabilidade =
-  | (typeof DA_ARMA)[TipoDeArma]['principal' | 'suprema']
+  | (typeof DA_ARMA)[ArmaQueEnsina]['principal' | 'suprema']
   | (typeof DO_PEITO)[Linha]
   | (typeof DO_ELMO)[Linha]
   | (typeof DAS_BOTAS)[Linha];
 
 /** A arma de cada habilidade que nasceu em uma. As do peito e do elmo servem a qualquer uma. */
 export const ARMA_DA_HABILIDADE: Readonly<Partial<Record<IdDeHabilidade, TipoDeArma>>> = Object.fromEntries(
-  (Object.keys(DA_ARMA) as TipoDeArma[]).flatMap((arma) => Object.values(DA_ARMA[arma]).map((id) => [id, arma])),
+  (Object.keys(DA_ARMA) as ArmaQueEnsina[]).flatMap((arma) => Object.values(DA_ARMA[arma]).map((id) => [id, arma])),
 );
 /** São a esquiva: vêm sempre das botas, e ninguém as escolhe. */
 export const DAS_BOTAS_TODAS: readonly IdDeHabilidade[] = Object.values(DAS_BOTAS);
 export const DAS_ARMAS_GRANDES: readonly IdDeHabilidade[] = Object.values(DA_ARMA).map(({ suprema }) => suprema);
 
-export function habilidadeDoBotao(equipamento: Equipamento, botao: Exclude<Botao, 'quarto'>): IdDeHabilidade {
+export const DAS_ARMAS_PRINCIPAIS: readonly IdDeHabilidade[] = Object.values(DA_ARMA).map(({ principal }) => principal);
+
+/** O peito, o elmo e as botas sempre dão uma. A arma, só se ela ensina alguma. */
+export function habilidadeDoBotao(equipamento: Equipamento, botao: 'peito' | 'elmo' | 'botas'): IdDeHabilidade;
+export function habilidadeDoBotao(equipamento: Equipamento, botao: Exclude<Botao, 'quarto'>): IdDeHabilidade | undefined;
+export function habilidadeDoBotao(equipamento: Equipamento, botao: Exclude<Botao, 'quarto'>): IdDeHabilidade | undefined {
   switch (botao) {
     case 'principal':
     case 'suprema':
-      return DA_ARMA[equipamento.arma][botao];
+      return (DA_ARMA as Readonly<Partial<Record<string, Record<'principal' | 'suprema', IdDeHabilidade>>>>)[equipamento.arma]?.[botao];
     case 'peito':
       return DO_PEITO[equipamento.peito];
     case 'elmo':

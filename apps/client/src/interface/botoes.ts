@@ -1,12 +1,11 @@
 import { DESCRICOES, LOJA_DE_CONSUMIVEIS } from '@segundo-sopro/itens';
 import { DO_JEITO, TEXTOS_DOS_PODERES } from '@segundo-sopro/historia';
-import { CONSUMIVEIS, consumivelDaVez, ehPoder, fichaDoPoder, noBotao, nomeDaEscolha, type Jogador, type TipoDeArma } from '@segundo-sopro/sim';
+import { armaDe, CONSUMIVEIS, consumivelDaVez, ehPoder, fichaDoPoder, noBotao, nomeDaEscolha, type Jogador } from '@segundo-sopro/sim';
 import type { Arte } from '../arte/carregar.ts';
 import type { Explicado } from './dica.ts';
 import { criarNumeros, marcar, recortar } from './pecas.ts';
 import { chaveDosBotoes, criarVoltas, fraseDaSituacao, precoEEspera, situacaoDoBotao, type BotaoDaBarra } from './situacao.ts';
 
-const GOLPES: Record<TipoDeArma, string> = { espada: 'Espadada', arco: 'Flechada', cajado: 'Brasa' };
 /** O desenho da tecla e o nome dela para leitores de tela. */
 const BOTOES: readonly [botao: BotaoDaBarra, tecla: string, nome: string][] = [
   ['basico', 'esquerdo', 'Botão esquerdo'],
@@ -108,7 +107,7 @@ export function criarBotoes(lista: HTMLElement, arte: Pick<Arte, 'icones' | 'ico
 
 function descrever(botao: BotaoDaBarra, jogador: Jogador): { desenho: string; nome: string; detalhe: string } {
   const { equipamento } = jogador;
-  if (botao === 'basico') return { desenho: equipamento.arma, nome: GOLPES[equipamento.arma], detalhe: 'Sem custo' };
+  if (botao === 'basico') return { desenho: equipamento.arma, nome: armaDe(equipamento.arma).golpe, detalhe: 'Sem custo' };
   if (botao === 'pocao') {
     const daBolsa = consumivelDaVez(jogador);
     if (!daBolsa) return { desenho: 'pocao', nome: 'Poção do Farol', detalhe: 'Recupera Vida' };

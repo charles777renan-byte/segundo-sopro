@@ -1,4 +1,4 @@
-import { ARMAS } from './armas.ts';
+import { armaDe } from './armas.ts';
 import { LIMITES, NUMEROS, type Momento } from './build.ts';
 import { DT } from './constantes.ts';
 import { curar } from './consumiveis.ts';
@@ -50,7 +50,7 @@ export function disparar(mundo: Mundo, jogador: Jogador, ao: Momento, { onde = j
     } else if ('repete' in acontece) {
       if (usado) repetir(mundo, jogador, usado, acontece.repete);
     } else if ('explode' in acontece) {
-      const dano = ARMAS[jogador.equipamento.arma].dano * acontece.explode * (1 + somas.danoDoBasico);
+      const dano = armaDe(jogador.equipamento.arma).dano * acontece.explode * (1 + somas.danoDoBasico);
       mundo.reacoes.push({ tipo: 'explosao', autor: jogador.id, x, z, raio: acontece.raio, dano });
     } else if ('estado' in acontece) mundo.reacoes.push({ tipo: 'estado', autor: jogador.id, x, z, raio: acontece.raio, estado: acontece.estado });
     else {

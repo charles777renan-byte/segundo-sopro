@@ -1,6 +1,6 @@
 import {
   BOTAO_GRANDE, BOTOES_DE_PODER, combina, ehGrande, ehPoder, habilidadeDoBotao, HABILIDADES_DE_ACHAR, nomeDaEscolha,
-  type BotaoDePoder, type Cinto, type Cintos, type Corrente, type Equipamento, type Escolha, type Jeito, type TipoDeArma,
+  type BotaoDePoder, type Cinto, type Cintos, type Corrente, type Equipamento, type Escolha, type Jeito, type Mao, type TipoDeArma,
 } from '@segundo-sopro/sim';
 import poderes from '../textos/poderes.json' with { type: 'json' };
 
@@ -22,7 +22,7 @@ export const DO_JEITO: Readonly<Record<Jeito, string>> = { toque: 'Aperte', segu
 /** O que o servidor conta dos poderes de alguém. */
 export interface PoderesDaConta {
   achados: readonly Escolha[];
-  /** Os das teclas 1, 2 e 3. */
+  /** O da arma da mão e o da reserva. */
   cintos: Cintos;
 }
 
@@ -74,20 +74,20 @@ export function encaixar(cinto: Cinto, id: Escolha, roupa: Equipamento): Cinto {
   return { ...cinto, [botao]: id };
 }
 
-/** Os botões de um conjunto, todos de uma vez. */
+/** Os botões de uma arma, todos de uma vez. */
 export interface PedidoDosPoderes {
   tipo: 'escolher';
-  conjunto: 1 | 2 | 3;
+  mao: Mao;
   cinto: Cinto;
 }
 
 /** Lê um pedido sem confiar em nada. O que não faz sentido vira `undefined`. */
 export function lerPedidoDosPoderes(valor: unknown): PedidoDosPoderes | undefined {
   if (typeof valor !== 'object' || valor === null) return undefined;
-  const { tipo, conjunto, cinto } = valor as Record<string, unknown>;
-  if (tipo !== 'escolher' || (conjunto !== 1 && conjunto !== 2 && conjunto !== 3)) return undefined;
+  const { tipo, mao, cinto } = valor as Record<string, unknown>;
+  if (tipo !== 'escolher' || (mao !== 1 && mao !== 2)) return undefined;
   const lido = lerCinto(cinto);
-  return lido && { tipo, conjunto, cinto: lido };
+  return lido && { tipo, mao, cinto: lido };
 }
 
 function lerCinto(valor: unknown): Cinto | undefined {
@@ -106,5 +106,5 @@ export function arrumarCintos(valor: unknown): Cintos {
     const guardado = Array.isArray(valor) ? (valor[i] as Record<string, unknown> | undefined) : undefined;
     return Object.fromEntries(BOTOES_DE_PODER.filter((b) => ehEscolha(guardado?.[b])).map((b) => [b, guardado![b]]));
   };
-  return [um(0), um(1), um(2)];
+  return [um(0), um(1)];
 }

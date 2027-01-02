@@ -26,7 +26,7 @@ import {
   type PoderesDoJogador,
   type Projetil,
   type Sala,
-  type TipoDeArma,
+  TIPOS_DE_ARMA,
   type Zona,
 } from '@segundo-sopro/sim';
 import { Escritor, Leitor } from './bytes.ts';
@@ -82,7 +82,6 @@ export interface Foto {
 
 const MODOS: readonly Chegada['modo'][] = ['nenhuma', 'ondas', 'constante'];
 const ESTADOS: readonly EstadoDeInimigo[] = ['perseguindo', 'preparando', 'atacando', 'recuperando', 'vigiando', 'voltando', 'cantando', 'tocando', 'rendido'];
-const ARMAS_EM_ORDEM: readonly TipoDeArma[] = ['espada', 'arco', 'cajado'];
 const LINHAS: readonly Linha[] = ['guardiao', 'cacador', 'arcanista'];
 const ACOES: readonly Acao['id'][] = ['basico', ...HABILIDADES_EM_ORDEM];
 const ZONAS: readonly Zona['tipo'][] = ['temporal', 'chamas', 'rescaldo', ...(Object.keys(AMEACAS) as (keyof typeof AMEACAS)[])];
@@ -361,7 +360,7 @@ const PEDIDOS = ['basico', 'principal', 'suprema', 'peito', 'elmo', 'quarto', 'b
 // Um campo novo no jogador que não viaje aqui não compila
 type Viaja =
   | (typeof NUMEROS)[number] | (typeof SO_MEUS)[number]
-  | 'id' | 'equipamento' | 'atributos' | 'conjunto' | 'consumivel' | 'usos' | 'acao' | 'impulso' | 'pedidos' | 'ladoDoGolpe' | 'proximoConjunto' | 'gatilhos' | 'poderes'
+  | 'id' | 'equipamento' | 'atributos' | 'mao' | 'consumivel' | 'usos' | 'acao' | 'impulso' | 'pedidos' | 'ladoDoGolpe' | 'vaiTrocar' | 'gatilhos' | 'poderes'
   // Estes ficam: os golpes que ainda vão sair são do servidor, e a ficha e os botões de quem joga vêm da conta dele
   | 'ecos' | 'ficha' | 'cinto';
 const TUDO_VIAJA: Exclude<keyof Jogador, Viaja> extends never ? true : never = true;
@@ -389,11 +388,11 @@ function escreverJogador(e: Escritor, jogador: Jogador, numero: (valor: number) 
   }
   for (const campo of PEDIDOS) numero(jogador.pedidos[campo]);
   for (const campo of ATRIBUTOS) numero(jogador.atributos[campo]);
-  e.byte(jogador.conjunto);
+  e.byte(jogador.mao);
   e.byte(jogador.consumivel ? 1 + CONSUMIVEIS_EM_ORDEM.indexOf(jogador.consumivel) : 0);
   e.byte(jogador.ladoDoGolpe);
-  e.byte(jogador.proximoConjunto);
-  e.byte(ARMAS_EM_ORDEM.indexOf(equipamento.arma));
+  e.byte(Number(jogador.vaiTrocar));
+  e.byte(TIPOS_DE_ARMA.indexOf(equipamento.arma));
   for (const peca of ['peito', 'elmo', 'botas'] as const) e.byte(LINHAS.indexOf(equipamento[peca]));
   for (const id of HABILIDADES_EM_ORDEM) {
     e.byte(jogador.usos[id].cargas);
@@ -413,7 +412,7 @@ const POSE = 128;
 function escreverAcao(e: Escritor, acao: Acao | undefined, numero: (valor: number) => void): void {
   e.byte(acao ? 1 + ACOES.indexOf(acao.id) : 0);
   if (!acao) return;
-  e.byte(ARMAS_EM_ORDEM.indexOf(acao.arma));
+  e.byte(TIPOS_DE_ARMA.indexOf(acao.arma));
   e.byte(acao.etapa | (acao.pose ? POSE : 0));
   for (const valor of [acao.tempo, acao.duracao, acao.passo, acao.dirX, acao.dirZ]) numero(valor);
   e.byte(acao.etapas.length);
@@ -423,7 +422,7 @@ function escreverAcao(e: Escritor, acao: Acao | undefined, numero: (valor: numbe
 function lerAcao(l: Leitor, numero: () => number): Acao | undefined {
   const qual = l.byte();
   if (qual === 0) return undefined;
-  const arma = ARMAS_EM_ORDEM[l.byte()]!;
+  const arma = TIPOS_DE_ARMA[l.byte()]!;
   const resumo = l.byte();
   const [tempo, duracao, passo, dirX, dirZ] = [numero(), numero(), numero(), numero(), numero()];
   const etapas = repetir(l.byte(), numero);
@@ -489,12 +488,12 @@ function lerJogador(l: Leitor, numero: () => number, soMeus: boolean): Jogador {
   );
   const pedidos = Object.fromEntries(PEDIDOS.map((campo) => [campo, numero()])) as Jogador['pedidos'];
   const atributos = Object.fromEntries(ATRIBUTOS.map((campo) => [campo, numero()])) as unknown as Atributos;
-  const conjunto = l.byte() as Jogador['conjunto'];
+  const mao = l.byte() as Jogador['mao'];
   const consumivel: IdDeConsumivel | undefined = CONSUMIVEIS_EM_ORDEM[l.byte() - 1];
   const ladoDoGolpe = l.byte() as Jogador['ladoDoGolpe'];
-  const proximoConjunto = l.byte() as Jogador['proximoConjunto'];
+  const vaiTrocar = l.byte() === 1;
   const equipamento: Equipamento = {
-    arma: ARMAS_EM_ORDEM[l.byte()]!,
+    arma: TIPOS_DE_ARMA[l.byte()]!,
     peito: LINHAS[l.byte()]!,
     elmo: LINHAS[l.byte()]!,
     botas: LINHAS[l.byte()]!,
@@ -512,7 +511,7 @@ function lerJogador(l: Leitor, numero: () => number, soMeus: boolean): Jogador {
   }
   const poderes = lerPoderes(l, numero, soMeus);
   const ficha = fichaDe(SEM_BUILD, equipamento);
-  return { id, ...numeros, ...meus, pedidos, ladoDoGolpe, proximoConjunto, equipamento, atributos, ficha, conjunto, consumivel, usos, acao, impulso, ecos: [], gatilhos, poderes, cinto: SEM_CINTO };
+  return { id, ...numeros, ...meus, pedidos, ladoDoGolpe, vaiTrocar, equipamento, atributos, ficha, mao, consumivel, usos, acao, impulso, ecos: [], gatilhos, poderes, cinto: SEM_CINTO };
 }
 
 function repetir<T>(quantos: number, ler: () => T): T[] {

@@ -1,5 +1,5 @@
 import { Group } from 'three';
-import type { Evento, Jogador, Linha, TipoDeArma } from '@segundo-sopro/sim';
+import type { Evento, Jogador, Linha } from '@segundo-sopro/sim';
 import type { FolhaAnimada } from './arte/carregar.ts';
 import { desenharSombra } from './arte/sombra.ts';
 import { bonecosDoJogo, type Bonecos } from './boneco/index.ts';
@@ -7,7 +7,7 @@ import { criarRoupa, RoupasMontadas, type Roupa } from './boneco/roupas.ts';
 import type { Visual } from './boneco/visual.ts';
 import { criarMira } from './mira.ts';
 import { paraTela } from './projecao.ts';
-import { animarHeroi, ROUPA_DA_ARMA } from './quadros.ts';
+import { animarHeroi, ROUPA_DO_JEITO, roupaDaArma } from './quadros.ts';
 import { CAMADA_DAS_SOMBRAS, LoteDeSprites } from './sprites.ts';
 
 const DURACAO_DO_CLARAO = 0.12;
@@ -55,8 +55,8 @@ export function criarHeroi(folhas: Readonly<Record<Linha, FolhaAnimada>>, { comM
   const montadas = new RoupasMontadas(grupo);
   let visual: Visual | undefined;
   let guardados: readonly Visual[] = [];
-  /** A última folha em camadas de cada arma: aparece enquanto a nova não fica pronta. */
-  const ultimas = new Map<TipoDeArma, FolhaAnimada>();
+  /** A última folha em camadas de cada jeito de se mexer: aparece enquanto a nova não fica pronta. */
+  const ultimas = new Map<Linha, FolhaAnimada>();
   /** O visual que já tem folha: não precisa procurar de novo a cada quadro. */
   let pronto: Visual | undefined;
   /** Conjuntos guardados que já foram para a placa de vídeo. */
@@ -64,20 +64,19 @@ export function criarHeroi(folhas: Readonly<Record<Linha, FolhaAnimada>>, { comM
 
   const emUso = () => new Set([...vultos.map((v) => v.roupa), ...(ultima ? [ultima.roupa] : [])]);
   function roupaDe({ equipamento: { arma } }: Jogador): Roupa {
-    const deAntes = roupas[ROUPA_DA_ARMA[arma]];
+    const deAntes = roupas[roupaDaArma(arma)];
     if (!visual) return deAntes;
     const folha = visual === pronto ? undefined : (bonecos ?? bonecosDoJogo()).pedir(visual);
     if (folha) {
       pronto = visual;
-      ultimas.set(armaDa(folha), folha);
+      ultimas.set(movimentosDa(folha), folha);
     }
     // A arma das regras pode trocar um instante antes do visual: a folha de outra arma teria os quadros errados
-    const serve = ultimas.get(arma);
+    const serve = ultimas.get(roupaDaArma(arma));
     return serve ? montadas.de(serve, emUso()) : deAntes;
   }
-  const armaDa = ({ porDirecao }: FolhaAnimada): TipoDeArma =>
-    (Object.keys(ROUPA_DA_ARMA) as TipoDeArma[]).find((arma) => folhas[ROUPA_DA_ARMA[arma]].porDirecao === porDirecao)!;
-  /** Um conjunto guardado por quadro: mandar os três de uma vez para a placa de vídeo daria um tranco. */
+  const movimentosDa = ({ porDirecao }: FolhaAnimada): Linha => Object.values(ROUPA_DO_JEITO).find((linha) => folhas[linha].porDirecao === porDirecao)!;
+  /** Um visual guardado por quadro: mandar os dois de uma vez para a placa de vídeo daria um tranco. */
   function aquecer(): void {
     for (const guardado of guardados) {
       if (aquecidos.has(guardado)) continue;

@@ -20,8 +20,8 @@ export interface Comandos {
   botas: boolean;
   /** Beber uma poção agora. */
   beber: boolean;
-  /** Trocar para o conjunto 1, 2 ou 3. Zero não troca. */
-  conjunto: 0 | 1 | 2 | 3;
+  /** Trocar a arma da mão pela reserva. */
+  trocar: boolean;
 }
 
 /** Os comandos de um passo, pelo id de cada jogador. Quem não mandou nada fica parado. */

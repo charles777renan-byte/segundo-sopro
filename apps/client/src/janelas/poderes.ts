@@ -4,10 +4,10 @@ import {
   DA_CORRENTE, DO_JEITO, LUZES, PODERES_DE_ACHAR, porNoBotao, problemaDoCinto, problemaNoBotao, TEXTOS_DOS_PODERES,
   type Luz, type PedidoDosPoderes, type PoderesDaConta,
 } from '@segundo-sopro/historia';
-import type { NumeroDoConjunto, Resposta } from '@segundo-sopro/itens';
+import type { Resposta } from '@segundo-sopro/itens';
 import {
-  ARMA_DA_HABILIDADE, BOTAO_GRANDE, combina, ehGrande, ehPoder, fichaDoPoder, gruposDe, habilidadeDoBotao, HABILIDADES_VEM_DA_PECA, nomeDaEscolha, SEM_CINTO,
-  type BotaoDePoder, type Cinto, type Conjuntos, type Corrente, type Escolha, type Jogador, type TipoDeArma,
+  armaDe, armasDe, BOTAO_GRANDE, combina, ehGrande, ehPoder, fichaDoPoder, gruposDe, habilidadeDoBotao, HABILIDADES_VEM_DA_PECA, nomeDaEscolha, outraMao, SEM_CINTO,
+  type BotaoDePoder, type Cinto, type Corrente, type Escolha, type Jogador, type Mao, type Maos,
 } from '@segundo-sopro/sim';
 import { no } from '../bolsa/pecas.ts';
 import { nomeDaArma } from '../bolsa/textos.ts';
@@ -23,7 +23,6 @@ const LUGARES: readonly (readonly [BotaoDePoder, string])[] = [['principal', 'Di
 const DA_TECLA: Readonly<Record<string, BotaoDePoder>> = { KeyQ: 'suprema', KeyE: 'peito', KeyR: 'elmo', KeyC: 'quarto' };
 /** Com a janela aberta, estas continuam sendo das outras janelas. O resto é dela ou de ninguém. */
 const DE_OUTRA_JANELA: readonly string[] = ['KeyB', 'KeyT', 'KeyJ', 'KeyM', 'KeyO'];
-const NOMES_DAS_ARMAS: Readonly<Record<TipoDeArma, string>> = { espada: 'espada', arco: 'arco', cajado: 'cajado' };
 const MOSTRA_O_ACHADO = 7000;
 type Mostrar = 'todos' | 'servem' | Corrente;
 
@@ -39,23 +38,23 @@ export interface JanelaDosPoderes {
   fechar(): void;
 }
 
-export function criarPoderes(onde: HTMLElement, cartao: HTMLElement, icones: Readonly<Record<string, string>>, { pedir, porQueNao, bloqueada, jogador, conjuntos, aoAbrir }: {
+export function criarPoderes(onde: HTMLElement, cartao: HTMLElement, icones: Readonly<Record<string, string>>, { pedir, porQueNao, bloqueada, jogador, maos, aoAbrir }: {
   pedir(pedido: PedidoDosPoderes): Promise<Resposta>;
   /** Por que não dá para trocar agora. Olhar dá sempre. */
   porQueNao(): string | undefined;
   bloqueada(): boolean;
   jogador(): Jogador | undefined;
-  conjuntos(): Conjuntos | undefined;
+  maos(): Maos | undefined;
   aoAbrir(): void;
 }): JanelaDosPoderes {
   let poderes: PoderesDaConta | undefined;
-  let conjunto: NumeroDoConjunto = 1;
+  let mao: Mao = 1;
   let lugar: BotaoDePoder = 'principal';
   let mostrar: Mostrar = 'todos';
   let vendo: Escolha | undefined;
   let faltam: readonly Luz[] = [];
   /** O que foi pedido e ainda não voltou: o clique seguinte já conta com ele. */
-  let pedindo: { conjunto: NumeroDoConjunto; cinto: Cinto } | undefined;
+  let pedindo: { mao: Mao; cinto: Cinto } | undefined;
   const fechar = (): void => {
     if (raiz.hidden) return;
     raiz.hidden = true;
@@ -72,8 +71,8 @@ export function criarPoderes(onde: HTMLElement, cartao: HTMLElement, icones: Rea
   cabeca.querySelector('h1')!.after(quantos, recado);
 
   const corDe = (id: Escolha): string => (ehPoder(id) ? CORES_DA_CORRENTE[fichaDoPoder(id).corrente][3] : '#cdbb97');
-  const equipamento = () => conjuntos()?.[conjunto - 1]?.equipamento;
-  const cinto = (): Cinto => (pedindo?.conjunto === conjunto ? pedindo.cinto : (poderes?.cintos[conjunto - 1] ?? SEM_CINTO));
+  const equipamento = () => maos()?.[mao - 1]?.equipamento;
+  const cinto = (): Cinto => (pedindo?.mao === mao ? pedindo.cinto : (poderes?.cintos[mao - 1] ?? SEM_CINTO));
   const tem = (id: Escolha): boolean => poderes?.achados.includes(id) === true;
   const ondeEsta = (id: Escolha) => LUGARES.find(([b]) => cinto()[b] === id);
   const primeiroLivre = () => LUGARES.find(([b]) => b !== BOTAO_GRANDE && !cinto()[b])?.[0];
@@ -109,7 +108,7 @@ export function criarPoderes(onde: HTMLElement, cartao: HTMLElement, icones: Rea
     const problema = porQueNao() ?? problemaDoCinto(novo, arma, poderes.achados);
     if (problema) return avisar(problema);
     avisar('');
-    const pedido = { conjunto, cinto: novo };
+    const pedido = { mao, cinto: novo };
     pedindo = pedido;
     depois();
     desenhar();
@@ -127,8 +126,7 @@ export function criarPoderes(onde: HTMLElement, cartao: HTMLElement, icones: Rea
     const texto = TEXTOS_DOS_PODERES[id]!;
     if (!tem(id)) return [no('strong', {}, 'Ainda não achado'), no('p', { classe: 'dito' }, texto.tipo), no('p', {}, no('b', {}, 'Onde procurar: '), texto.onde)];
     const ficha = ehPoder(id) ? fichaDoPoder(id) : undefined;
-    const daArma = ehPoder(id) ? undefined : ARMA_DA_HABILIDADE[id];
-    const armas = daArma ? [daArma] : ficha?.armas;
+    const armas = armasDe(id)?.map((a) => armaDe(a).curto);
     const eu = jogador();
     const titulo = no('strong', {}, nomeDaEscolha(id));
     titulo.style.color = corDe(id);
@@ -139,9 +137,9 @@ export function criarPoderes(onde: HTMLElement, cartao: HTMLElement, icones: Rea
       no('p', { classe: 'truque' }, texto.truque),
       no('ul', { classe: 'preco' },
         ...(eu ? precoEEspera(eu, id) : []).map((l) => no('li', {}, l)),
-        serve(id) && no('li', {}, armas ? `Combina com ${armas.map((a) => NOMES_DAS_ARMAS[a]).join(' e ')}` : 'Combina com qualquer arma'),
+        serve(id) && no('li', {}, armas ? `Combina com ${armas.join(' e ')}` : 'Combina com qualquer arma'),
         gruposDe(id).length > 0 && no('li', {}, `Na teia, conta como ${gruposDe(id).map((g) => NOMES_DOS_GRUPOS[g]).join(' e ')}`)),
-      !serve(id) && no('p', { classe: 'pior solto' }, `Só combina com ${armas?.map((a) => NOMES_DAS_ARMAS[a]).join(' e ') ?? 'outra arma'}.`),
+      !serve(id) && no('p', { classe: 'pior solto' }, `Só combina com ${armas?.join(' e ') ?? 'outra arma'}.`),
       no('footer', {}, postoEm ? gesto('Botão direito', `tira do ${postoEm[1]}`) : gesto('Clique', ehGrande(id) ? 'põe no Q, o lugar dos grandes' : 'põe na tecla marcada'), !ehGrande(id) && gesto('E R C', 'põe direto')),
     ];
   }
@@ -183,15 +181,16 @@ export function criarPoderes(onde: HTMLElement, cartao: HTMLElement, icones: Rea
   }
 
   function desenhar(): void {
-    const roupas = conjuntos();
+    const roupas = maos();
     if (raiz.hidden || !poderes || !roupas) return;
     const comFoco = document.activeElement instanceof HTMLElement && raiz.contains(document.activeElement) ? document.activeElement.dataset['chave'] : undefined;
     quantos.textContent = `${PODERES_DE_ACHAR.filter(tem).length} de ${PODERES_DE_ACHAR.length} achados`;
-    const armas = roupas.map(({ equipamento: roupa }, i) => {
-      const n = (i + 1) as NumeroDoConjunto;
-      const b = no('button', { classe: 'aba-nova', chave: `conjunto-${n}`, aoClicar: () => verConjunto(n), rotulo: `Conjunto ${n}: ${nomeDaArma(roupa)}` }, figura(icones[roupa.arma]), tecla(String(n)));
-      b.setAttribute('aria-pressed', String(n === conjunto));
-      if (n === jogador()?.conjunto) b.append(no('small', {}, 'em uso'));
+    const armas = roupas.map((vestido, i) => {
+      const n = (i + 1) as Mao;
+      const roupa = vestido!.equipamento;
+      const onde = n === (jogador()?.mao ?? 1) ? 'na mão' : 'reserva';
+      const b = no('button', { classe: 'aba-nova', chave: `mao-${n}`, aoClicar: () => verArma(n), rotulo: `${nomeDaArma(roupa)}, ${onde}` }, figura(icones[roupa.arma]), no('small', {}, onde), n !== mao && tecla('1'));
+      b.setAttribute('aria-pressed', String(n === mao));
       return b;
     });
     const passa = (id: Escolha): boolean => mostrar === 'todos' || (mostrar === 'servem' ? serve(id) : ehPoder(id) && fichaDoPoder(id).corrente === mostrar);
@@ -211,8 +210,9 @@ export function criarPoderes(onde: HTMLElement, cartao: HTMLElement, icones: Rea
     esconderCartao();
     if (comFoco) corpo.querySelector<HTMLElement>(`[data-chave="${comFoco}"]`)?.focus({ preventScroll: true });
   }
-  function verConjunto(n: NumeroDoConjunto): void {
-    conjunto = n;
+  function verArma(n: Mao): void {
+    if (!maos()?.[n - 1]) return avisar('Não há arma na reserva. Ponha uma na bolsa.');
+    mao = n;
     avisar('');
     desenhar();
   }
@@ -223,7 +223,7 @@ export function criarPoderes(onde: HTMLElement, cartao: HTMLElement, icones: Rea
     if (!raiz.hidden || bloqueada()) return;
     aoAbrir();
     esconderAchado();
-    conjunto = jogador()?.conjunto ?? 1;
+    mao = jogador()?.mao ?? 1;
     lugar = botao ?? primeiroLivre() ?? 'principal';
     raiz.hidden = false;
     avisar(porQueNao() ?? '');
@@ -241,8 +241,7 @@ export function criarPoderes(onde: HTMLElement, cartao: HTMLElement, icones: Rea
     e.stopPropagation();
     if (e.code === 'Escape' || e.code === 'KeyP') return fechar();
     if (e.repeat) return;
-    const numero = Number(/^Digit([123])$/.exec(e.code)?.[1]);
-    if (numero) return verConjunto(numero as NumeroDoConjunto);
+    if (e.code === 'Digit1') return verArma(outraMao(mao));
     const botao = DA_TECLA[e.code];
     if (!botao) return;
     if (vendo && tem(vendo)) por(vendo, botao);
@@ -277,7 +276,7 @@ export function criarPoderes(onde: HTMLElement, cartao: HTMLElement, icones: Rea
     },
     get temLugar() {
       const eu = jogador();
-      const meu = eu && poderes?.cintos[eu.conjunto - 1];
+      const meu = eu && poderes?.cintos[eu.mao - 1];
       const arma = eu?.equipamento.arma;
       if (!meu || !arma) return false;
       const postos = Object.values(meu);

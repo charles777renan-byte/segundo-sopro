@@ -17,6 +17,10 @@ A teia de 1.545 pontos, na Mesa de Pedra com a cor na beirada, abre na tecla T: 
 
 O Charles mandou levar os 12 ao combate: quatro à escolha (direito, E, R, C) e um grande (Q). A janela abre na tecla P. As habilidades da arma e da armadura viraram poderes que se acham, e **isso espera a opinião dele**: `HABILIDADES_VEM_DA_PECA`, em `packages/sim/src/poderes/cinto.ts`, desfaz. **O `main` espera ele pedir de novo.** As regras: `docs/DECISOES.md`, em 2 de janeiro de 2027. O catálogo de 72: `docs/PODERES.md`.
 
+## Arma na mão e reserva, no ramo `arma-e-reserva`
+
+**O jogo não tem classes: espada, arco e cajado são só conteúdo de teste.** Não amarre nada a essas três. O Charles escolheu "Uma e uma reserva": duas armas de qualquer tipo, trocadas pela tecla 1, e uma armadura só. O ramo inclui o Nanquim e a interface nova. **O `main` espera ele jogar e gostar.** As regras: `docs/DECISOES.md`, em 2 de janeiro de 2027; arma nova: `docs/ARMAS.md`. Não crie a lista de armas sem ele.
+
 ## Nanquim: os 12 poderes em tinta, no ramo `nanquim`
 
 O Charles escolheu o Nanquim entre três estilos. Os 12 estão em tinta no jogo, com som e opção de reduzir. Cada um é uma receita em dados, tocada por um motor: `docs/RECEITAS.md`. O ramo inclui a interface nova. **O `main` espera ele jogar e gostar.** As regras: `docs/DECISOES.md`, em 2 de janeiro de 2027.
@@ -60,9 +64,9 @@ Passos:
 | `npm run dev` | Liga o servidor do jogo e a página, juntos: http://localhost:5173 |
 | http://localhost:5173/?conta=ana | Joga com outra conta, para testar. Sem isso, é a `principal` |
 | http://localhost:5173/?conta=testes | A conta com todos os 100 pontos da teia, que refaz de graça |
-| http://localhost:5173/?mapa=arena | A arena de testes, com as ondas e os botões de 50, 150 e 300 |
+| http://localhost:5173/?mapa=arena&teste | A arena de testes, com as ondas, o medidor de quadros e os botões de 50, 150 e 300 |
 | http://localhost:5173/?hora=22&clima=chuva | Uma hora parada (0 a 24) e um clima: `limpo`, `nublado`, `chuva` ou `nevoa` |
-| http://localhost:5173/?fps | O jogo com o medidor de quadros |
+| http://localhost:5173/?teste | O jogo com o medidor de quadros. Sem `teste`, quem joga não vê ferramenta nenhuma |
 | http://localhost:5173/poderes.html | A arena dos poderes. `?poder=sino` abre em um deles |
 | http://localhost:5173/efeitos.html | A bancada: mexe na receita de um efeito e vê na hora. `?efeito=sino` abre em um deles |
 | `npm run efeitos` | Junta a bancada em um arquivo só, em `apps/client/dist-efeitos` |
@@ -85,7 +89,8 @@ Passos:
   - `inimigos.ts`: fichas e o que é comum a todos. `rato.ts`, `espantalho.ts` e `arqueiro.ts`: o comportamento de cada um.
   - `bando.ts`: afasta quem está sobreposto. `chegada.ts`: as ondas da arena de teste.
   - `equipamento.ts`: peças, conjuntos e a ficha de cada habilidade (custo, recarga, cargas). `acoes.ts`: o que cada uma faz.
-  - `atributos.ts`: o que a roupa muda em quem veste. `vestir(mundo, id, conjuntos)` troca as peças. `consumiveis.ts`: os da tecla F.
+  - `armas.ts`: o registro das armas. Nenhuma regra pergunta o nome de uma: pergunta o jeito (`corte`, `flecha`, `brasa`) ou os traços.
+  - `atributos.ts`: o que a roupa muda em quem veste. `vestir(mundo, id, maos)` troca as peças: a mesma armadura com a arma da mão e com a da reserva. `consumiveis.ts`: os da tecla F.
   - `build.ts` e `ficha.ts`: o que a árvore muda em quem luta. Toda regra pergunta à ficha (`ficha.tem`, `ficha.somas`), e nenhuma conhece a teia. `condicoes.ts`: o que só vale em certa hora (vida baixa, alvo perto). `gatilhos.ts`: "ao fazer isto, acontece aquilo". `Forca` é a foto de quem golpeou: flechas, áreas e ecos a levam com eles.
   - `poderes/`: os poderes de achar e escolher. `fichas.ts` são os dados; `mecanicas.ts`, o que cada um faz, a partir de onde o golpe sai; `cinto.ts`, o que está em cada botão; `grupos.ts`, o jeito de cada um, que é por onde a teia age. Poder novo precisa dos dois primeiros e do grupo.
   - `armadura.ts`: o efeito sempre ligado do peito e do elmo.

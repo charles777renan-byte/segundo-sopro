@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { CONJUNTOS, DT, manterInimigos, type Comandos } from '@segundo-sopro/sim';
+import { CONJUNTOS, DT, manterInimigos, maosCom, vestir, type Comandos } from '@segundo-sopro/sim';
 import { avancar, criarPartida, type Partida } from '../../../packages/sim/testes/apoio.ts';
 import guia from '../src/arte/imagens/guia.json' with { type: 'json' };
 import { linhaDaDirecao } from '../src/direcao.ts';
@@ -11,7 +11,7 @@ import {
   PASSADA,
   passoDe,
   quadroDoCaido,
-  ROUPA_DA_ARMA,
+  roupaDaArma,
 } from '../src/quadros.ts';
 
 const { animacoes, porDirecao } = guia.guardiao;
@@ -43,7 +43,7 @@ const comandos = (mudancas: Partial<Comandos>): Comandos => ({
   presos: 0,
   botas: false,
   beber: false,
-  conjunto: 0,
+  trocar: false,
   ...mudancas,
 });
 
@@ -152,7 +152,7 @@ describe('o corpo em movimento', () => {
   test.each([['carga', 0], ['rolamento', 1]] as const)('depois da %s, quem segue andando segue correndo', (_nome, conjunto) => {
     const mundo = partida(conjunto);
     const animar = animarHeroi(guia);
-    const { animacoes: dele, porDirecao: colunas } = guia[ROUPA_DA_ARMA[CONJUNTOS[conjunto].arma]];
+    const { animacoes: dele, porDirecao: colunas } = guia[roupaDaArma(CONJUNTOS[conjunto].arma)];
     const nomes: string[] = [];
     for (let i = 0; i < 90; i++) {
       avancar(mundo, comandos({ moverZ: 1, botas: i === 40 }));
@@ -347,14 +347,16 @@ test('com comandos sorteados e trocas de roupa, o quadro sempre existe', () => {
         principal: sorte() < 0.3,
         suprema: sorte() < 0.2,
         botas: sorte() < 0.3,
-        conjunto: sorte() < 0.1 ? ((1 + Math.floor(sorte() * 3)) as 1 | 2 | 3) : 0,
+        trocar: sorte() < 0.1,
       });
     }
+    // A reserva muda de tipo de vez em quando: as três folhas precisam aparecer
+    if (i % 90 === 0) vestir(mundo, mundo.jogador.id, maosCom(mundo.jogador.equipamento.arma, CONJUNTOS[(i / 90) % 3]!.arma));
     avancar(mundo, atual);
     const quadro = animar(mundo.jogador, DT);
     const { arma } = mundo.jogador.equipamento;
     armas.add(arma);
-    const total = guia[ROUPA_DA_ARMA[arma]].porDirecao * 8;
+    const total = guia[roupaDaArma(arma)].porDirecao * 8;
     expect(Number.isInteger(quadro) && quadro >= 0 && quadro < total, `passo ${i}: ${quadro}`).toBe(true);
   }
   expect(armas.size).toBe(3);

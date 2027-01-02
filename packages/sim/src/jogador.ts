@@ -1,5 +1,5 @@
 import type { Acao } from './acoes.ts';
-import { conjuntosIniciais, type Atributos, type Vestido } from './atributos.ts';
+import { vestidoCom, type Atributos, type Mao, type Vestido } from './atributos.ts';
 import type { Arena } from './arena.ts';
 import { LIMITES, NUMEROS, SEM_BUILD, type Build } from './build.ts';
 import { resolverParedes, type Corpo } from './colisao.ts';
@@ -60,9 +60,9 @@ export interface Jogador extends Corpo {
   atributos: Atributos;
   /** O que a árvore e os entalhes mudam com esta arma. */
   ficha: Ficha;
-  /** Qual dos três conjuntos está vestido. */
-  conjunto: 1 | 2 | 3;
-  /** Cargas prontas de cada habilidade e segundos até a próxima. Vale para qualquer conjunto. */
+  /** Qual das duas armas está na mão. */
+  mao: Mao;
+  /** Cargas prontas de cada habilidade e segundos até a próxima. Vale com qualquer arma. */
   /** O descanso conta do uso até o efeito poder valer de novo. */
   usos: Record<IdDeHabilidade, { cargas: number; recarga: number; descanso: number }>;
   /** Ataque ou habilidade em andamento. */
@@ -96,8 +96,8 @@ export interface Jogador extends Corpo {
   pressa: number;
   recargaDaPocao: number;
   recargaDaTroca: number;
-  /** Conjunto pedido no meio de um golpe: a troca acontece quando ele acaba. */
-  proximoConjunto: Comandos['conjunto'];
+  /** A troca foi pedida no meio de um golpe: acontece quando ele acaba. */
+  vaiTrocar: boolean;
   /** Segundos até poder avisar de novo que falta Sopro. */
   esperaDoAviso: number;
   /** Segundos correndo sem parar, e segundos parado. */
@@ -124,7 +124,7 @@ export interface Jogador extends Corpo {
   esperaDoProteger: number;
   esperaDoCorpo: number;
   ecos: Eco[];
-  /** O que está em cada botão com este conjunto. Vazio, vale a habilidade da peça. */
+  /** O que está em cada botão com esta arma. Vazio, vale a habilidade da peça. */
   cinto: Cinto;
   /** Os poderes de achar e escolher, em andamento. */
   poderes: PoderesDoJogador;
@@ -144,7 +144,7 @@ const PRESSA = 0.05;
 /** Mais devagar do que isto é estar parado. */
 const ANDANDO = 0.5;
 
-export function criarJogador(id: number, { equipamento, atributos: dasPecas }: Vestido = conjuntosIniciais()[0], build: Build = SEM_BUILD, cinto: Cinto = SEM_CINTO): Jogador {
+export function criarJogador(id: number, { equipamento, atributos: dasPecas }: Vestido = vestidoCom('espada'), build: Build = SEM_BUILD, cinto: Cinto = SEM_CINTO): Jogador {
   const ficha = fichaDe(build, equipamento, cinto);
   const atributos = comArvore(dasPecas, ficha);
   const ids = Object.keys(HABILIDADES) as IdDeHabilidade[];
@@ -167,7 +167,7 @@ export function criarJogador(id: number, { equipamento, atributos: dasPecas }: V
     equipamento: { ...equipamento },
     atributos,
     ficha,
-    conjunto: 1,
+    mao: 1,
     usos: usos as Jogador['usos'],
     acao: undefined,
     impulso: undefined,
@@ -189,7 +189,7 @@ export function criarJogador(id: number, { equipamento, atributos: dasPecas }: V
     pressa: 0,
     recargaDaPocao: 0,
     recargaDaTroca: 0,
-    proximoConjunto: 0,
+    vaiTrocar: false,
     esperaDoAviso: 0,
     correndo: 0,
     parado: 0,
@@ -257,6 +257,8 @@ export function pagarAosPoucos(jogador: Jogador, custo: number): boolean {
 /** Muda a roupa sem mudar a situação: quem estava com metade da vida continua com metade. */
 export function trocarRoupa(jogador: Jogador, { equipamento, atributos }: Vestido, build: Build = SEM_BUILD, cinto: Cinto = SEM_CINTO): void {
   const [vida, sopro, antes] = [vidaMaxima(jogador), soproMaximo(jogador), jogador.ficha];
+  // O golpe começado com uma arma não acaba com outra
+  if (equipamento.arma !== jogador.equipamento.arma) jogador.acao = undefined;
   jogador.equipamento = { ...equipamento };
   jogador.cinto = cinto;
   // O que não está mais nos botões não tem como ser desligado

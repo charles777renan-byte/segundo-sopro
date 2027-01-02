@@ -1,4 +1,6 @@
 import { ABERTURA, BENCAOS, ehNomeDePersonagem, OPCOES, ORIGENS, type Aparencia, type IdDeBencao, type PersonagemNovo } from '@segundo-sopro/historia';
+import { PECAS_DO_COMECO } from '@segundo-sopro/itens';
+import { armaDe, type TipoDeArma } from '@segundo-sopro/sim';
 import type { RespostaDaInteracao } from '@segundo-sopro/rede';
 import dados from '../../../../docs/conteudo/aparencia.json' with { type: 'json' };
 import { no } from '../bolsa/pecas.ts';
@@ -35,11 +37,17 @@ function escrita(cor: number): string {
   return `#${cor.toString(16).padStart(6, '0')}`;
 }
 
+/** Cada roupa da arca, para ver o corpo com ela. Arma nova na arca aparece aqui sozinha. */
+const ROUPAS: readonly { nome: string; pecas: PecasDoVisual }[] = Object.entries(PECAS_DO_COMECO).map(([arma, [daMao = '', peito = '', elmo = '', botas = '']]) => {
+  const nome = armaDe(arma as TipoDeArma).curto;
+  return { nome: nome[0]!.toUpperCase() + nome.slice(1), pecas: { arma: daMao, peito, elmo, botas } };
+});
+
 export type DesenharRetrato = (aparencia: Aparencia, pecas: PecasDoVisual) => HTMLCanvasElement | undefined;
 
 export interface Criacao {
   readonly aberta: boolean;
-  abrir(roupas: readonly PecasDoVisual[]): void;
+  abrir(): void;
   fechar(): void;
 }
 
@@ -48,7 +56,6 @@ export function criarCriacao(elemento: HTMLElement, aoCriar: (personagem: Person
   let aparencia: Aparencia = { ...APARENCIA_PADRAO };
   let bencao: IdDeBencao = BENCAOS[0]!.id;
   let nome = '';
-  let roupas: readonly PecasDoVisual[] = [];
   let roupa = 0;
   let direcao = 1;
   let etapa: 'abertura' | 'corpo' | 'vida' = 'abertura';
@@ -86,8 +93,7 @@ export function criarCriacao(elemento: HTMLElement, aoCriar: (personagem: Person
   }
 
   function montar(): void {
-    const pecas = roupas[roupa];
-    if (!pecas) return;
+    const { pecas } = ROUPAS[roupa]!;
     pedido = { aparencia: aparencia as Visual['aparencia'], pecas, mostrarElmo: false };
     void buscar();
     rosto.replaceChildren(...[retrato(aparencia, pecas)].filter((canvas) => canvas !== undefined));
@@ -182,14 +188,14 @@ export function criarCriacao(elemento: HTMLElement, aoCriar: (personagem: Person
       no(
         'div', { classe: 'giro' },
         no('button', { rotulo: 'Girar para a esquerda', chave: 'girar-menos', aoClicar: () => void (direcao = (direcao + 1) % 8) }, '↺'),
-        ...['Espada', 'Arco', 'Cajado'].map((arma, i) => {
-          const botao = no('button', { chave: `roupa-${i}`, aoClicar: () => ((roupa = i), montar(), desenhar()) }, arma);
+        ...ROUPAS.map(({ nome }, i) => {
+          const botao = no('button', { chave: `roupa-${i}`, aoClicar: () => ((roupa = i), montar(), desenhar()) }, nome);
           botao.setAttribute('aria-pressed', String(i === roupa));
           return botao;
         }),
         no('button', { rotulo: 'Girar para a direita', chave: 'girar-mais', aoClicar: () => void (direcao = (direcao + 7) % 8) }, '↻'),
       ),
-      no('p', { classe: 'dito' }, 'Você começa com as três armas.'),
+      no('p', { classe: 'dito' }, 'É só para ver. Você escolhe a roupa quando acordar.'),
     );
     const escolhas = etapa === 'corpo'
       ? no(
@@ -236,9 +242,8 @@ export function criarCriacao(elemento: HTMLElement, aoCriar: (personagem: Person
     get aberta() {
       return !elemento.hidden;
     },
-    abrir(novas) {
+    abrir() {
       const estava = elemento.hidden;
-      roupas = novas;
       elemento.hidden = false;
       montar();
       if (!estava) return;
