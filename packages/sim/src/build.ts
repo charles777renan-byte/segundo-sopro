@@ -1,10 +1,10 @@
 import type { TipoDeArma } from './armas.ts';
-import type { IdDeHabilidade } from './equipamento.ts';
+import type { Botao, IdDeHabilidade } from './equipamento.ts';
 
 // O que a árvore e os entalhes mudam em alguém. As regras só leem isto: quem sabe de pontos, ligações e
 // textos é o pacote da árvore. As duas listas são fechadas: um efeito que não está aqui não existe.
 
-/** Somas: começam em zero. As de tempo são em segundos; as outras, partes de um (0,15 é 15%). */
+/** Somas: começam em zero. As de tempo são em segundos e `soproPorSegundo`, em Sopro; as outras, partes de um (0,15 é 15%). */
 export const SOMAS = [
   'area', 'danoDePerto', 'danoDoFogo', 'duracaoDoFogo',
   'critico', 'criticoDeLonge', 'velocidadeDosProjeteis', 'alcanceDosProjeteis', 'recargaDasBotas',
@@ -12,6 +12,7 @@ export const SOMAS = [
   'danoDoBasico', 'ritmoDoBasico', 'alcanceDoBasico', 'criticoDoBasico',
   'danoDaPrincipal', 'recargaDaPrincipal', 'custoDaPrincipal', 'empurraoDaPrincipal',
   'danoDaSuprema', 'recargaDaSuprema', 'areaDaSuprema', 'duracaoDaSuprema',
+  'dano', 'danoCritico', 'velocidade', 'soproPorSegundo', 'soproMaximo', 'recarga', 'recargaDoPeito', 'recargaDoElmo', 'cura', 'pocoes',
 ] as const;
 export type Soma = (typeof SOMAS)[number];
 
@@ -26,6 +27,7 @@ export const REGRAS = [
   'olhoDoTemporal', 'nuvemViva',
   'brasaDupla', 'estouro', 'calorGuardado', 'brasaViva', 'esferaPesada', 'estilhacos', 'rescaldo', 'estouroNaHora',
   'passagem', 'duasMuralhas',
+  'fogoDePalha', 'marSemFundo', 'aguaSalgada', 'luzEmprestada', 'aindaNao', 'umSoNome', 'semRosto',
 ] as const;
 export type Regra = (typeof REGRAS)[number];
 
@@ -35,10 +37,56 @@ export const ENTALHES = [
 ] as const;
 export type IdDeEntalhe = (typeof ENTALHES)[number];
 
+/** Horas em que um número vale. `condicoes.ts` diz quando cada uma é verdade. */
+export const QUANDOS = [
+  'parado', 'correndo', 'vidaBaixa', 'vidaCheia', 'cercado', 'sozinho', 'semDano', 'soproCheio', 'soproBaixo', 'depoisDasBotas', 'depoisDaSuprema',
+  'alvoQueimando', 'alvoAbalado', 'alvoPreso', 'alvoCheio', 'alvoFraco', 'alvoForte', 'alvoLonge', 'pelasCostas',
+] as const;
+export type Quando = (typeof QUANDOS)[number];
+/** Estas dependem de um inimigo: só dá para saber no golpe. */
+export const DO_GOLPE: ReadonlySet<Quando> = new Set<Quando>([
+  'cercado', 'sozinho', 'alvoQueimando', 'alvoAbalado', 'alvoPreso', 'alvoCheio', 'alvoFraco', 'alvoForte', 'alvoLonge', 'pelasCostas',
+]);
+/** O que vale a mais agora, por soma. */
+export type Extras = Readonly<Partial<Record<Soma, number>>>;
+export const SEM_EXTRAS: Extras = {};
+export interface SomaDaHora {
+  soma: Soma;
+  valor: number;
+  quando: Quando;
+}
+
+/** O que pode fazer algo acontecer. */
+export const MOMENTOS = [
+  'derrubar', 'derrubarQueimando', 'acertar', 'critico', 'abalar', 'levarDano', 'botas', 'peito', 'elmo', 'principal', 'suprema', 'beber',
+] as const;
+export type Momento = (typeof MOMENTOS)[number];
+export type Acontece =
+  | { cura: number }
+  | { sopro: number }
+  | { recarga: Botao; menos: number }
+  | { estado: 'queimando' | 'abalado' | 'preso'; raio: number }
+  /** Uma explosão em volta do alvo ou de você, com parte do dano do ataque básico. */
+  | { explode: number; raio: number }
+  /** Um número maior por um tempo. Com `ate`, soma de novo a cada vez. */
+  | { soma: Soma; valor: number; tempo: number; ate?: number };
+export interface Gatilho {
+  /** De que ponto veio. Trocar de build não mistura a conta de um com a de outro. */
+  id: string;
+  ao: Momento;
+  acontece: Acontece;
+  /** Só na terceira vez, na quinta… */
+  cada?: number;
+  /** Segundos até poder acontecer de novo. */
+  espera?: number;
+}
+
 /** O que o tronco ou um galho dão. */
 export interface Efeitos {
   somas: Readonly<Partial<Record<Soma, number>>>;
   regras: readonly Regra[];
+  daHora?: readonly SomaDaHora[];
+  gatilhos?: readonly Gatilho[];
 }
 
 export interface Build {
@@ -88,6 +136,15 @@ export const NUMEROS = {
   estouroNaHora: { dano: 0.3 },
   passagem: { velocidade: 0.2, tempo: 3 },
   duasMuralhas: { dano: 0.6 },
+  fogoDePalha: { ritmo: 3 },
+  marSemFundo: { sopro: 2 },
+  aguaSalgada: { volta: 0.5 },
+  luzEmprestada: { escudo: 40, tempo: 8 },
+  aindaNao: { espera: 60, vida: -0.2, folga: 0.5 },
+  umSoNome: { dano: -0.15, distancia: 6 },
+  semRosto: { espera: 3, dano: 3, semCritico: 1 },
+  /** As horas dos números da teia. */
+  quando: { parte: 1 / 3, soproCheio: 0.75, soproBaixo: 0.25, cercado: 4, raioDoCercado: 3, raioDoSozinho: 6, semDano: 3, longe: 6, botas: 3, suprema: 5 },
 } as const;
 
 /** O que impede o jogo de travar ou de perder a graça, somando tudo. */
@@ -97,7 +154,12 @@ export const LIMITES = {
   critico: 0.6,
   soproPorSegundo: 5,
   projeteis: 12,
-  juramentos: 2,
+  juramentos: 3,
+  /** Parte do dano que nem a maior defesa segura. */
+  defesa: 0.75,
+  velocidade: 0.5,
+  /** Segundos de recarga que derrubar, acertar e dar críticos cortam, em um segundo. */
+  recargaPorSegundo: 1,
   /** Segundos entre o fim de um efeito com duração e o próximo uso. */
   descanso: 5,
 } as const;

@@ -1,7 +1,10 @@
 import type { Acao } from './acoes.ts';
 import type { TipoDeArma } from './armas.ts';
 import { atributosBase, type Atributos } from './atributos.ts';
-import { LIMITES, NUMEROS, SEM_BUILD, SOMAS, type Build, type Efeitos, type IdDeEntalhe, type Regra, type Soma } from './build.ts';
+import {
+  DO_GOLPE, LIMITES, NUMEROS, SEM_BUILD, SEM_EXTRAS, SOMAS, type Build, type Efeitos, type Extras, type Gatilho, type IdDeEntalhe, type Regra, type Soma, type SomaDaHora,
+} from './build.ts';
+import { extrasDe } from './condicoes.ts';
 import { HABILIDADES, habilidadeDoBotao, TIPOS_DA_HABILIDADE, type IdDeHabilidade } from './equipamento.ts';
 import type { Jogador } from './jogador.ts';
 
@@ -32,11 +35,18 @@ export interface FichaPronta {
   abala: number;
   prende: number;
   entalhes: ReadonlySet<IdDeEntalhe>;
+  /** De que botão da arma ela é. */
+  daArma: 'principal' | 'suprema' | undefined;
 }
 
 export interface Ficha {
   somas: Readonly<Record<Soma, number>>;
   tem: ReadonlySet<Regra>;
+  /** Os números que só valem em certa hora: os que dependem só de quem joga, e os que precisam de um inimigo por perto. */
+  daHora: readonly SomaDaHora[];
+  doGolpe: readonly SomaDaHora[];
+  /** Os do tronco vêm primeiro: trocar de arma não muda o número deles. */
+  gatilhos: readonly Gatilho[];
   habilidades: Readonly<Record<IdDeHabilidade, FichaPronta>>;
 }
 
@@ -56,10 +66,19 @@ function montar({ tronco, galhos, entalhes }: Build, arma: TipoDeArma): Ficha {
   const tem = new Set<Regra>([...tronco.regras, ...galho.regras]);
   const ids = Object.keys(HABILIDADES) as IdDeHabilidade[];
   const habilidades = Object.fromEntries(ids.map((id) => [id, prepararHabilidade(id, arma, somas, tem, entalhes[id] ?? [])]));
-  return { somas, tem, habilidades: habilidades as Record<IdDeHabilidade, FichaPronta> };
+  const horas = [...(tronco.daHora ?? []), ...(galho.daHora ?? [])];
+  return {
+    somas, tem, habilidades: habilidades as Record<IdDeHabilidade, FichaPronta>,
+    daHora: horas.filter(({ quando }) => !DO_GOLPE.has(quando)),
+    doGolpe: horas.filter(({ quando }) => DO_GOLPE.has(quando)),
+    gatilhos: [...(tronco.gatilhos ?? []), ...(galho.gatilhos ?? [])],
+  };
 }
 
 const BOTAS: readonly IdDeHabilidade[] = ['carga', 'rolamento', 'teleporte'];
+const PRINCIPAIS: readonly IdDeHabilidade[] = ['corteQueAvanca', 'flechaDividida', 'esfera'];
+const SUPREMAS: readonly IdDeHabilidade[] = ['danca', 'temporal', 'chamas'];
+const ELMOS: readonly IdDeHabilidade[] = ['provocar', 'marcar', 'recuperar'];
 /** As do peito: o efeito tem de acabar, e passar um tempo, antes de valer outra vez. */
 export const COM_DESCANSO: ReadonlySet<IdDeHabilidade> = new Set(['muralha', 'instinto', 'barreira']);
 
@@ -73,7 +92,7 @@ function prepararHabilidade(
   const fere = tipos.includes('dano');
   const ficha: FichaPronta = {
     custo: 1 + (principal ? somas.custoDaPrincipal : 0),
-    recarga: (principal ? somas.recargaDaPrincipal : 0) + (suprema ? somas.recargaDaSuprema : 0) + (BOTAS.includes(id) ? somas.recargaDasBotas : 0),
+    recarga: somas.recarga + (COM_DESCANSO.has(id) ? somas.recargaDoPeito : 0) + (ELMOS.includes(id) ? somas.recargaDoElmo : 0) + (principal ? somas.recargaDaPrincipal : 0) + (suprema ? somas.recargaDaSuprema : 0) + (BOTAS.includes(id) ? somas.recargaDasBotas : 0),
     fatorDaRecarga: 1,
     cargas: HABILIDADES[id].cargas,
     dano: (principal ? somas.danoDaPrincipal : 0) + (suprema ? somas.danoDaSuprema : 0),
@@ -88,6 +107,7 @@ function prepararHabilidade(
     abala: principal && tem.has('rajada') ? 1 : 0,
     prende: principal && tem.has('laco') ? 1 : 0,
     entalhes: new Set(postos),
+    daArma: PRINCIPAIS.includes(id) ? 'principal' : SUPREMAS.includes(id) ? 'suprema' : undefined,
   };
   if (id === 'esfera' && tem.has('esferaPesada')) ficha.area += NUMEROS.esferaPesada.area;
   if (id === 'flechaDividida' && tem.has('setePontas')) {
@@ -125,11 +145,17 @@ function gravar(ficha: FichaPronta, entalhe: IdDeEntalhe, fere: boolean): void {
   }
 }
 
-/** Vida, defesa e crítico da árvore entram nos atributos: todos já olham para eles. */
-export function comArvore(atributos: Atributos, { somas }: Ficha): Atributos {
+/** O que a árvore soma aos números das peças entra nos atributos: todos já olham para eles. */
+export function comArvore(atributos: Atributos, { somas, tem }: Ficha): Atributos {
+  const vida = 1 + somas.vida + (tem.has('aindaNao') ? NUMEROS.aindaNao.vida : 0);
+  const sopro = (1 + somas.soproMaximo) * (tem.has('marSemFundo') ? NUMEROS.marSemFundo.sopro : 1);
   return {
     ...atributos,
-    vidaMaxima: somas.vida === 0 ? atributos.vidaMaxima : Math.round(atributos.vidaMaxima * (1 + somas.vida)),
+    vidaMaxima: vida === 1 ? atributos.vidaMaxima : Math.max(1, Math.round(atributos.vidaMaxima * vida)),
+    soproMaximo: sopro === 1 ? atributos.soproMaximo : Math.round(atributos.soproMaximo * sopro),
+    dano: Math.max(0.1, atributos.dano + somas.dano),
+    danoCritico: atributos.danoCritico * (1 + somas.danoCritico),
+    curaRecebida: atributos.curaRecebida + somas.cura,
     resistencia: atributos.resistencia + somas.defesa,
     chanceDeCritico: atributos.chanceDeCritico + somas.critico,
   };
@@ -137,7 +163,7 @@ export function comArvore(atributos: Atributos, { somas }: Ficha): Atributos {
 
 // --- Os números de uma habilidade agora --------------------------------------------------------------
 
-type DeQuem = Pick<Jogador, 'atributos' | 'ficha'>;
+type DeQuem = Pick<Jogador, 'atributos' | 'ficha'> & { agora?: Extras };
 
 /** Segundos para recuperar uma carga. Nunca menos que metade do normal. */
 export function recargaDe({ atributos, ficha }: DeQuem, id: IdDeHabilidade): number {
@@ -146,9 +172,10 @@ export function recargaDe({ atributos, ficha }: DeQuem, id: IdDeHabilidade): num
 }
 
 /** Quanto a área dela vale, comparada à comum. */
-export function areaDa({ atributos, ficha }: DeQuem, id: IdDeHabilidade): number {
-  const { area, fatorDaArea } = ficha.habilidades[id];
-  return (atributos.area + area) * fatorDaArea;
+export function areaDa({ atributos, ficha, agora = SEM_EXTRAS }: DeQuem, id: IdDeHabilidade): number {
+  const { area, fatorDaArea, daArma } = ficha.habilidades[id];
+  const aMais = (TIPOS_DA_HABILIDADE[id].includes('area') ? (agora.area ?? 0) : 0) + (daArma === 'suprema' ? (agora.areaDaSuprema ?? 0) : 0);
+  return (atributos.area + area + aMais) * fatorDaArea;
 }
 
 // --- A força de um golpe ---------------------------------------------------------------------------
@@ -163,8 +190,12 @@ export interface Uso {
   explodidos: number[];
   /** A Flecha perfeita. */
   perfeita: boolean;
+  /** Já contou como um acerto. Uma espadada em dez inimigos conta uma vez. */
+  acertou: boolean;
+  /** O passo em que o golpe do Sem rosto caiu: todos os daquele passo levam o triplo. */
+  semRosto: number;
 }
-export const novoUso = (): Uso => ({ prendeu: false, derrubados: 0, cortou: 0, explodidos: [], perfeita: false });
+export const novoUso = (): Uso => ({ prendeu: false, derrubados: 0, cortou: 0, explodidos: [], perfeita: false, acertou: false, semRosto: -1 });
 
 /**
  * Como estava quem golpeou na hora do golpe. Projéteis, áreas e fogo guardam a sua: trocar de arma não
@@ -177,22 +208,24 @@ export interface Forca {
   ficha: Ficha;
   /** De quem corre sem parar, ou de quem parou. */
   soma: number;
+  /** Os números que só valiam naquela hora. */
+  agora: Extras;
   /** O eco do Repetir, a flecha que volta. */
   fator: number;
   uso: Uso;
 }
 
-export function forcaDe(jogador: Pick<Jogador, 'atributos' | 'ficha' | 'correndo' | 'parado'>, origem: Forca['origem'], uso: Uso = novoUso()): Forca {
+export function forcaDe(jogador: Jogador, origem: Forca['origem'], uso: Uso = novoUso()): Forca {
   const { atributos, ficha, correndo, parado } = jogador;
   let soma = 0;
   if (ficha.tem.has('semParar')) {
     const { dano, subida, espera, parado: castigo } = NUMEROS.semParar;
     soma = parado >= espera ? castigo : dano * Math.min(1, correndo / subida);
   }
-  return { origem, atributos, ficha, soma, fator: 1, uso };
+  return { origem, atributos, ficha, soma, agora: extrasDe(jogador), fator: 1, uso };
 }
 
 /** De quem já saiu do jogo. */
 export const FORCA_DE_NINGUEM: Forca = {
-  origem: 'reacao', atributos: atributosBase(), ficha: fichaDe(SEM_BUILD, 'espada'), soma: 0, fator: 1, uso: novoUso(),
+  origem: 'reacao', atributos: atributosBase(), ficha: fichaDe(SEM_BUILD, 'espada'), soma: 0, agora: SEM_EXTRAS, fator: 1, uso: novoUso(),
 };

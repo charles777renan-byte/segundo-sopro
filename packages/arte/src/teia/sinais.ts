@@ -1,5 +1,3 @@
-import { PONTOS, type Ponto } from '@segundo-sopro/arvore';
-
 // Desenhos pequenos, à mão, para reconhecer um ponto sem ler. Doze por doze; # é claro, + é meio tom.
 
 const SINAIS = {
@@ -34,7 +32,8 @@ export const LADO_DO_SINAL = 12;
 /** Um número por pixel: 0 vazio, 1 meio tom, 2 claro. */
 export const sinal = (nome: Sinal): number[] => [...SINAIS[nome].replaceAll('|', '')].map((c) => '.+#'.indexOf(c));
 
-export const DOS_PONTOS: Readonly<Record<string, Sinal>> = {
+/** Os Frutos que têm um desenho próprio, pelo nome. */
+export const DOS_PONTOS: Readonly<Partial<Record<string, Sinal>>> = {
   Faísca: 'fogo', 'Lenha seca': 'tempo', Fagulha: 'raio', Fornalha: 'area', 'Calor de perto': 'punho', 'Cinza quente': 'gota', Pira: 'chama', 'Corpo em brasa': 'raio',
   Rajada: 'vento', 'Pé leve': 'bota', 'Olho atento': 'olho', 'Vento nas costas': 'seta', 'Pés inquietos': 'bota', 'Golpe de ar': 'vento', 'Sem parar': 'bota', 'Tudo ou nada': 'alvo',
   Laço: 'laco', 'Casca grossa': 'escudo', Seiva: 'gota', 'Tronco firme': 'coracao', 'Muro vivo': 'muralha', 'Meu chão': 'escudo', Plantado: 'folha', 'Última seiva': 'coracao',
@@ -48,6 +47,3 @@ export const DOS_PONTOS: Readonly<Record<string, Sinal>> = {
   'Esfera pesada': 'esfera', Estilhaços: 'raio', Rescaldo: 'fogo', 'Estouro na hora': 'esfera',
   'Muralha larga': 'muralha', 'Fogo teimoso': 'tempo', Passagem: 'bota', 'Duas muralhas': 'muralha',
 };
-export const sinalDe = (ponto: Ponto): Sinal | undefined => DOS_PONTOS[ponto.nome];
-const semSinal = PONTOS.filter((p) => p.tipo !== 'broto' && !sinalDe(p));
-if (semSinal.length) throw new Error(`Sem desenho: ${semSinal.map(({ nome }) => nome).join(', ')}`);

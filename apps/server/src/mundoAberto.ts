@@ -6,7 +6,7 @@ import {
   colher, conjuntosDaConta, ehConsumivel, MATERIAIS, nomeDoItem, pecasDoConjunto, reliquiaDaMissao, saqueDoBau, saqueDoChefe, VALOR_DOS_LUGARES,
   type Achado, type Conta, type ItemNovo, type Pedido, type Resposta,
 } from '@segundo-sopro/itens';
-import { ALCANCE_DA_DESCOBERTA, DESCOBERTAS, FEITOS, type ArvoreDaConta, type PedidoDaArvore } from '@segundo-sopro/arvore';
+import { ALCANCE_DA_DESCOBERTA, DESCOBERTAS, FEITOS, PONTOS_POR_FEITO, type ArvoreDaConta, type PedidoDaArvore } from '@segundo-sopro/arvore';
 import { acampamentosDe, arenaDe, gerarFenda, type IdDeMapa, type MapaPronto, type NivelDaFenda } from '@segundo-sopro/mapas';
 import {
   type ComandoNumerado, type Interacao, type MapaDoServidor, type Modo, type Novidade, type Pessoa, type RespostaDaInteracao, type Situacao,
@@ -293,12 +293,11 @@ export function criarMundoAberto(
     v.arvore = nova;
     v.tela.arvore(nova);
     if (!antes) return;
-    for (const { id, nome } of FEITOS) {
-      if (nova.feitos.includes(id) && !antes.feitos.includes(id) && nova.saldo.tronco > antes.saldo.tronco) v.tela.aviso(`${nome}: mais um ponto na árvore.`);
-    }
-    for (const [arma, nome] of [['espada', 'da espada'], ['arco', 'do arco'], ['cajado', 'do cajado']] as const) {
-      if (nova.saldo[arma] > antes.saldo[arma]) v.tela.aviso(`Mais um ponto no galho ${nome}.`);
-    }
+    if (nova.saldo <= antes.saldo) return;
+    const escrever = (n: number) => (n === 1 ? 'mais 1 ponto' : `mais ${n} pontos`);
+    const feitos = FEITOS.filter(({ id }) => nova.feitos.includes(id) && !antes.feitos.includes(id));
+    for (const { nome } of feitos) v.tela.aviso(`${nome}: ${escrever(PONTOS_POR_FEITO)} na teia.`);
+    if (feitos.length === 0) v.tela.aviso(`Maestria das armas: ${escrever(nova.saldo - antes.saldo)} na teia.`);
   }
 
   function mostrarGente(lugar: Lugar): void {
@@ -773,7 +772,7 @@ export function criarMundoAberto(
         return { ok: false, porque: 'Isso é com a Gorete, na oficina de Halmere.' };
       }
       const noFarol = mapa?.pontos.some((p) => p.tipo === 'farol' && perto(v, p, ALCANCE.farol));
-      if (mapa && !mapa.seguro && !noFarol) return { ok: false, porque: 'Só dá para mexer na árvore na cidade ou junto de um Farol.' };
+      if (mapa && !mapa.seguro && !noFarol) return { ok: false, porque: 'Só dá para mexer na teia na cidade ou junto de um Farol.' };
       if (eu.vida <= 0) return { ok: false, porque: 'Você caiu.' };
       if (eu.emCombate > 0) return { ok: false, porque: 'Espere a luta acabar.' };
       return aventuras.pedirNaArvore(id, chave, pedido);

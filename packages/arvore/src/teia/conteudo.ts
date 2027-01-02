@@ -1,5 +1,5 @@
-import type { Regra } from '@segundo-sopro/sim';
-import type { Acontece, EfeitoDaTeia, Evento, Quando, SomaDaTeia } from './efeitos.ts';
+import type { Acontece, Momento, Quando, Regra, Soma, TipoDeArma } from '@segundo-sopro/sim';
+import type { EfeitoDaTeia } from './efeitos.ts';
 
 // O que há em cada região da teia. Cada linha é uma roda de pontos: o nome e o efeito do Fruto, e os dois
 // números dos Brotos em volta. Dos mais perto do centro aos da borda. Nomes e efeitos são nossos.
@@ -8,7 +8,17 @@ import type { Acontece, EfeitoDaTeia, Evento, Quando, SomaDaTeia } from './efeit
 export const REGIOES_DA_TEIA = ['brasa', 'cajado', 'mare', 'alvor', 'veu', 'arco', 'vendaval', 'raiz', 'espada'] as const;
 export type RegiaoDaTeia = (typeof REGIOES_DA_TEIA)[number];
 
-export type Numero = readonly [SomaDaTeia, number];
+/** A arma que precisa estar na mão, nas três regiões das armas. */
+export function armaDaRegiao(regiao: RegiaoDaTeia): TipoDeArma | undefined {
+  return regiao === 'espada' || regiao === 'arco' || regiao === 'cajado' ? regiao : undefined;
+}
+/**
+ * As regiões em que já dá para pegar pontos. As das armas esperam: vão mudar quando o Charles decidir sobre
+ * os poderes. Para abrir uma, basta escrever o nome dela aqui e trocar cada `nova` dela por uma regra da luta.
+ */
+export const REGIOES_ABERTAS: ReadonlySet<RegiaoDaTeia> = new Set<RegiaoDaTeia>(['brasa', 'mare', 'alvor', 'veu', 'vendaval', 'raiz']);
+
+export type Numero = readonly [Soma, number];
 export interface Roda { nome: string; efeitos: readonly EfeitoDaTeia[]; brotos: readonly [Numero, Numero]; final?: true }
 export interface Juramento { nome: string; efeitos: readonly EfeitoDaTeia[] }
 export interface ConteudoDaRegiao {
@@ -20,9 +30,9 @@ export interface ConteudoDaRegiao {
   juramentos: readonly [Juramento, Juramento, Juramento];
 }
 
-const s = (soma: SomaDaTeia, valor: number, quando?: Quando): EfeitoDaTeia => ({ soma, valor, ...(quando && { quando }) });
+const s = (soma: Soma, valor: number, quando?: Quando): EfeitoDaTeia => ({ soma, valor, ...(quando && { quando }) });
 const r = (regra: Regra): EfeitoDaTeia => ({ regra });
-const ao = (evento: Evento, acontece: Acontece, resto: { cada?: number; espera?: number } = {}): EfeitoDaTeia => ({ ao: evento, acontece, ...resto });
+const ao = (evento: Momento, acontece: Acontece, resto: { cada?: number; espera?: number } = {}): EfeitoDaTeia => ({ ao: evento, acontece, ...resto });
 const nova = (id: string, texto: string): EfeitoDaTeia => ({ nova: id, texto });
 const roda = (nome: string, efeitos: EfeitoDaTeia | readonly EfeitoDaTeia[], a: Numero, b: Numero): Roda => ({ nome, efeitos: [efeitos].flat() as EfeitoDaTeia[], brotos: [a, b] });
 const final = (...resto: Parameters<typeof roda>): Roda => ({ ...roda(...resto), final: true });
@@ -52,7 +62,7 @@ export const TEIA: Record<RegiaoDaTeia, ConteudoDaRegiao> = {
     juramentos: [
       jura('Pira', r('pira')),
       jura('Corpo em brasa', r('corpoEmBrasa')),
-      jura('Fogo de palha', nova('fogoDePalha', 'Queimando causa todo o dano em um terço do tempo. O seu fogo nunca passa de um inimigo a outro')),
+      jura('Fogo de palha', r('fogoDePalha')),
     ],
   },
   cajado: {
@@ -102,9 +112,9 @@ export const TEIA: Record<RegiaoDaTeia, ConteudoDaRegiao> = {
       roda('Sete ondas', ao('principal', { recarga: 'suprema', menos: 5 }, { cada: 7 }), ['recargaDaPrincipal', -0.04], ['recargaDaSuprema', -0.04]),
     ],
     juramentos: [
-      jura('Mar sem fundo', nova('marSemFundo', 'Seu Sopro máximo dobra. Ele não volta mais sozinho: só por golpes, poções e pontos da teia')),
+      jura('Mar sem fundo', r('marSemFundo')),
       jura('Tudo é maré', s('recarga', -0.25), s('dano', -0.2)),
-      jura('Água salgada', nova('aguaSalgada', 'Sem Sopro, as habilidades gastam vida. Você recupera metade do Sopro por segundo')),
+      jura('Água salgada', r('aguaSalgada')),
     ],
   },
   alvor: {
@@ -128,9 +138,9 @@ export const TEIA: Record<RegiaoDaTeia, ConteudoDaRegiao> = {
       roda('Ouro velho', ao('peito', { soma: 'dano', valor: 0.2, tempo: 5 }), ['duracaoDoPeito', 0.3], ['dano', 0.02]),
     ],
     juramentos: [
-      jura('Luz emprestada', nova('luzEmprestada', 'A cura que sobra vira um escudo, até 40. Você não dá mais críticos')),
+      jura('Luz emprestada', r('luzEmprestada')),
       jura('Mãos limpas', s('cura', 0.6), s('dano', -0.15)),
-      jura('Ainda não', nova('aindaNao', 'Uma vez a cada 60 segundos, um golpe que derrubaria você deixa 1 de vida. Sua vida máxima é 20% menor')),
+      jura('Ainda não', r('aindaNao')),
     ],
   },
   veu: {
@@ -154,8 +164,8 @@ export const TEIA: Record<RegiaoDaTeia, ConteudoDaRegiao> = {
       roda('Véu rasgado', ao('elmo', { explode: 1, raio: 3 }), ['recargaDoElmo', -0.04], ['area', 0.04]),
     ],
     juramentos: [
-      jura('Um só nome', s('dano', 0.4, 'sozinho'), nova('umSoNome', 'Com mais de um inimigo por perto, você causa 15% menos dano')),
-      jura('Sem rosto', nova('semRosto', 'Depois de 3 segundos sem levar dano, o próximo golpe causa o triplo. Levar dano deixa você 1 segundo sem dar críticos')),
+      jura('Um só nome', s('dano', 0.4, 'sozinho'), r('umSoNome')),
+      jura('Sem rosto', r('semRosto')),
       jura('Vidro', s('dano', 0.35), s('vida', -0.3)),
     ],
   },

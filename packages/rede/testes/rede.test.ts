@@ -80,6 +80,14 @@ describe('fotos', () => {
     }
   });
 
+  test('os gatilhos da teia chegam com a conta e o tempo certos, só para quem joga', () => {
+    const mundo = criarPartida();
+    Object.assign(mundo.jogador, { aposBotas: 2.5, esperaDoAindaNao: 41, semRosto: 3, gatilhos: { 0: { conta: 2, vezes: 0, espera: 0, resta: 0 }, 17: { conta: 0, vezes: 6, espera: 1 / 3, resta: 2.25 } } });
+    const { eu, jogadores } = viajar(mundo);
+    expect(eu).toEqual(mundo.jogador);
+    expect(jogadores[0]!.gatilhos).toEqual({});
+  });
+
   test('inimigos chegam a um centímetro de onde estavam', () => {
     const mundo = criarPartida(undefined, 3);
     mundo.imortal = true;

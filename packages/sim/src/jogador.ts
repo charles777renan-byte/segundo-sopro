@@ -1,9 +1,10 @@
 import type { Acao } from './acoes.ts';
 import { conjuntosIniciais, type Atributos, type Vestido } from './atributos.ts';
 import type { Arena } from './arena.ts';
-import { NUMEROS, SEM_BUILD, type Build } from './build.ts';
+import { LIMITES, NUMEROS, SEM_BUILD, type Build } from './build.ts';
 import { resolverParedes, type Corpo } from './colisao.ts';
 import type { Comandos } from './comandos.ts';
+import { extra } from './condicoes.ts';
 import type { IdDeConsumivel } from './consumiveis.ts';
 import {
   ACELERACAO_DO_JOGADOR,
@@ -15,6 +16,7 @@ import {
 } from './constantes.ts';
 import { HABILIDADES, type Botao, type Equipamento, type IdDeHabilidade } from './equipamento.ts';
 import { comArvore, fichaDe, type Ficha, type Forca } from './ficha.ts';
+import { manterGatilhos, type EstadoDoGatilho } from './gatilhos.ts';
 
 /** Movimento forçado: avanço do corte, carga ou rolamento. */
 export interface Impulso {
@@ -119,6 +121,16 @@ export interface Jogador extends Corpo {
   esperaDoProteger: number;
   esperaDoCorpo: number;
   ecos: Eco[];
+  /** Segundos em que ainda vale o que vem depois das botas e da suprema. */
+  aposBotas: number;
+  aposSuprema: number;
+  /** Segundos até o Ainda não poder salvar de novo. */
+  esperaDoAindaNao: number;
+  /** Segundos desde o último dano ou o último golpe do Sem rosto. */
+  semRosto: number;
+  folgaDeRecarga: number;
+  /** Como está cada gatilho da ficha, pelo lugar dele na lista. Só os que têm o que contar. */
+  gatilhos: Record<number, EstadoDoGatilho>;
 }
 
 const PRESSA = 0.05;
@@ -188,6 +200,12 @@ export function criarJogador(id: number, { equipamento, atributos: dasPecas }: V
     esperaDoProteger: 0,
     esperaDoCorpo: 0,
     ecos: [],
+    aposBotas: 0,
+    aposSuprema: 0,
+    esperaDoAindaNao: 0,
+    semRosto: 0,
+    folgaDeRecarga: 0,
+    gatilhos: {},
   };
 }
 
@@ -203,16 +221,24 @@ export function soproMaximo({ atributos }: Jogador): number {
 }
 
 /** O Sopro que a habilidade gasta agora. */
-export function custoDe({ pao, ficha }: Pick<Jogador, 'pao' | 'ficha'>, id: IdDeHabilidade): number {
-  return HABILIDADES[id].custo * (pao > 0 ? PRECO_COM_PAO : 1) * ficha.habilidades[id].custo;
+export function custoDe(jogador: Jogador, id: IdDeHabilidade): number {
+  const { pao, ficha } = jogador;
+  const { custo, daArma } = ficha.habilidades[id];
+  return HABILIDADES[id].custo * (pao > 0 ? PRECO_COM_PAO : 1) * Math.max(0, custo + (daArma === 'principal' ? extra(jogador, 'custoDaPrincipal') : 0));
+}
+
+/** Se dá para usar agora. Com a Água salgada, a vida cobre o Sopro que falta, mas nunca a última gota. */
+export function podePagar({ sopro, vida, ficha }: Jogador, custo: number): boolean {
+  return sopro >= custo || (ficha.tem.has('aguaSalgada') && vida > custo - sopro + 1);
 }
 
 /** Muda a roupa sem mudar a situação: quem estava com metade da vida continua com metade. */
 export function trocarRoupa(jogador: Jogador, { equipamento, atributos }: Vestido, build: Build = SEM_BUILD): void {
-  const [vida, sopro] = [vidaMaxima(jogador), soproMaximo(jogador)];
+  const [vida, sopro, antes] = [vidaMaxima(jogador), soproMaximo(jogador), jogador.ficha];
   jogador.equipamento = { ...equipamento };
   jogador.ficha = fichaDe(build, equipamento.arma);
   jogador.atributos = comArvore(atributos, jogador.ficha);
+  if (jogador.ficha !== antes) manterGatilhos(jogador, antes);
   // Sem mudança não há conta: a divisão deixa restos
   if (vidaMaxima(jogador) !== vida) jogador.vida *= vidaMaxima(jogador) / vida;
   if (soproMaximo(jogador) !== sopro) jogador.sopro *= soproMaximo(jogador) / sopro;
@@ -265,7 +291,7 @@ function seguirImpulso(jogador: Jogador, impulso: Impulso): void {
 
 function acelerar(jogador: Jogador, { moverX, moverZ }: Comandos): void {
   // Divide só acima de 1: a diagonal não corre mais, e um comando exagerado também não.
-  const folga = (jogador.emCombate > 0 ? 1 : jogador.atributos.velocidade) * (jogador.pressa > 0 ? 1 + PRESSA : 1) * (jogador.ligeiro > 0 ? 1 + NUMEROS.peLeve.velocidade : 1);
+  const folga = (jogador.emCombate > 0 ? 1 : jogador.atributos.velocidade) * (jogador.pressa > 0 ? 1 + PRESSA : 1) * (1 + Math.min(LIMITES.velocidade, jogador.ficha.somas.velocidade + extra(jogador, 'velocidade') + (jogador.ligeiro > 0 ? NUMEROS.peLeve.velocidade : 0)));
   const maxima = VELOCIDADE_DO_JOGADOR * folga * (jogador.acao?.passo ?? 1);
   const escala = maxima / Math.max(1, Math.hypot(moverX, moverZ));
   const alvoX = moverX * escala;

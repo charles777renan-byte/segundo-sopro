@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { afterEach, describe, expect, test, vi } from 'vitest';
-import { caminhoAte, DESCOBERTAS, pegar, semEscolhas, type ArvoreDaConta, type PedidoDaArvore } from '@segundo-sopro/arvore';
+import { caminhoNaTeia, DESCOBERTAS, type ArvoreDaConta, type PedidoDaArvore } from '@segundo-sopro/arvore';
 import { itemNovo, type Conta } from '@segundo-sopro/itens';
 import type { IdDeMapa } from '@segundo-sopro/mapas';
 import { lerFoto, type Foto, type Novidade, type Pessoa, type Situacao } from '@segundo-sopro/rede';
@@ -180,7 +180,7 @@ describe('o Farol', () => {
     const denovo = ligar(mundo, ana.conta);
     denovo.ir(ponto('bosque', 'farol'), 4);
     expect(denovo.situacao).toMatchObject({ farol: 'bosque', farois: ['halmere', 'bosque'] });
-    expect(denovo.visto.avisos).toEqual([expect.stringContaining('Farol da Divisa aceso'), expect.stringContaining('mais um ponto na árvore')]);
+    expect(denovo.visto.avisos).toEqual([expect.stringContaining('Farol da Divisa aceso'), expect.stringContaining('mais 3 pontos na teia')]);
     expect(contas.personagem(ana.conta)!.estado).toMatchObject({ farol: 'bosque', farois: ['halmere', 'bosque'] });
     denovo.corpo().vida = 0;
     denovo.fazer({ tipo: 'levantar' });
@@ -645,8 +645,8 @@ test('o número de uma partida nunca é o de outra que está aberta', () => {
 });
 
 describe('a árvore no mundo', () => {
-  const FAISCA = pegar(semEscolhas(), caminhoAte(semEscolhas(), 'tronco.brasa.f1'));
-  const plantar: PedidoDaArvore = { tipo: 'plantar', escolhas: FAISCA };
+  const FAISCA = caminhoNaTeia(new Set(), 'brasa.r0.f');
+  const plantar: PedidoDaArvore = { tipo: 'plantar', pontos: FAISCA };
   const viajada: Partial<Estado> = { farois: ['halmere', 'trigais', 'moinhos'] };
 
   test('na cidade dá para mexer, e já vale na luta, na troca de mapa e na volta', () => {
@@ -655,7 +655,7 @@ describe('a árvore no mundo', () => {
     const ana = chegar(mundo, 'Ana', 'halmere', viajada);
     ana.passar();
     expect(ana.pedirNaArvore(plantar)).toEqual({ ok: true });
-    expect(ana.arvore.plantas[0].tronco).toEqual(FAISCA.tronco);
+    expect(ana.arvore.plantas[0].pontos).toEqual(FAISCA);
     expect(ana.corpo().ficha.tem.has('faisca')).toBe(true);
     const portal = MAPAS.halmere.portais.find((p) => p.para === 'trigais')!;
     colocar(ana.corpo(), portal.x, portal.z);
@@ -688,11 +688,11 @@ describe('a árvore no mundo', () => {
     for (const { mapa, x, z, id } of DESCOBERTAS) {
       const ana = chegar(mundo, `Ana ${id}`.slice(0, 12), mapa as IdDeMapa);
       ana.passar();
-      const antes = ana.arvore.saldo.tronco;
+      const antes = ana.arvore.saldo;
       ana.ir({ x, z });
       ana.passar(0.5);
       expect(ana.arvore.feitos, id).toContain(`descoberta-${id}`);
-      expect(ana.arvore.saldo.tronco, id).toBeGreaterThan(antes);
+      expect(ana.arvore.saldo, id).toBeGreaterThan(antes);
       expect(ana.visto.avisos.filter((a) => a.startsWith('Descobrir'))).toHaveLength(1);
       mundo.sair(ana.id);
     }

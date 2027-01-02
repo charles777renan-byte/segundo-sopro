@@ -1,12 +1,13 @@
-import type { TipoDeArma } from '@segundo-sopro/sim';
-import type { TipoDePonto } from '../pontos.ts';
+import type { Soma } from '@segundo-sopro/sim';
 import { semAcento, TAMBEM } from '../textos.ts';
-import { REGIOES_DA_TEIA, TEIA, type Numero, type RegiaoDaTeia } from './conteudo.ts';
-import { NOMES_DAS_SOMAS, textoDaTeia, type EfeitoDaTeia, type SomaDaTeia } from './efeitos.ts';
+import { armaDaRegiao, REGIOES_ABERTAS, REGIOES_DA_TEIA, TEIA, type Numero, type RegiaoDaTeia } from './conteudo.ts';
+import { NOMES_DAS_SOMAS, textoDaTeia, type EfeitoDaTeia } from './efeitos.ts';
 
 // A teia montada: cada ponto com o seu lugar e as suas ligações. Uma mesa redonda com nove fatias. Anéis de
 // estrada dão a volta inteira; entre um anel e o próximo ficam as rodas de pontos. O lugar é em passos.
 
+export type TipoDePonto = 'broto' | 'fruto' | 'final' | 'juramento';
+export const NOMES_DOS_TIPOS: Record<TipoDePonto, string> = { broto: 'Broto', fruto: 'Fruto', final: 'Fruto final', juramento: 'Juramento' };
 export interface PontoDaTeia {
   id: string;
   nome: string;
@@ -146,14 +147,12 @@ export const VIZINHOS_NA_TEIA: ReadonlyMap<string, readonly string[]> = (() => {
 })();
 
 export const textoDoPontoDaTeia = ({ efeitos }: PontoDaTeia): string => `${efeitos.map(textoDaTeia).join('. ')}.`;
-/** A arma que precisa estar na mão, nas três regiões das armas. */
-export function armaDaRegiao(regiao: RegiaoDaTeia): TipoDeArma | undefined {
-  return regiao === 'espada' || regiao === 'arco' || regiao === 'cajado' ? regiao : undefined;
-}
+/** Dá para pegar: a região dele já abriu. */
+export const pontoAberto = (id: string): boolean => REGIOES_ABERTAS.has(PONTO_DA_TEIA.get(id)?.regiao ?? 'espada');
 
-/** O caminho mais curto do que já é seu até um ponto, na ordem de pegar. Empatando, o que passa menos por regiões de arma. */
+/** O caminho mais curto do que já é seu até um ponto, só por regiões abertas, na ordem de pegar. Empatando, o que passa menos por regiões de arma. */
 export function caminhoNaTeia(meus: ReadonlySet<string>, ate: string): string[] {
-  if (meus.has(ate)) return [];
+  if (meus.has(ate) || !pontoAberto(ate)) return [];
   const veio = new Map<string, string | undefined>();
   const passos = new Map<string, { longe: number; deArma: number }>();
   for (const id of [COMECO_DA_TEIA, ...meus]) passos.set(id, { longe: 0, deArma: 0 });
@@ -161,6 +160,7 @@ export function caminhoNaTeia(meus: ReadonlySet<string>, ate: string): string[] 
   for (const [id, { longe, deArma }] of passos) {
     if (id === ate) break;
     for (const vizinho of VIZINHOS_NA_TEIA.get(id) ?? []) {
+      if (!pontoAberto(vizinho)) continue;
       const soma = deArma + Number(armaDaRegiao(PONTO_DA_TEIA.get(vizinho)?.regiao ?? 'brasa') !== undefined);
       const antes = passos.get(vizinho);
       if (antes && (antes.longe !== longe + 1 || antes.deArma <= soma)) continue;
@@ -183,7 +183,7 @@ export function semOPonto(meus: ReadonlySet<string>, tirar: string): Set<string>
 
 /** Os números de todos os pontos somados, e o que não é número, para a pessoa ler o que a build faz. */
 export function resumoDaTeia(meus: Iterable<string>): { numeros: string[]; especiais: PontoDaTeia[] } {
-  const somas = new Map<string, { soma: SomaDaTeia; valor: number; arma: string }>();
+  const somas = new Map<string, { soma: Soma; valor: number; arma: string }>();
   const especiais: PontoDaTeia[] = [];
   for (const id of meus) {
     const ponto = PONTO_DA_TEIA.get(id)!;

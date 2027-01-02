@@ -3,7 +3,7 @@ import type { IdDeHabilidade } from './equipamento.ts';
 import type { TipoDeInimigo } from './inimigos.ts';
 import type { TipoDeProjetil } from './projeteis.ts';
 
-export const REACOES = ['salto', 'fagulha', 'estouro', 'parede', 'raizes', 'escudo'] as const;
+export const REACOES = ['salto', 'fagulha', 'estouro', 'parede', 'raizes', 'escudo', 'brasas', 'abalo'] as const;
 export type QualReacao = (typeof REACOES)[number];
 
 interface Lugar {
@@ -47,6 +47,7 @@ export type Evento =
   /**
    * Algo da build que não é um golpe comum. `salto` e `fagulha` levam o fogo até outro lugar; `estouro` é de
    * quem estava Preso e Queimando; `parede` é de quem bateu nela; `raizes` é o Plantado, e `escudo`, o Proteger.
+   * `brasas` e `abalo` são um estado que se espalha em volta.
    */
   | ({ tipo: 'reacao'; qual: QualReacao; paraX: number; paraZ: number; raio: number } & Lugar)
   | ({ tipo: 'explosao'; raio: number } & Lugar)

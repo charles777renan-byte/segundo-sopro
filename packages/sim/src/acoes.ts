@@ -11,12 +11,14 @@ import {
 } from './constantes.ts';
 import { consumir, consumivelDaVez, curar, parteDaPocao } from './consumiveis.ts';
 import { LIMITES, NUMEROS } from './build.ts';
+import { extra } from './condicoes.ts';
 import { ferirInimigo, ferirNoArco, ganharSopro, type Golpe } from './dano.ts';
 import { habilidadeDoBotao, type Botao, type IdDeHabilidade } from './equipamento.ts';
 import { prender, queimar } from './estados.ts';
 import { areaDa, COM_DESCANSO, forcaDe, novoUso, recargaDe, type Forca, type Uso } from './ficha.ts';
+import { disparar, passarGatilhos } from './gatilhos.ts';
 import { FICHAS, type Inimigo } from './inimigos.ts';
-import { custoDe, pontoDaMira, soproMaximo, trocarRoupa, vidaMaxima, type Eco, type Jogador } from './jogador.ts';
+import { custoDe, podePagar, pontoDaMira, soproMaximo, trocarRoupa, vidaMaxima, type Eco, type Jogador } from './jogador.ts';
 import { mudarDeEstado } from './locomocao.ts';
 import type { Mundo } from './mundo.ts';
 import { atirar, estourarNaHora } from './projeteis.ts';
@@ -133,12 +135,18 @@ function passarTempo(mundo: Mundo, jogador: Jogador, { principal }: Comandos): v
     'reaperto',
     'esperaDoProteger',
     'esperaDoCorpo',
+    'aposBotas',
+    'aposSuprema',
+    'esperaDoAindaNao',
   ] as const) {
     jogador[campo] = Math.max(0, jogador[campo] - DT);
   }
   if (jogador.tempoDaBarreira === 0) jogador.barreira = 0;
   jogador.vida = Math.min(vidaMaxima(jogador), jogador.vida);
-  jogador.sopro = Math.min(soproMaximo(jogador), jogador.sopro + SOPRO_POR_SEGUNDO * DT);
+  passarGatilhos(jogador);
+  const { tem } = jogador.ficha;
+  jogador.sopro = Math.min(soproMaximo(jogador), jogador.sopro + soproPorSegundo(jogador) * DT);
+  if (tem.has('semRosto')) jogador.semRosto += DT;
 
   jogador.semDano += DT;
   jogador.semAtirar += DT;
@@ -147,10 +155,9 @@ function passarTempo(mundo: Mundo, jogador: Jogador, { principal }: Comandos): v
   // Com o botão segurado a principal se repete; apertar de novo é outra coisa
   if (principal && !jogador.principalPresa) jogador.reaperto = MEMORIA_DO_APERTO;
   jogador.principalPresa = principal ? 1 : 0;
-  const { tem } = jogador.ficha;
   if (tem.has('seiva') && jogador.semDano >= NUMEROS.seiva.espera) {
     const maxima = vidaMaxima(jogador);
-    jogador.vida = Math.min(maxima, jogador.vida + maxima * NUMEROS.seiva.porSegundo * DT);
+    jogador.vida = Math.min(maxima, jogador.vida + maxima * NUMEROS.seiva.porSegundo * jogador.atributos.curaRecebida * DT);
   }
   if (tem.has('corpoEmBrasa') && jogador.esperaDoCorpo === 0) queimarEmVolta(mundo, jogador);
 
@@ -164,6 +171,13 @@ function passarTempo(mundo: Mundo, jogador: Jogador, { principal }: Comandos): v
     uso.cargas++;
     uso.recarga = uso.cargas < cargas ? recargaDe(jogador, id as IdDeHabilidade) : 0;
   }
+}
+
+/** O que volta sozinho. Dois Juramentos mexem na parte comum; o que vem de pontos continua inteiro com um deles. */
+function soproPorSegundo(jogador: Jogador): number {
+  const { somas, tem } = jogador.ficha;
+  const comum = tem.has('marSemFundo') ? 0 : SOPRO_POR_SEGUNDO;
+  return (comum + somas.soproPorSegundo + extra(jogador, 'soproPorSegundo')) * (tem.has('aguaSalgada') ? NUMEROS.aguaSalgada.volta : 1);
 }
 
 function queimarEmVolta(mundo: Mundo, jogador: Jogador): void {
@@ -192,24 +206,26 @@ function trocarConjunto({ eventos, roupas, builds }: Mundo, jogador: Jogador, pe
   eventos.push({ tipo: 'troca', jogador: jogador.id, conjunto });
 }
 
+const POCOES: ReadonlySet<string> = new Set(['pocaoVermelha', 'pocaoDeSopro']);
 /** A tecla F: o que veio da bolsa e, quando acaba, a poção do Farol. */
 function beber(mundo: Mundo, jogador: Jogador, pediu: boolean): void {
   if (!pediu || jogador.recargaDaPocao > 0) return;
   const daBolsa = consumivelDaVez(jogador);
   if (daBolsa) {
-    consumir(mundo, jogador, daBolsa);
+    if (consumir(mundo, jogador, daBolsa) && POCOES.has(daBolsa)) disparar(mundo, jogador, 'beber');
     return;
   }
   if (jogador.pocoes <= 0 || !curar(mundo, jogador, CURA_DA_POCAO * parteDaPocao(jogador))) return;
   jogador.pocoes--;
   jogador.recargaDaPocao = RECARGA_DA_POCAO;
+  disparar(mundo, jogador, 'beber');
 }
 
 function atacar(jogador: Jogador): void {
   const { arma } = jogador.equipamento;
   const { duracao, instante, passo } = ARMAS[arma];
   const { somas, tem } = jogador.ficha;
-  const ritmo = 1 + somas.ritmoDoBasico;
+  const ritmo = 1 + somas.ritmoDoBasico + extra(jogador, 'ritmoDoBasico');
   jogador.ladoDoGolpe = jogador.ladoDoGolpe ? 0 : 1;
   // Conta até doze: serve para quem espera o terceiro e para quem espera o quarto
   jogador.seguidos = jogador.semAtirar > FIM_DA_SEQUENCIA ? 1 : (jogador.seguidos % 12) + 1;
@@ -286,13 +302,15 @@ function usar(mundo: Mundo, jogador: Jogador, comandos: Comandos, botao: Botao, 
   const presa = id === 'marcar' ? acharPresa(mundo, jogador) : undefined;
   if (id === 'marcar' && !presa) return false;
   if (id === 'recuperar' && jogador.sopro >= soproMaximo(jogador) - 1) return false;
-  if (jogador.sopro < custo) {
+  if (!podePagar(jogador, custo)) {
     if (jogador.esperaDoAviso === 0 && !sozinha) eventos.push({ tipo: 'semSopro', jogador: jogador.id });
     jogador.esperaDoAviso = ESPERA_ENTRE_AVISOS;
     return false;
   }
 
-  jogador.sopro -= custo;
+  // Com a Água salgada, a vida cobre o que falta
+  if (custo > jogador.sopro) jogador.vida -= custo - jogador.sopro;
+  jogador.sopro = Math.max(0, jogador.sopro - custo);
   if (uso.recarga <= 0) uso.recarga = recarga;
   uso.cargas--;
   const { x, z, olharX: dirX, olharZ: dirZ, miraX: alvoX, miraZ: alvoZ } = jogador;
@@ -303,6 +321,9 @@ function usar(mundo: Mundo, jogador: Jogador, comandos: Comandos, botao: Botao, 
   if (botao === 'principal') jogador.reaperto = 0;
   if (pronta.entalhes.has('proteger')) proteger(mundo, jogador);
   if (botao === 'botas' && jogador.ficha.tem.has('peLeve')) jogador.ligeiro = Math.max(jogador.ligeiro, NUMEROS.peLeve.tempo);
+  if (botao === 'botas') jogador.aposBotas = NUMEROS.quando.botas;
+  if (botao === 'suprema') jogador.aposSuprema = NUMEROS.quando.suprema;
+  disparar(mundo, jogador, botao);
   if (COM_DESCANSO.has(id)) uso.descanso = DURACAO_DO_PEITO[id as keyof typeof DURACAO_DO_PEITO] + pronta.duracao + LIMITES.descanso;
   if (plantado) {
     criarRaizes(mundo, jogador);
@@ -551,7 +572,7 @@ function atropelar(mundo: Mundo, jogador: Jogador): void {
 }
 
 function provocar(mundo: Mundo, jogador: Jogador): void {
-  for (const inimigo of maisPerto(mundo, jogador, RAIO_DA_PROVOCACAO * areaDa(jogador, 'provocar'))) {
+  for (const inimigo of maisPerto(mundo, jogador, RAIO_DA_PROVOCACAO * areaDa(forcaDe(jogador, 'provocar'), 'provocar'))) {
     inimigo.provocado = DURACAO_DA_PROVOCACAO;
     inimigo.provocadoPor = jogador.id;
     if (inimigo.tipo === 'arqueiro' && inimigo.estado === 'preparando') mudarDeEstado(inimigo, 'perseguindo');

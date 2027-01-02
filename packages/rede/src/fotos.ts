@@ -168,7 +168,7 @@ export function fotografar(mundo: Mundo, partida: number, eventos: readonly Even
 
 /** Junta à parte comum o que é só de quem vai receber. */
 export function enderecar(comum: Uint8Array, eu: Jogador, ultimoComando: number): Uint8Array {
-  const e = new Escritor(comum.length + 768);
+  const e = new Escritor(comum.length + 1024);
   e.juntar(comum);
   e.u32(ultimoComando);
   escreverJogador(e, eu, (valor) => e.f64(valor), true);
@@ -293,10 +293,11 @@ const NUMEROS = [
   'invulneravel', 'muralha', 'instinto', 'preso', 'tempoDaBarreira', 'barreira', 'pocoes', 'recargaDaPocao',
   'recargaDaTroca', 'esperaDoAviso', 'guardados', 'oleo', 'ensopado', 'pao', 'emCombate', 'pressa',
 ] as const satisfies readonly (keyof Jogador)[];
-/** Estes só interessam a quem joga: dos outros, a tela não mostra. No máximo dezesseis. */
+/** Estes só interessam a quem joga: dos outros, a tela não mostra. No máximo trinta e dois. */
 const SO_MEUS = [
   'correndo', 'parado', 'semDano', 'semAtirar', 'seguidos', 'ligeiro', 'folgaDeSopro', 'folgaDeCura', 'volta', 'voltaX', 'voltaZ',
   'principalPresa', 'reaperto', 'esperaDoProteger', 'esperaDoCorpo',
+  'aposBotas', 'aposSuprema', 'esperaDoAindaNao', 'semRosto', 'folgaDeRecarga',
 ] as const satisfies readonly (keyof Jogador)[];
 const ATRIBUTOS = Object.keys(atributosBase()) as (keyof Atributos)[];
 const PEDIDOS = ['basico', 'principal', 'suprema', 'peito', 'elmo', 'botas'] as const satisfies readonly (keyof Jogador['pedidos'])[];
@@ -304,7 +305,7 @@ const PEDIDOS = ['basico', 'principal', 'suprema', 'peito', 'elmo', 'botas'] as 
 // Um campo novo no jogador que não viaje aqui não compila
 type Viaja =
   | (typeof NUMEROS)[number] | (typeof SO_MEUS)[number]
-  | 'id' | 'equipamento' | 'atributos' | 'conjunto' | 'consumivel' | 'usos' | 'acao' | 'impulso' | 'pedidos' | 'ladoDoGolpe' | 'proximoConjunto'
+  | 'id' | 'equipamento' | 'atributos' | 'conjunto' | 'consumivel' | 'usos' | 'acao' | 'impulso' | 'pedidos' | 'ladoDoGolpe' | 'proximoConjunto' | 'gatilhos'
   // Estes ficam: os golpes que ainda vão sair são do servidor, e a ficha de quem joga vem da árvore dele
   | 'ecos' | 'ficha';
 const TUDO_VIAJA: Exclude<keyof Jogador, Viaja> extends never ? true : never = true;
@@ -318,8 +319,17 @@ function escreverJogador(e: Escritor, jogador: Jogador, numero: (valor: number) 
     // Quase todos ficam em zero sem a árvore: um bit diz quais viajam
     let quais = 0;
     SO_MEUS.forEach((campo, i) => (quais |= Number(jogador[campo] !== 0) << i));
-    e.u16(quais);
+    e.u32(quais);
     for (const campo of SO_MEUS) if (jogador[campo] !== 0) numero(jogador[campo]);
+    const gatilhos = Object.entries(jogador.gatilhos);
+    e.byte(gatilhos.length);
+    for (const [i, { conta, vezes, espera, resta }] of gatilhos) {
+      e.byte(Number(i));
+      e.byte(conta);
+      e.byte(vezes);
+      numero(espera);
+      numero(resta);
+    }
   }
   for (const campo of PEDIDOS) numero(jogador.pedidos[campo]);
   for (const campo of ATRIBUTOS) numero(jogador.atributos[campo]);
@@ -350,8 +360,11 @@ function escreverJogador(e: Escritor, jogador: Jogador, numero: (valor: number) 
 function lerJogador(l: Leitor, numero: () => number, soMeus: boolean): Jogador {
   const id = l.byte();
   const numeros = Object.fromEntries(NUMEROS.map((campo) => [campo, numero()])) as Pick<Jogador, (typeof NUMEROS)[number]>;
-  const quais = soMeus ? l.u16() : 0;
+  const quais = soMeus ? l.u32() : 0;
   const meus = Object.fromEntries(SO_MEUS.map((campo, i) => [campo, (quais >> i) & 1 ? numero() : 0])) as Pick<Jogador, (typeof SO_MEUS)[number]>;
+  const gatilhos: Jogador['gatilhos'] = Object.fromEntries(
+    repetir(soMeus ? l.byte() : 0, () => [l.byte(), { conta: l.byte(), vezes: l.byte(), espera: numero(), resta: numero() }]),
+  );
   const pedidos = Object.fromEntries(PEDIDOS.map((campo) => [campo, numero()])) as Jogador['pedidos'];
   const atributos = Object.fromEntries(ATRIBUTOS.map((campo) => [campo, numero()])) as unknown as Atributos;
   const conjunto = l.byte() as Jogador['conjunto'];
@@ -384,7 +397,7 @@ function lerJogador(l: Leitor, numero: () => number, soMeus: boolean): Jogador {
     impulso = { id: HABILIDADES_EM_ORDEM[qualImpulso - 1]!, velX, velZ, resta, atingidos: [] };
   }
   const ficha = fichaDe(SEM_BUILD, equipamento.arma);
-  return { id, ...numeros, ...meus, pedidos, ladoDoGolpe, proximoConjunto, equipamento, atributos, ficha, conjunto, consumivel, usos, acao, impulso, ecos: [] };
+  return { id, ...numeros, ...meus, pedidos, ladoDoGolpe, proximoConjunto, equipamento, atributos, ficha, conjunto, consumivel, usos, acao, impulso, ecos: [], gatilhos };
 }
 
 function repetir<T>(quantos: number, ler: () => T): T[] {

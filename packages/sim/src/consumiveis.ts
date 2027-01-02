@@ -1,4 +1,5 @@
 import { NUMEROS } from './build.ts';
+import { extra } from './condicoes.ts';
 import { ganharSopro } from './dano.ts';
 import { mudarDeEstado } from './locomocao.ts';
 import type { Mundo } from './mundo.ts';
@@ -72,19 +73,31 @@ export function consumir(mundo: Mundo, jogador: Jogador, id: IdDeConsumivel): bo
 }
 
 /** Dois Juramentos mexem nas poções: um corta a cura pela metade, o outro não deixa curar. */
-export function parteDaPocao({ ficha: { tem } }: Jogador): number {
+export function parteDaPocao({ ficha: { tem, somas } }: Jogador): number {
   if (tem.has('ultimaSeiva')) return 0;
-  return tem.has('corpoEmBrasa') ? NUMEROS.corpoEmBrasa.pocoes : 1;
+  return (1 + somas.pocoes) * (tem.has('corpoEmBrasa') ? NUMEROS.corpoEmBrasa.pocoes : 1);
 }
 
 /** Responde se havia o que curar. */
 export function curar({ eventos }: Mundo, jogador: Jogador, cura: number): boolean {
   const falta = vidaMaxima(jogador) - jogador.vida;
   if (cura <= 0) return false;
+  const inteira = cura * (jogador.atributos.curaRecebida + extra(jogador, 'cura'));
+  const virouEscudo = jogador.ficha.tem.has('luzEmprestada') && guardarALuz(jogador, inteira - Math.max(0, falta));
   // Trocar de roupa e voltar deixa a vida um fio abaixo do máximo: isso não é estar ferido
-  if (falta < 0.01) return false;
-  const quanto = Math.min(cura * jogador.atributos.curaRecebida, falta);
+  if (falta < 0.01) return virouEscudo;
+  const quanto = Math.min(inteira, falta);
   jogador.vida += quanto;
   eventos.push({ tipo: 'cura', jogador: jogador.id, x: jogador.x, z: jogador.z, quanto });
+  return true;
+}
+
+/** Luz emprestada: a cura que sobra vira escudo. Responde se coube algum. */
+function guardarALuz(jogador: Jogador, sobra: number): boolean {
+  const { escudo, tempo } = NUMEROS.luzEmprestada;
+  const cabe = Math.min(sobra, escudo - jogador.barreira);
+  if (cabe <= 0) return false;
+  jogador.barreira += cabe;
+  jogador.tempoDaBarreira = Math.max(jogador.tempoDaBarreira, tempo);
   return true;
 }

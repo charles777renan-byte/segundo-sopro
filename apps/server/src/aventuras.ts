@@ -10,7 +10,7 @@ import {
   type Pedido,
   type Resposta,
 } from '@segundo-sopro/itens';
-import { escolhasDa, FICHAS_DOS_ENTALHES, partidoDe, rolarEntalhe, temFruto, type ArvoreDaConta, type PedidoDaArvore } from '@segundo-sopro/arvore';
+import { FICHAS_DOS_ENTALHES, partidoDe, pontosDa, rolarEntalhe, temFruto, type ArvoreDaConta, type PedidoDaArvore } from '@segundo-sopro/arvore';
 import { vestir, type Build, type Conjuntos, type Evento, type IdDeConsumivel, type Jogador, type Mundo } from '@segundo-sopro/sim';
 import type { Contas, Lucro } from './conta/contas.ts';
 
@@ -137,7 +137,7 @@ export function criarAventuras(contas: Contas, sorte: () => number = Math.random
 
   /** Vai direto para a bolsa: é pequeno, e ninguém deve perder um por não ver no chão. */
   function acharEntalhe({ arvore, lucro, ouvinte }: Aventura, pontos: number, ultimo: boolean): void {
-    if (!temFruto(escolhasDa(arvore))) return;
+    if (!temFruto(pontosDa(arvore))) return;
     const qual = rolarEntalhe(sorte, { pontos, ultimo, meus: arvore.meus });
     if (!qual) return;
     lucro.pilhas[partidoDe(qual)] = (lucro.pilhas[partidoDe(qual)] ?? 0) + 1;

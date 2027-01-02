@@ -1,5 +1,5 @@
-import { hex } from '../../src/material.ts';
-import type { Area } from '../../src/desenhar.ts';
+import { hex } from '../material.ts';
+import type { Area } from '../desenhar.ts';
 
 export const tons = (texto: string): number[] => texto.split(' ').map(hex);
 const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map((n) => (n + 0.5) / 16 - 0.5);

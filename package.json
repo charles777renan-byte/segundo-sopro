@@ -21,6 +21,7 @@
     "mapas": "node packages/mapas/src/ferramenta.ts",
     "arte": "node packages/arte/src/gerar.ts",
     "boneco": "node packages/arte/src/gerarBoneco.ts",
+    "teia": "node packages/arte/src/gerarTeia.ts",
     "conferir": "npm run tipos && npm run test && npm run build"
   },
   "devDependencies": {

@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import {
-  armaDaRegiao, buscarNaTeia, caminhoNaTeia, COMECO_DA_TEIA, LIGACOES_DA_TEIA, PONTO_DA_TEIA, PONTOS_DA_TEIA, REGIOES_DA_TEIA, resumoDaTeia, semOPonto, TEIA, textoDoPontoDaTeia, VIZINHOS_NA_TEIA,
+  armaDaRegiao, buscarNaTeia, caminhoNaTeia, COMECO_DA_TEIA, LIGACOES_DA_TEIA, PONTO_DA_TEIA, PONTOS_DA_TEIA, REGIOES_ABERTAS, REGIOES_DA_TEIA, resumoDaTeia, semOPonto, TEIA, textoDoPontoDaTeia, VIZINHOS_NA_TEIA,
 } from '../src/index.ts';
 
 const SEM = new Set<string>();
@@ -73,9 +73,9 @@ describe('escolher', () => {
     expect(semOPonto(new Set(caminho), caminho[3]!)).toEqual(new Set(caminho.slice(0, 3)));
   });
   test('o primeiro Fruto de cada região custa menos de dez pontos, e dá para ir de uma a outra pela borda', () => {
-    for (const regiao of REGIOES_DA_TEIA) expect(caminhoNaTeia(SEM, `${regiao}.r0.f`).length, regiao).toBeLessThan(10);
+    for (const regiao of REGIOES_ABERTAS) expect(caminhoNaTeia(SEM, `${regiao}.r0.f`).length, regiao).toBeLessThan(10);
     const noVeu = new Set(caminhoNaTeia(SEM, 'veu.r9.f'));
-    expect(caminhoNaTeia(noVeu, 'arco.r9.f').length).toBeLessThan(caminhoNaTeia(SEM, 'arco.r9.f').length);
+    expect(caminhoNaTeia(noVeu, 'alvor.r9.f').length).toBeLessThan(caminhoNaTeia(SEM, 'alvor.r9.f').length);
   });
 });
 

@@ -1,43 +1,45 @@
-import { ENTALHES, HABILIDADES, type Build, type IdDeEntalhe, type IdDeHabilidade, type TipoDeArma } from '@segundo-sopro/sim';
-import { buildDe, devolvidos, PARTES, type Escolhas, type Parte, type Saldo } from './escolhas.ts';
+import { ENTALHES, HABILIDADES, type Build, type IdDeEntalhe, type IdDeHabilidade } from '@segundo-sopro/sim';
+import { buildDe, devolvidos } from './escolhas.ts';
 import type { Gravados } from './entalhes.ts';
-import { PONTO, PONTOS } from './pontos.ts';
+import { PONTO_DA_TEIA } from './teia/teia.ts';
 
 // O que alguém guarda da árvore, o que pode pedir e quanto custa. Quem decide e grava é o servidor.
+
+/** Aumente quando um ponto sumir ou mudar de lugar: o que sumiu volta para gastar, e refazer fica grátis. */
+export const VERSAO_DA_ARVORE = 2;
 
 export const PLANTAS = [0, 1, 2] as const;
 export type NumeroDaPlanta = (typeof PLANTAS)[number];
 
-/** Uma build salva. Os galhos ficam fora: há um por arma, e ele é sempre o mesmo. */
+/** Uma build salva. */
 export interface Planta {
-  tronco: readonly string[];
+  /** Os ids dos pontos, na ordem em que foram pegos. */
+  pontos: readonly string[];
   entalhes: Gravados;
 }
-export const plantaVazia = (): Planta => ({ tronco: [], entalhes: {} });
+export const plantaVazia = (): Planta => ({ pontos: [], entalhes: {} });
 
 /** O que o servidor conta da árvore de alguém. */
 export interface ArvoreDaConta {
   planta: NumeroDaPlanta;
   plantas: readonly [Planta, Planta, Planta];
-  galhos: Readonly<Record<TipoDeArma, readonly string[]>>;
   /** Os entalhes já gravados: são da pessoa para sempre. */
   meus: readonly IdDeEntalhe[];
-  saldo: Saldo;
-  /** Os feitos que já renderam um ponto do tronco. */
+  /** Quantos pontos dá para ter pegos ao mesmo tempo. */
+  saldo: number;
+  /** Os feitos que já renderam pontos. */
   feitos: readonly string[];
   /** Devolver pontos ainda não custa nada. */
   gratis: boolean;
 }
 
-export const escolhasDa = ({ planta, plantas, galhos }: Pick<ArvoreDaConta, 'planta' | 'plantas' | 'galhos'>): Escolhas => ({
-  tronco: plantas[planta].tronco, ...galhos,
-});
-export const buildDaConta = (arvore: Pick<ArvoreDaConta, 'planta' | 'plantas' | 'galhos'>): Build =>
-  buildDe(escolhasDa(arvore), arvore.plantas[arvore.planta].entalhes);
+type Plantada = Pick<ArvoreDaConta, 'planta' | 'plantas'>;
+export const pontosDa = ({ planta, plantas }: Plantada): readonly string[] => plantas[planta].pontos;
+export const buildDaConta = (arvore: Plantada): Build => buildDe(pontosDa(arvore), arvore.plantas[arvore.planta].entalhes);
 
 export type PedidoDaArvore =
-  /** O rascunho da tela, inteiro: o servidor compara com o que havia e cobra o que foi devolvido. */
-  | { tipo: 'plantar'; escolhas: Escolhas }
+  /** Todos os pontos de uma vez: o servidor compara com o que havia e cobra o que foi devolvido. */
+  | { tipo: 'plantar'; pontos: readonly string[] }
   | { tipo: 'trocarPlanta'; planta: NumeroDaPlanta }
   | { tipo: 'entalhar'; habilidade: IdDeHabilidade; entalhes: readonly IdDeEntalhe[] }
   | { tipo: 'restaurarEntalhe' | 'gravarEntalhe' | 'moerEntalhe'; entalhe: IdDeEntalhe };
@@ -47,18 +49,11 @@ const ehEntalhe = (valor: unknown): valor is IdDeEntalhe => ENTALHES.includes(va
 /** Lê um pedido sem confiar em nada. O que não faz sentido vira `undefined`. */
 export function lerPedidoDaArvore(valor: unknown): PedidoDaArvore | undefined {
   if (typeof valor !== 'object' || valor === null) return undefined;
-  const { tipo, escolhas, planta, habilidade, entalhes, entalhe } = valor as Record<string, unknown>;
+  const { tipo, pontos, planta, habilidade, entalhes, entalhe } = valor as Record<string, unknown>;
   switch (tipo) {
-    case 'plantar': {
-      if (typeof escolhas !== 'object' || escolhas === null) return undefined;
-      const lidas = {} as Record<Parte, string[]>;
-      for (const parte of PARTES) {
-        const lista = (escolhas as Record<string, unknown>)[parte];
-        if (!Array.isArray(lista) || lista.length > PONTOS.length || !lista.every((id) => typeof id === 'string' && PONTO.has(id))) return undefined;
-        lidas[parte] = [...lista] as string[];
-      }
-      return { tipo, escolhas: lidas };
-    }
+    case 'plantar':
+      if (!Array.isArray(pontos) || pontos.length > PONTO_DA_TEIA.size || !pontos.every((id) => typeof id === 'string' && PONTO_DA_TEIA.has(id))) return undefined;
+      return { tipo, pontos: [...pontos] as string[] };
     case 'trocarPlanta':
       return PLANTAS.includes(planta as NumeroDaPlanta) ? { tipo, planta: planta as NumeroDaPlanta } : undefined;
     case 'entalhar':
@@ -82,7 +77,7 @@ export const DIAS_GRATIS_DEPOIS_DE_MUDAR = 14;
 /** Uma árvore inteira custa uns vinte minutos de caça. */
 export const PRATA_POR_PONTO = 40;
 
-export const custoDeRefazer = (antes: Escolhas, depois: Escolhas, gratis: boolean): number => (gratis ? 0 : devolvidos(antes, depois) * PRATA_POR_PONTO);
+export const custoDeRefazer = (antes: readonly string[], depois: readonly string[], gratis: boolean): number => (gratis ? 0 : devolvidos(antes, depois) * PRATA_POR_PONTO);
 
 // --- Do monstro à habilidade ----------------------------------------------------------------------------
 
@@ -111,4 +106,4 @@ export function rolarEntalhe(
   const primeiro = um();
   return meus.includes(primeiro) ? um() : primeiro;
 }
-export const temFruto = (escolhas: Escolhas): boolean => PARTES.some((parte) => escolhas[parte].some((id) => PONTO.get(id)!.tipo !== 'broto'));
+export const temFruto = (pontos: readonly string[]): boolean => pontos.some((id) => PONTO_DA_TEIA.get(id)!.tipo !== 'broto');

@@ -1,5 +1,4 @@
 import { NUMEROS, type Regra, type Soma } from '@segundo-sopro/sim';
-import type { Caminho, Efeito, Ponto, Regiao, TipoDePonto } from './pontos.ts';
 
 // Os textos saem dos mesmos números que as regras usam: a tela nunca promete uma coisa e faz outra.
 
@@ -36,6 +35,16 @@ export const DAS_SOMAS: Record<Soma, (n: number) => string> = {
   recargaDaSuprema: (n) => `A recarga da suprema fica ${porcento(n)} ${maior(n)}`,
   areaDaSuprema: (n) => `A área da suprema fica ${porcento(n)} ${maior(n)}`,
   duracaoDaSuprema: (n) => `A suprema dura ${segundos(n)} a mais`,
+  dano: (n) => `${porcento(n)} ${mais(n)} dano`,
+  danoCritico: (n) => `Críticos causam ${porcento(n)} ${mais(n)} dano`,
+  velocidade: (n) => `Você anda ${porcento(n)} ${mais(n)} rápido`,
+  soproPorSegundo: (n) => `Recupera ${numero(n)} de Sopro a mais por segundo`,
+  soproMaximo: (n) => `${porcento(n)} ${mais(n)} Sopro máximo`,
+  recarga: (n) => `Todas as recargas ficam ${porcento(n)} ${maior(n)}es`,
+  recargaDoPeito: (n) => `A recarga do peito fica ${porcento(n)} ${maior(n)}`,
+  recargaDoElmo: (n) => `A recarga do elmo fica ${porcento(n)} ${maior(n)}`,
+  cura: (n) => `Toda cura em você é ${porcento(n)} ${maior(n)}`,
+  pocoes: (n) => `Poções curam ${porcento(n)} ${mais(n)}`,
 };
 
 const N = NUMEROS;
@@ -84,35 +93,15 @@ export const DAS_REGRAS: Record<Regra, string> = {
   estouroNaHora: `Apertar de novo explode a Esfera no ar, com ${porcento(N.estouroNaHora.dano)} mais dano`,
   passagem: `Atravessar a Muralha de chamas deixa você ${porcento(N.passagem.velocidade)} mais rápido por ${segundos(N.passagem.tempo)}`,
   duasMuralhas: `Outra Muralha de chamas sai para trás, e cada uma causa ${porcento(N.duasMuralhas.dano)} do dano`,
+  fogoDePalha: 'Queimando causa todo o dano em um terço do tempo. O seu fogo nunca passa de um inimigo a outro',
+  marSemFundo: 'Seu Sopro máximo dobra. Ele não volta mais sozinho: só por golpes, poções e pontos da teia',
+  aguaSalgada: 'Sem Sopro, as habilidades gastam vida. Você recupera metade do Sopro por segundo',
+  luzEmprestada: `A cura que sobra vira um escudo por ${segundos(N.luzEmprestada.tempo)}, até ${N.luzEmprestada.escudo}. Você não dá mais críticos`,
+  aindaNao: `Uma vez a cada ${segundos(N.aindaNao.espera)}, um golpe que derrubaria você deixa 1 de vida. Sua vida máxima é ${porcento(N.aindaNao.vida)} menor`,
+  umSoNome: `Com mais de um inimigo a até ${N.umSoNome.distancia} metros, você causa ${porcento(N.umSoNome.dano)} menos dano`,
+  semRosto: `Depois de ${segundos(N.semRosto.espera)} sem levar dano, o próximo golpe causa o triplo. Levar dano deixa você ${segundos(N.semRosto.semCritico)} sem dar críticos`,
 };
-
-export function textoDoEfeito(efeito: Efeito): string {
-  return 'regra' in efeito ? DAS_REGRAS[efeito.regra] : DAS_SOMAS[efeito.soma](efeito.valor);
-}
-export const textoDoPonto = ({ efeitos }: Ponto): string => `${efeitos.map(textoDoEfeito).join('. ')}.`;
-
-export const NOMES_DAS_REGIOES: Record<Regiao, string> = {
-  brasa: 'Brasa', vendaval: 'Vendaval', raiz: 'Raiz', mare: 'Maré', veu: 'Véu', alvor: 'Alvor',
-};
-export const JEITO_DAS_REGIOES: Record<Regiao, string> = {
-  brasa: 'Área, explosões e dano contínuo',
-  vendaval: 'Movimento, projéteis e crítico',
-  raiz: 'Vida, defesa e prender inimigos',
-  mare: 'Ritmo: Sopro, recargas e lentidão',
-  veu: 'Enganar: marcas, sombras e golpes pelas costas',
-  alvor: 'Cura, grupo e inimigos expostos',
-};
-export const NOMES_DOS_CAMINHOS: Record<Caminho, string> = { basico: 'Ataque básico', principal: 'Principal', suprema: 'Suprema' };
-export const NOMES_DOS_TIPOS: Record<TipoDePonto, string> = { broto: 'Broto', fruto: 'Fruto', final: 'Fruto final', juramento: 'Juramento' };
 
 export const semAcento = (texto: string) => texto.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 /** Palavras que a pessoa usa e os textos não. */
 export const TAMBEM: Readonly<Record<string, string>> = { fogo: 'queimando', esquiva: 'botas', pulo: 'botas', cura: 'vida', defesa: 'sofre' };
-
-/** A busca da tela: pelo nome, pelo efeito ou pela região. */
-export function combina(ponto: Ponto, busca: string): boolean {
-  const pedido = semAcento(busca.trim());
-  if (!pedido) return false;
-  const texto = semAcento(`${ponto.nome} ${textoDoPonto(ponto)} ${ponto.ramo} ${NOMES_DOS_TIPOS[ponto.tipo]}`);
-  return texto.includes(pedido) || (TAMBEM[pedido] !== undefined && texto.includes(TAMBEM[pedido]));
-}

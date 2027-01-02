@@ -1,9 +1,11 @@
 import { alertar } from './acampamentos.ts';
-import { LIMITES, NUMEROS } from './build.ts';
+import { LIMITES, NUMEROS, type Soma } from './build.ts';
+import { extra, extraNoGolpe, quantosPerto, type Alvo } from './condicoes.ts';
 import { DT, LIMITE_DE_ALVOS, PASSOS_POR_SEGUNDO } from './constantes.ts';
 import type { IdDeHabilidade } from './equipamento.ts';
 import { abalar, INTERVALO_DO_FOGO, prender, queimar } from './estados.ts';
 import { forcaDe, FORCA_DE_NINGUEM, type Forca } from './ficha.ts';
+import { disparar } from './gatilhos.ts';
 import { FICHAS, type Inimigo } from './inimigos.ts';
 import { soproMaximo, vidaMaxima, type Jogador } from './jogador.ts';
 import { mudarDeEstado } from './locomocao.ts';
@@ -69,12 +71,18 @@ export function ferirInimigo(
   const pronta = origem === 'basico' || origem === 'reacao' ? undefined : ficha.habilidades[origem];
   const distancia = jogador ? Math.hypot(inimigo.x - jogador.x, inimigo.z - jogador.z) : Infinity;
 
-  const sorteado = sortear(mundo) < chanceDeCritico(mundo, autor, jogador, inimigo, forca, distancia);
+  const alvo: Alvo = { inimigo, dirX, dirZ, distancia };
+  /** O que só vale agora: o que a força guardou, e o que este inimigo e os que estão em volta mudam. */
+  const aMais = (soma: Soma) => (forca.agora[soma] ?? 0) + (jogador && ficha.doGolpe.length > 0 ? extraNoGolpe(mundo, jogador, soma, alvo) : 0);
+
+  const sorteado = sortear(mundo) < chanceDeCritico(mundo, autor, jogador, inimigo, forca, distancia, aMais);
   const critico = sorteado && origem !== 'reacao';
   let soma = atributos.dano;
   if (origem !== 'reacao') {
-    soma += forca.soma + (pronta ? pronta.dano : ficha.somas.danoDoBasico);
-    if (distancia <= NUMEROS.danoDePerto.distancia + inimigo.raio) soma += ficha.somas.danoDePerto;
+    soma += forca.soma + aMais('dano') + (pronta ? pronta.dano : ficha.somas.danoDoBasico + aMais('danoDoBasico'));
+    if (pronta?.daArma === 'principal') soma += aMais('danoDaPrincipal');
+    if (distancia <= NUMEROS.danoDePerto.distancia + inimigo.raio) soma += ficha.somas.danoDePerto + aMais('danoDePerto');
+    if (jogador && ficha.tem.has('umSoNome') && quantosPerto(mundo, jogador) > 1) soma += NUMEROS.umSoNome.dano;
     if (ficha.tem.has('pira')) soma += NUMEROS.pira.diretos;
     if (!critico && ficha.tem.has('tudoOuNada')) soma += NUMEROS.tudoOuNada.outros;
   }
@@ -84,7 +92,8 @@ export function ferirInimigo(
     forca.fator *
     (pronta?.fator ?? 1) *
     (golpe.queima ? atributos.danoDeBrasa : 1) *
-    (critico ? atributos.danoCritico + (ficha.tem.has('tudoOuNada') ? 1 : 0) : 1) *
+    (critico ? atributos.danoCritico * (1 + aMais('danoCritico')) + (ficha.tem.has('tudoOuNada') ? 1 : 0) : 1) *
+    (jogador && doSemRosto(mundo, jogador, forca) ? NUMEROS.semRosto.dano : 1) *
     (inimigo.marcado > 0 ? DANO_NA_PRESA : 1) *
     aparar(inimigo, dirX, dirZ);
   if (jogador && origem !== 'reacao') jogador.emCombate = DURACAO_DA_LUTA;
@@ -119,8 +128,21 @@ export function ferirInimigo(
   mudarDeEstado(inimigo, 'perseguindo');
 }
 
-function chanceDeCritico(mundo: Mundo, autor: number, jogador: Jogador | undefined, inimigo: Inimigo, { atributos, ficha, origem }: Forca, distancia: number): number {
-  let chance = atributos.chanceDeCritico + (jogador && jogador.instinto > 0 ? CRITICO_DO_INSTINTO : 0);
+/** O golpe que sai das sombras: todos os que ele pega no mesmo instante levam o triplo, e a conta recomeça. */
+function doSemRosto({ passo }: Mundo, jogador: Jogador, { ficha, origem, uso }: Forca): boolean {
+  if (origem === 'reacao' || !ficha.tem.has('semRosto')) return false;
+  if (uso.semRosto === passo) return true;
+  if (jogador.semRosto < NUMEROS.semRosto.espera) return false;
+  jogador.semRosto = 0;
+  uso.semRosto = passo;
+  return true;
+}
+
+function chanceDeCritico(
+  mundo: Mundo, autor: number, jogador: Jogador | undefined, inimigo: Inimigo, { atributos, ficha, origem }: Forca, distancia: number, aMais: (soma: Soma) => number,
+): number {
+  if (ficha.tem.has('luzEmprestada') || (jogador && ficha.tem.has('semRosto') && jogador.semDano < NUMEROS.semRosto.semCritico)) return 0;
+  let chance = atributos.chanceDeCritico + aMais('critico') + (jogador && jogador.instinto > 0 ? CRITICO_DO_INSTINTO : 0);
   if (origem === 'basico') chance += ficha.somas.criticoDoBasico;
   if (distancia !== Infinity && distancia > NUMEROS.criticoDeLonge.distancia) chance += ficha.somas.criticoDeLonge;
   if (ficha.tem.has('olhoDoTemporal') && mundo.zonas.some((z) => z.tipo === 'temporal' && z.dono === autor && Math.hypot(inimigo.x - z.x, inimigo.z - z.z) < z.raio)) {
@@ -132,7 +154,12 @@ function chanceDeCritico(mundo: Mundo, autor: number, jogador: Jogador | undefin
 
 /** O que acertar devolve a quem golpeou. */
 function renderNoAcerto(mundo: Mundo, jogador: Jogador, inimigo: Inimigo, { origem, ficha, uso }: Forca, critico: boolean, { queima }: Golpe): void {
+  if (critico) disparar(mundo, jogador, 'critico', { onde: inimigo });
   if (origem === 'basico') {
+    if (!uso.acertou) {
+      uso.acertou = true;
+      disparar(mundo, jogador, 'acertar', { onde: inimigo });
+    }
     if (ficha.tem.has('contraCorte') && inimigo.estado === 'preparando') devolverSopro(mundo, jogador, NUMEROS.contraCorte.sopro);
     if (!queima) return;
     if (ficha.tem.has('calorGuardado')) devolverSopro(mundo, jogador, NUMEROS.calorGuardado.sopro);
@@ -143,7 +170,7 @@ function renderNoAcerto(mundo: Mundo, jogador: Jogador, inimigo: Inimigo, { orig
   }
 }
 
-function cortarRecarga({ usos, ficha }: Jogador, id: IdDeHabilidade, segundos: number): void {
+export function cortarRecarga({ usos, ficha }: Jogador, id: IdDeHabilidade, segundos: number): void {
   if (usos[id].cargas < ficha.habilidades[id].cargas) usos[id].recarga = Math.max(0, usos[id].recarga - segundos);
 }
 
@@ -198,15 +225,19 @@ function perderVida(
 /** O que a árvore e os entalhes dão a quem deu o último golpe. O fogo derruba sem força: não é de nenhuma habilidade. */
 function renderNaQueda(mundo: Mundo, jogador: Jogador, inimigo: Inimigo, forca: Forca | undefined): void {
   const { tem } = jogador.ficha;
-  if (inimigo.queimando > 0) {
+  const deReacao = forca?.origem === 'reacao';
+  disparar(mundo, jogador, 'derrubar', { onde: inimigo, deReacao });
+  // A última queimadura chega quando o fogo acaba: quem cai por ela também caiu Queimando
+  if (inimigo.queimando > 0 || !forca) {
+    disparar(mundo, jogador, 'derrubarQueimando', { onde: inimigo, deReacao });
     if (tem.has('cinzaQuente')) devolverSopro(mundo, jogador, NUMEROS.cinzaQuente.sopro);
     // O fogo que já passou uma vez não passa de novo, nem o que nasceu de uma reação
-    if (tem.has('fagulha') && !inimigo.fogoPassado && forca?.origem !== 'reacao') {
+    if (tem.has('fagulha') && !inimigo.fogoPassado && !inimigo.fogoDePalha && !deReacao) {
       mundo.reacoes.push({ tipo: 'fagulha', autor: jogador.id, fogo: inimigo.fogo, x: inimigo.x, z: inimigo.z, de: inimigo.id });
     }
   }
   if (tem.has('ultimaSeiva') && jogador.vida > 0) {
-    const cura = Math.min(NUMEROS.ultimaSeiva.cura, jogador.folgaDeCura, vidaMaxima(jogador) - jogador.vida);
+    const cura = Math.min(NUMEROS.ultimaSeiva.cura * jogador.atributos.curaRecebida, jogador.folgaDeCura, vidaMaxima(jogador) - jogador.vida);
     jogador.folgaDeCura -= Math.max(0, cura);
     jogador.vida += Math.max(0, cura);
   }
@@ -219,8 +250,9 @@ function renderNaQueda(mundo: Mundo, jogador: Jogador, inimigo: Inimigo, forca: 
   }
 }
 
-/** O que a árvore e os entalhes devolvem tem um limite por segundo. */
-function devolverSopro(mundo: Mundo, jogador: Jogador, quanto: number): void {
+/** O que a árvore e os entalhes devolvem tem um limite por segundo, menos o que já é raro. */
+export function devolverSopro(mundo: Mundo, jogador: Jogador, quanto: number, raro = false): void {
+  if (raro) return ganharSopro(mundo, jogador, quanto);
   const cabe = Math.min(quanto, jogador.folgaDeSopro);
   if (cabe <= 0) return;
   jogador.folgaDeSopro -= cabe;
@@ -276,8 +308,9 @@ export function avancarFogo(mundo: Mundo): void {
   for (let i = mundo.inimigos.length - 1; i >= 0; i--) {
     const inimigo = mundo.inimigos[i]!;
     if (inimigo.queimando <= 0) continue;
-    inimigo.queimando -= DT;
-    inimigo.proximaQueimadura -= DT;
+    const passou = DT * (inimigo.fogoDePalha ? NUMEROS.fogoDePalha.ritmo : 1);
+    inimigo.queimando -= passou;
+    inimigo.proximaQueimadura -= passou;
     if (inimigo.proximaQueimadura > 0) continue;
     inimigo.proximaQueimadura += INTERVALO_DO_FOGO;
     const dano = inimigo.fogo * (inimigo.marcado > 0 ? DANO_NA_PRESA : 1);
@@ -299,8 +332,10 @@ export function ferirJogador(mundo: Mundo, jogador: Jogador, danoBruto: number, 
   if (jogador.vida <= 0 || jogador.invulneravel > 0) return;
   const { id, x, z } = jogador;
   const inteiro = Math.max(1, Math.round(danoBruto * (jogador.muralha > 0 ? DANO_ATRAS_DA_MURALHA : 1)));
-  let dano = inteiro * (1 - jogador.atributos.resistencia) * defesaDaArvore(jogador, comAviso);
+  const aMais = extra(jogador, 'defesa') + extraNoGolpe(mundo, jogador, 'defesa');
+  let dano = inteiro * (1 - Math.min(LIMITES.defesa, jogador.atributos.resistencia + aMais)) * defesaDaArvore(jogador, comAviso);
   jogador.semDano = 0;
+  jogador.semRosto = 0;
   jogador.emCombate = DURACAO_DA_LUTA;
   if (quem) beberSangue(quem, dano);
 
@@ -312,9 +347,16 @@ export function ferirJogador(mundo: Mundo, jogador: Jogador, danoBruto: number, 
     if (dano === 0) return;
   }
 
-  if (!mundo.imortal) jogador.vida = Math.max(0, jogador.vida - dano);
+  const salva = jogador.ficha.tem.has('aindaNao') && jogador.esperaDoAindaNao === 0 && dano >= jogador.vida;
+  if (!mundo.imortal) jogador.vida = Math.max(salva ? 1 : 0, jogador.vida - dano);
   eventos.push({ tipo: 'ferido', jogador: id, x, z, dano });
-  if (jogador.vida > 0) return;
+  if (salva && !mundo.imortal) {
+    jogador.esperaDoAindaNao = NUMEROS.aindaNao.espera;
+    // Sem isto, o golpe do inimigo ao lado, no mesmo instante, derrubaria assim mesmo
+    jogador.invulneravel = Math.max(jogador.invulneravel, NUMEROS.aindaNao.folga);
+    eventos.push({ tipo: 'reacao', qual: 'escudo', x, z, paraX: x, paraZ: z, raio: jogador.raio });
+  }
+  if (jogador.vida > 0) return disparar(mundo, jogador, 'levarDano');
   jogador.acao = undefined;
   jogador.impulso = undefined;
   jogador.ecos = [];

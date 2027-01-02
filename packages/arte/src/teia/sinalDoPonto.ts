@@ -1,9 +1,9 @@
-import type { EfeitoDaTeia, PontoDaTeia, SomaDaTeia } from '@segundo-sopro/arvore';
-import type { Sinal } from '../arvore/sinais.ts';
-import { DOS_PONTOS } from '../arvore/sinais.ts';
+import type { EfeitoDaTeia, PontoDaTeia } from '@segundo-sopro/arvore';
+import type { Soma } from '@segundo-sopro/sim';
+import { DOS_PONTOS, type Sinal } from './sinais.ts';
 
 // O sinal de cada Fruto sai do que ele faz: quem aprende um desenho reconhece os outros.
-const DAS_SOMAS: Record<SomaDaTeia, Sinal> = {
+const DAS_SOMAS: Record<Soma, Sinal> = {
   area: 'area', danoDePerto: 'punho', danoDoFogo: 'fogo', duracaoDoFogo: 'tempo', critico: 'alvo', criticoDeLonge: 'olho', velocidadeDosProjeteis: 'seta', alcanceDosProjeteis: 'seta',
   recargaDasBotas: 'bota', vida: 'coracao', defesa: 'escudo', defesaDeAvisos: 'escudo', duracaoDosEstados: 'laco', duracaoDoPeito: 'escudo', danoDoBasico: 'espada', ritmoDoBasico: 'espada',
   alcanceDoBasico: 'espada', criticoDoBasico: 'alvo', danoDaPrincipal: 'raio', recargaDaPrincipal: 'tempo', custoDaPrincipal: 'gota', empurraoDaPrincipal: 'punho', danoDaSuprema: 'raio',

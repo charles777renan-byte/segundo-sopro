@@ -1,8 +1,7 @@
 import type { TipoDeArma } from '@segundo-sopro/sim';
-import type { Saldo } from './escolhas.ts';
 
-// De onde vêm os pontos. Cada feito vale um, uma vez por personagem. Os do tronco saem do que já está
-// guardado: quem jogou antes da árvore recebe na hora os pontos do que já fez.
+// De onde vêm os pontos da teia: dos feitos no mundo, uma vez por personagem, e da Maestria das três armas.
+// Tudo sai do que já está guardado: quem jogou antes da teia recebe na hora os pontos do que já fez.
 
 /** O que o servidor sabe de alguém e que conta como feito. */
 export interface Historia {
@@ -51,19 +50,16 @@ export const FEITOS: readonly Feito[] = [
   ...DESCOBERTAS.map(({ id, nome }): Feito => ({ id: `descoberta-${id}`, nome: `Descobrir: ${nome}`, feito: (h) => h.descobertas.includes(id) })),
 ];
 
-/** Nesta versão. A completa tem 80 no tronco e 25 em cada galho. */
-export const MAXIMO_NO_TRONCO = 12;
-export const MAXIMO_NO_GALHO = 10;
+/** O bastante para dois ou três cantos da teia, e nunca para ela toda. */
+export const MAXIMO_DE_PONTOS = 100;
+export const PONTOS_POR_FEITO = 3;
+/** Esta conta tem sempre todos os pontos, e refazer é grátis: serve para experimentar a teia. O servidor só atende este computador. */
+export const CONTA_DE_TESTES = 'testes';
+/** A cada tantos níveis de Maestria, em cada arma, mais um ponto. */
 export const MAESTRIA_POR_PONTO = 4;
 
-export const pontosDoGalho = (maestria: number): number => Math.min(MAXIMO_NO_GALHO, Math.floor(maestria / MAESTRIA_POR_PONTO));
-
-export function saldoDe(historia: Historia, maestrias: Readonly<Record<TipoDeArma, number>>): Saldo {
-  const feitos = FEITOS.filter(({ feito }) => feito(historia)).length;
-  return {
-    tronco: Math.min(MAXIMO_NO_TRONCO, feitos),
-    espada: pontosDoGalho(maestrias.espada),
-    arco: pontosDoGalho(maestrias.arco),
-    cajado: pontosDoGalho(maestrias.cajado),
-  };
+export function saldoDe(historia: Historia, maestrias: Readonly<Record<TipoDeArma, number>>): number {
+  const feitos = FEITOS.filter(({ feito }) => feito(historia)).length * PONTOS_POR_FEITO;
+  const daMaestria = Object.values(maestrias).reduce((soma, nivel) => soma + Math.floor(nivel / MAESTRIA_POR_PONTO), 0);
+  return Math.min(MAXIMO_DE_PONTOS, feitos + daMaestria);
 }

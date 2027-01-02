@@ -140,6 +140,8 @@ export interface Inimigo extends Corpo {
   fogo: number;
   /** O fogo veio de outro inimigo, e não passa adiante outra vez. */
   fogoPassado: boolean;
+  /** O fogo queima três vezes mais rápido e não passa a ninguém. */
+  fogoDePalha: boolean;
   /** Id do jogador que ele persegue. Zero antes de escolher. */
   alvo: number;
   /** Ponto do chão marcado pelo ataque em preparo. */
@@ -227,7 +229,7 @@ export function surgir(mundo: Mundo, tipo: TipoDeInimigo, x: number, z: number, 
     folgaDoPreso: 0,
     reagiu: 0,
     fogo: 3,
-    fogoPassado: false,
+    fogoPassado: false, fogoDePalha: false,
     alvo: 0,
     alvoX: 0,
     alvoZ: 0,
