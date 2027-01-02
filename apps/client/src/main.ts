@@ -6,8 +6,8 @@ import { criarAchados } from './achados.ts';
 import { carregarArte, ErroDeArte } from './arte/carregar.ts';
 import { criarAuras } from './auras.ts';
 import { desenharAvisos } from './avisos.ts';
-import { buildDaConta } from '@segundo-sopro/arvore';
-import { criarContaRemota } from './bolsa/conta.ts';
+import { buildDaConta, type PedidoDaArvore } from '@segundo-sopro/arvore';
+import { criarContaRemota, criarEnvio } from './bolsa/conta.ts';
 import { criarJanela, criarRecados } from './bolsa/janela.ts';
 import { novidades } from './bolsa/textos.ts';
 import { APARENCIA_PADRAO, type PecasDoVisual, type Visual } from './boneco/index.ts';
@@ -37,6 +37,8 @@ import { criarPartidaRemota, type PartidaRemota } from './rede/partida.ts';
 import type { Vista } from './rede/vista.ts';
 import { uFuro } from './sprites.ts';
 import { criarTela } from './tela.ts';
+import { criarJanelaDaTeia } from './teia/janela.ts';
+import { porQueNaoMexer } from './teia/lugar.ts';
 import { criarZonas } from './zonas.ts';
 
 /** O que dá para dizer a quem joga como está. */
@@ -101,12 +103,22 @@ async function iniciar(): Promise<void> {
     () => criacao.aberta || mundo.conversando,
     (conjunto) => rostoDe(visuais.get(partida.vista?.jogador.id ?? 0)?.tres[conjunto - 1]),
   );
+  const naArvore = criarEnvio<PedidoDaArvore>((chave, pedido) => ligacao.pedirNaArvore(chave, pedido));
+  const teia = criarJanelaDaTeia(achar('teia'), document.querySelector<HTMLElement>('[data-teia]')!, {
+    pedir: naArvore.pedir,
+    porQueNao: () => porQueNaoMexer(lugarAtual, partida.vista?.jogador),
+    bloqueada: () => criacao.aberta || mundo.conversando || !partida.vista,
+    aoAbrir() {
+      janela.fechar();
+      mundo.fecharTudo();
+    },
+  });
   const mundo = criarMundo(arte, tela, {
     interagir: pedidos.pedir,
     avisar,
     rosto: meuRosto,
     abrirServico: (servico) => janela.abrir(servico === 'loja' ? 'loja' : 'restaurar'),
-    outraJanela: () => janela.aberta || criacao.aberta,
+    outraJanela: () => janela.aberta || criacao.aberta || teia.aberta,
     fecharOutraJanela: janela.fechar,
   });
   const criacao = criarCriacao(achar('criacao'), (personagem) => pedidos.pedir({ tipo: 'criar', personagem }), (aparencia, pecas) =>
@@ -137,6 +149,7 @@ async function iniciar(): Promise<void> {
     mundo.entrarEm(mapa);
     luz.entrarEm(mapa);
     janela.fechar();
+    teia.fechar();
     const { vista } = partida;
     if (!vista) return;
     heroi.atualizar(vista.jogador, 1, 0);
@@ -178,6 +191,7 @@ async function iniciar(): Promise<void> {
       limpar();
       conta.receberAchados([]);
       conta.voltou();
+      naArvore.voltou();
     },
     aoReceber(foto) {
       // A sala nova começa nas ondas. Quem estava em um teste volta para ele
@@ -200,9 +214,15 @@ async function iniciar(): Promise<void> {
       semServidor.hidden = false;
     },
     aoMudarConta: conta.receber,
-    aoMudarArvore: (arvore) => partida.crescer(buildDaConta(arvore)),
+    aoMudarArvore(arvore) {
+      partida.crescer(buildDaConta(arvore));
+      teia.receber(arvore);
+    },
     aoAchar: conta.receberAchados,
-    aoResponder: conta.responder,
+    aoResponder(chave, resposta) {
+      conta.responder(chave, resposta);
+      naArvore.responder(chave, resposta);
+    },
     aoAvisar: avisar,
     aoMudarDeMapa(novo) {
       const mapa = mapaDe(novo);
@@ -338,7 +358,7 @@ async function iniciar(): Promise<void> {
     requestAnimationFrame(quadro);
     const duracao = Math.max(0, agora - anterior);
     // Sozinho, uma janela aberta pausa: sem comandos, o mundo do servidor espera
-    const pausado = (janela.aberta || mundo.ocupado) && partida.sozinho;
+    const pausado = (janela.aberta || mundo.ocupado || teia.aberta) && partida.sozinho;
     const segundos = pausado ? 0 : Math.min(duracao / 1000, 0.1);
     anterior = agora;
     const inicio = performance.now();
@@ -349,6 +369,8 @@ async function iniciar(): Promise<void> {
     // O que foi apertado na janela não pode virar golpe quando ela fechar
     if (pausado) controles.ler();
     else simular(passos);
+    // A teia cobre a tela toda: desenhar o jogo por baixo dela só gastaria
+    if (teia.aberta && pausado) return;
     const { vista } = partida;
     const fracao = pausado ? 1 : relogio.fracao();
     trocarVisuais(vista);
@@ -394,6 +416,7 @@ async function iniciar(): Promise<void> {
         luta,
         ligacao,
         conta,
+        teia,
         pedidos,
         get lugar() {
           return lugarAtual;

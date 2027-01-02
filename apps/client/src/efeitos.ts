@@ -315,6 +315,20 @@ export function criarEfeitos(arte: Pick<Arte, 'explosao'>): Efeitos {
               return void ondas.push({ x, z, raio, duracao: 0.35, tempo: 0, cor: cor('#9be58a') });
             case 'escudo':
               espirrar(14, evento, SOPRO, { forca: 2, altura: 0.9, gravidade: -1 });
+              return;
+            case 'brasas':
+              // Fogo baixo que se espalha pelo chão: menor do que um estouro, que fere
+              for (let i = 0; i < 12; i++) {
+                const angulo = (i * Math.PI) / 6;
+                espirrar(3, { x: x + Math.sin(angulo) * raio * 0.7, z: z + Math.cos(angulo) * raio * 0.7 }, FOGO, { forca: 1.2, subida: 2.5, altura: 0.1, gravidade: -1 });
+              }
+              return void ondas.push({ x, z, raio, duracao: 0.3, tempo: 0, cor: COR_DA_EXPLOSAO });
+            case 'abalo':
+              for (let i = 0; i < 12; i++) {
+                const [a, b] = [Math.sin((i * Math.PI) / 6), Math.cos((i * Math.PI) / 6)];
+                empoeirar(x + a * raio * 0.4, z + b * raio * 0.4, a * 4, b * 4);
+              }
+              ondas.push({ x, z, raio, duracao: 0.35, tempo: 0, cor: cor('#e8d9b0') });
           }
           return;
         }

@@ -1,5 +1,5 @@
 import { Client, type Room } from '@colyseus/sdk';
-import type { ArvoreDaConta } from '@segundo-sopro/arvore';
+import type { ArvoreDaConta, PedidoDaArvore } from '@segundo-sopro/arvore';
 import type { Achado, Conta, Pedido, Resposta } from '@segundo-sopro/itens';
 import {
   ENDERECO,
@@ -28,6 +28,7 @@ export interface Ligacao {
   recomecar(modo: Modo): void;
   /** Sem ligação, o pedido se perde: quem pediu manda de novo, com a mesma chave. */
   pedir(chave: string, pedido: Pedido): void;
+  pedirNaArvore(chave: string, pedido: PedidoDaArvore): void;
   /** Falar, colher, usar e o resto que se faz com o mundo fora da luta. */
   /** Falso quando não há ligação: ninguém vai responder. */
   interagir(chave: string, interacao: Interacao): boolean;
@@ -101,5 +102,6 @@ export function criarLigacao({ conta, arena }: { conta: string; arena: boolean }
       return sala !== undefined;
     },
     pedir: (chave, pedido) => sala?.send(MENSAGEM.pedido, [chave, pedido]),
+    pedirNaArvore: (chave, pedido) => sala?.send(MENSAGEM.pedidoDaArvore, [chave, pedido]),
   };
 }

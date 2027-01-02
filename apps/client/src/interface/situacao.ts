@@ -2,6 +2,7 @@ import {
   CONSUMIVEIS,
   consumivelDaVez,
   custoDe,
+  podePagar,
   habilidadeDoBotao,
   recargaDe,
   RECARGA_DA_POCAO,
@@ -44,7 +45,7 @@ export function situacaoDoBotao(jogador: Jogador, botao: BotaoDaBarra): Situacao
     falta: Math.min(1, falta / recargaDe(jogador, id)),
     segundos: Math.ceil(falta),
     cargas: jogador.ficha.habilidades[id].cargas > 1 ? cargas : undefined,
-    apagado: jogador.sopro < custoDe(jogador, id),
+    apagado: !podePagar(jogador, custoDe(jogador, id)),
   };
 }
 

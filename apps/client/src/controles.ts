@@ -74,7 +74,7 @@ export function criarControles(tela: Tela): Controles {
   addEventListener('mousedown', (e) => {
     const acao = ACAO_DO_MOUSE[e.button];
     // Clique em botão da página não é golpe
-    if (!acao || !(e.target instanceof HTMLCanvasElement)) return;
+    if (!acao || !(e.target instanceof HTMLCanvasElement) || e.target.id !== 'jogo') return;
     segurados[acao] = pedidos[acao] = true;
   });
   addEventListener('mouseup', (e) => {

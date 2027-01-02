@@ -1,5 +1,7 @@
 # Sistema de builds: Tronco e galhos
 
+> Em 2 de janeiro de 2027 a árvore de 150 pontos deu lugar à teia de 1.545. Onde este documento e o `docs/DECISOES.md` discordarem, vale o `DECISOES.md`.
+
 **Situação:** o Charles escolheu o caminho "Tronco e galhos" em 31/12/2026. **Ele aprovou o plano em 1º de janeiro de 2027.** Nada foi construído ainda.
 
 **O que importa mais, nas palavras dele:** "não se preocupe com o balanceamento das skills e etc, apenas quero que fique muito bom". O capricho vai para três coisas: habilidades que mudam de verdade o jeito de jogar, efeitos bonitos e uma tela gostosa de usar. Os números são simples e ficam como estão aqui; ninguém gasta tempo medindo ou afinando.

@@ -9,9 +9,9 @@ MMO RPG isekai de navegador, em pixel art 2D isométrica. Responda sempre em por
 
 O Charles jogou, gostou e autorizou juntar ao `main` em 1º/1/2027, com as fases 2 e 3 incluídas. Cidade, três mapas de caça, Fenda de Caça, criação de personagem, Ato 1, coleta e contratos. O que foi decidido: `docs/DECISOES.md`, em 1º de janeiro de 2027. Sem mercado, grupo e chat. **Não avance para a fase 5 sem a aprovação do Charles.** Trabalho novo vai em um ramo próprio; o `main` só muda depois de ele jogar e gostar.
 
-## Árvore de builds: em construção, no ramo `arvore`
+## Teia de builds: dentro do jogo, no ramo `arvore`
 
-Regras, entalhes e salvamento prontos para a árvore de 150 pontos. O Charles escolheu a Mesa de Pedra e pediu uma árvore gigante: a teia nova, de 1.545 pontos, está em dados e em uma amostra clicável. **Espere ele aprovar a amostra antes de ligar a teia à luta e construir a tela.** O design: `docs/superpowers/specs/2026-12-31-sistema-de-builds-design.md`.
+A teia de 1.545 pontos, na Mesa de Pedra com a cor na beirada, abre na tecla T: tela, salvamento e as seis regiões das correntes valendo na luta. As três regiões das armas estão fechadas, à espera dos poderes novos (`REGIOES_ABERTAS`). **Espere o Charles jogar e gostar antes de juntar ao `main`**, e ele dizer se prefere "acende na hora" ou "marca, e eu confirmo". As regras: `docs/DECISOES.md`, em 2 de janeiro de 2027. O design antigo, com a árvore de 150 pontos: `docs/superpowers/specs/2026-12-31-sistema-de-builds-design.md`.
 
 ## Poderes: uma amostra, no ramo `arvore`
 
@@ -51,6 +51,7 @@ Passos:
 | `npm install` | Instala as dependências |
 | `npm run dev` | Liga o servidor do jogo e a página, juntos: http://localhost:5173 |
 | http://localhost:5173/?conta=ana | Joga com outra conta, para testar. Sem isso, é a `principal` |
+| http://localhost:5173/?conta=testes | A conta com todos os 100 pontos da teia, que refaz de graça |
 | http://localhost:5173/?mapa=arena | A arena de testes, com as ondas e os botões de 50, 150 e 300 |
 | http://localhost:5173/?hora=22&clima=chuva | Uma hora parada (0 a 24) e um clima: `limpo`, `nublado`, `chuva` ou `nevoa` |
 | http://localhost:5173/?fps | O jogo com o medidor de quadros |
@@ -61,6 +62,7 @@ Passos:
 | `npm run carga` | Mede o servidor com dois jogadores simulados e 150 inimigos, em uns 40 segundos |
 | `npm test` | Roda os testes uma vez |
 | `npm run arte` | Desenha de novo as imagens do estilo Anime. `npm run arte -- rato` faz só o rato. Tudo leva uns 5 minutos |
+| `npm run teia` | Desenha de novo a mesa da teia. Rode depois de mudar o lugar de um ponto |
 | `npm run tipos` | Confere os tipos do TypeScript |
 | `npm run conferir` | Tipos, testes e versão final. Rode antes de cada commit |
 
@@ -72,7 +74,7 @@ Passos:
   - `bando.ts`: afasta quem está sobreposto. `chegada.ts`: as ondas da arena de teste.
   - `equipamento.ts`: peças, conjuntos e a ficha de cada habilidade (custo, recarga, cargas). `acoes.ts`: o que cada uma faz.
   - `atributos.ts`: o que a roupa muda em quem veste. `vestir(mundo, id, conjuntos)` troca as peças. `consumiveis.ts`: os da tecla F.
-  - `build.ts` e `ficha.ts`: o que a árvore muda em quem luta. Toda regra pergunta à ficha (`ficha.tem`, `ficha.somas`), e nenhuma conhece a árvore. `Forca` é a foto de quem golpeou: flechas, áreas e ecos a levam com eles.
+  - `build.ts` e `ficha.ts`: o que a árvore muda em quem luta. Toda regra pergunta à ficha (`ficha.tem`, `ficha.somas`), e nenhuma conhece a teia. `condicoes.ts`: o que só vale em certa hora (vida baixa, alvo perto). `gatilhos.ts`: "ao fazer isto, acontece aquilo". `Forca` é a foto de quem golpeou: flechas, áreas e ecos a levam com eles.
   - `poderes/`: os poderes de achar e escolher. `fichas.ts` são os dados; `mecanicas.ts`, o que cada um faz, a partir de onde o golpe sai; `avancarComPoderes` embrulha o `avancar`. O jogo ainda não usa.
   - `estados.ts`: Queimando, Abalado, Preso e o que acontece quando se juntam.
   - `dano.ts`: quem fere quem, crítico e Queimando. `projeteis.ts`: flechas e fogo. `zonas.ts`: áreas que ficam no chão.
@@ -81,9 +83,9 @@ Passos:
 - `packages/itens`: o catálogo e as contas dos itens. Não guarda nada e não sabe de rede.
   - `catalogo/*.json`: peças, atributos, materiais, consumíveis e o texto das habilidades. `catalogo.ts` confere tudo ao abrir e recusa id repetido ou campo errado, dizendo onde.
   - `forca.ts`: **o único lugar** que transforma peças em números. `item.ts`: o que é um item e o sorteio de relíquias. `saque.ts`: o que cada inimigo deixa. `oficina.ts`: custos. `maestria.ts`: níveis de 1 a 100.
-- `packages/arvore`: a árvore de builds em dados. Não guarda nada e não sabe de rede.
-  - `pontos.ts`: os 150 pontos e o que cada um muda. `textos.ts`: o que o Charles pode reescrever. `escolhas.ts`: o que dá para pegar e devolver. `entalhes.ts` e `feitos.ts`: os entalhes e o que rende pontos. `conta.ts`: o que se guarda, os pedidos e os custos.
-  - `teia/`: a teia nova, que ainda não está ligada à luta. `conteudo.ts` é o que há em cada região, `efeitos.ts` são as peças dos efeitos e o texto delas, `teia.ts` põe tudo no lugar e acha caminhos.
+- `packages/arvore`: a teia de builds em dados. Não guarda nada e não sabe de rede.
+  - `teia/`: `conteudo.ts` é o que há em cada região e quais estão abertas, `efeitos.ts` são as peças dos efeitos e o texto delas, `teia.ts` põe tudo no lugar e acha caminhos.
+  - `textos.ts`: o que o Charles pode reescrever. `escolhas.ts`: o que dá para pegar e devolver. `entalhes.ts`: os entalhes. `feitos.ts`: o que rende pontos. `conta.ts`: o que se guarda, os pedidos e os custos.
   - Mudou ou tirou um ponto? Aumente `VERSAO_DA_ARVORE`: o que sumiu volta para a pessoa gastar.
 - `packages/mapas`: as receitas dos mapas, o gerador e quem confere se dá para chegar a tudo. `prontos/*.json` é o resultado; não edite à mão. `fenda.ts` monta a Fenda de Caça a partir de uma semente: o servidor manda só a semente, e o navegador monta a mesma.
 - `packages/historia`: diário, conversas, contratos e criação de personagem. `textos/*.json` são os textos que o Charles pode mudar. `jornada.ts` são contas puras: recebe um fato e responde o diário novo.
@@ -96,12 +98,13 @@ Passos:
   - O progresso fica em `dados/jogo.sqlite`, fora do Git. Para testar sem mexer nele, ligue com a variável `PROGRESSO` apontando para outro arquivo.
 - `packages/arte`: gera as imagens do estilo Anime fora do jogo, a partir de modelos em código. O resultado vai para o Git.
   - `folhas.ts`: a lista de tudo o que é gerado. `modelo.ts` e `desenhar.ts`: formas e pixels.
-  - `heroi/`: `esqueleto.ts` e `poses.ts` valem para todos; `comEspada.ts`, `comArco.ts` e `comCajado.ts` são os movimentos de cada arma; `guardiao.ts`, `cacador.ts` e `arcanista.ts` são as peças de cada linha; `roupa.ts` junta tudo. `rato.ts`, `espantalho.ts` e `desertor.ts`: os inimigos; o desertor usa o esqueleto do herói. `efeitos/`: flechas, fogo, escudos e Barreira. `icones.ts`: os da barra de habilidades. `iconesDeItens.ts`: os da bolsa, provisórios até o Charles escolher a arte dos equipamentos. `interface/`: retratos, corujas, pedra, molduras e números. `cenario/`: chão, muros, cercas e plantas.
+  - `heroi/`: `esqueleto.ts` e `poses.ts` valem para todos; `comEspada.ts`, `comArco.ts` e `comCajado.ts` são os movimentos de cada arma; `guardiao.ts`, `cacador.ts` e `arcanista.ts` são as peças de cada linha; `roupa.ts` junta tudo. `rato.ts`, `espantalho.ts` e `desertor.ts`: os inimigos; o desertor usa o esqueleto do herói. `efeitos/`: flechas, fogo, escudos e Barreira. `icones.ts`: os da barra de habilidades. `iconesDeItens.ts`: os da bolsa, provisórios até o Charles escolher a arte dos equipamentos. `interface/`: retratos, corujas, pedra, molduras e números. `cenario/`: chão, muros, cercas e plantas. `teia/`: a mesa, as peças e os sinais da teia, e as medidas que o cliente usa.
   - O chão e as sombras são os da arena das regras. Se ela mudar, um teste falha e diz o que rodar.
 - `apps/client`: só desenha e lê os controles. Nunca decide regra.
   - `rede/`: `previsao.ts` adianta o próprio jogador com as mesmas regras; `vista.ts` é o mundo que o desenho e a interface leem, montado com as fotos; `partida.ts` junta os dois; `ligacao.ts` fala com o servidor.
   - `bolsa/`: a janela de personagem, bolsa e oficina. `conta.ts` guarda o que o servidor contou e repete pedidos sem resposta; `textos.ts` são contas puras, com teste; `janela.ts` abre, fecha e desenha. Ela só pede: quem decide é o servidor. Sozinho na partida, a janela aberta pausa o jogo. `achados.ts`: as relíquias no chão.
   - `mundo/`: o que se faz fora da luta. `alvos.ts` decide o que a tecla G faz e para onde o diário aponta; `dialogo.ts`, `diario.ts`, `mapaGrande.ts` e `criacao.ts` são as janelas.
+  - `teia/`: a janela da teia. `rascunho.ts` são contas puras: acende na hora, pede ao servidor e volta atrás se ele recusar. `mesa.ts` desenha, `camera.ts` anda e aproxima, `janela.ts` junta tudo.
   - `luz/`: a hora do dia, as luzes e o clima. `hora.ts` e `clima.ts` são contas puras; `fontes.ts` acha os lampiões de cada mapa; `sombreado.ts` é o pedaço de sombreador que tudo usa para receber luz. Cada lote de sprites diz como recebe (`luz`); o que fica por cima de tudo usa `propria`.
   - `poderes/`: a arena dos poderes, sem servidor. `desenho.ts` mostra cada um, `roteiro.ts` são as cenas que tocam sozinhas, `pincel.ts` pinta pixels na hora.
   - `passadas.ts`: quanto cada inimigo já andou e para onde está virado, só para o desenho.

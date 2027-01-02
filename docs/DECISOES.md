@@ -11,29 +11,32 @@ O Charles escolheu a Mesa de Pedra e pediu: "só que eu achei poucas skills, que
 - **Uma teia só, com 1.545 pontos,** no lugar do tronco de 60 e dos três galhos de 30: nove regiões (as seis correntes do Sopro, todas abertas, e uma para cada arma), 126 Frutos e 27 Juramentos, todos diferentes. Está em `packages/arvore/src/teia`.
 - **Os pontos das regiões de arma só valem com ela na mão.** O caminho automático evita gastar neles sem precisar.
 - **Cada efeito é feito de peças** ("quando", "ao fazer", "acontece"), e o texto sai delas. A luta vai ler as mesmas peças.
-- **Por confirmar com ele:** 100 pontos para gastar e até três Juramentos. É o que a amostra usa.
-- **Ordem:** primeiro a amostra clicável (`packages/arte/estudos/teia`); a luta, o salvamento e a tela do jogo só passam para a teia depois que ele aprovar. Até lá, as regras abaixo continuam ligadas à árvore de 150 pontos.
 
-### A teia: o Charles quer mudar as cores e o jeito de mexer
+### A teia: cor na beirada, e dentro do jogo
 
-Ele viu a amostra e pediu "as cores e o jeito de mexer". A amostra nova deixa comparar, com um clique:
+Entre três versões de cor, o Charles escolheu a **Cor na beirada**: a pedra é escura no centro e ganha a cor de cada região perto da borda. Com a escolha, a teia entrou no jogo, no ramo `arvore`. **O `main` só a recebe depois que ele jogar e gostar.** As amostras ficam no histórico do Git, no commit `9fcef55`.
 
-- **Três versões de cor:** pedra escura com a cor só nos pontos, cores vivas por região, e cor na beirada da mesa. As nove regiões ganharam cores bem separadas.
-- **Jeito de mexer:** a mesa desliza depois de solta, o zoom é contínuo e segue o mouse, W, A, S e D andam, os pontos levantam embaixo do mouse, e uma luz corre pelo caminho.
-- **Dois jeitos de acender:** na hora, ou marcar e confirmar.
+- **Tecla T.** Dá para olhar em qualquer lugar; para mexer, só na cidade ou perto de um Farol, fora de luta. Sozinho na partida, a janela aberta pausa o jogo.
+- **As seis regiões das correntes valem na luta.** As três das armas de teste (espada, arco e cajado) aparecem na mesa, mas estão **fechadas**: vão mudar para servir aos poderes novos, que ele ainda não respondeu. Abrir uma é acrescentar o nome dela em `REGIOES_ABERTAS`.
+- **Dois jeitos de acender:** "acende na hora" é o de fábrica, e "marca, e eu confirmo" fica ao lado. **Falta ele dizer qual prefere.**
+- **A conta `testes` tem sempre os 100 pontos** e refaz de graça, para experimentar: http://localhost:5173/?conta=testes
 
-**Falta ele escolher.** Falta também decidir as três regiões das armas de teste (espada, arco e cajado), que devem mudar para servir aos poderes novos.
+Sugestões minhas, fáceis de mudar e **por confirmar com ele**:
+
+- Até 100 pontos para gastar, em um saldo só, e até três Juramentos.
+- Cada um dos 17 feitos rende 3 pontos, e cada 4 níveis de Maestria, de qualquer arma, rendem mais 1.
+- Limites: defesa até 75%, velocidade até 50% a mais, nenhuma recarga abaixo da metade.
 
 ### Árvore de builds: as regras e o salvamento, no ramo `arvore`
 
-Feito pela sessão da nuvem. **Falta a tela**, que espera o Charles escolher o visual entre três amostras (`packages/arte/estudos/arvore`). Sem ela, ninguém pega pontos jogando: quem não tem build luta exatamente como antes.
+Feito pela sessão da nuvem. A tela é a da teia, acima. Quem não tem build luta exatamente como antes.
 
 - **Quem já joga recebe os pontos do que já fez**, e o progresso antigo passa sozinho para o formato novo, com cópia guardada.
 - **Mexer na árvore pede a cidade ou um Farol, fora de luta.** Restaurar e moer entalhe é com a Gorete.
-- **Devolver pontos é grátis nas primeiras 10 horas** e por 14 dias depois que a árvore mudar. Depois custa 40 de prata por ponto.
+- **Devolver pontos é grátis nas primeiras 10 horas** e por 14 dias depois que a teia mudar. Depois custa 40 de prata por ponto.
 - **Restaurar um entalhe custa 60 de prata e 4 Ecos fracos.** O repetido vira 2 de pó, que paga os Ecos do próximo.
-- **Entalhe partido vai direto para a bolsa** e só cai depois do primeiro Fruto. Os que faltam saem mais.
-- **Três plantas salvas.** Cada uma tem o próprio tronco e os próprios entalhes; os galhos das armas são os mesmos em todas.
+- **Entalhe partido vai direto para a bolsa** e só cai depois do primeiro Fruto. Os que faltam saem mais. A janela de entalhes ainda não existe.
+- **Três builds salvas.** Cada uma tem os próprios pontos e os próprios entalhes.
 - **Limites para a luta não sair do controle:** crítico até 60%, recarga nunca abaixo da metade, e uma reação não gera outra.
 
 ## 1º de janeiro de 2027

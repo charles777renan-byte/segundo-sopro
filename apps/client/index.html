@@ -52,6 +52,7 @@
       <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> andar</span>
       <span><kbd>Mouse</kbd> mirar</span>
       <button type="button" data-abrir="personagem"><kbd>B</kbd> bolsa e personagem</button>
+      <button type="button" data-teia><kbd>T</kbd> <span>teia</span></button>
       <button type="button" data-mundo="diario"><kbd>J</kbd> diário</button>
       <button type="button" data-mundo="mapa"><kbd>M</kbd> mapa</button>
       <button type="button" data-abrir="restaurar"><kbd>O</kbd> oficina</button>
@@ -89,6 +90,41 @@
     <section id="mapa-grande" class="folha" aria-label="Mapa" hidden></section>
     <section id="dialogo" aria-label="Conversa" aria-live="polite" hidden></section>
     <section id="criacao" aria-label="Criação de personagem" hidden></section>
+    <section id="teia" aria-label="Teia de pontos" hidden>
+      <canvas aria-label="A teia de pontos. Arraste, ou use W, A, S e D, para andar, e a roda do mouse para aproximar. No teclado: setas escolhem um ponto, Enter acende, Backspace devolve, mais e menos aproximam."></canvas>
+      <nav class="regioes painel" aria-label="Regiões"></nav>
+      <section class="lado painel" aria-label="A sua build">
+        <div class="topo">
+          <span class="restam"></span> <span>para gastar</span> <span class="saldo"></span>
+          <button type="button" class="fechar">Fechar <kbd>T</kbd></button>
+        </div>
+        <div class="plantas" role="group" aria-label="Builds guardadas"><span>Builds</span></div>
+        <div class="build" tabindex="0" aria-label="O que a sua build faz"></div>
+      </section>
+      <div class="pe">
+        <p class="lugar painel" hidden></p>
+        <div class="marcacao painel" hidden>
+          <button type="button" class="confirmar"></button>
+          <button type="button" class="cancelar">Cancelar</button>
+        </div>
+        <div class="baixo painel">
+          <input class="busca" type="search" placeholder="Buscar: crítico, botas, cura" aria-label="Buscar por nome ou efeito" />
+          <span class="achados" role="status"></span>
+          <button type="button" class="tudo">Ver tudo</button>
+          <button type="button" class="centro">Ir ao centro</button>
+          <button type="button" class="desfazer">Desfazer</button>
+          <button type="button" class="limpar">Apagar tudo</button>
+          <div class="clique" role="group" aria-label="Ao clicar">
+            <span>Ao clicar:</span>
+            <button type="button" value="acender">Acende na hora</button>
+            <button type="button" value="marcar">Marca, e eu confirmo</button>
+          </div>
+        </div>
+      </div>
+      <div class="dica painel" role="status" hidden><h2></h2><div class="tipo"></div><ul></ul><p class="custo"></p></div>
+      <p class="recado painel" role="alert" hidden></p>
+      <p class="abrindo" hidden>Abrindo a mesa…</p>
+    </section>
     <dialog id="queda" aria-labelledby="queda-titulo">
       <h1 id="queda-titulo">Você caiu</h1>
       <p id="queda-resumo"></p>
