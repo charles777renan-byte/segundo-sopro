@@ -26,6 +26,8 @@ export interface Heroi {
   usarVisual(visual: Visual | undefined, guardados?: readonly Visual[]): void;
   /** Fração de 0 a 1 entre o passo anterior e o atual da simulação. */
   atualizar(jogador: Jogador, fracao: number, segundos: number): void;
+  /** Um contorno claro em volta dele: é para não se perder quando a tela vira tinta. */
+  destacar(sim: boolean): void;
 }
 
 interface Vulto {
@@ -91,12 +93,14 @@ export function criarHeroi(folhas: Readonly<Record<Linha, FolhaAnimada>>, { comM
   const lugar = { x: 0, y: 0 };
   let ultima: { roupa: Roupa; quadro: number } | undefined;
   let clarao = 0;
+  let destacado = false;
   let proximoVulto = 0;
   let vultos: Vulto[] = [];
 
   return {
     grupo,
     lugar,
+    destacar: (sim) => void (destacado = sim),
     usarVisual(novo, outros = []) {
       // Outra pessoa, ou outra cara: o que estava aqui não pode aparecer nem por um instante
       if (JSON.stringify(novo?.aparencia) !== JSON.stringify(visual?.aparencia)) ultimas.clear();
@@ -153,6 +157,7 @@ export function criarHeroi(folhas: Readonly<Record<Linha, FolhaAnimada>>, { comM
       }
       // Como lobo, quem aparece é ele: o desenho fica com os poderes
       if (!lobo) roupa.corpo.por(lugar.x, lugar.y, quadro, lugar.y, clarao > 0 ? 0.8 : 0);
+      if (destacado && !lobo) for (const [a, b] of [[2, 0], [-2, 0], [0, 2], [0, -2]] as const) roupa.vultos.por(lugar.x + a, lugar.y + b, quadro, lugar.y - 1, 1);
       for (const vulto of vultos) {
         vulto.tempo += segundos;
         const forca = 0.5 * (1 - vulto.tempo / DURACAO_DO_VULTO);

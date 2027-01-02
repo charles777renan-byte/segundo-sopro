@@ -1,4 +1,5 @@
 import {
+  AlwaysDepth,
   BufferAttribute,
   DynamicDrawUsage,
   GreaterDepth,
@@ -14,6 +15,8 @@ import { paraTela, PIXELS_POR_METRO_X, PIXELS_POR_METRO_Y } from './projecao.ts'
 import { CAMADA_DAS_MARCAS, uEscala } from './sprites.ts';
 
 const CAPACIDADE = 200;
+/** Depois da tinta dos poderes, e antes das barras de vida e dos números. */
+const ORDEM_DOS_AVISOS = 14.6;
 const CIRCULO = 0;
 const LINHA = 1;
 const ANEL = 2;
@@ -44,6 +47,7 @@ const VERTICES = /* glsl */ `
 
 const PIXELS = /* glsl */ `
   uniform float uPorCima;
+  uniform float uSoPerigo; // zero desenha tudo; acima disso, só os avisos, com esta força
   varying vec2 vPixel;
   varying vec4 vForma;
   varying vec2 vDirecao;
@@ -54,7 +58,8 @@ const PIXELS = /* glsl */ `
     return vec4(vCor.rgb, ateABorda < 0.09 ? 0.95 : cheio ? 0.55 : 0.2);
   }
   void main() {
-    float forca = mix(1.0, vCor.a, uPorCima);
+    if (uSoPerigo > 0.0 && (vCor.r < 0.9 || vCor.g > 0.5 || vCor.b > 0.4)) discard;
+    float forca = uSoPerigo > 0.0 ? uSoPerigo : mix(1.0, vCor.a, uPorCima);
     // Arredonda para o pixel de arte antes de voltar ao chão: a marca sai em pixels, como o resto
     vec2 pixel = (floor(vPixel) + 0.5) / vec2(${PIXELS_POR_METRO_X}.0, ${PIXELS_POR_METRO_Y}.0);
     vec2 chao = vec2(pixel.y + pixel.x, pixel.y - pixel.x) / 2.0;
@@ -112,6 +117,8 @@ export interface Marcas {
   /** Área de uma habilidade do jogador, com a borda em riscos que giram com o relógio. */
   cerco(x: number, z: number, raio: number, relogio: number, cor: Cor, porCima: number): void;
   anel(x: number, z: number, raio: number, meiaLargura: number, forca: number, cor: Cor): void;
+  /** De 0 a 1: quanto os avisos de perigo aparecem por cima de tudo. É para a tinta dos poderes nunca escondê-los. */
+  avisosPorCima(forca: number): void;
   enviar(): void;
 }
 
@@ -133,21 +140,26 @@ export function criarMarcas(): Marcas {
 
   // O segundo desenho aparece fraco por cima do bando: um aviso nunca fica escondido por ele
   const grupo = new Group();
+  const avisos = { value: 0 };
+  let doAviso!: Mesh;
   for (const [porCima, profundidade, ordem] of [
     [0, LessEqualDepth, 0],
     [1, GreaterDepth, 9],
+    [0, AlwaysDepth, ORDEM_DOS_AVISOS],
   ] as const) {
+    const soPerigo = profundidade === AlwaysDepth;
     const material = new ShaderMaterial({
       vertexShader: VERTICES,
       fragmentShader: PIXELS,
       transparent: true,
       depthWrite: false,
       depthFunc: profundidade,
-      uniforms: { uEscala, uPorCima: { value: porCima } },
+      uniforms: { uEscala, uPorCima: { value: porCima }, uSoPerigo: soPerigo ? avisos : { value: 0 } },
     });
     const malha = new Mesh(forma, material);
     malha.frustumCulled = false;
     malha.renderOrder = ordem;
+    if (soPerigo) doAviso = malha;
     grupo.add(malha);
   }
 
@@ -160,6 +172,8 @@ export function criarMarcas(): Marcas {
     cores.setXYZW(quantas, r / 255, g / 255, b / 255, porCima);
     return quantas++;
   }
+
+  doAviso.visible = false;
 
   return {
     grupo,
@@ -188,6 +202,10 @@ export function criarMarcas(): Marcas {
     cerco(x, z, raio, relogio, cor, porCima) {
       const i = por(x, z, raio, cor, porCima);
       if (i !== undefined) formas.setXYZW(i, CERCO, raio, 0, relogio);
+    },
+    avisosPorCima(forca) {
+      avisos.value = forca;
+      doAviso.visible = forca > 0.02;
     },
     enviar() {
       forma.instanceCount = quantas;

@@ -1,41 +1,6 @@
 import { no } from '../bolsa/pecas.ts';
 import { criarFolha, escolha, largarFoco, tecla } from './comum.ts';
-
-// As opções ficam guardadas neste navegador: são do monitor e do gosto de quem joga, e não do personagem.
-
-export interface Opcoes {
-  /** Tamanho das peças: um passo de zoom para menos ou para mais. */
-  interface: -1 | 0 | 1;
-  letra: number;
-  vida: 'canto' | 'barra';
-  bolsa: 'centro' | 'lados';
-  tremor: boolean;
-  quadros: boolean;
-  pausar: boolean;
-  missoes: boolean;
-}
-export const DE_FABRICA: Opcoes = { interface: 0, letra: 1, vida: 'barra', bolsa: 'centro', tremor: true, quadros: false, pausar: true, missoes: true };
-const ONDE = 'segundo-sopro.opcoes';
-
-/** Não confia no que estava guardado: uma opção estranha volta ao normal, e as outras ficam. */
-export function arrumarOpcoes(guardadas: unknown): Opcoes {
-  const g = (typeof guardadas === 'object' && guardadas !== null ? guardadas : {}) as Record<string, unknown>;
-  const umaDe = <V>(valor: unknown, validas: readonly V[], padrao: V): V => (validas.includes(valor as V) ? (valor as V) : padrao);
-  const sim = (nome: 'tremor' | 'quadros' | 'pausar' | 'missoes') => umaDe(g[nome], [true, false], DE_FABRICA[nome]);
-  return {
-    interface: umaDe(g['interface'], [-1, 0, 1], 0), letra: umaDe(g['letra'], [0.9, 1, 1.15, 1.3], 1),
-    vida: umaDe(g['vida'], ['canto', 'barra'], DE_FABRICA.vida), bolsa: umaDe(g['bolsa'], ['centro', 'lados'], DE_FABRICA.bolsa),
-    tremor: sim('tremor'), quadros: sim('quadros'), pausar: sim('pausar'), missoes: sim('missoes'),
-  };
-}
-
-export function lerOpcoes(): Opcoes {
-  try {
-    return arrumarOpcoes(JSON.parse(localStorage.getItem(ONDE) ?? '{}'));
-  } catch {
-    return { ...DE_FABRICA };
-  }
-}
+import { DE_FABRICA, ONDE_FICAM_AS_OPCOES, type Opcoes } from './guardadas.ts';
 
 const TECLAS: readonly (readonly [string, string])[] = [
   ['W A S D', 'andar'], ['Mouse', 'mirar'], ['Botão esquerdo', 'atacar'], ['Botão direito, Q, E, R, C', 'seus poderes'], ['Espaço', 'esquivar'], ['F', 'poção ou comida'], ['1 2 3', 'trocar de arma'],
@@ -62,7 +27,7 @@ export function criarOpcoes(onde: HTMLElement, opcoes: Opcoes, { aoMudar, aoAbri
   function mudar(novas: Partial<Opcoes>): void {
     Object.assign(opcoes, novas);
     try {
-      localStorage.setItem(ONDE, JSON.stringify(opcoes));
+      localStorage.setItem(ONDE_FICAM_AS_OPCOES, JSON.stringify(opcoes));
     } catch {
       // Sem onde guardar, vale até fechar a página
     }
@@ -81,7 +46,9 @@ export function criarOpcoes(onde: HTMLElement, opcoes: Opcoes, { aoMudar, aoAbri
         linha('Letra', escolha('Letra', [['0.9', 'Pequena'], ['1', 'Normal'], ['1.15', 'Grande'], ['1.3', 'Enorme']], String(opcoes.letra), (v) => mudar({ letra: Number(v) })), 'Já cresce sozinha em telas maiores.')),
       no('section', {}, no('h2', {}, 'Na luta'),
         linha('Vida e Sopro', escolha('Vida e Sopro', [['barra', 'Em cima da barra'], ['canto', 'No canto']], opcoes.vida, (v) => mudar({ vida: v }))),
+        linha('Tinta nos golpes', escolha('Tinta nos golpes', [['cheia', 'Cheia'], ['leve', 'Leve'], ['minima', 'Mínima']], opcoes.tinta, (v) => mudar({ tinta: v })), 'Leve: a tela inteira nunca vira tinta. Mínima: também sem letras nem trancos, para olhos sensíveis à luz.'),
         simOuNao('A tela treme nos golpes', 'tremor'), simOuNao('Missão ao lado do jogo', 'missoes'), simOuNao('Medidor de quadros', 'quadros')),
+      no('section', {}, no('h2', {}, 'Som'), linha('Volume', escolha('Volume', [['0', 'Sem som'], ['0.3', 'Baixo'], ['0.6', 'Médio'], ['1', 'Alto']], String(opcoes.som), (v) => mudar({ som: Number(v) })))),
       no('section', {}, no('h2', {}, 'Nas janelas'),
         linha('Bolsa', escolha('Bolsa', [['centro', 'No centro'], ['lados', 'Dos lados']], opcoes.bolsa, (v) => mudar({ bolsa: v }))),
         simOuNao('Parar a luta com uma janela aberta', 'pausar', 'Só quando você joga sozinho.')),

@@ -19,6 +19,7 @@
     "tipos": "tsc -p packages/sim && tsc -p packages/sim/testes && tsc -p packages/arte && tsc -p packages/itens && tsc -p packages/itens/testes && tsc -p packages/arvore && tsc -p packages/arvore/testes && tsc -p packages/mapas && tsc -p packages/historia && tsc -p packages/rede && tsc -p packages/rede/testes && tsc -p apps/server && tsc -p apps/client",
     "carga": "node apps/server/testes/carga.ts",
     "mapas": "node packages/mapas/src/ferramenta.ts",
+    "arte:nanquim": "node packages/arte/src/gerarNanquim.ts",
     "arte:janelas": "node packages/arte/src/gerarJanelas.ts",
     "arte": "node packages/arte/src/gerar.ts",
     "boneco": "node packages/arte/src/gerarBoneco.ts",

@@ -4,6 +4,19 @@ O que foi decidido depois do GDD, da mais nova para a mais antiga. Se este arqui
 
 ## 2 de janeiro de 2027
 
+### Os poderes em Nanquim, no ramo `nanquim`
+
+O Charles viu os três estilos da amostra de impacto e escolheu "Nanquim". O ramo saiu do `interface-nova`, para ele jogar as duas coisas juntas. **O `main` espera ele jogar e gostar.**
+
+- **Só mudou o que se vê e se ouve.** Dano, custo e recarga são os mesmos.
+- **Cada poder tem o seu traço e a sua palavra:** CRA!, CROC!, DOOM!, FUUU!, ZUM!, AUUU!, CHUÁ!, VUUM!, ZRAK!, CREC!, SHHH! e PLOC!.
+- **A tela inteira em tinta é dos momentos fortes:** Sino, Aurora cheia, Corvos, Lobo, Poço, Sombra, Troca, o terceiro salto do Fio e a sétima batida da Lua. Só o poder de quem joga faz isso, e no máximo uma vez a cada 2,5 segundos. Semente, Forno e Inverno nunca enchem a tela.
+- **O perigo no chão aparece por cima da tinta**, e continua vermelho. A interface não muda de cor.
+- **No golpe forte a imagem para por 0,06 segundo.** A luta não para.
+- **Opções novas:** "Tinta nos golpes" (Cheia, Leve, sem a tela inteira, ou Mínima) e volume do som. Quem pede menos movimento ao computador já começa na Mínima.
+- **Som:** feito na hora, em código, sem arquivos. Só os poderes têm som; passos, inimigos e música não.
+- **As 12 habilidades da arma e da armadura** ganharam traços e som no mesmo estilo, mais leves. O corte comum, as flechas, as bolas de fogo e os escudos seguem com a arte antiga.
+
 ### A interface nova está no jogo, no ramo `interface-nova`
 
 O Charles viu a amostra, com a Vida em cima da barra e a bolsa no centro, e respondeu "Construir interface nova". O ramo saiu do `poderes`. **O `main` espera ele jogar e gostar.** O visual dos 12 poderes não mudou: ele ainda vai escolher entre Nanquim, Espírito e Um só corte.

@@ -24,7 +24,9 @@ import { criarVista, mostrar } from '../rede/vista.ts';
 import { CAMADA_DAS_SOMBRAS, LoteDeSprites, uFuro } from '../sprites.ts';
 import { criarTela } from '../tela.ts';
 import { criarZonas } from '../zonas.ts';
+import { criarSom } from '../som/index.ts';
 import { criarDesenhoDosPoderes } from './desenho.ts';
+import { carregarTintas } from './tintas.ts';
 import { CENAS, criarPalco } from './roteiro.ts';
 
 // A arena dos poderes: a luta e o desenho do jogo, rodando sozinhos no navegador, sem servidor e sem conta.
@@ -59,6 +61,8 @@ iniciar().catch((erro: unknown) => {
 
 async function iniciar(): Promise<void> {
   const arte = await carregar();
+  const som = criarSom();
+  som.volume(0.6);
   const tela = criarTela(achar<HTMLCanvasElement>('jogo'), 400);
   const controles = criarControles(tela);
   const marcas = criarMarcas();
@@ -66,7 +70,8 @@ async function iniciar(): Promise<void> {
   const projeteis = criarProjeteis(arte);
   const zonas = criarZonas(arte);
   const efeitos = criarEfeitos(arte);
-  const dosPoderes = criarDesenhoDosPoderes(arte, tela);
+  const dosPoderes = criarDesenhoDosPoderes(arte, tela, await carregarTintas(), { inimigos, som });
+  tela.depoisDeDesenhar(dosPoderes.revelar);
   const cenario = criarCenario(ARENA_DE_HALMERE, arte);
   const mira = criarMira();
   const corpos = Object.values(ROUPA_DA_ARMA).map((linha) => ({ linha, corpo: new LoteDeSprites(arte[linha], 1) }));

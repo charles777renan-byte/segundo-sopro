@@ -2,6 +2,7 @@ import { describe, expect, test } from 'vitest';
 import { BASES, itemComum, naBolsa, PECAS_INICIAIS, pontosAte, sortearReliquia, type Conta, type Item } from '@segundo-sopro/itens';
 import { TEXTOS_DOS_PODERES } from '@segundo-sopro/historia';
 import { ganhosEntre, pistaCurta, sorteDoAtributo, tempoEscrito, valeMais } from '../src/janelas/contas.ts';
+import { arrumarOpcoes, DE_FABRICA } from '../src/janelas/guardadas.ts';
 import { escolherTamanhos } from '../src/janelas/tamanhos.ts';
 import { parteFeita } from '../src/mundo/diario.ts';
 
@@ -86,4 +87,9 @@ test('a barra da missão só aparece quando o passo se conta', () => {
   expect(parteFeita({ tipo: 'andar', quantos: 6, texto: '' }, andamento)).toBe(0.5);
   expect(parteFeita({ tipo: 'usar', alvos: ['a', 'b', 'c'], texto: '' } as never, andamento)).toBe(1);
   expect(parteFeita({ tipo: 'falar', com: 'gorete', texto: '' } as never, andamento)).toBeUndefined();
+});
+
+test('uma opção guardada estranha volta ao normal, e as outras ficam', () => {
+  expect(arrumarOpcoes(undefined)).toEqual(DE_FABRICA);
+  expect(arrumarOpcoes({ letra: 9, vida: 'canto', pausar: 'sim', tremor: false, tinta: 'muita', som: 0.3, outra: 1 })).toEqual({ ...DE_FABRICA, vida: 'canto', tremor: false, som: 0.3 });
 });

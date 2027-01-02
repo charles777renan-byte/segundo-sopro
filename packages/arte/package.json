@@ -10,6 +10,7 @@
     "./interface": "./src/interface/medidas.ts",
     "./png": "./src/png.ts",
     "./predios": "./src/cenario/predios.ts",
+    "./tintas": "./src/nanquim/cores.ts",
     "./teia": "./src/teia/index.ts"
   },
   "dependencies": {

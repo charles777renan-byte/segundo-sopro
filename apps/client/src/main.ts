@@ -24,8 +24,9 @@ import { recortar } from './interface/pecas.ts';
 import { carregarPecas, vestirPagina } from './janelas/arte.ts';
 import { criarBolsa } from './janelas/bolsa.ts';
 import { ganhosEntre } from './janelas/contas.ts';
+import { lerOpcoes } from './janelas/guardadas.ts';
 import { criarHud, criarMenu } from './janelas/hud.ts';
-import { criarOpcoes, lerOpcoes } from './janelas/opcoes.ts';
+import { criarOpcoes } from './janelas/opcoes.ts';
 import { criarPoderes } from './janelas/poderes.ts';
 import { escolherTamanhos } from './janelas/tamanhos.ts';
 import { criarLugar } from './lugar/index.ts';
@@ -40,10 +41,12 @@ import { criarMostrador } from './mostrador.ts';
 import { criarOutros } from './outros.ts';
 import { criarPainel } from './painel.ts';
 import { criarDesenhoDosPoderes } from './poderes/desenho.ts';
+import { carregarTintas } from './poderes/tintas.ts';
 import { criarProjeteis } from './projeteis.ts';
 import { criarLigacao } from './rede/ligacao.ts';
 import { criarPartidaRemota, type PartidaRemota } from './rede/partida.ts';
 import type { Vista } from './rede/vista.ts';
+import { criarSom } from './som/index.ts';
 import { uFuro } from './sprites.ts';
 import { criarTela } from './tela.ts';
 import { criarJanelaDaTeia } from './teia/janela.ts';
@@ -84,7 +87,7 @@ async function iniciar(): Promise<void> {
   const naArena = endereco.get('mapa') === 'arena';
   document.documentElement.toggleAttribute('data-arena', naArena);
   document.documentElement.toggleAttribute('data-medir', naArena || endereco.has('fps'));
-  const [arte, retratista, pecas] = await Promise.all([carregarArte(), carregarRetratos(), carregarPecas()]);
+  const [arte, retratista, pecas, tintas] = await Promise.all([carregarArte(), carregarRetratos(), carregarPecas(), carregarTintas()]);
   vestirPagina(pecas);
   const achar = (id: string) => document.querySelector<HTMLElement>(`#${id}`)!;
   const semServidor = achar('ligacao');
@@ -102,10 +105,14 @@ async function iniciar(): Promise<void> {
   const auras = criarAuras(arte);
   const marcas = criarMarcas();
   const efeitos = criarEfeitos(arte);
-  const dosPoderes = criarDesenhoDosPoderes(arte, tela);
+  const som = criarSom();
+  const dosPoderes = criarDesenhoDosPoderes(arte, tela, tintas, { inimigos, som });
+  tela.depoisDeDesenhar(dosPoderes.revelar);
   const opcoes = lerOpcoes();
   const tremer = tela.tremer;
   tela.tremer = (forca) => void (opcoes.tremor && tremer(forca));
+  const chutar = tela.chutar;
+  tela.chutar = (x, y) => void (opcoes.tremor && chutar(x, y));
   const luta = criarInterfaceDeLuta(arte, (largura, altura) => escolherTamanhos(largura, altura, devicePixelRatio, opcoes));
   const desenhos = {
     icones: { ...recortar(arte.icones), ...recortar(arte.iconesDePoderes) },
@@ -193,6 +200,8 @@ async function iniciar(): Promise<void> {
     raiz.dataset['bolsa'] = opcoes.bolsa;
     raiz.toggleAttribute('data-sem-missoes', !opcoes.missoes);
     raiz.toggleAttribute('data-medir', opcoes.quadros || naArena || endereco.has('fps'));
+    dosPoderes.configurar(opcoes);
+    som.volume(opcoes.som);
     hud.porVida(opcoes.vida);
     luta.ajustar();
   }
@@ -417,9 +426,10 @@ async function iniciar(): Promise<void> {
     const dono = nosso ? jogador : resto.find((outro) => outro.id === id);
     inimigos.ouvir(evento);
     if (evento.tipo === 'poder') {
-      dosPoderes.ouvir(evento.que, dono);
+      dosPoderes.ouvir(evento.que, dono, nosso);
       if (evento.que.tipo === 'naoDeu' && nosso) avisarSemAlvo();
     }
+    else dosPoderes.ouvirLuta(evento, nosso);
     // Quem já saiu não tem mais desenho
     if (!dono) return;
     efeitos.ouvir(evento, dono);
@@ -476,11 +486,14 @@ async function iniciar(): Promise<void> {
     else simular(passos);
     // A teia cobre a tela toda: desenhar o jogo por baixo dela só gastaria
     if (teia.aberta && pausado) return;
+    // O golpe forte segura a imagem por um instante. A luta continua por baixo
+    if (!pausado && dosPoderes.congelado(segundos)) return;
     const { vista } = partida;
     const fracao = pausado ? 1 : relogio.fracao();
     trocarVisuais(vista);
     marcas.limpar();
     desenharAvisos(vista, marcas);
+    heroi.destacar(dosPoderes.telaCheia);
     heroi.atualizar(vista.jogador, fracao, segundos);
     outros.atualizar(vista.outros, fracao, segundos, marcas);
     inimigos.atualizar(vista, fracao, segundos, marcas);
