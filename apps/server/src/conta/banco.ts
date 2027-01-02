@@ -2,7 +2,7 @@ import { existsSync, mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 
-const VERSAO = 6;
+const VERSAO = 7;
 /** Depois disto, ninguém mais repete um pedido antigo. */
 const DIAS_DOS_PEDIDOS = 7;
 
@@ -137,6 +137,11 @@ INSERT INTO poderes (conta, id, dia)
   WHERE true ON CONFLICT DO NOTHING;
 ALTER TABLE contas ADD COLUMN botoes_das_pecas INTEGER NOT NULL DEFAULT 0;
 UPDATE contas SET botoes_das_pecas = 1;
+`,
+  // O cadeado e a marca de novidade. O que a pessoa já tinha não é novo nem está trancado
+  `
+ALTER TABLE itens ADD COLUMN trancada INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE itens ADD COLUMN nova INTEGER NOT NULL DEFAULT 0;
 `,
 ];
 

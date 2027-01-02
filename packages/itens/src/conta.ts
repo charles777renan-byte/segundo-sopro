@@ -1,12 +1,14 @@
 import { CONSUMIVEIS, type Conjuntos, type IdDeConsumivel, type Vestido } from '@segundo-sopro/sim';
 import { BASES, LUGARES, MATERIAIS, type Lugar } from './catalogo.ts';
 import { forcaDoConjunto } from './forca.ts';
-import type { Item, Pecas } from './item.ts';
+import type { Item, ItemNovo, Pecas } from './item.ts';
 import type { Maestrias } from './maestria.ts';
 
 /** Lugares na bolsa. Só peças ocupam: material e consumível não. */
 export const LUGARES_NA_BOLSA = 40;
 export const MAXIMO_POR_COMPRA = 99;
+/** Prêmio de missão entra mesmo com a bolsa cheia, então cabe um pouco mais que ela. */
+const MAXIMO_DE_UMA_VEZ = 200;
 /** Os Kharu andam 5% mais rápido fora de combate. */
 const PASSO_DOS_KHARU = 1.05;
 
@@ -36,6 +38,10 @@ export type Pedido =
   | { tipo: 'tirar'; conjunto: NumeroDoConjunto; lugar: Lugar }
   | { tipo: 'restaurar' | 'consertar' | 'desmanchar'; item: number }
   | { tipo: 'consertarTudo' }
+  | { tipo: 'desmancharVarias'; itens: number[] }
+  | { tipo: 'trancar'; item: number; trancada: boolean }
+  /** A pessoa olhou a bolsa: nada mais é novidade. */
+  | { tipo: 'vistas' }
   | { tipo: 'criar'; base: string; raridade: 'comum' | 'incomum' }
   | { tipo: 'comprar'; id: string; quantos: number }
   | { tipo: 'escolher'; consumivel: IdDeConsumivel | undefined };
@@ -47,7 +53,7 @@ export interface Achado {
   id: number;
   x: number;
   z: number;
-  item: Omit<Item, 'id'>;
+  item: ItemNovo;
 }
 
 export function ehConsumivel(id: unknown): id is IdDeConsumivel {
@@ -59,7 +65,7 @@ export function lerPedido(valor: unknown): Pedido | undefined {
   if (typeof valor !== 'object' || valor === null) return undefined;
   const p = valor as Record<string, unknown>;
   const inteiro = (n: unknown): n is number => Number.isSafeInteger(n) && (n as number) > 0;
-  const { tipo, conjunto, item, lugar, base, raridade, id, quantos, consumivel } = p;
+  const { tipo, conjunto, item, lugar, base, raridade, id, quantos, consumivel, itens, trancada } = p;
   const conjuntoCerto = conjunto === 1 || conjunto === 2 || conjunto === 3;
   switch (tipo) {
     case 'vestir':
@@ -70,6 +76,12 @@ export function lerPedido(valor: unknown): Pedido | undefined {
     case 'consertar':
     case 'desmanchar':
       return inteiro(item) ? { tipo, item } : undefined;
+    case 'desmancharVarias':
+      if (!Array.isArray(itens) || itens.length === 0 || itens.length > MAXIMO_DE_UMA_VEZ || !itens.every(inteiro)) return undefined;
+      return new Set(itens).size === itens.length ? { tipo, itens: [...itens] as number[] } : undefined;
+    case 'trancar':
+      return inteiro(item) && typeof trancada === 'boolean' ? { tipo, item, trancada } : undefined;
+    case 'vistas':
     case 'consertarTudo':
       return { tipo };
     case 'criar':

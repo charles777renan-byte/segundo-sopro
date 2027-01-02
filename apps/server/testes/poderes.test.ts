@@ -80,7 +80,7 @@ describe('os poderes de uma conta', () => {
       const antes = contas.ver(ana);
       contas.fechar();
       const velho = new DatabaseSync(caminho);
-      velho.exec('DROP TABLE poderes; DROP TABLE cintos; ALTER TABLE contas DROP COLUMN botoes_das_pecas; PRAGMA user_version = 4;');
+      velho.exec('DROP TABLE poderes; DROP TABLE cintos; ALTER TABLE contas DROP COLUMN botoes_das_pecas; ALTER TABLE itens DROP COLUMN trancada; ALTER TABLE itens DROP COLUMN nova; PRAGMA user_version = 4;');
       velho.close();
       abrir(caminho);
       expect(contas.ver(ana)).toEqual(antes);

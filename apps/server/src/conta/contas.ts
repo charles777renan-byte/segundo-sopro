@@ -144,6 +144,8 @@ interface LinhaDeItem {
   durabilidade_maxima: number;
   quebrada: number;
   famosa: string | null;
+  trancada: number;
+  nova: number;
 }
 
 interface LinhaDaArvore {
@@ -254,9 +256,9 @@ export function abrirContas(caminho: string, sorte: () => number = Math.random):
   function criarItem(conta: number, motivo: string, origem: string, item: ItemNovo): number {
     const { base, raridade, atributos, qualidade, durabilidade, durabilidadeMaxima, quebrada, famosa } = item;
     const [novo] = sql<{ id: number }>(
-      `INSERT INTO itens (conta, origem, base, raridade, atributos, qualidade, durabilidade, durabilidade_maxima, quebrada, famosa)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`,
-      conta, origem, base, raridade, JSON.stringify(atributos), qualidade, durabilidade, durabilidadeMaxima, Number(quebrada), famosa ?? null,
+      `INSERT INTO itens (conta, origem, base, raridade, atributos, qualidade, durabilidade, durabilidade_maxima, quebrada, famosa, nova)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`,
+      conta, origem, base, raridade, JSON.stringify(atributos), qualidade, durabilidade, durabilidadeMaxima, Number(quebrada), famosa ?? null, Number(motivo !== 'inicio'),
     );
     anotar(conta, motivo, 'item', 1);
     return novo!.id;
@@ -292,6 +294,18 @@ export function abrirContas(caminho: string, sorte: () => number = Math.random):
     sql('UPDATE itens SET durabilidade = ?, durabilidade_maxima = ? WHERE id = ?', maxima, maxima, item.id);
   }
 
+  /** Ou todas, ou nenhuma: uma recusa no meio desfaz as de antes. */
+  function desmanchar(conta: number, ids: readonly number[]): void {
+    const vestidos = vestidosEmAlgum(ver(conta));
+    for (const id of ids) {
+      const item = itemDe(conta, id);
+      if (vestidos.has(id)) recusar('Você está vestindo essa peça em um dos conjuntos.');
+      if (item.trancada) recusar('Essa peça está trancada.');
+      acabarItem(conta, 'desmanchar', id);
+      for (const [material, quantos] of Object.entries(materialDoDesmanche(item))) mexerNaPilha(conta, 'desmanchar', material, quantos);
+    }
+  }
+
   function atender(conta: number, chave: string, pedido: Pedido): number | void {
     const antes = quantosNaBolsa(conta);
     switch (pedido.tipo) {
@@ -308,6 +322,7 @@ export function abrirContas(caminho: string, sorte: () => number = Math.random):
           'INSERT INTO vestidos (conta, conjunto, lugar, item) VALUES (?, ?, ?, ?) ON CONFLICT DO UPDATE SET item = excluded.item',
           conta, pedido.conjunto, BASES[item.base]!.lugar, item.id,
         );
+        sql('UPDATE itens SET nova = 0 WHERE id = ?', item.id);
         trocarHabilidadesDaArma(conta, pedido.conjunto, roupa);
         return exigirLugarNaBolsa(conta, antes);
       }
@@ -339,13 +354,14 @@ export function abrirContas(caminho: string, sorte: () => number = Math.random):
         for (const item of gastos) consertar(conta, item);
         return;
       }
-      case 'desmanchar': {
-        const item = itemDe(conta, pedido.item);
-        if (vestidosEmAlgum(ver(conta)).has(item.id)) recusar('Você está vestindo essa peça em um dos conjuntos.');
-        acabarItem(conta, 'desmanchar', item.id);
-        for (const [id, quantos] of Object.entries(materialDoDesmanche(item))) mexerNaPilha(conta, 'desmanchar', id, quantos);
-        return;
-      }
+      case 'desmanchar':
+        return desmanchar(conta, [pedido.item]);
+      case 'desmancharVarias':
+        return desmanchar(conta, pedido.itens);
+      case 'trancar':
+        return void sql('UPDATE itens SET trancada = ? WHERE id = ?', Number(pedido.trancada), itemDe(conta, pedido.item).id);
+      case 'vistas':
+        return void sql('UPDATE itens SET nova = 0 WHERE conta = ? AND nova = 1', conta);
       case 'criar': {
         const { base, raridade } = pedido;
         if (!podeCriar(base, raridade)) recusar('Acessório só existe a partir de Incomum.');
@@ -674,6 +690,8 @@ function lerItem(linha: LinhaDeItem): Item {
     id, base, raridade, atributos: JSON.parse(atributos) as Item['atributos'], qualidade, durabilidade, durabilidadeMaxima, quebrada: quebrada === 1,
   };
   if (famosa !== null) item.famosa = famosa;
+  if (linha.trancada) item.trancada = true;
+  if (linha.nova) item.nova = true;
   return item;
 }
 

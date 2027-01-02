@@ -452,10 +452,11 @@ test('o banco da versão 1 ganha as tabelas novas, guarda os itens e deixa uma c
     const numero = contas.entrar('antiga');
     contas.receber(numero, 'luta', { prata: 321, pilhas: { cobre: 7 }, pontos: { arco: 90 } });
     contas.pegar(numero, 'item', itemNovo('arco1', 'rara', [{ id: 'danoDaArma', valor: 4 }]));
+    contas.pedir(numero, 'vistas', { tipo: 'vistas' });
     const antes = contas.ver(numero);
     contas.fechar();
     const velho = new DatabaseSync(caminho);
-    velho.exec('DROP TABLE personagens; DROP TABLE arvores; DROP TABLE entalhes; DROP TABLE poderes; DROP TABLE cintos; ALTER TABLE contas DROP COLUMN botoes_das_pecas; PRAGMA user_version = 1;');
+    velho.exec('DROP TABLE personagens; DROP TABLE arvores; DROP TABLE entalhes; DROP TABLE poderes; DROP TABLE cintos; ALTER TABLE contas DROP COLUMN botoes_das_pecas; ALTER TABLE itens DROP COLUMN trancada; ALTER TABLE itens DROP COLUMN nova; PRAGMA user_version = 1;');
     velho.close();
 
     contas = abrirContas(caminho);

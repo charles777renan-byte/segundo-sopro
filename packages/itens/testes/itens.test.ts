@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { atributosBase, CONJUNTOS } from '@segundo-sopro/sim';
 import {
-  ATRIBUTOS, BASES, conferirCatalogo, custoDeConsertar, custoDeCriar, custoDeRestaurar, DADOS, forcaDoConjunto, itemComum,
+  ATRIBUTOS, BASES, conferirCatalogo, custoDeConsertar, custoDeCriar, custoDeRestaurar, DADOS, forcaDoConjunto, itemComum, lerPedido,
   materialDoDesmanche, nivelDe, nomeDoItem, PECAS_INICIAIS, podeVestir, pontosAte, qualidadeDaOficina, sortearReliquia,
   type Dados, type Item, type Pecas,
 } from '../src/index.ts';
@@ -156,4 +156,12 @@ describe('Maestria', () => {
     expect(podeVestir(itemComum(1, 'anelLiso2'), {})).toBe(true);
     expect(podeVestir(com(itemComum(1, 'arco1'), { quebrada: true }), {})).toBe(false);
   });
+});
+
+test('os pedidos de arrumar a bolsa não confiam no que leem', () => {
+  expect(lerPedido({ tipo: 'desmancharVarias', itens: [3, 4], prata: 9 })).toEqual({ tipo: 'desmancharVarias', itens: [3, 4] });
+  for (const itens of [undefined, [], [3, 3], [0], ['3'], [1.5], Array.from({ length: 201 }, (_, i) => i + 1)]) expect(lerPedido({ tipo: 'desmancharVarias', itens })).toBeUndefined();
+  expect(lerPedido({ tipo: 'trancar', item: 2, trancada: true })).toEqual({ tipo: 'trancar', item: 2, trancada: true });
+  expect(lerPedido({ tipo: 'trancar', item: 2, trancada: 1 })).toBeUndefined();
+  expect(lerPedido({ tipo: 'vistas' })).toEqual({ tipo: 'vistas' });
 });

@@ -19,9 +19,13 @@ export interface Item {
   quebrada: boolean;
   /** O nome próprio, nas relíquias que têm história. */
   famosa?: string | undefined;
+  /** A pessoa trancou: não se desmancha por engano. */
+  trancada?: true;
+  /** Chegou e ainda não foi vista na bolsa. */
+  nova?: true;
 }
 /** Um item que ainda não nasceu no banco. */
-export type ItemNovo = Omit<Item, 'id'>;
+export type ItemNovo = Omit<Item, 'id' | 'trancada' | 'nova'>;
 /** O que se veste em cada lugar. */
 export type Pecas = Partial<Record<Lugar, Item>>;
 

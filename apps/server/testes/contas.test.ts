@@ -1,6 +1,7 @@
-import { mkdtempSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
 import { afterEach, beforeEach, describe, expect, test } from 'vitest';
 import { BASES, conjuntosDaConta, itemNovo, LUGARES_NA_BOLSA, naBolsa, OFICINA, pontosAte, type ItemNovo, type Pedido } from '@segundo-sopro/itens';
 import { atributosBase } from '@segundo-sopro/sim';
@@ -160,6 +161,66 @@ describe('oficina', () => {
     dar({ prata: 1000, pilhas: { cobre: 90 } });
     expect(pedir({ tipo: 'comprar', id: 'ecoFraco', quantos: 1 }).ok).toBe(false);
     expect(pedir({ tipo: 'criar', base: 'anelLiso1', raridade: 'comum' }).ok).toBe(false);
+  });
+});
+
+describe('arrumar a bolsa', () => {
+  const daBolsa = (id: number) => ver().itens.find((i) => i.id === id);
+  test('a peça trancada não se desmancha até destrancar', () => {
+    const item = achar(quebrada('arco1'));
+    expect(pedir({ tipo: 'trancar', item, trancada: true }).ok).toBe(true);
+    expect(daBolsa(item)?.trancada).toBe(true);
+    expect(pedir({ tipo: 'desmanchar', item })).toMatchObject({ ok: false, porque: expect.stringMatching(/trancada/) });
+    pedir({ tipo: 'trancar', item, trancada: false });
+    expect(pedir({ tipo: 'desmanchar', item }).ok).toBe(true);
+  });
+  test('ninguém tranca a peça de outra conta', () => {
+    const bia = contas.entrar('bia');
+    expect(contas.pedir(bia, chave(), { tipo: 'trancar', item: achar(quebrada('arco1')), trancada: true }).ok).toBe(false);
+  });
+  test('várias de uma vez: ou todas, ou nenhuma', () => {
+    const [um, dois, tres] = [achar(quebrada('arco1')), achar(quebrada('arco1')), achar(quebrada('arco1'))];
+    pedir({ tipo: 'trancar', item: tres!, trancada: true });
+    expect(pedir({ tipo: 'desmancharVarias', itens: [um!, dois!, tres!] }).ok).toBe(false);
+    expect(ver().pilhas).toEqual({});
+    expect(naBolsa(ver())).toHaveLength(3);
+    const uma = chave();
+    expect(pedir({ tipo: 'desmancharVarias', itens: [um!, dois!] }, uma).ok).toBe(true);
+    pedir({ tipo: 'desmancharVarias', itens: [um!, dois!] }, uma);
+    expect(ver().pilhas).toEqual({ pinho: 6 });
+  });
+  test('o que chega é novo até a pessoa olhar ou vestir; o do começo não é', () => {
+    expect(ver().itens.some((i) => i.nova)).toBe(false);
+    const item = achar(quebrada('arco1'));
+    expect(daBolsa(item)?.nova).toBe(true);
+    pedir({ tipo: 'vistas' });
+    expect(daBolsa(item)?.nova).toBeUndefined();
+    const inteira = achar(itemNovo('arco1', 'comum'));
+    pedir({ tipo: 'vestir', conjunto: 2, item: inteira });
+    expect(daBolsa(inteira)?.nova).toBeUndefined();
+  });
+  test('o progresso da versão 6 fica inteiro, sem nada trancado nem novo, e deixa uma cópia', () => {
+    const pasta = mkdtempSync(join(tmpdir(), 'sopro-'));
+    const arquivo = join(pasta, 'jogo.sqlite');
+    try {
+      let salvas = abrirContas(arquivo);
+      const id = salvas.entrar('ana');
+      salvas.receber(id, 'a', { prata: 33, pilhas: { cobre: 4 }, pontos: { arco: 9 } });
+      salvas.pegar(id, 'b', quebrada('capaDeViagem1'));
+      salvas.pedir(id, 'c', { tipo: 'vistas' });
+      const antes = salvas.ver(id);
+      salvas.fechar();
+      const velho = new DatabaseSync(arquivo);
+      velho.exec('ALTER TABLE itens DROP COLUMN trancada; ALTER TABLE itens DROP COLUMN nova; PRAGMA user_version = 6;');
+      velho.close();
+      salvas = abrirContas(arquivo);
+      expect(salvas.ver(salvas.entrar('ana'))).toEqual(antes);
+      expect(salvas.conferir()).toEqual([]);
+      salvas.fechar();
+      expect(existsSync(`${arquivo}.versao6`)).toBe(true);
+    } finally {
+      rmSync(pasta, { recursive: true });
+    }
   });
 });
 
