@@ -9,11 +9,13 @@ Os números de dano são provisórios: aqui importa o que cada poder faz.
 ## O que já está decidido e o que é sugestão
 
 - **Decidido pelo Charles:** muitos poderes, todos diferentes, para achar e escolher.
-- **Sugestão, esperando ele:** tudo na parte "Como encaixa no resto do jogo". O combate do jogo **não mudou**: os poderes ficam ao lado dele, só na página de amostra.
+- **Decidido também:** levar os doze para a luta, com quatro à escolha e um grande. Estão no jogo, no ramo `poderes`.
+- **Já no jogo, esperando a opinião dele:** as habilidades da armadura e da arma como poderes, e a armadura com um efeito sempre ligado. Como desfazer: `docs/DECISOES.md`, em 2 de janeiro de 2027.
+- **Ainda não feito:** Maestria de cada poder e entalhes nos doze novos.
 
 ## Como encaixa no resto do jogo
 
-| Parte | Hoje | Com os poderes |
+| Parte | Antes | Com os poderes |
 | --- | --- | --- |
 | **Sete botões** | Ataque, principal, três da armadura, suprema e esquiva | Continuam sete: ataque, esquiva, **quatro poderes escolhidos** e um **grande**, com recarga longa |
 | **Arma** | Dá ataque, principal e suprema | Dá o ataque, o jeito de bater e diz quais poderes combinam. Um cajado não gira como um machado |
@@ -24,6 +26,22 @@ Os números de dano são provisórios: aqui importa o que cada poder faz.
 | **Sopro** | O ataque não gasta | Igual. Poder ligado ou segurado gasta aos poucos |
 
 Isto muda uma frase do GDD: "as habilidades vêm da arma, do peito, do elmo e das botas". "Você é o que veste" vira **"você é o que veste e o que aprendeu"**. Continua sem classe e sem nível de personagem.
+
+### Onde se acham os que já estão no jogo
+
+As regiões do catálogo ainda não existem. Por isso os doze ficam, por enquanto, no que já há em Halmere:
+
+| Poder | Onde |
+| --- | --- |
+| Boca de Forno | Com Gorete, depois de ouvir a relíquia |
+| Fio da Tormenta | Moinhos Quebrados: fazer o moinho girar |
+| Lua Errante | Bosque da Divisa: acender as três velas |
+| Lança da Aurora | Farol de Halmere, no fim do Ato 1 |
+| Sino, Poço e Sombra | O Carrasco, nas Fendas I, II e III |
+| Corvos | Uma luz nos Trigais do Rei |
+| Inverno em Volta | Uma luz nos Moinhos Quebrados |
+| Semente e Pele de Lobo | Duas luzes no Bosque da Divisa |
+| Troca de Lugar | Inimigos elites: o quarto sempre a deixa |
 
 ### Como se acha um poder
 
@@ -37,6 +55,7 @@ Isto muda uma frase do GDD: "as habilidades vêm da arma, do peito, do elmo e da
 
 - A ficha dele fica em `packages/sim/src/poderes/fichas.ts`: nome, corrente, tipos, jeito de usar, custo e recarga.
 - O que ele faz é uma mecânica em `mecanicas.ts`. Ela recebe de onde o golpe sai, e não quem golpeia: por isso a Sombra Atrasada repete qualquer poder, até os que ainda não existem.
+- O jeito dele (Golpe, Projétil, Área, Companhia ou Constante) fica em `grupos.ts`. É por ele que a teia o serve.
 - O desenho fica em `packages/arte/src/efeitos/poderes.ts` e `apps/client/src/poderes/desenho.ts`.
 - Nenhum poder pode ser outro com a cor trocada. Se a mecânica já existe aqui, ele precisa de outra ideia.
 

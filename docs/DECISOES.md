@@ -4,6 +4,26 @@ O que foi decidido depois do GDD, da mais nova para a mais antiga. Se este arqui
 
 ## 2 de janeiro de 2027
 
+### Os 12 poderes no combate, no ramo `poderes`
+
+O Charles respondeu "Levar os 12 poderes" à pergunta "Levo os 12 para a luta, com quatro à sua escolha e um grande?". Está no ramo `poderes`, criado do `main`. **O `main` espera ele pedir de novo.** A corrida nova continua de fora.
+
+Decidido por ele:
+
+- Os poderes se acham pelo mundo e se escolhem. A arma só diz quais combinam com ela.
+- Quatro à escolha (botão direito, E, R e C) e um grande (Q).
+- Qualidade antes de balanceamento: os números são provisórios.
+
+Como ficou, tudo fácil de mudar:
+
+- **Tecla P** abre a janela dos poderes. Os que faltam aparecem apagados, com a dica de onde procurar. A conta `testes` tem todos.
+- **Onde se acham:** missões do Ato 1, o Carrasco no fundo das Fendas I, II e III, elites, e quatro luzes nos mapas de caça, com estrela branca no mapa. Os textos ficam em `packages/historia/textos/poderes.json`. Um poder novo entra sozinho na primeira tecla livre.
+- **Sugestão, esperando ele: as habilidades da arma, do peito e do elmo viraram poderes que se acham.** Quem já jogava começa com as 12 e com as teclas como estavam. As botas continuam sendo a esquiva. Elmo e peito passaram a dar defesa e um efeito sempre ligado.
+  - **Para desfazer:** `HABILIDADES_VEM_DA_PECA = true`, em `packages/sim/src/poderes/cinto.ts`, devolve as habilidades às peças e desliga os efeitos da armadura.
+- **As três regiões das armas na teia estão abertas.** Agem pelo jeito do poder: Golpe, Projétil, Área, Companhia ou Constante (`packages/sim/src/poderes/grupos.ts`). Continuam pedindo a arma na mão. A Lua Errante conta como Projétil, por exemplo, e a janela dos poderes diz o de cada um.
+- **Os juramentos que eram só texto agora valem:** Uma flecha só, Aljava de Sopro, Vela única, Cera derretida, Fogo manso e Último baile. Alguns mudaram para servir a qualquer poder.
+- **A teia mudou de versão:** a primeira vez dá 14 dias para refazer de graça.
+
 ### A teia entrou no `main`
 
 O Charles confirmou: "Juntar arvore ao main". **Ele autorizou antes de jogar esta versão**, e a fluidez da teia ainda não foi medida no computador dele. O progresso salvo passa para o formato novo ao abrir o jogo, com cópia do antigo.
@@ -24,7 +44,7 @@ O Charles escolheu a Mesa de Pedra e pediu: "só que eu achei poucas skills, que
 Entre três versões de cor, o Charles escolheu a **Cor na beirada**: a pedra é escura no centro e ganha a cor de cada região perto da borda. Com a escolha, a teia entrou no jogo. As amostras ficam no histórico do Git, no commit `9fcef55`.
 
 - **Tecla T.** Dá para olhar em qualquer lugar; para mexer, só na cidade ou perto de um Farol, fora de luta. Sozinho na partida, a janela aberta pausa o jogo.
-- **As seis regiões das correntes valem na luta.** As três das armas de teste (espada, arco e cajado) aparecem na mesa, mas estão **fechadas**: vão mudar para servir aos poderes novos, que ele ainda não respondeu. Abrir uma é acrescentar o nome dela em `REGIOES_ABERTAS`.
+- **As seis regiões das correntes valem na luta.** As três das armas de teste (espada, arco e cajado) apareciam na mesa fechadas, à espera dos poderes. **Abriram no ramo `poderes`**, acima.
 - **Dois jeitos de acender:** "acende na hora" é o de fábrica, e "marca, e eu confirmo" fica ao lado. **Falta ele dizer qual prefere.**
 - **A conta `testes` tem sempre os 100 pontos** e refaz de graça, para experimentar: http://localhost:5173/?conta=testes
 

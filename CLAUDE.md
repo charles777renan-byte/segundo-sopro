@@ -11,11 +11,11 @@ O Charles jogou, gostou e autorizou juntar ao `main` em 1º/1/2027, com as fases
 
 ## Teia de builds: dentro do jogo e no `main`
 
-A teia de 1.545 pontos, na Mesa de Pedra com a cor na beirada, abre na tecla T: tela, salvamento e as seis regiões das correntes valendo na luta. As três regiões das armas estão fechadas, à espera dos poderes novos (`REGIOES_ABERTAS`). O Charles autorizou juntar ao `main` em 2/1/2027, **antes de jogar esta versão**. Falta ele jogar e dizer se gostou, e se prefere "acende na hora" ou "marca, e eu confirmo". As regras: `docs/DECISOES.md`, em 2 de janeiro de 2027. O design antigo, com a árvore de 150 pontos: `docs/superpowers/specs/2026-12-31-sistema-de-builds-design.md`.
+A teia de 1.545 pontos, na Mesa de Pedra com a cor na beirada, abre na tecla T: tela, salvamento e as seis regiões das correntes valendo na luta. As três regiões das armas abriram no ramo `poderes`. O Charles autorizou juntar ao `main` em 2/1/2027, **antes de jogar esta versão**. Falta ele jogar e dizer se gostou, e se prefere "acende na hora" ou "marca, e eu confirmo". As regras: `docs/DECISOES.md`, em 2 de janeiro de 2027. O design antigo, com a árvore de 150 pontos: `docs/superpowers/specs/2026-12-31-sistema-de-builds-design.md`.
 
-## Poderes: uma amostra, no `main`
+## Poderes: os 12 na luta, no ramo `poderes`
 
-O Charles quer muitos poderes, todos diferentes, para **achar e escolher**. O catálogo e como ele encaixa no jogo: `docs/PODERES.md`. Doze já se mexem em `poderes.html`, ao lado do combate, sem mudá-lo. **Espere ele aprovar antes de mudar o combate do jogo.**
+O Charles mandou levar os 12 ao combate: quatro à escolha (direito, E, R, C) e um grande (Q). A janela abre na tecla P. As habilidades da arma e da armadura viraram poderes que se acham, e **isso espera a opinião dele**: `HABILIDADES_VEM_DA_PECA`, em `packages/sim/src/poderes/cinto.ts`, desfaz. **O `main` espera ele pedir de novo.** As regras: `docs/DECISOES.md`, em 2 de janeiro de 2027. O catálogo de 72: `docs/PODERES.md`.
 
 ## Fase 3, itens: pronta e no `main`
 
@@ -75,7 +75,8 @@ Passos:
   - `equipamento.ts`: peças, conjuntos e a ficha de cada habilidade (custo, recarga, cargas). `acoes.ts`: o que cada uma faz.
   - `atributos.ts`: o que a roupa muda em quem veste. `vestir(mundo, id, conjuntos)` troca as peças. `consumiveis.ts`: os da tecla F.
   - `build.ts` e `ficha.ts`: o que a árvore muda em quem luta. Toda regra pergunta à ficha (`ficha.tem`, `ficha.somas`), e nenhuma conhece a teia. `condicoes.ts`: o que só vale em certa hora (vida baixa, alvo perto). `gatilhos.ts`: "ao fazer isto, acontece aquilo". `Forca` é a foto de quem golpeou: flechas, áreas e ecos a levam com eles.
-  - `poderes/`: os poderes de achar e escolher. `fichas.ts` são os dados; `mecanicas.ts`, o que cada um faz, a partir de onde o golpe sai; `avancarComPoderes` embrulha o `avancar`. O jogo ainda não usa.
+  - `poderes/`: os poderes de achar e escolher. `fichas.ts` são os dados; `mecanicas.ts`, o que cada um faz, a partir de onde o golpe sai; `cinto.ts`, o que está em cada botão; `grupos.ts`, o jeito de cada um, que é por onde a teia age. Poder novo precisa dos dois primeiros e do grupo.
+  - `armadura.ts`: o efeito sempre ligado do peito e do elmo.
   - `estados.ts`: Queimando, Abalado, Preso e o que acontece quando se juntam.
   - `dano.ts`: quem fere quem, crítico e Queimando. `projeteis.ts`: flechas e fogo. `zonas.ts`: áreas que ficam no chão.
   - `mundo.eventos`: o que aconteceu no último passo. O cliente usa para efeitos; as regras não dependem disso.
@@ -88,7 +89,7 @@ Passos:
   - `textos.ts`: o que o Charles pode reescrever. `escolhas.ts`: o que dá para pegar e devolver. `entalhes.ts`: os entalhes. `feitos.ts`: o que rende pontos. `conta.ts`: o que se guarda, os pedidos e os custos.
   - Mudou ou tirou um ponto? Aumente `VERSAO_DA_ARVORE`: o que sumiu volta para a pessoa gastar.
 - `packages/mapas`: as receitas dos mapas, o gerador e quem confere se dá para chegar a tudo. `prontos/*.json` é o resultado; não edite à mão. `fenda.ts` monta a Fenda de Caça a partir de uma semente: o servidor manda só a semente, e o navegador monta a mesma.
-- `packages/historia`: diário, conversas, contratos e criação de personagem. `textos/*.json` são os textos que o Charles pode mudar. `jornada.ts` são contas puras: recebe um fato e responde o diário novo.
+- `packages/historia`: diário, conversas, contratos e criação de personagem. `textos/*.json` são os textos que o Charles pode mudar. `achar.ts`: onde se acha cada poder. `poderes.ts`: os achados e as teclas. `jornada.ts` são contas puras: recebe um fato e responde o diário novo.
 - `packages/rede`: o que viaja entre o navegador e o servidor, em bytes. `comandos.ts` não confia em nada do que lê. `fotos.ts`: o mundo em um passo. Campo novo no jogador ou evento novo sem lugar aqui não compila.
 - `apps/server`: o servidor. Só atende este computador. `partida.ts`: quando o mundo anda e o que cada um recebe, sem saber do Colyseus. `sala.ts` e `servidor.ts`: a ligação. `jogar.ts`: o `npm run dev`.
   - `conta/contas.ts`: **o único lugar** que cria, move ou destrói item, material e prata. Tudo passa por `executar(conta, chave, …)`, em uma transação: a mesma chave nunca faz duas vezes. `conta/banco.ts`: as tabelas.
@@ -106,7 +107,7 @@ Passos:
   - `mundo/`: o que se faz fora da luta. `alvos.ts` decide o que a tecla G faz e para onde o diário aponta; `dialogo.ts`, `diario.ts`, `mapaGrande.ts` e `criacao.ts` são as janelas.
   - `teia/`: a janela da teia. `rascunho.ts` são contas puras: acende na hora, pede ao servidor e volta atrás se ele recusar. `mesa.ts` desenha, `camera.ts` anda e aproxima, `janela.ts` junta tudo.
   - `luz/`: a hora do dia, as luzes e o clima. `hora.ts` e `clima.ts` são contas puras; `fontes.ts` acha os lampiões de cada mapa; `sombreado.ts` é o pedaço de sombreador que tudo usa para receber luz. Cada lote de sprites diz como recebe (`luz`); o que fica por cima de tudo usa `propria`.
-  - `poderes/`: a arena dos poderes, sem servidor. `desenho.ts` mostra cada um, `roteiro.ts` são as cenas que tocam sozinhas, `pincel.ts` pinta pixels na hora.
+  - `poderes/`: a janela dos poderes (`janela.ts`) e a arena deles, sem servidor. `desenho.ts` mostra cada um, `roteiro.ts` são as cenas que tocam sozinhas, `pincel.ts` pinta pixels na hora.
   - `passadas.ts`: quanto cada inimigo já andou e para onde está virado, só para o desenho.
   - `boneco/`: junta as camadas do que cada um veste, fora da página, em um Web Worker.
   - `projecao.ts`: conversão entre o chão (metros) e a tela (pixels de arte).
@@ -122,7 +123,7 @@ Passos:
 - TypeScript em tudo; Three.js no cliente (`WebGLRenderer`); Node.js com Colyseus no servidor; PostgreSQL e Redis quando houver servidor.
 - Visual em pixel art 2D isométrica, no estilo Anime (`docs/superpowers/specs/2026-12-30-estilo-anime-design.md`): 1 metro = 24×12 pixels no chão e 29 de altura, com zoom inteiro.
 - Azul-esverdeado `#2bbcb4` é o Sopro e o jogador; `#ff5a36` é perigo, e nada do jogador usa. Cenário e roupas não usam essas cores.
-- "Você é o que veste": sem classe e sem nível de personagem. As habilidades vêm da arma, do peito, do elmo e das botas.
+- "Você é o que veste e o que aprendeu": sem classe e sem nível de personagem. Os poderes se acham e se escolhem; a arma diz quais combinam, e as botas dão a esquiva.
 - Combate de ação com hordas. O servidor decide dano, morte e saque a partir da fase 2.
 - Monstros dropam relíquias quebradas, e artesãos as restauram.
 - Uma pessoa faz o jogo, com IA. O escopo só cresce quando a fase atual passa no teste.
